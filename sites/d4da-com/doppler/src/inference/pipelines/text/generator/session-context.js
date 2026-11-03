@@ -5,11 +5,11 @@ import {
   assertKnownResolutionNotRevoked,
 } from '../../../../config/revocation-policy.js';
 import { log } from '../../../../debug/index.js';
-import { allowReadback } from '../../../../gpu/perf-guards.js';
+import { allowReadback } from '../../../../debug/perf-guards.js';
 import { readBuffer } from '../../../../memory/buffer-pool.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { isPlainObject } from '../../../../formats/plain-object.js';
-import { decodeReadback } from '../debug-utils/index.js';
+import { decodeReadback } from '../debug-utils/readback-decoding.js';
 import { resolveActiveExecutionPlan } from '../execution-plan.js';
 import { resolveRangeAwareSelectiveWideningConfig } from '../finiteness-policy.js';
 
@@ -165,6 +165,7 @@ export function buildLayerContext(
     lora: state.lora,
     decodeBuffers: isDecodeMode && state.decodeBuffers?.hasBuffers() ? state.decodeBuffers : null,
     runtimeComputeConfig: effectiveComputeConfig,
+    runtimeMoERoutingConfig: config.useMoE ? { ...state.runtimeConfig.inference.moe?.routing } : undefined,
     activationDtype: effectiveActivationDtype,
     activationPrecision: activeExecutionPlan.activationPrecision,
     activationComponents: activeExecutionPlan.activationComponents,

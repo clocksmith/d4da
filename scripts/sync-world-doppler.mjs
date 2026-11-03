@@ -23,7 +23,16 @@ const dopplerRoot = path.resolve(repoRoot, '../doppler');
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
 
-const RUNTIME_PATHS = ['src', 'benchmarks/vendors', 'models/catalog.json', 'LICENSE', 'NOTICE'];
+// src/tooling/browser-harness imports the browser kernel suite from tests/kernels,
+// and the suite loads these fixtures, so the published runtime carries them at
+// the same commit. The demo shell manifest step fails if the suite needs more.
+const KERNEL_SUITE_FIXTURES = [
+  'linear-core-activation-accuracy.json',
+  'linear-core-refined-accuracy.json',
+  'q4k-ordered-accumulation.json',
+  'rmsnorm-inverse-root.json',
+].map((name) => `tests/fixtures/${name}`);
+const RUNTIME_PATHS = ['src', 'tests/kernels', ...KERNEL_SUITE_FIXTURES, 'benchmarks/vendors', 'models/catalog.json', 'LICENSE', 'NOTICE'];
 const OMITTED_VENDOR_DIRECTORIES = ['fixtures/qwen-3-5-2b-reference'];
 
 export function runtimeIdentity(root) {
@@ -360,6 +369,8 @@ function main() {
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
   if (!demoOnly) {
     syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
+    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'tests/kernels', 'tests/kernels');
+    for (const fixture of KERNEL_SUITE_FIXTURES) syncFile(dopplerRoot, dopplerTargetRoot, fixture, fixture);
     // This qualification fixture links to private, unsynchronized models/local
     // bytes. It cannot be published as a standalone vendor benchmark fixture.
     syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors', {

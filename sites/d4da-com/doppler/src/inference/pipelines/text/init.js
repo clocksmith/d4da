@@ -1,14 +1,12 @@
 import { isPlainObject } from '../../../formats/plain-object.js';
 import { getDevice, getDeviceLimits, getKernelCapabilities } from '../../../gpu/device.js';
 import { scopeKVCacheLayerRange, scopeKVCacheLayerIndices, resolveKVCacheLayerCount } from '../../kv-cache/layer-range.js';
-import {
-  KVCache,
-  SlidingWindowKVCache,
-  TieredKVCache,
-  BasisDecomposedPagedCache,
-  QuantizedKVCache,
-  MixedGeometryKVCache,
-} from '../../kv-cache/index.js';
+import { KVCache } from '../../kv-cache/base.js';
+import { SlidingWindowKVCache } from '../../kv-cache/sliding-window.js';
+import { TieredKVCache } from '../../kv-cache/tiered.js';
+import { BasisDecomposedPagedCache } from '../../kv-cache/basis-decomposed-paged.js';
+import { QuantizedKVCache } from '../../kv-cache/quantized.js';
+import { MixedGeometryKVCache } from '../../kv-cache/mixed-geometry.js';
 import {
   retainTurboQuantSharedBuffers,
 } from '../../../gpu/kernels/turboquant-codebook.js';
@@ -752,7 +750,7 @@ export async function loadWeights(manifest, modelConfig, options = {}) {
   }
   try {
     await dopplerLoader.load(modelId, {
-      verifyHashes, partition: options.partition,
+      verifyHashes, partition: options.partition, signal: options.signal,
       onProgress: onProgress || ((info) => {
         // Shard and layer progress are logged by loader with source info
         if (info.stage !== 'layers' && info.stage !== 'shards') {
@@ -788,7 +786,7 @@ export async function loadWeights(manifest, modelConfig, options = {}) {
         });
       }
     }
-    log.debug('Pipeline', 'MoE model - experts will be loaded on demand');
+    log.debug('Pipeline', `MoE expert preparation: ${dopplerLoader.getLoadTiming()?.expertPreparation?.status}`);
   }
 
   return {

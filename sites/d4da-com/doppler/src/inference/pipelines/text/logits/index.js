@@ -14,14 +14,19 @@ export { readBufferWithCleanup } from './readback.js';
 // Imports for computeLogits orchestrator
 import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
-import { runLayerNorm, runMatmul, runRMSNorm, runScale, castF16ToF32, castF32ToF16, runLmHeadSelectLogitsF16 } from '../../../../gpu/kernel-selector.js';
+import { runLayerNorm } from '../../../../gpu/kernels/layernorm.js';
+import { runMatmul } from '../../../../gpu/kernels/matmul.js';
+import { runRMSNorm } from '../../../../gpu/kernels/rmsnorm.js';
+import { runScale } from '../../../../gpu/kernels/scale.js';
+import { castF16ToF32, castF32ToF16 } from '../../../../gpu/kernels/cast.js';
+import { runLmHeadSelectLogitsF16 } from '../../../../gpu/kernels/lm-head-select-logits.js';
 import { createTensor, tensorElementBytes } from '../../../../gpu/tensor.js';
 import { createLogitsInputTensor, resolveLogitsNormWeight } from './gpu-executor.js';
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, requireWeightDtype } from '../../../../gpu/weight-buffer.js';
 import { kernelTrace, traceStep } from '../kernel-trace.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
 import { runProbes } from '../probes.js';
-import { f16BufferToF32 } from './cpu.js';
+import { decodeFloat16Array } from '../../../../formats/float16.js';
 import {
   resolveCpuWeightDims,
   computeChunkedLogitsTensorGPU,
@@ -30,7 +35,7 @@ import {
 import { finalizeLogits } from './cpu-output.js';
 import { readBufferWithCleanup } from './readback.js';
 import { resolveLogitInputScale, resolveLogitOutputScale } from './scale-policy.js';
-import { getLogitsHealth } from '../debug-utils/index.js';
+import { getLogitsHealth } from '../debug-utils/health-metrics.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { getKernelPathMatmulPrecision, getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
@@ -117,7 +122,7 @@ async function traceTensorHealth(label, tensor, elementCount) {
   }
   const bytesPerElement = tensorElementBytes(dtype, tensor);
   const data = await readBuffer(buffer, elementCount * bytesPerElement);
-  let values = dtype === 'f16' ? f16BufferToF32(data) : new Float32Array(data);
+  let values = dtype === 'f16' ? decodeFloat16Array(new Uint16Array(data)) : new Float32Array(data);
   if (tensor.precision === 'two-f32') {
     // Observation only: reconstruction never feeds values back into execution.
     const components = values;
@@ -571,8 +576,10 @@ export async function computeLogits(
     }
 
     if (selectedTokenIds && resolveLogitOutputScale(config) === 1) {
-      if (lastPositionOnly !== true) {
-        throw new Error('[Logits] selectedTokenIds requires lastPositionOnly=true.');
+      // A one-token final prefill chunk already has exactly one hidden row;
+      // resolveLmHeadMatmulConfig intentionally skips the redundant row slice.
+      if (matmulRows !== 1) {
+        throw new Error('[Logits] selectedTokenIds requires exactly one hidden row; set lastPositionOnly=true.');
       }
       if (lmHeadBias != null) {
         throw new Error('[Logits] selectedTokenIds with LM-head bias requires the full GPU logits path.');

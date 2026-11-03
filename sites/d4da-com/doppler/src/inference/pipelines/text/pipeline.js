@@ -3,7 +3,7 @@ import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/devic
 import { getUniformCacheStats } from '../../../gpu/uniform-cache.js';
 import { getBufferPool as getGlobalBufferPool, readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { log } from '../../../debug/index.js';
-import { configurePerfGuards } from '../../../gpu/perf-guards.js';
+import { configurePerfGuards } from '../../../debug/perf-guards.js';
 import { MoERouter } from '../../moe-router.js';
 import { DecodeBufferManager } from '../../decode-buffers.js';
 import { DecodeRing } from '../../decode-ring.js';
@@ -34,7 +34,7 @@ import {
 } from './model-load.js';
 import { resolvePerLayerInputsSession } from './generator/session-context.js';
 import { getKernelPathActivationDtype } from '../../../config/kernel-path-loader.js';
-import { applyPipelineDebugConfig } from './debug-utils.js';
+import { applyPipelineDebugConfig } from './debug-utils/config.js';
 import { resolveLayerPipeline } from './layer-plan.js';
 import { compileExecutionPlanState, resolveActiveExecutionPlan } from './execution-plan.js';
 import { assertDtypeConsistency } from './dtype-contract.js';
@@ -110,12 +110,12 @@ export class InferencePipeline extends PipelineState {
     return initializeImpl.call(this, contexts);
   }
 
-  async loadModel(manifest) {
-    return loadModelImpl.call(this, manifest);
+  async loadModel(manifest, options = {}) {
+    return loadModelImpl.call(this, manifest, options);
   }
 
-  async _loadWeights() {
-    return _loadWeightsImpl.call(this);
+  async _loadWeights(options = {}) {
+    return _loadWeightsImpl.call(this, options);
   }
 
   setPreloadedWeights(weights) {
@@ -253,6 +253,14 @@ export class InferencePipeline extends PipelineState {
   decodeStepLogits(currentIds, options = {}) {
     assertNotAborted(options?.signal);
     return this.generator.decodeStepLogits(currentIds, options);
+  }
+
+  beginDiagnosticSequence(options = {}) {
+    return this.generator.beginDiagnosticSequence(options);
+  }
+
+  endDiagnosticSequence() {
+    return this.generator.endDiagnosticSequence();
   }
 
   prefillWithToken(prompt, options, tokenContract) {
@@ -454,6 +462,12 @@ export class InferencePipeline extends PipelineState {
       stats.used += kvStats.allocated || 0;
     }
 
+    const decodeStats = this.decodeBuffers?.getStats();
+    if (decodeStats) {
+      stats.decodeBuffers = decodeStats;
+      stats.used += decodeStats.totalBytes;
+    }
+
     if (this.emulation?.config?.statsEnabled) {
       stats.emulation = this.emulation.getStats();
     }
@@ -557,6 +571,8 @@ export class InferencePipeline extends PipelineState {
   }
 
   releaseGPUResources() {
+    this.wholeTokenProgram?.program.destroy();
+    this.wholeTokenProgram = null;
     this.decodeBuffers?.release();
     this.decodeRing?.release();
     destroyMoERouter(this.moeRouter);

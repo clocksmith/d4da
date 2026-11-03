@@ -1,4 +1,5 @@
 import { releasePerLayerInputBuffer } from './per-layer-buffer.js';
+import { isGreedySampling } from '../../../../rules/greedy-sampling.js';
 export { releasePerLayerInputBuffer } from './per-layer-buffer.js';
 import { tensorElementBytes } from '../../../../gpu/tensor.js';
 import { getActivationRepresentation } from './activation-storage.js';
@@ -10,11 +11,11 @@ import { recordHistoryPenalties } from '../../../../gpu/kernels/rep-penalty.js';
 
 import { resetSubmitStats, logSubmitStats } from '../../../../gpu/submit-tracker.js';
 import { createCommandRecorder, createProfilingRecorder, CommandRecorder } from '../../../../gpu/command-recorder.js';
-import { allowReadback } from '../../../../gpu/perf-guards.js';
+import { allowReadback } from '../../../../debug/perf-guards.js';
 
 import { log } from '../../../../debug/index.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import { isDecodeRecorderEnabled, isProfileDecodeRecorderEnabled } from '../execution-plan.js';
+import { attachPreparedDecodeWorkspace, isDecodeRecorderEnabled, isProfileDecodeRecorderEnabled } from '../execution-plan.js';
 import { sample, applyRepetitionPenalty, applyPresencePenalty, logitsSanity } from '../sampling.js';
 
 import { embed } from '../embed.js';
@@ -22,18 +23,21 @@ import { resolvePerLayerInputsSession } from './session-context.js';
 import { processLayer } from '../layer.js';
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits } from '../logits/index.js';
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from '../../../../gpu/weight-buffer.js';
-import { decodeReadback } from '../debug-utils/index.js';
+import { decodeReadback } from '../debug-utils/readback-decoding.js';
 import { captureObservedFusedDecodeLogits, emitObservedLogits } from '../generator-logits-observation.js';
 
-import { parseFinitenessStatusWords } from '../finiteness-guard-status.js';
+import { FINITENESS_RESET_WORDS, FinitenessError, parseFinitenessStatusWords } from '../finiteness-guard-status.js';
 
 import { hasConvLayers } from '../layer.js';
 import { advanceDecodeStepCount } from '../tsir-fixture-writer.js';
+import { WHOLE_TOKEN_DRY_STEP_STOP, decodeWholeTokenStep, verifyWholeTokenProgramAhead, wholeTokenProgramRequested } from './whole-token-lane.js';
+import { readMappedBufferCopy, readSampledTokenFromStagingBuffer } from './decode-readback.js';
+export { readMappedBufferCopy, readSampledTokenFromStagingBuffer };
 import { preparePerLayerInputs, prefetchPerLayerRow } from '../per-layer-inputs.js';
 
 export const UNKNOWN_TOKEN_TEXT = '<unknown>';
 
-export const FINITENESS_RESET_WORDS = new Uint32Array(4);
+export { FINITENESS_RESET_WORDS, FinitenessError };
 
 export function sumProfileTimings(timings) {
   if (!timings || Object.keys(timings).length === 0) return null;
@@ -119,13 +123,6 @@ export function getReusableSampleReadbackBuffer(state, device, size) {
   return buffer;
 }
 
-export class FinitenessError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'FinitenessError';
-  }
-}
-
 export function shouldLogProfileStep(state, step) {
   const profilerConfig = state.runtimeConfig?.shared?.debug?.profiler;
   const every = profilerConfig?.logEveryDecodeSteps ?? 1;
@@ -146,73 +143,6 @@ export function shouldUseFusedDecodeSampling(config) {
     && config.gpuSamplingEnabled === true
     && config.fusedDecodeDisabled !== true
     && !hasConvLayers(config.layerTypes ?? []);
-}
-
-export async function readSampledTokenFromStagingBuffer(stagingBuffer, options = {}) {
-  const ownsStagingBuffer = options.ownsStagingBuffer === true;
-  const hasFinitenessBuffer = options.hasFinitenessBuffer === true;
-  const ring = options.ring ?? null;
-  const cleanupRecorder = options.cleanupRecorder ?? null;
-  const timing = {
-    mapWaitMs: 0,
-    cleanupMs: 0,
-    copyMs: 0,
-  };
-  let mapped = false;
-  let cleanupCompleted = false;
-
-  try {
-    const mapStart = performance.now();
-    await stagingBuffer.mapAsync(GPUMapMode.READ);
-    timing.mapWaitMs = performance.now() - mapStart;
-    mapped = true;
-    const cleanupStart = performance.now();
-    await cleanupRecorder?.completeDeferredCleanup();
-    timing.cleanupMs = performance.now() - cleanupStart;
-    cleanupCompleted = true;
-    const copyStart = performance.now();
-    const mappedWords = new Uint32Array(stagingBuffer.getMappedRange());
-    if (mappedWords[0] === 0xFFFFFFFF) throw new Error('[Sampling] No finite candidate logits.');
-    const result = {
-      nextToken: mappedWords[0],
-      finitenessStatus: hasFinitenessBuffer
-        ? parseFinitenessStatusWords(mappedWords, 1)
-        : parseFinitenessStatusWords(FINITENESS_RESET_WORDS, 0),
-      timing,
-    };
-    timing.copyMs = performance.now() - copyStart;
-    return result;
-  } finally {
-    if (mapped) stagingBuffer.unmap();
-    try {
-      if (!cleanupCompleted) {
-        await cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
-      }
-    } finally {
-      if (ownsStagingBuffer) {
-        stagingBuffer.destroy();
-      }
-      ring?.advance();
-    }
-  }
-}
-
-export async function readMappedBufferCopy(stagingBuffer, options = {}) {
-  const ownsStagingBuffer = options.ownsStagingBuffer !== false;
-  let mapped = false;
-
-  try {
-    await stagingBuffer.mapAsync(GPUMapMode.READ);
-    mapped = true;
-    return stagingBuffer.getMappedRange().slice(0);
-  } finally {
-    if (mapped) {
-      stagingBuffer.unmap();
-    }
-    if (ownsStagingBuffer) {
-      stagingBuffer.destroy();
-    }
-  }
 }
 
 export async function runDecodeLayers(state, tokenId, opts, helpers) {
@@ -366,7 +296,33 @@ export async function submitDecodeRecorderProfile(state, opts, recorder, profile
   }
 }
 
+export function resolveDecodeLayerSubmitInterval(decodeLoop, recorder) {
+  const interval = decodeLoop?.layerSubmitInterval ?? null;
+  if (interval === null) return null;
+  if (!Number.isSafeInteger(interval) || interval < 1) {
+    throw new Error('decodeLoop.layerSubmitInterval must be a positive integer or null.');
+  }
+  if (!recorder) {
+    throw new Error('decodeLoop.layerSubmitInterval requires a recorded decode step; the unrecorded decode path cannot use it.');
+  }
+  return interval;
+}
+
+// With `attach`, the whole-token lane observes the step through its recorder.
+const recordedStep = (state, currentIds, opts, helpers, dryRun) => (attach) => decodeStepBody(state, currentIds, opts, helpers,
+  (s, o) => { const recorder = createDecodeRecorder(s, o); attach?.(recorder); return recorder; }, dryRun);
 export async function decodeStep(state, currentIds, opts, helpers) {
+  const runRecorded = recordedStep(state, currentIds, opts, helpers, false);
+  return wholeTokenProgramRequested(state, opts) ? decodeWholeTokenStep(state, currentIds, runRecorded) : runRecorded(null);
+}
+// Verify a kept whole-token program on decode step 1 before it runs: the ordinary step at
+// `position`, with a placeholder input token, is recorded and stopped before its submit.
+export function verifyDecodeStepAhead(state, position, placeholderToken, opts, helpers) {
+  return verifyWholeTokenProgramAhead(state, position, placeholderToken,
+    recordedStep(state, new Array(position + 1).fill(placeholderToken), opts, helpers, true));
+}
+// dryRun: no partial submits; WHOLE_TOKEN_DRY_STEP_STOP is thrown in place of the submit.
+async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dryRun = false) {
   const stepWallStart = performance.now();
   const lastToken = currentIds[currentIds.length - 1];
   const numTokens = 1;
@@ -381,7 +337,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
     log.debug('Decode', `[${state.decodeStepCount}] token="${tokenText}" pos=${state.currentSeqLen}`);
   }
   const device = getDevice();
-  const recorder = createDecodeRecorder(state, opts);
+  const recorder = makeRecorder(state, opts);
   const lifecycle = createDecodeStepResources(recorder, releaseBuffer, discardBuffer);
   const { resources } = lifecycle;
   let failed = false;
@@ -392,6 +348,9 @@ export async function decodeStep(state, currentIds, opts, helpers) {
     }
     const context = helpers.buildLayerContext(recorder, true, opts.debugLayers, executionPlan);
     context.currentTokenIds = [lastToken];
+    const decodeSession = state.resolvedRuntimeSession?.runtime?.session ?? state.runtimeConfig.inference.session;
+    attachPreparedDecodeWorkspace(decodeSession.usePreparedDecodeWorkspace, recorder, context, device);
+    const layerSubmitInterval = dryRun ? null : resolveDecodeLayerSubmitInterval(decodeSession.decodeLoop, recorder);
     state.decodeBuffers.resetPingPong();
     const decodeHiddenBuffer = state.decodeBuffers.getHiddenBuffer();
     const decodeAltBuffer = state.decodeBuffers.getOutputHiddenBuffer();
@@ -475,6 +434,10 @@ export async function decodeStep(state, currentIds, opts, helpers) {
           perLayerInputs[l] = null;
         }
         context.perLayerInputBuffer = null;
+        // Encode-ahead: queue order keeps every later layer behind this prefix.
+        if (layerSubmitInterval && (l + 1) % layerSubmitInterval === 0 && l + 1 < config.numLayers) {
+          recorder.submitPartial();
+        }
 
         if (isGpuBufferInstance(prevStates) && prevStates !== hiddenStates) {
           const isPreAllocated = isOwnedDecodeBuffer(prevStates, decodeHiddenBuffer, decodeAltBuffer);
@@ -543,7 +506,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
       resources.register(logitsBuffer, 'decode logits');
       const ringTokensBuffer = ringSlot?.tokens ?? null;
       await recordHistoryPenalties(recorder, logitsBuffer, currentIds, { ...opts, vocabSize, logitsDtype });
-      const sampleOutputBuffer = opts.temperature < samplingDefaults.greedyThreshold
+      const sampleOutputBuffer = isGreedySampling(opts.temperature, opts.topK, samplingDefaults.greedyThreshold)
         ? await recordArgmax(recorder, logitsBuffer, vocabSize, {
           padTokenId,
           logitSoftcap,
@@ -579,6 +542,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
         encoder.copyBufferToBuffer(state.finitenessBuffer, 0, stagingBuffer, 4, 16);
       }
 
+      if (dryRun) throw WHOLE_TOKEN_DRY_STEP_STOP;
       const readbackMode = executionPlan?.readbackMode;
       const isOverlapped = readbackMode === 'overlapped';
 
@@ -800,6 +764,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
       }
     }
 
+    if (dryRun) throw new Error('A decode step verified ahead requires recorded fused GPU sampling.');
     if (state.finitenessBuffer) {
       const isInfiniteData = await readBuffer(state.finitenessBuffer, 16);
       const u32 = new Uint32Array(isInfiniteData.buffer, isInfiniteData.byteOffset, 4);
@@ -872,8 +837,12 @@ export async function decodeStepLogits(state, currentIds, opts, helpers) {
       opts,
       {
         ...helpers,
-        buildLayerContext: (ignoredRecorder, isDecode, debugLayers, executionPlan) =>
-          helpers.buildLayerContext(recorder, isDecode, debugLayers, executionPlan),
+        buildLayerContext: (ignoredRecorder, isDecode, debugLayers, executionPlan) => {
+          const context = helpers.buildLayerContext(recorder, isDecode, debugLayers, executionPlan);
+          attachPreparedDecodeWorkspace((state.resolvedRuntimeSession?.runtime?.session
+            ?? state.runtimeConfig.inference.session).usePreparedDecodeWorkspace, recorder, context, getDevice());
+          return context;
+        },
       }
     ));
 

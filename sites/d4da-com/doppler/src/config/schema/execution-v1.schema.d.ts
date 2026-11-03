@@ -107,6 +107,22 @@ export interface ExecutionV1DecodeLoopSchema {
   submitLatencyThresholdMs: number | null;
   /** Explicit cap for one multi-token decode submission. Absent uses rule policy. */
   maxBatchDecodeTokens?: number | null;
+  /**
+   * Recorded single-token decode submits the work encoded so far after every N layers,
+   * so the GPU executes earlier layers while later ones are encoded. Absent or null
+   * keeps one submission per token.
+   */
+  layerSubmitInterval?: number | null;
+  /**
+   * Single-token decode observes four ordinary recorded steps, builds one
+   * whole-token command program (prebuilt bind groups, packed uniforms, one
+   * compute pass, 4-byte sampled-token readback) and replays it, encoding the
+   * next token while the GPU runs the current one. Absent or false keeps the
+   * ordinary recorded step. The input token and context thresholds come from
+   * operation declarations; fails closed when the observed steps disagree, and
+   * re-observes when a step leaves the declared positions or its plan changes.
+   */
+  wholeTokenProgram?: boolean;
   ringTokens: number | null;
   ringStop: number | null;
   ringStaging: number | null;
@@ -175,10 +191,12 @@ export interface ExecutionV1SessionSchema {
   decodeLoop: ExecutionV1DecodeLoopSchema | null;
   perLayerInputs: ExecutionV1PerLayerInputsSessionSchema;
   speculation: ExecutionV1SelfSpeculationSchema | null;
-  /** "sync" (default): wait each prefill chunk. "async": queue without waiting. */
+  /** "sync" (default): wait each prefill chunk. "async": queue within the runtime in-flight limit. */
   prefillChunkSubmitMode: 'sync' | 'async';
   /** Optional resolved runtime limit on layers retained by one prefill recorder. */
   prefillChunkLayers?: number;
+  /** Runtime-only positive limit on submitted/recording prefill chunks. */
+  prefillMaxInFlightChunks?: number;
   /** Nullable token count for streaming prompt prefill before final logits. */
   prefillTokenChunkSize: number | null;
   /** Skip KV-cache writes for embedding-only hidden-state prefill routes. */
@@ -200,7 +218,7 @@ export interface ExecutionV1SessionSchema {
   /** Optional Q4_K fused gate/up variant and pipeline constants keyed by phase. */
   fusedFfnQ4K: {
     decode?: {
-      variant?: 'q4k_metal_simd16' | null;
+      variant?: 'q4k_metal_simd16' | 'q4k_subgroup8' | null;
       pipelineConstants?: Record<string, number | boolean> | null;
     };
     prefill?: {
@@ -226,6 +244,9 @@ export interface ExecutionV1SessionSchema {
   useLinearAttentionQKVZProjectionFusion: boolean;
   /** Opt into linear-attention decode core fusion. Requires qRep=1 and head dims fitting one workgroup. */
   useLinearAttentionFusedDecodeCore: boolean;
+  /** F32 head-K-128 prefill retaining recurrent rows between tokens. */
+  useLinearAttentionRegisterPrefill: boolean;
+  useLinearAttentionRegisterDecode: boolean;
   linearRecurrentStatePrecision: 'f32' | 'two-f32';
   intermediatePrecision: 'f32' | 'two-f32' | null;
   /** Opt into WideTile Q4_K matmul + residual epilogue fusion. */
@@ -242,6 +263,8 @@ export interface ExecutionV1SessionSchema {
   useF32AccumF16ioMatmul: boolean;
   /** Fuse greedy decode LM-head f16-weight GEMV with top-1 selection. Requires greedy sampling with no repetition penalty. */
   useGreedyLmHeadArgmaxFusion: boolean;
+  /** Session-owned F32 single-token scratch and exact-resource prepared bindings. */
+  usePreparedDecodeWorkspace: boolean;
 }
 
 // === Policies ===

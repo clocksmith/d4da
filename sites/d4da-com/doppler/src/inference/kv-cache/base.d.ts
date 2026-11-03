@@ -87,7 +87,7 @@ export class KVCache {
    * Does NOT submit - caller is responsible for submitting the encoder.
    */
   recordUpdateFromGPU(
-    recorder: import('../../gpu/kernel-selector.js').CommandRecorder,
+    recorder: import('../../gpu/command-recorder.js').CommandRecorder,
     layerIdx: number,
     keysBuffer: GPUBuffer,
     valuesBuffer: GPUBuffer,
@@ -101,7 +101,7 @@ export class KVCache {
    * Does NOT submit - caller is responsible for submitting the recorder.
    */
   recordUpdateF32ToF16FromGPU(
-    recorder: import('../../gpu/kernel-selector.js').CommandRecorder,
+    recorder: import('../../gpu/command-recorder.js').CommandRecorder,
     layerIdx: number,
     keysBuffer: GPUBuffer,
     valuesBuffer: GPUBuffer,
@@ -160,6 +160,8 @@ export class KVCache {
   /**
    * Truncate cache to a specific length (for rollback)
    */
+  /** Advance sequence bookkeeping for rows a replayed decode program wrote on the GPU. */
+  markAppended(layerIdx: number, startPos: number, numTokens: number): void;
   truncate(length: number): void;
 
   /**

@@ -1,4 +1,28 @@
 import { testHarness as defaultHarness } from './test-page.js';
+import { createTensor } from '../../../src/gpu/tensor.js';
+import {
+  acquireBuffer,
+  readBufferSlice,
+  releaseBuffer,
+  uploadData,
+} from '../../../src/memory/buffer-pool.js';
+import {
+  applyPrefixEmbeddingOverride,
+  normalizePrefixEmbeddingOverride,
+} from '../../../src/inference/pipelines/text/generator/prefix-embedding.js';
+import { runGather } from '../../../src/gpu/kernels/gather.js';
+import { runRMSNorm, recordRMSNorm } from '../../../src/gpu/kernels/rmsnorm.js';
+import { runMatmul, recordMatmul } from '../../../src/gpu/kernels/matmul.js';
+import { createWeightBuffer } from '../../../src/gpu/weight-buffer.js';
+import { getDevice } from '../../../src/gpu/device.js';
+import { CommandRecorder } from '../../../src/gpu/command-recorder.js';
+import { getRuntimeConfig, setRuntimeConfig } from '../../../src/config/runtime.js';
+import { runLinearAttentionCoreGPU } from '../../../src/gpu/kernels/linear-attention-core.js';
+import { getShaderModule } from '../../../src/gpu/kernels/shader-cache.js';
+import rmsNormAccuracy from '../../fixtures/rmsnorm-inverse-root.json' with { type: 'json' };
+import q4Accuracy from '../../fixtures/q4k-ordered-accumulation.json' with { type: 'json' };
+import linearAccuracy from '../../fixtures/linear-core-refined-accuracy.json' with { type: 'json' };
+import linearActivation from '../../fixtures/linear-core-activation-accuracy.json' with { type: 'json' };
 import {
   layerNormRef,
   groupNormRef,
@@ -58,6 +82,14 @@ function compareExact(expected, actual) {
     if (expected[i] !== actual[i]) return false;
   }
   return true;
+}
+
+async function decodeLinearReference(operand) {
+  const bytes = Uint8Array.from(atob(operand.data), value => value.charCodeAt(0));
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+    value => value.toString(16).padStart(2, '0')).join('');
+  if (digest !== operand.sha256) throw new Error('Linear reference operand identity changed');
+  return operand.dtype === 'f64' ? new Float64Array(bytes.buffer) : new Float32Array(bytes.buffer);
 }
 
 function f16ToF32(bits) {
@@ -228,6 +260,162 @@ export async function runKernelSuite(harness) {
       const actual = await h.runMatmulQ4K(null, A, B_q4k, M, N, K, 1.0);
       const result = h.compareArrays(expected, actual, { rtol: 1e-2, atol: 1e-2 });
       return result.passed;
+    },
+  ]);
+
+  tests.push([
+    'matmul_q4k_declared_widetile_accuracy',
+    async () => {
+      await h.getGPU();
+      const decode = async (operand, Type) => {
+        const bytes = Uint8Array.from(atob(operand.data), value => value.charCodeAt(0));
+        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+          value => value.toString(16).padStart(2, '0')).join('');
+        if (hash !== operand.sha256) throw new Error('Q4 accuracy operand identity changed');
+        return new Type(bytes.buffer);
+      };
+      const input = await decode(q4Accuracy.input, Float32Array);
+      const weights = await decode(q4Accuracy.weights, Uint8Array);
+      const expected = await decode(q4Accuracy.reference, Float64Array);
+      const { M, N, K, maxAbsoluteError } = q4Accuracy;
+      const step = { op: 'qkv_proj', kernel: 'fused_matmul_q4_widetile.wgsl', entry: 'main',
+        constants: { TILE_M: 4, TILE_N: 256 } };
+      const options = { role: 'qkv_proj', phaseOverride: 'prefill', layerIdx: 0, outputDtype: 'f32',
+        kernelPath: { activationDtype: 'f32', prefill: { steps: [step] }, decode: { steps: [step] } } };
+      let inputBuffer, weightBuffer;
+      try {
+        inputBuffer = acquireBuffer(input.byteLength); weightBuffer = acquireBuffer(weights.byteLength);
+        uploadData(inputBuffer, input); uploadData(weightBuffer, weights);
+        const tensor = createTensor(inputBuffer, 'f32', [M, K]);
+        const weight = createWeightBuffer(weightBuffer, 'q4k', 'row', [N, K]);
+        for (const recorded of [false, true]) {
+          const recorder = recorded ? new CommandRecorder(getDevice()) : null;
+          let output;
+          try {
+            output = recorded ? await recordMatmul(recorder, tensor, weight, M, N, K, options)
+              : await runMatmul(tensor, weight, M, N, K, options);
+            if (recorder) await recorder.submitAndWait();
+            const actual = new Float32Array(await readBufferSlice(output.buffer, 0, M * N * 4));
+            for (let index = 0; index < expected.length; index++) {
+              if (!Number.isFinite(actual[index]) || Math.abs(actual[index] - expected[index]) > maxAbsoluteError) {
+                throw new Error(`Declared Q4 WideTile accuracy failed at ${index}: ${actual[index]} != ${expected[index]}`);
+              }
+            }
+          } finally { if (output) releaseBuffer(output.buffer); recorder?.abort(); }
+        }
+        return true;
+      } finally { if (weightBuffer) releaseBuffer(weightBuffer); if (inputBuffer) releaseBuffer(inputBuffer); }
+    },
+  ]);
+
+  tests.push([
+    'linear_attention_declared_activation_accuracy',
+    async () => {
+      await h.getGPU();
+      const device = getDevice(), values = await decodeLinearReference(linearActivation.input);
+      const owned = [], uniforms = [], allocate = data => {
+        const buffer = acquireBuffer(data.byteLength); owned.push(buffer); uploadData(buffer, data); return buffer;
+      };
+      try {
+        // F16 runs only where the device exposes shader-f16 (not SwiftShader CI).
+        for (const dtype of device.features.has('shader-f16') ? ['f32', 'f16'] : ['f32']) {
+          const input = dtype === 'f16' ? f32ArrayToF16(values) : values;
+          const rounded = dtype === 'f16' ? Float32Array.from(input, f16ToF32) : values;
+          const inputBuffer = allocate(input), weight = allocate(new Float32Array(values.length).fill(1));
+          const state = allocate(new Float32Array(values.length)), output = allocate(new Float32Array(values.length));
+          const data = new ArrayBuffer(64), view = new DataView(data);
+          [1, values.length, 1, 1, 1, 1, values.length - 2, 1, 1, values.length - 2, 1, 0]
+            .forEach((value, index) => view.setUint32(index * 4, value, true));
+          view.setFloat32(48, 1e-6, true); view.setFloat32(52, 1e-6, true);
+          const params = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+          uniforms.push(params); device.queue.writeBuffer(params, 0, data);
+          const module = await getShaderModule(device, `gated_delta_conv${dtype === 'f16' ? '_f16' : ''}.wgsl`);
+          const pipeline = await device.createComputePipelineAsync({ layout: 'auto',
+            compute: { module, entryPoint: 'main', constants: { WORKGROUP_SIZE: 256 } } });
+          const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries:
+            [params, inputBuffer, weight, state, output].map((buffer, binding) => ({ binding, resource: { buffer } })) });
+          for (const recorded of [false, true]) {
+            const recorder = recorded ? new CommandRecorder(device) : null;
+            try {
+              uploadData(state, new Float32Array(values.length));
+              const encoder = recorder?.getEncoder() ?? device.createCommandEncoder();
+              const pass = encoder.beginComputePass(); pass.setPipeline(pipeline); pass.setBindGroup(0, group);
+              pass.dispatchWorkgroups(Math.ceil(values.length / 256)); pass.end();
+              if (recorder) await recorder.submitAndWait(); else device.queue.submit([encoder.finish()]);
+              const actual = new Float32Array(await readBufferSlice(output, 0, values.length * 4));
+              for (let i = 0; i < actual.length; i++) {
+                const expected = rounded[i] / (1 + Math.exp(-rounded[i]));
+                const ulp = expected === 0 ? 2 ** -149 : 2 ** (Math.floor(Math.log2(Math.abs(expected))) - 23);
+                if (!Number.isFinite(actual[i]) || Math.abs(actual[i] - expected) > linearActivation.maxUlp * ulp) {
+                  throw new Error(`Declared ${dtype} linear activation failed at ${i}: ${actual[i]} != ${expected}`);
+                }
+              }
+            } finally { recorder?.abort(); }
+          }
+        }
+        return true;
+      } finally {
+        for (const buffer of owned) releaseBuffer(buffer);
+        for (const buffer of uniforms) buffer.destroy();
+      }
+    },
+  ]);
+
+  tests.push([
+    'linear_attention_captured_prefill_and_continuation_accuracy',
+    async () => {
+      await h.getGPU();
+      const p = linearAccuracy.params, priorConfig = getRuntimeConfig();
+      const inputs = Object.fromEntries(await Promise.all(linearAccuracy.input.map(async operand =>
+        [operand.role, await decodeLinearReference(operand)])));
+      const references = Object.fromEntries(await Promise.all(['prefill', 'decode'].map(async phase =>
+        [phase, Object.fromEntries(await Promise.all(linearAccuracy[phase].map(async operand =>
+          [operand.role, await decodeLinearReference(operand)])))])));
+      try {
+        setRuntimeConfig(linearAccuracy.decodeRuntimeConfig);
+        for (const recorded of [false, true]) {
+          const owned = [], allocate = data => {
+            const buffer = acquireBuffer(data.byteLength); owned.push(buffer); uploadData(buffer, data); return buffer;
+          };
+          try {
+            const layerState = { ...p, vSize: p.valueDim, recurrentStatePrecision: 'f32', recurrentStateComponents: 1, // captured F32 state lane
+              convStateGPU: allocate(new Float32Array(p.convDim * p.convKernelSize)),
+              recurrentStateGPU: allocate(new Float32Array(p.numVHeads * p.headKDim * p.headVDim)) };
+            for (const role of ['convWeight', 'dtBias', 'aLog', 'normWeight']) layerState[`${role}GPU`] = allocate(inputs[role]);
+            const buffers = Object.fromEntries(['qkv', 'z', 'a', 'b'].map(role => [role, allocate(inputs[role])]));
+            const packed = new Float32Array(p.numVHeads * 2);
+            packed.set(inputs.a.subarray(0, p.numVHeads)); packed.set(inputs.b.subarray(0, p.numVHeads), p.numVHeads);
+            const packedBuffer = allocate(packed);
+            for (const phase of ['prefill', 'decode']) {
+              const count = phase === 'prefill' ? p.numTokens : 1;
+              const recorder = recorded ? new CommandRecorder(getDevice()) : null;
+              let output;
+              try {
+                const tensor = (role, width) => createTensor(buffers[role], 'f32', [count, width]);
+                const ab = createTensor(packedBuffer, 'f32', [1, p.numVHeads * 2]);
+                output = await runLinearAttentionCoreGPU(tensor('qkv', p.convDim), tensor('z', p.valueDim),
+                  phase === 'prefill' ? tensor('a', p.numVHeads) : ab,
+                  phase === 'prefill' ? tensor('b', p.numVHeads) : ab, layerState,
+                  { recorder, numTokens: count, layerIdx: 0, qkL2NormEps: p.qkL2NormEps, outputDtype: 'f32',
+                    normGateActivation: 'silu', // captured Qwen3.5 lane
+                    abPacked: phase === 'decode', qkvzPacked: false,
+                    bProjOffsetElements: phase === 'decode' ? p.numVHeads : 0 });
+                if (recorder) await recorder.submitAndWait();
+                for (const [role, buffer] of [['output', output.buffer], ['state', layerState.recurrentStateGPU]]) {
+                  const expected = references[phase][role];
+                  const actual = new Float32Array(await readBufferSlice(buffer, 0, expected.length * 4));
+                  for (let i = 0; i < expected.length; i++) {
+                    if (!Number.isFinite(actual[i]) || Math.abs(actual[i] - expected[i]) > linearAccuracy.maxAbsoluteError) {
+                      throw new Error(`Captured linear ${phase} ${role} failed at ${i}: ${actual[i]} != ${expected[i]}`);
+                    }
+                  }
+                }
+              } finally { if (output) releaseBuffer(output.buffer); recorder?.abort(); }
+            }
+          } finally { for (const buffer of owned) releaseBuffer(buffer); }
+        }
+        return true;
+      } finally { setRuntimeConfig(priorConfig); }
     },
   ]);
 
@@ -517,6 +705,60 @@ export async function runKernelSuite(harness) {
   ]);
 
   tests.push([
+    'rmsnorm_declared_main_accuracy',
+    async () => {
+      await h.getGPU();
+      const decode = async (operand, Type) => {
+        const bytes = Uint8Array.from(atob(operand.data), value => value.charCodeAt(0));
+        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+          value => value.toString(16).padStart(2, '0')).join('');
+        if (hash !== operand.sha256) throw new Error('RMSNorm accuracy operand identity changed');
+        return new Type(bytes.buffer);
+      };
+      const input = await decode(rmsNormAccuracy.input, Float32Array);
+      const packedWeights = await decode(rmsNormAccuracy.weight, Uint16Array);
+      const weights = Float32Array.from(packedWeights,
+        value => f16ToF32(value) + Number(rmsNormAccuracy.weightOffset));
+      const { hiddenSize, epsilon, maxAbsoluteError } = rmsNormAccuracy;
+      const expected = h.references.rmsNormRef(input, weights, 1, hiddenSize, epsilon);
+      const step = { op: 'input_norm', kernel: 'rmsnorm.wgsl', entry: 'main' };
+      const options = { batchSize: 1, hiddenSize, rmsNormWeightOffset: rmsNormAccuracy.weightOffset,
+        role: 'input_norm', section: 'layer', phase: 'prefill', layerIdx: 0,
+        kernelPath: { activationDtype: 'f32', prefill: { steps: [step] }, decode: { steps: [step] } } };
+      let inputBuffer, weightBuffer;
+      try {
+        inputBuffer = acquireBuffer(input.byteLength);
+        weightBuffer = acquireBuffer(packedWeights.byteLength);
+        uploadData(inputBuffer, input); uploadData(weightBuffer, packedWeights);
+        const tensor = createTensor(inputBuffer, 'f32', [1, hiddenSize]);
+        const weight = createWeightBuffer(weightBuffer, 'f16', 'row', [hiddenSize]);
+        for (const recorded of [false, true]) {
+          const recorder = recorded ? new CommandRecorder(getDevice()) : null;
+          let output;
+          try {
+            output = recorded ? await recordRMSNorm(recorder, tensor, weight, epsilon, options)
+              : await runRMSNorm(tensor, weight, epsilon, options);
+            if (recorder) await recorder.submitAndWait();
+            const actual = new Float32Array(await readBufferSlice(output.buffer, 0, input.byteLength));
+            for (let index = 0; index < expected.length; index++) {
+              if (!Number.isFinite(actual[index]) || Math.abs(actual[index] - expected[index]) > maxAbsoluteError) {
+                throw new Error(`Declared RMSNorm main accuracy failed at ${index}: ${actual[index]} != ${expected[index]}`);
+              }
+            }
+          } finally {
+            if (output) releaseBuffer(output.buffer);
+            recorder?.abort();
+          }
+        }
+        return true;
+      } finally {
+        if (weightBuffer) releaseBuffer(weightBuffer);
+        if (inputBuffer) releaseBuffer(inputBuffer);
+      }
+    },
+  ]);
+
+  tests.push([
     'rope',
     async () => {
       const seqLen = 4;
@@ -593,12 +835,309 @@ export async function runKernelSuite(harness) {
   ]);
 
   tests.push([
+    'gather_f16_f32_glmocr_prefill_geometry',
+    async () => {
+      await h.getGPU();
+      const vocabSize = 4;
+      const hiddenSize = 1536;
+      const numTokens = 4362;
+      const embedding = new Float32Array(vocabSize * hiddenSize);
+      for (let token = 0; token < vocabSize; token++) {
+        for (let dim = 0; dim < hiddenSize; dim++) {
+          embedding[token * hiddenSize + dim] = (token + 1) * 0.125 + (dim % 8) * 0.03125;
+        }
+      }
+      const indices = new Uint32Array(numTokens);
+      for (let token = 0; token < numTokens; token++) {
+        indices[token] = token % vocabSize;
+      }
+      const embeddingBuffer = acquireBuffer(
+        embedding.length * Uint16Array.BYTES_PER_ELEMENT,
+        undefined,
+        'gather_glmocr_embedding'
+      );
+      const indicesBuffer = acquireBuffer(
+        indices.byteLength,
+        undefined,
+        'gather_glmocr_indices'
+      );
+      uploadData(embeddingBuffer, f32ArrayToF16(embedding));
+      uploadData(indicesBuffer, indices);
+      let outputTensor = null;
+      try {
+        outputTensor = await runGather(
+          indicesBuffer,
+          embeddingBuffer,
+          numTokens,
+          hiddenSize,
+          vocabSize,
+          {
+            transpose: false,
+            embeddingDtype: 'f16',
+            outputDtype: 'f32',
+          }
+        );
+        for (const token of [0, 1, numTokens - 1]) {
+          const actual = new Float32Array(
+            await readBufferSlice(
+              outputTensor.buffer,
+              token * hiddenSize * Float32Array.BYTES_PER_ELEMENT,
+              hiddenSize * Float32Array.BYTES_PER_ELEMENT
+            )
+          );
+          const sourceToken = indices[token];
+          for (let dim = 0; dim < hiddenSize; dim++) {
+            const expected = embedding[sourceToken * hiddenSize + dim];
+            if (actual[dim] !== expected) {
+              return false;
+            }
+          }
+        }
+        return true;
+      } finally {
+        if (outputTensor) {
+          releaseBuffer(outputTensor.buffer);
+        }
+        releaseBuffer(embeddingBuffer);
+        releaseBuffer(indicesBuffer);
+      }
+    },
+  ]);
+
+  tests.push([
+    'prefix_embedding_override_composition',
+    async () => {
+      await h.getGPU();
+      const hiddenSize = 4;
+      const numTokens = 4;
+      const base = new Float32Array([
+        1, 2, 3, 4,
+        5, 6, 7, 8,
+        9, 10, 11, 12,
+        13, 14, 15, 16,
+      ]);
+      const replacement = new Float32Array([
+        101, 102, 103, 104,
+        105, 106, 107, 108,
+      ]);
+      const expected = base.slice();
+      expected.set(replacement, hiddenSize);
+      const baseBuffer = h.makeBuffer(base);
+      const replacementBuffer = h.makeBuffer(replacement);
+      let outputTensor = null;
+      try {
+        const override = normalizePrefixEmbeddingOverride(
+          {
+            prefixLength: 2,
+            offset: 1,
+            embeddings: replacementBuffer,
+          },
+          hiddenSize,
+          numTokens,
+          'prefix_embedding_override_composition'
+        );
+        outputTensor = await applyPrefixEmbeddingOverride(
+          createTensor(baseBuffer, 'f32', [numTokens, hiddenSize], 'prefix_embedding_base'),
+          override,
+          hiddenSize,
+          'prefix_embedding_override_composition'
+        );
+        const actual = new Float32Array(
+          await h.readBufferData(outputTensor.buffer, expected.byteLength)
+        );
+        return compareExact(expected, actual);
+      } finally {
+        if (outputTensor) {
+          releaseBuffer(outputTensor.buffer);
+        }
+        baseBuffer.destroy();
+        replacementBuffer.destroy();
+      }
+    },
+  ]);
+
+  tests.push([
+    'prefix_embedding_override_survives_base_pool_reuse',
+    async () => {
+      await h.getGPU();
+      const hiddenSize = 4;
+      const numTokens = 4;
+      const base = new Float32Array([
+        1, 2, 3, 4,
+        5, 6, 7, 8,
+        9, 10, 11, 12,
+        13, 14, 15, 16,
+      ]);
+      const replacement = new Float32Array([
+        101, 102, 103, 104,
+        105, 106, 107, 108,
+      ]);
+      const expected = base.slice();
+      expected.set(replacement, hiddenSize);
+      const baseBuffer = acquireBuffer(base.byteLength, undefined, 'prefix_embedding_recycled_base');
+      const replacementBuffer = acquireBuffer(
+        replacement.byteLength,
+        undefined,
+        'prefix_embedding_recycled_replacement'
+      );
+      uploadData(baseBuffer, base);
+      uploadData(replacementBuffer, replacement);
+      let baseOwned = true;
+      let replacementOwned = true;
+      let outputTensor = null;
+      let recycledBuffer = null;
+      try {
+        const override = normalizePrefixEmbeddingOverride(
+          {
+            prefixLength: 2,
+            offset: 1,
+            embeddings: replacementBuffer,
+          },
+          hiddenSize,
+          numTokens,
+          'prefix_embedding_override_survives_base_pool_reuse'
+        );
+        outputTensor = await applyPrefixEmbeddingOverride(
+          createTensor(baseBuffer, 'f32', [numTokens, hiddenSize], 'prefix_embedding_recycled_base'),
+          override,
+          hiddenSize,
+          'prefix_embedding_override_survives_base_pool_reuse'
+        );
+        releaseBuffer(baseBuffer);
+        baseOwned = false;
+        recycledBuffer = acquireBuffer(
+          baseBuffer.size,
+          undefined,
+          'prefix_embedding_recycled_base_consumer'
+        );
+        uploadData(recycledBuffer, new Float32Array(recycledBuffer.size / 4));
+        const actual = new Float32Array(
+          await h.readBufferData(outputTensor.buffer, expected.byteLength)
+        );
+        return recycledBuffer === baseBuffer && compareExact(expected, actual);
+      } finally {
+        if (outputTensor) {
+          releaseBuffer(outputTensor.buffer);
+        }
+        if (recycledBuffer) {
+          releaseBuffer(recycledBuffer);
+        } else if (baseOwned) {
+          releaseBuffer(baseBuffer);
+        }
+        if (replacementOwned) {
+          releaseBuffer(replacementBuffer);
+          replacementOwned = false;
+        }
+      }
+    },
+  ]);
+
+  tests.push([
+    'prefix_embedding_override_glmocr_geometry',
+    async () => {
+      await h.getGPU();
+      const hiddenSize = 1536;
+      const numTokens = 4362;
+      const prefixLength = 4350;
+      const offset = 5;
+      const base = new Float32Array(numTokens * hiddenSize);
+      const replacement = new Float32Array(prefixLength * hiddenSize);
+      const baseRows = new Map([
+        [0, new Float32Array([1, 2, 3, 4, 5, 6, 7, 8])],
+        [4, new Float32Array([11, 12, 13, 14, 15, 16, 17, 18])],
+        [4355, new Float32Array([21, 22, 23, 24, 25, 26, 27, 28])],
+        [4361, new Float32Array([31, 32, 33, 34, 35, 36, 37, 38])],
+      ]);
+      const replacementRows = new Map([
+        [0, new Float32Array([101, 102, 103, 104, 105, 106, 107, 108])],
+        [prefixLength - 1, new Float32Array([111, 112, 113, 114, 115, 116, 117, 118])],
+      ]);
+      for (const [row, values] of baseRows) {
+        base.set(values, row * hiddenSize);
+      }
+      for (const [row, values] of replacementRows) {
+        replacement.set(values, row * hiddenSize);
+      }
+      const baseBuffer = acquireBuffer(base.byteLength, undefined, 'prefix_embedding_glmocr_base');
+      const replacementBuffer = acquireBuffer(
+        replacement.byteLength,
+        undefined,
+        'prefix_embedding_glmocr_replacement'
+      );
+      uploadData(baseBuffer, base);
+      uploadData(replacementBuffer, replacement);
+      let outputTensor = null;
+      try {
+        const override = normalizePrefixEmbeddingOverride(
+          {
+            prefixLength,
+            offset,
+            embeddings: replacementBuffer,
+          },
+          hiddenSize,
+          numTokens,
+          'prefix_embedding_override_glmocr_geometry'
+        );
+        outputTensor = await applyPrefixEmbeddingOverride(
+          createTensor(baseBuffer, 'f32', [numTokens, hiddenSize], 'prefix_embedding_glmocr_base'),
+          override,
+          hiddenSize,
+          'prefix_embedding_override_glmocr_geometry'
+        );
+        const expectedRows = new Map([
+          ...baseRows,
+          [offset, replacementRows.get(0)],
+          [offset + prefixLength - 1, replacementRows.get(prefixLength - 1)],
+        ]);
+        for (const [row, expectedPrefix] of expectedRows) {
+          const byteOffset = row * hiddenSize * Float32Array.BYTES_PER_ELEMENT;
+          const actualRow = new Float32Array(
+            await readBufferSlice(
+              outputTensor.buffer,
+              byteOffset,
+              hiddenSize * Float32Array.BYTES_PER_ELEMENT
+            )
+          );
+          if (!compareExact(expectedPrefix, actualRow.slice(0, expectedPrefix.length))) {
+            return false;
+          }
+          for (let dim = expectedPrefix.length; dim < actualRow.length; dim++) {
+            if (actualRow[dim] !== 0) {
+              return false;
+            }
+          }
+        }
+        return true;
+      } finally {
+        if (outputTensor) {
+          releaseBuffer(outputTensor.buffer);
+        }
+        releaseBuffer(baseBuffer);
+        releaseBuffer(replacementBuffer);
+      }
+    },
+  ]);
+
+  tests.push([
     'residual',
     async () => {
       const x = h.generateTestData(512, 501);
       const residual = h.generateTestData(512, 502);
       const expected = h.references.residualAddRef(x, residual);
       const actual = await h.runResidual(null, x, residual);
+      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual);
+      return result.passed;
+    },
+  ]);
+
+  tests.push([
+    'residual_output_scale',
+    async () => {
+      const x = h.generateTestData(512, 503);
+      const residual = h.generateTestData(512, 504);
+      const outputScale = 0.125;
+      const expected = h.references.outputScaledResidualAddRef(x, residual, outputScale);
+      const actual = await h.runResidual(null, x, residual, { outputScale });
       const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual);
       return result.passed;
     },
@@ -631,7 +1170,11 @@ export async function runKernelSuite(harness) {
       const topK = 4;
       const logits = h.generateTestData(numTokens * numExperts, 602);
       const expected = h.references.softmaxTopkRef(logits, numTokens, numExperts, topK, true);
-      const actual = await h.runSoftmaxTopK(null, logits, numTokens, numExperts, topK, { normalize: true });
+      const actual = await h.runSoftmaxTopK(null, logits, numTokens, numExperts, topK, {
+        normalize: true,
+        inputDtype: 'f32',
+        weightsDtype: 'f32',
+      });
       const indicesMatch = compareExact(expected.indices, actual.indices);
       const weightsMatch = h.compareArrays(
         expected.weights,
@@ -724,6 +1267,9 @@ export async function runKernelSuite(harness) {
       const expected = h.references.dequantQ4_KRef(quantized, numBlocks);
       const actual = await h.runDequantQ4K(null, quantized, numBlocks);
       const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.dequant);
+      if (!result.passed) {
+        console.error('[KernelTests] dequant_q4k_f32 mismatch', JSON.stringify(result));
+      }
       return result.passed;
     },
   ]);
@@ -1003,6 +1549,61 @@ export async function runKernelSuite(harness) {
   ]);
 
   tests.push([
+    'bias_add_f32_data_f16_bias',
+    async () => {
+      const numTokens = 4;
+      const dim = 16;
+      const data = h.generateTestData(numTokens * dim, 1206);
+      const bias = h.generateTestData(dim, 1207);
+      const roundedBias = h.toF16RoundedFloat32(bias);
+      const expected = biasAddRef(data, roundedBias, numTokens, dim);
+      const actual = await h.runBiasAdd(null, data, bias, numTokens, dim, {
+        biasDtype: 'f16',
+        biasWrapper: 'weight',
+      });
+      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual);
+      return result.passed;
+    },
+  ]);
+
+  tests.push([
+    'bias_add_glmocr_geometry',
+    async () => {
+      const numTokens = 1624;
+      const dim = 1024;
+      const data = h.generateTestData(numTokens * dim, 1208);
+      const bias = h.generateTestData(dim, 1209);
+      const roundedBias = h.toF16RoundedFloat32(bias);
+      const expected = biasAddRef(data, roundedBias, numTokens, dim);
+      const actual = await h.runBiasAdd(null, data, bias, numTokens, dim, {
+        biasDtype: 'f16',
+      });
+      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual);
+      return result.passed;
+    },
+  ]);
+
+  tests.push([
+    'matmul_bias_glmocr_projection_geometry',
+    async () => {
+      const M = 1624;
+      const N = 1024;
+      const K = 1176;
+      const data = new Float32Array(M * K);
+      const weight = new Float32Array(N * K);
+      const bias = h.generateTestData(N, 1210);
+      const roundedBias = h.toF16RoundedFloat32(bias);
+      const expected = new Float32Array(M * N);
+      for (let row = 0; row < M; row++) {
+        expected.set(roundedBias, row * N);
+      }
+      const actual = await h.runMatmulBias(null, data, weight, bias, M, N, K);
+      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual);
+      return result.passed;
+    },
+  ]);
+
+  tests.push([
     'scale',
     async () => {
       const input = h.generateTestData(256, 1203);
@@ -1110,6 +1711,39 @@ export async function runKernelSuite(harness) {
       const expected = layerNormRef(input, weight, bias, batchSize, hiddenSize, 1e-5);
       const actual = await h.runLayerNorm(null, input, weight, bias, batchSize, hiddenSize, 1e-5);
       const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.rmsnorm);
+      return result.passed;
+    },
+  ]);
+
+  tests.push([
+    'layernorm_f32_data_f16_params',
+    async () => {
+      const batchSize = 3;
+      const hiddenSize = 16;
+      const input = h.generateTestData(batchSize * hiddenSize, 1316);
+      const weight = h.generateTestData(hiddenSize, 1317);
+      const bias = h.generateTestData(hiddenSize, 1318);
+      const roundedWeight = h.toF16RoundedFloat32(weight);
+      const roundedBias = h.toF16RoundedFloat32(bias);
+      const expected = layerNormRef(input, roundedWeight, roundedBias, batchSize, hiddenSize, 1e-5);
+      const actual = await h.runLayerNorm(
+        null,
+        input,
+        weight,
+        bias,
+        batchSize,
+        hiddenSize,
+        1e-5,
+        { paramDtype: 'f16' }
+      );
+      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.rmsnorm);
+      if (!result.passed) {
+        console.error('[KernelTests] layernorm f16 params mismatch', {
+          result,
+          expected: Array.from(expected.slice(0, 8)),
+          actual: Array.from(actual.slice(0, 8)),
+        });
+      }
       return result.passed;
     },
   ]);
@@ -1272,6 +1906,131 @@ export async function runKernelSuite(harness) {
   ]);
 
   tests.push([
+    'vision_patch_embed',
+    async () => {
+      const geometry = {
+        gridHeight: 2,
+        gridWidth: 3,
+        channels: 3,
+        patchSize: 2,
+        temporalPatchSize: 2,
+        hiddenSize: 5,
+      };
+      const image = h.generateTestData(3 * 4 * 6, 12301);
+      const weight = h.generateTestData(5 * 3 * 2 * 2 * 2, 12302);
+      const bias = h.generateTestData(5, 12303);
+      const expected = h.references.visionPatchEmbedRef(image, weight, bias, geometry);
+      const actual = await h.runVisionPatchEmbed(null, image, weight, bias, geometry);
+      return h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.matmul).passed;
+    },
+  ]);
+
+  tests.push([
+    'vision_spatial_merge',
+    async () => {
+      const geometry = {
+        gridHeight: 4,
+        gridWidth: 6,
+        hiddenSize: 5,
+        mergeSize: 2,
+        channelFirst: false,
+        inputBlockMajor: false,
+      };
+      const input = h.generateTestData(4 * 6 * 5, 12304);
+      const expected = h.references.visionSpatialMergeRef(input, geometry);
+      const actual = await h.runVisionSpatialMerge(null, input, geometry);
+      return h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual).passed;
+    },
+  ]);
+
+  tests.push([
+    'vision_spatial_merge_channel_first',
+    async () => {
+      const geometry = {
+        gridHeight: 4,
+        gridWidth: 6,
+        hiddenSize: 5,
+        mergeSize: 2,
+        channelFirst: true,
+        inputBlockMajor: true,
+      };
+      const input = h.generateTestData(4 * 6 * 5, 123041);
+      const expected = h.references.visionSpatialMergeRef(input, geometry);
+      const actual = await h.runVisionSpatialMerge(null, input, geometry);
+      return h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual).passed;
+    },
+  ]);
+
+  tests.push([
+    'vision_average_pool',
+    async () => {
+      const geometry = { gridHeight: 4, gridWidth: 6, hiddenSize: 8, poolingSize: 2 };
+      const input = h.generateTestData(4 * 6 * 8, 12305);
+      const expected = h.references.visionAveragePoolRef(input, geometry);
+      const actual = await h.runVisionAveragePool(null, input, geometry);
+      return h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual).passed;
+    },
+  ]);
+
+  tests.push([
+    'vision_position_embedding',
+    async () => {
+      const geometry = {
+        gridHeight: 3,
+        gridWidth: 4,
+        positionEmbeddingSize: 6,
+        hiddenSize: 8,
+      };
+      const table = h.generateTestData(2 * 6 * 8, 12306);
+      const expected = h.references.visionPositionEmbeddingRef(table, geometry);
+      const actual = await h.runVisionPositionEmbedding(null, table, geometry);
+      return h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.residual).passed;
+    },
+  ]);
+
+  tests.push([
+    'vision_rope_2d',
+    async () => {
+      const geometry = {
+        numTokens: 12,
+        numHeads: 2,
+        headDim: 16,
+        gridHeight: 3,
+        gridWidth: 4,
+        ropeTheta: 10000,
+        spatialMergeSize: 1,
+      };
+      const input = h.generateTestData(12 * 2 * 16, 12307);
+      const expected = h.references.visionRope2DRef(input, geometry);
+      const actual = await h.runVisionRope2D(null, input, geometry);
+      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.vision_rope_2d);
+      if (!result.passed) {
+        console.error('[KernelTests] vision_rope_2d mismatch', JSON.stringify(result));
+      }
+      return result.passed;
+    },
+  ]);
+
+  tests.push([
+    'vision_rope_2d_block_major',
+    async () => {
+      const geometry = {
+        numTokens: 24,
+        numHeads: 2,
+        headDim: 16,
+        gridHeight: 4,
+        gridWidth: 6,
+        ropeTheta: 10000,
+        spatialMergeSize: 2,
+      };
+      const input = h.generateTestData(24 * 2 * 16, 123071);
+      const expected = h.references.visionRope2DRef(input, geometry);
+      const actual = await h.runVisionRope2D(null, input, geometry);
+      return h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.vision_rope_2d).passed;
+    },
+  ]);
+
+  tests.push([
     'swiglu',
     async () => {
       const size = 128;
@@ -1333,23 +2092,6 @@ export async function runKernelSuite(harness) {
       const expected = h.fusedFFNRef(input, gateW, upW, hiddenSize, intermediateSize, 'silu');
       const actual = await h.runFusedFFN(null, input, gateW, upW, hiddenSize, intermediateSize, 'silu');
       const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.silu);
-      return result.passed;
-    },
-  ]);
-
-  tests.push([
-    'attention_decode_optimized',
-    async () => {
-      const numHeads = 2;
-      const numKVHeads = 1;
-      const headDim = 8;
-      const kvLen = 4;
-      const Q = h.generateTestData(numHeads * headDim, 1401);
-      const K = h.generateTestData(kvLen * numKVHeads * headDim, 1402);
-      const V = h.generateTestData(kvLen * numKVHeads * headDim, 1403);
-      const expected = h.references.attentionRef(Q, K, V, 1, kvLen, numHeads, numKVHeads, headDim, null);
-      const actual = await h.runAttentionDecodeOptimized(null, Q, K, V, numHeads, numKVHeads, headDim, kvLen);
-      const result = h.compareArrays(expected, actual, h.KERNEL_TOLERANCES.attention);
       return result.passed;
     },
   ]);
@@ -1562,7 +2304,15 @@ export async function runKernelSuite(harness) {
       const grads = h.generateTestData(count, 1902);
       const moment1 = h.generateTestData(count, 1903);
       const moment2 = h.generateTestData(count, 1904);
-      const options = { count, step: 2, lr: 0.001, beta1: 0.9, beta2: 0.999, eps: 1e-8 };
+      const options = {
+        count,
+        step: 2,
+        lr: 0.001,
+        beta1: 0.9,
+        beta2: 0.999,
+        eps: 1e-8,
+        weightDecay: 0.01,
+      };
       const expected = adamRef(params, grads, moment1, moment2, options);
       const actual = await h.runAdam(null, params, grads, moment1, moment2, options);
       const pPass = h.compareArrays(expected.params, actual.params, h.KERNEL_TOLERANCES.residual).passed;

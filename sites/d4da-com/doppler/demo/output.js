@@ -51,13 +51,25 @@ function createEmptyState() {
   return empty;
 }
 
+// Shows a finished answer (the active branch) as formatted text.
+export function setAssistantText(text) {
+  const output = $('output-text');
+  if (!output) return;
+  output.textContent = text;
+  renderChatMarkdown(output, text);
+}
+
 function resetLiveAssistant() {
+  state.branchTree = null;
   const liveMessage = $('live-assistant-message');
   const output = $('output-text');
   if (output) {
     output.textContent = '';
     output.classList.remove('chat-markdown');
   }
+  $('recorded-run-note')?.setAttribute('hidden', '');
+  $('inspect-recorded-run')?.setAttribute('hidden', '');
+  $('token-inspection-hint')?.setAttribute('hidden', '');
   $('word-quality-output')?.replaceChildren();
   $('word-quality-legend')?.setAttribute('hidden', '');
   renderTokenInspection([]);
@@ -231,6 +243,8 @@ export function showTokenInspectorView(show) {
   const inspectorView = $('token-inspector-view');
   const hasTokens = Boolean($('token-stream-container')?.childElementCount);
   const visible = Boolean(show && hasTokens);
+  const hint = $('token-inspection-hint');
+  if (hint) hint.hidden = !show || hasTokens;
   if (inspectorView) inspectorView.hidden = !visible;
   setTokenInspectorActive(visible);
   // Inspection and formatted prose are alternate views of the same answer.

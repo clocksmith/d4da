@@ -2,6 +2,31 @@
 // Do not edit; npm run kernels:uniforms:sync.
 import { writeU32, writeI32, writeF32 } from '../uniform-encoding.js';
 
+export function write_moe_shared_slot_gu_native_f32(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
+  writeU32(view, 8, values["intermediate_size"], kernel, "intermediate_size");
+  writeU32(view, 12, values["shared_size"], kernel, "shared_size");
+  writeU32(view, 16, values["num_experts"], kernel, "num_experts");
+  writeU32(view, 20, values["slot_stride"], kernel, "slot_stride");
+  writeF32(view, 24, values["clamp_max"], kernel, "clamp_max");
+  view.setUint32(28, 0, true);
+}
+
+export function write_moe_norm_router_f32(view, values, kernel) {
+  writeU32(view, 0, values["hidden_size"], kernel, "hidden_size");
+  writeU32(view, 4, values["num_experts"], kernel, "num_experts");
+  writeF32(view, 8, values["eps"], kernel, "eps");
+  writeU32(view, 12, values["workgroups_x"], kernel, "workgroups_x");
+}
+
+export function write_linear_norm_ab_f32(view, values, kernel) {
+  writeU32(view, 0, values["hidden_size"], kernel, "hidden_size");
+  writeU32(view, 4, values["rows"], kernel, "rows");
+  writeF32(view, 8, values["eps"], kernel, "eps");
+  writeU32(view, 12, values["workgroups_x"], kernel, "workgroups_x");
+}
+
 export function write_w8a8_quantize_f32(view, values, kernel) {
   writeU32(view, 0, values["rows"], kernel, "rows");
   writeU32(view, 4, values["columns"], kernel, "columns");
@@ -99,6 +124,28 @@ export function write_gated_delta_recurrent_checkpoint_forward_default(view, val
   writeU32(view, 36, values["initial_state_offset"], kernel, "initial_state_offset");
   writeU32(view, 40, values["_pad0"], kernel, "_pad0");
   writeU32(view, 44, values["_pad1"], kernel, "_pad1");
+}
+
+export function write_matmul_q4_0_cooperative(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeF32(view, 12, values["alpha"], kernel, "alpha");
+  writeU32(view, 16, values["blocks"], kernel, "blocks");
+  writeU32(view, 20, values["a_offset"], kernel, "a_offset");
+  writeU32(view, 24, values["b_row"], kernel, "b_row");
+  writeU32(view, 28, values["c_offset"], kernel, "c_offset");
+}
+
+export function write_matmul_fp8_e4m3fn_f32(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeU32(view, 12, values["block_n"], kernel, "block_n");
+  writeU32(view, 16, values["block_k"], kernel, "block_k");
+  writeU32(view, 20, values["blocks_k"], kernel, "blocks_k");
+  writeU32(view, 24, values["block_words"], kernel, "block_words");
+  view.setUint32(28, 0, true);
 }
 
 export function write_matmul_f16(view, values, kernel) {
@@ -550,44 +597,4 @@ export function write_rmsnorm_paired(view, values, kernel) {
   writeF32(view, 20, values["scale_hi"], kernel, "scale_hi");
   writeF32(view, 24, values["scale_lo"], kernel, "scale_lo");
   view.setUint32(28, 0, true);
-}
-
-export function write_rmsnorm_pair_default(view, values, kernel) {
-  writeU32(view, 0, values["size"], kernel, "size");
-  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
-  writeF32(view, 8, values["eps"], kernel, "eps");
-  writeU32(view, 12, values["has_residual"], kernel, "has_residual");
-  writeU32(view, 16, values["token_stride"], kernel, "token_stride");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_residual_rmsnorm_pair_subgroup(view, values, kernel) {
-  writeU32(view, 0, values["size"], kernel, "size");
-  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
-  writeF32(view, 8, values["eps"], kernel, "eps");
-  writeF32(view, 12, values["output_scale"], kernel, "output_scale");
-  writeU32(view, 16, values["token_stride"], kernel, "token_stride");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_rmsnorm_qk_default(view, values, kernel) {
-  writeU32(view, 0, values["q_rows"], kernel, "q_rows");
-  writeU32(view, 4, values["k_rows"], kernel, "k_rows");
-  writeU32(view, 8, values["head_dim"], kernel, "head_dim");
-  writeU32(view, 12, values["row_stride"], kernel, "row_stride");
-  writeF32(view, 16, values["eps"], kernel, "eps");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_layernorm_default(view, values, kernel) {
-  writeU32(view, 0, values["size"], kernel, "size");
-  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
-  writeF32(view, 8, values["eps"], kernel, "eps");
-  view.setUint32(12, 0, true);
 }

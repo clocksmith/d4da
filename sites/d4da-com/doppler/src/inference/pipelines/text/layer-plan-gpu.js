@@ -10,7 +10,7 @@ import { getLayerPlanSteps, filterLayerPlanStepsByPhase } from './layer-plan.js'
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { recordCheckFiniteness } from '../../../gpu/kernels/check-finiteness.js';
 import { shouldRunFinitenessGuard } from './finiteness-policy.js';
-import { isRoPEDisabledForLayer } from './attention/heterogeneous-contract.js';
+import { isRoPEDisabledForLayer } from '../../../config/heterogeneous-attention-contract.js';
 import { isGpuBufferInstance, isWeightBuffer, requireWeightDtype } from '../../../gpu/weight-buffer.js';
 import {
   isSlidingLayerType,
@@ -29,6 +29,9 @@ import {
   isMoELayer,
   resolveAttentionKVSharing,
 } from './layer-input-execution.js';
+
+// Lazily loaded once: each dynamic import() makes the browser re-walk the module graph.
+let moeFfnModule = null;
 
 // ============================================================================
 // Configurable Layer Pipeline (JSON-Driven)
@@ -489,7 +492,8 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
             : context;
 
           let outputTensor;
-          const { runMoEFFNGPU, runDenseFFNGPU } = await import('./ffn/index.js');
+          const { runMoEFFNGPU } = await (moeFfnModule ??= import('./ffn/moe.js'));
+const { runDenseFFNGPU } = await import('./ffn/dense.js');
 
           if (config.ffnBranchMode === 'dense_plus_moe') {
             throw new Error(

@@ -1,4 +1,31 @@
 export const WGSL_PATCH_VARIANTS = Object.freeze([
+  { id: 'matmul-q5k-columns', source: 'src/gpu/kernels/matmul_q5k.wgsl', target: 'src/gpu/kernels/matmul_q5k_columns.wgsl', patch: 'src/gpu/kernels/codegen/patches/matmul_q5k_columns.from.matmul_q5k.diff' },
+  { id: 'matmul-gguf-pair-columns', source: 'src/gpu/kernels/matmul_gguf_pair_f32.wgsl', target: 'src/gpu/kernels/matmul_gguf_pair_columns_f32.wgsl', patch: 'src/gpu/kernels/codegen/patches/matmul_gguf_pair_columns_f32.from.matmul_gguf_pair_f32.diff' },
+  { id: 'moe-shared-slot-down', source: 'src/gpu/kernels/codegen/q4_0_common.wgslinc', target: 'src/gpu/kernels/moe_shared_slot_down_f32.wgsl', patch: 'src/gpu/kernels/codegen/patches/moe_shared_slot_down_f32.from.q4_0_common.diff' },
+  { id: 'moe-shared-slot-gu', source: 'src/gpu/kernels/codegen/q4_0_common.wgslinc', target: 'src/gpu/kernels/moe_shared_slot_gu_f32.wgsl', patch: 'src/gpu/kernels/codegen/patches/moe_shared_slot_gu_f32.from.q4_0_common.diff' },
+  {
+    id: 'gated-delta-recurrent-gguf-register-prefill',
+    source: 'src/gpu/kernels/gated_delta_recurrent.wgsl',
+    target: 'src/gpu/kernels/gated_delta_recurrent_gguf_register_prefill.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/gated_delta_recurrent_gguf_register_prefill.from.gated_delta_recurrent.diff',
+  },
+  { id: 'gated-delta-recurrent-gguf', source: 'src/gpu/kernels/gated_delta_recurrent.wgsl', target: 'src/gpu/kernels/gated_delta_recurrent_gguf.wgsl', patch: 'src/gpu/kernels/codegen/patches/gated_delta_recurrent_gguf.from.gated_delta_recurrent.diff' },
+  { id: 'moe-route-gguf-split', source: 'src/gpu/kernels/codegen/q4_0_common.wgslinc', target: 'src/gpu/kernels/moe_route_gguf_split_f32.wgsl', patch: 'src/gpu/kernels/codegen/patches/moe_route_gguf_split_f32.from.q4_0_common.diff' },
+  { id: 'gather-q4-0', source: 'src/gpu/kernels/codegen/q4_0_common.wgslinc', target: 'src/gpu/kernels/gather_q4_0.wgsl', patch: 'src/gpu/kernels/codegen/patches/gather_q4_0.from.q4_0_common.diff' },
+  { id: 'matmul-q4-0', source: 'src/gpu/kernels/codegen/q4_0_common.wgslinc', target: 'src/gpu/kernels/matmul_q4_0.wgsl', patch: 'src/gpu/kernels/codegen/patches/matmul_q4_0.from.q4_0_common.diff' },
+  { id: 'moe-route-q4-0-f32', source: 'src/gpu/kernels/codegen/q4_0_common.wgslinc', target: 'src/gpu/kernels/moe_route_q4_0_f32.wgsl', patch: 'src/gpu/kernels/codegen/patches/moe_route_q4_0_f32.from.q4_0_common.diff' },
+  {
+    id: 'moe-route-q4-f32',
+    source: 'src/gpu/kernels/fused_matmul_q4.wgsl',
+    target: 'src/gpu/kernels/moe_route_q4_f32.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/moe_route_q4_f32.from.fused_matmul_q4.diff',
+  },
+  {
+    id: 'gated-delta-fused-register-decode',
+    source: 'src/gpu/kernels/gated_delta_fused_decode.wgsl',
+    target: 'src/gpu/kernels/gated_delta_fused_decode_register.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/gated_delta_fused_decode_register.from.gated_delta_fused_decode.diff',
+  },
   {
     id: 'fused-matmul-q4-widetile-direct',
     source: 'src/gpu/kernels/fused_matmul_q4_widetile.wgsl',
@@ -154,5 +181,41 @@ export const WGSL_PATCH_VARIANTS = Object.freeze([
     source: 'src/gpu/kernels/attention_streaming.wgsl',
     target: 'src/gpu/kernels/attention_streaming_f16kv.wgsl',
     patch: 'src/gpu/kernels/codegen/patches/attention_streaming_f16kv.from.attention_streaming.diff',
+  },
+  {
+    id: 'gated-delta-recurrent-register-prefill',
+    source: 'src/gpu/kernels/gated_delta_recurrent.wgsl',
+    target: 'src/gpu/kernels/gated_delta_recurrent_register_prefill.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/gated_delta_recurrent_register_prefill.from.gated_delta_recurrent.diff',
+  },
+  {
+    id: 'fused-ffn-q4k-subgroup8',
+    source: 'src/gpu/kernels/fused_ffn_q4k.wgsl',
+    target: 'src/gpu/kernels/fused_ffn_q4k_subgroup8.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/fused_ffn_q4k_subgroup8.from.fused_ffn_q4k.diff',
+  },
+  {
+    id: 'fused-matmul-q4-subgroup',
+    source: 'src/gpu/kernels/fused_matmul_q4_metal_simd16.wgsl',
+    target: 'src/gpu/kernels/fused_matmul_q4_subgroup.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/fused_matmul_q4_subgroup.from.fused_matmul_q4_metal_simd16.diff',
+  },
+  {
+    id: 'gated-delta-prefill-norm-gate',
+    source: 'src/gpu/kernels/gated_delta_recurrent.wgsl',
+    target: 'src/gpu/kernels/gated_delta_prefill_norm_gate.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/gated_delta_prefill_norm_gate.from.gated_delta_recurrent.diff',
+  },
+  {
+    id: 'gated-delta-conv-prefill',
+    source: 'src/gpu/kernels/gated_delta_conv.wgsl',
+    target: 'src/gpu/kernels/gated_delta_conv_prefill.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/gated_delta_conv_prefill.from.gated_delta_conv.diff',
+  },
+  {
+    id: 'attention-prefill-partitioned-head256-f16kv',
+    source: 'src/gpu/kernels/attention_head256_f16kv.wgsl',
+    target: 'src/gpu/kernels/attention_prefill_partitioned_head256_f16kv.wgsl',
+    patch: 'src/gpu/kernels/codegen/patches/attention_prefill_partitioned_head256_f16kv.from.attention_head256_f16kv.diff',
   },
 ]);

@@ -20,12 +20,29 @@ only the changed suffix; token updates never rebuild the conversation or reload
 the page. Auto-scroll follows the answer only while the reader stays at the bottom.
 Stop flushes pending text and retains the partial answer without publishing a
 completed receipt. Completion reconciles the text with the receipt, then displays
-word quality, X-Ray evidence, and final timing. Image attachment and live token-rate
+token probabilities, X-Ray evidence, and final timing. Image attachment and live token-rate
 controls are not offered.
-The current UI starts with Tokens enabled, X-Ray and Perplexity disabled (saved
-X-Ray/Perplexity preferences take precedence), and a 256-token output limit.
-Tokens selects guided-quality observation, not performance-representative timing.
-Disable Tokens, X-Ray, and Perplexity to use `demo/always-on`.
+The default is ordinary text with token inspection off and a 256-token output limit.
+Branch, beside Send and off by default, records each generated token's exact ID
+and a bounded set of alternatives. Tokens whose selected probability is below the
+threshold (50% by default) are underlined as branch points, colored red (0%) to
+blue (100%); "all tokens" offers every token. Clicking one lists its alternatives;
+picking one continues the answer from that exact token boundary and keeps the
+original, with a switcher at each fork. Branches can branch again. A branch
+replays the run's exact `inputTokenIds`, the answer's token IDs before the fork,
+and the chosen ID through `model.inspect.generate(prompt, { inputTokenIds })`;
+generation starts from cleared attention and recurrent state, so displayed text
+is never re-tokenized. Replay prefills the prefix in one pass, so its numerics
+can differ slightly from the original token-by-token decode. Fragments of one
+character display together but fork at their first token. Branch changes
+execution (probability capture disables command batching), so its timings are
+diagnostic; Branch off keeps the `demo/always-on` path. Probabilities are model
+likelihoods, not factual accuracy. Recorded and illustrative examples cannot
+branch, and a tree is discarded when the conversation or model changes. X-Ray is a separate
+GPU view with captured step durations and per-kernel totals. Missing measurements
+remain unavailable. Its accumulated-duration waterfall is not an absolute dispatch
+timeline or a GPU-utilization measurement. Disable Branch and X-Ray for
+`demo/always-on`. Saved X-Ray preferences remain explicit choices.
 Completed assistant messages render inert Markdown;
 word-quality annotations stay attached to their source text. Clear conversation
 resets model state before removing the conversation and its evidence, and keeps
@@ -119,4 +136,4 @@ their m3t4.ai redirects. CanvasContext retires Doppler's old worker and shell
 caches without deleting model bytes or other user storage. Local storage and
 model caches remain on their original origin.
 
-The opening precomputed run was captured with `model.inspect.generate` in Chrome WebGPU. `data/sample-inspection.js` retains the real token probabilities, artifact fingerprint, timing, capture date, and raw receipt digest. It does not execute or download a model on first load. Prompt suggestions are editable; choosing a model is explicit before a new visitor runs their own prompt.
+The separately inspectable precomputed run was captured with `model.inspect.generate` in Chrome WebGPU. `data/sample-inspection.js` retains the real token probabilities, artifact fingerprint, timing, capture date, and raw receipt digest. The illustrative opening performs no inference or downloads and carries no measurements from the recorded run. Prompt suggestions are editable; choosing a model is explicit before a new visitor runs their own prompt.

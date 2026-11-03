@@ -1,6 +1,7 @@
+import { validateFP8Policy } from '../config/schema/fp8.schema.js';
 import { validateW8A8Policy } from '../config/schema/w8a8.schema.js';
 
-import { DEFAULT_QUANTIZATION_DEFAULTS, DEFAULT_Q4K_LAYOUT } from '../config/index.js';
+import { DEFAULT_QUANTIZATION_DEFAULTS, DEFAULT_Q4K_LAYOUT } from '../config/schema/index.js';
 import { classifyTensorRole } from '../formats/rdrr/index.js';
 
 // Default quantization tag when no explicit dtype is provided.
@@ -20,6 +21,9 @@ const QUANT_TAG_ALIASES = {
   'q4-0': 'q4_0',
   'gguf-q4_0': 'q4_0',
   'gguf_q4_0': 'q4_0',
+  // Native Q5_K source storage (no new quantization encoder).
+  'q5_k': 'q5k',
+  'q5k': 'q5k',
   // Q6_K variants
   'q6_k': 'q6k',
   'q6k': 'q6k',
@@ -53,10 +57,14 @@ const QUANT_TAG_ALIASES = {
   'float32': 'f32',
   // FP8 E4M3 variants
   'fp8e4': 'fp8e4',
+  'f8_e4m3': 'fp8e4',
+  'fp8_e4m3fn': 'fp8e4',
   'fp8e4m3': 'fp8e4',
   'e4m3': 'fp8e4',
   // FP8 E5M2 variants
   'fp8e5': 'fp8e5',
+  'f8_e5m2': 'fp8e5',
+  'fp8_e5m2': 'fp8e5',
   'fp8e5m2': 'fp8e5',
   'e5m2': 'fp8e5',
   // Integer variants
@@ -126,10 +134,10 @@ function validateQuantType(value, source) {
   if (!value) return;
   const normalized = normalizeQuantTag(value);
 
-  const supported = ['w8a8', 'q4k', 'q4_0', 'w4a16', 'wna8o8', 'f16', 'bf16', 'f32'];
+  const supported = ['w8a8', 'q4k', 'q4_0', 'q4_1', 'q5_0', 'q5k', 'q6k', 'q8_0', 'w4a16', 'wna8o8', 'f16', 'bf16', 'f32', 'fp8e4', 'fp8e5'];
   if (supported.includes(normalized)) return;
 
-  const planned = ['q6k', 'q8_0', 'fp8e4', 'fp8e5', 'i4', 'i8'];
+  const planned = ['i4', 'i8'];
   if (planned.includes(normalized)) {
     throw new Error(
       `Quantization type "${normalized}" is not yet implemented.\n` +
@@ -257,8 +265,11 @@ function applySourceQuantizationMetadata(info, sourceTrainingQuantization, sourc
 const MANIFEST_QUANT_NAMES = {
   'q4k': 'Q4_K_M',
   'q4_0': 'Q4_0',
-  'q6k': 'Q6_K',
+  'q4_1': 'Q4_1',
+  'q5_0': 'Q5_0',
   'q8_0': 'Q8_0',
+  'q6k': 'Q6_K',
+  'q5k': 'Q5_K',
   'w4a16': 'W4A16',
   'wna8o8': 'WNA8O8',
 };
@@ -349,6 +360,7 @@ function resolveExpertFormat(modelConfig, expertQuant) {
   if (rawType.includes('gpt_oss') || rawType.includes('gpt-oss') || rawType.includes('gptoss')) {
     return 'gpt-oss';
   }
+  if (rawType === 'qwen3_5_moe' || rawType === 'qwen3_5_moe_text') return 'qwen3_5';
   const hasExperts = Boolean(
     modelConfig.num_local_experts ||
     modelConfig.num_experts ||
@@ -459,6 +471,15 @@ export function buildQuantizationInfo(
     lmHead: lmHead !== embeddings ? lmHead : undefined,
   };
 
+  if (quantization.fp8 != null || weights === 'fp8e4' || weights === 'fp8e5') {
+    info.fp8 = { ...validateFP8Policy(quantization.fp8, 'converter.quantization.fp8') };
+    if ((weights === 'fp8e4' && info.fp8.encoding !== 'e4m3fn') || (weights === 'fp8e5' && info.fp8.encoding !== 'e5m2')
+      || !['fp8e4', 'fp8e5', 'f16', 'f32'].includes(weights) || computePrecision !== 'f32'
+      || !['f16', 'f32'].includes(embeddings) || !['f16', 'f32'].includes(lmHead)) {
+      throw new Error('FP8 requires matching encoding, explicit F32 compute and dense F16/F32 embedding/head storage.');
+    }
+  }
+
   if (weights === 'w8a8') {
     info.w8a8 = { ...validateW8A8Policy(quantization.w8a8, 'converter.quantization.w8a8') };
     if (!['f16', 'bf16', 'f32'].includes(embeddings)
@@ -472,7 +493,7 @@ export function buildQuantizationInfo(
   const hasExperts = Boolean(
     modelConfig?.num_local_experts ||
     modelConfig?.num_experts ||
-    modelConfig?.expertCount
+    modelConfig?.expertCount || modelConfig?.text_config?.num_experts
   );
   if (hasExperts) {
     const expertQuant = resolveExpertQuantization(modelConfig) ?? weights;
@@ -507,6 +528,10 @@ export function buildQuantizationInfo(
     }
   }
 
+  if (quantization.preserveSourceTensors !== undefined && typeof quantization.preserveSourceTensors !== 'boolean') {
+    throw new Error('converter.quantization.preserveSourceTensors must be boolean.');
+  }
+  if (quantization.preserveSourceTensors === true) info.preserveSourceTensors = true;
   if (computePrecision) {
     info.compute = computePrecision;
   }
@@ -547,6 +572,11 @@ export function resolveModelId(modelId, baseName, variantTag) {
 const WEBGPU_DTYPE_NAMES = {
   'q4k': 'Q4_K_M',
   'q4_0': 'Q4_0',
+  'q4_1': 'Q4_1',
+  'q5_0': 'Q5_0',
+  'q8_0': 'Q8_0',
+  'q6k': 'Q6_K',
+  'q5k': 'Q5_K',
   'w4a16': 'W4A16',
   'wna8o8': 'WNA8O8',
   // Manifests describe stored artifact truth, not the materialized shader type.
@@ -566,6 +596,7 @@ function normalizeStoredDtype(value) {
   if (upper === 'Q4_K' || upper === 'Q4_K_M') return 'q4k';
   if (upper === 'Q4_0') return 'q4_0';
   if (upper === 'Q6_K') return 'q6k';
+  if (upper === 'Q5_K') return 'q5k';
   if (upper === 'Q8_0') return 'q8_0';
   if (upper === 'W4A16') return 'w4a16';
   if (upper === 'WNA8O8') return 'wna8o8';

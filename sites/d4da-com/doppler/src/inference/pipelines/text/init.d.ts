@@ -21,14 +21,12 @@ import type {
   LoaderLoadTiming,
   PerLayerInputWeights,
 } from '../../../loader/loader-types.js';
-import {
-  KVCache,
-  SlidingWindowKVCache,
-  TieredKVCache,
-  BasisDecomposedPagedCache,
-  QuantizedKVCache,
-  MixedGeometryKVCache,
-} from '../../kv-cache.js';
+import { KVCache } from '../../kv-cache/base.js';
+import { SlidingWindowKVCache } from '../../kv-cache/sliding-window.js';
+import { TieredKVCache } from '../../kv-cache/tiered.js';
+import { BasisDecomposedPagedCache } from '../../kv-cache/basis-decomposed-paged.js';
+import { QuantizedKVCache } from '../../kv-cache/quantized.js';
+import { MixedGeometryKVCache } from '../../kv-cache/mixed-geometry.js';
 import { Tokenizer, type ModelManifest as TokenizerManifest } from '../../tokenizer.js';
 import { MoERouter } from '../../moe-router.js';
 import { SpeculativeDecoder } from '../../speculative.js';
@@ -87,6 +85,8 @@ export function createNodeFileShardStorageContext(
  * External contexts that can be injected into the pipeline.
  */
 export interface PipelineContexts {
+  /** Stop construction between awaited loading operations; pending work settles before cleanup. */
+  signal?: AbortSignal;
   partition?: import('../../../loader/loader-types.js').LoadOptions['partition'];
   /** Immutable normalized command identity; observation-only, never numeric policy */
   commandContext?: CommandContext | null;
@@ -273,6 +273,7 @@ export type ResolvedQ4KConfig = ResolvedWeightLoadingConfig;
 
 /** Options for loadWeights */
 export interface LoadWeightsOptions {
+  signal?: AbortSignal;
   partition?: import('../../../loader/loader-types.js').LoadOptions['partition'];
   storageContext?: PipelineStorageContext;
   loadingConfig?: LoadingConfigSchema;

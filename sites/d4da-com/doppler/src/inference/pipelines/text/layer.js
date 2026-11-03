@@ -2,31 +2,33 @@
 import { log, trace } from '../../../debug/index.js';
 import { getDevice, getKernelCapabilities } from '../../../gpu/device.js';
 import { releaseBuffer, readBuffer } from '../../../memory/buffer-pool.js';
-import { allowReadback } from '../../../gpu/perf-guards.js';
+import { allowReadback } from '../../../debug/perf-guards.js';
 import { createTensor } from '../../../gpu/tensor.js';
-import { recordScale, runScale } from '../../../gpu/kernel-selector.js';
+import { recordScale, runScale } from '../../../gpu/kernels/scale.js';
 import {
   doAttention, doRMSNorm, doSandwichRMSNormPair, doResidualAdd, doMatmul, doGeLU,
   doConv,
   doCast,
   releaseOrTrack
 } from './ops.js';
-import {
-  processFFNWithSandwichNorm,
-  processFFNStandard
-} from './ffn/index.js';
+import { processFFNWithSandwichNorm } from './ffn/sandwich.js';
+import { processFFNStandard } from './ffn/standard.js';
 import { getWeightBuffer, getNormWeightBuffer } from './weights.js';
-import { logLayer, logAttn, getBufferStats, isKernelDebugEnabled, dumpTokenVector, logKernelStep, shouldDebugLayerOutput } from './debug-utils/index.js';
+import { logLayer, logAttn } from './debug-utils/logging.js';
+import { getBufferStats } from './debug-utils/health-metrics.js';
+import { isKernelDebugEnabled, dumpTokenVector, logKernelStep } from './debug-utils/tensor.js';
+import { shouldDebugLayerOutput } from './debug-utils/config.js';
 import { runProbes } from './probes.js';
 import { recordCheckFiniteness } from '../../../gpu/kernels/check-finiteness.js';
-import { RMSNORM_PAIR_CACHE_LIMIT } from '../../../gpu/kernel-selector.js';
+import { RMSNORM_PAIR_CACHE_LIMIT } from '../../../gpu/kernels/rmsnorm-pair.js';
 import { shouldRunFinitenessGuard } from './finiteness-policy.js';
+import { releasePrecomputedInputNorm, takePrecomputedInputNorm } from './precomputed-input-norm.js';
 import { runLinearAttentionLayer } from './linear-attention.js';
 import { validateAttnConfig } from './attention/attn-config.js';
 import { createPerLayerInputTensor, resolveDensePleProjectionWeight } from './per-layer-inputs.js';
 import { isGpuBufferInstance, isWeightBuffer } from '../../../gpu/weight-buffer.js';
 import { processLayerPlanGPU } from './layer-plan-gpu.js';
-import { isRoPEDisabledForLayer } from './attention/heterogeneous-contract.js';
+import { isRoPEDisabledForLayer } from '../../../config/heterogeneous-attention-contract.js';
 import { postNormContractMatchesBase } from './normalization-contract.js';
 import {
   applyPerLayerInputBlock,
@@ -114,31 +116,6 @@ function shouldUseSandwichRMSNormPairFusion({
     );
   }
   return true;
-}
-function releasePrecomputedInputNorm(context, recorder) {
-  const precomputed = context.__precomputedInputNorm ?? null;
-  context.__precomputedInputNorm = null;
-  const buffer = precomputed?.tensor?.buffer ?? null;
-  if (buffer) {
-    releaseOrTrack(recorder, buffer, context.decodeBuffers);
-  }
-}
-function takePrecomputedInputNorm(context, layerIdx, recorder) {
-  const precomputed = context.__precomputedInputNorm ?? null;
-  if (!precomputed) {
-    return null;
-  }
-  context.__precomputedInputNorm = null;
-  if (precomputed.layerIdx !== layerIdx) {
-    const buffer = precomputed?.tensor?.buffer ?? null;
-    if (buffer) {
-      releaseOrTrack(recorder, buffer, context.decodeBuffers);
-    }
-    throw new Error(
-      `Layer ${layerIdx} received stale precomputed input norm for layer ${String(precomputed.layerIdx)}.`
-    );
-  }
-  return precomputed.tensor;
 }
 
 const UNSUPPORTED_LAYER_RUNTIME_SET = new Set(['mamba', 'rwkv']);
@@ -338,6 +315,9 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
   } else if (isLinearLayer) {
     attnOutput = await runLinearAttentionLayer(inputTensor, layerWeights ?? null, {
       layerIdx,
+      // The fused decode input norm + a/b step resolves by the true phase: a one-token
+      // prefill (no recorder) is not a decode step.
+      executionPhase: context.phase,
       numTokens,
       hiddenSize,
       config,
@@ -345,6 +325,7 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
       activationDtype,
       kernelPath: context.kernelPath ?? null,
       linearRuntime: context.linearAttentionRuntime ?? null,
+      runtimeSession: context.resolvedRuntimeSession?.runtime?.session,
       getWeightBuffer: (weight, label) => getWeightBuffer(weight, label),
       getNormWeightBuffer: (weight, label) => getNormWeightBuffer(weight, label, weightConfig, debugFlags),
       precomputedInputNorm: takePrecomputedInputNorm(context, layerIdx, recorder),

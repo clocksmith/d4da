@@ -47,15 +47,15 @@ export const ATTN_SUFFIXES = {
 };
 
 export const LINEAR_ATTN_SUFFIXES = {
-  qkvProj: ['linear_attn.in_proj_qkv.weight'],
-  outProj: ['linear_attn.out_proj.weight'],
-  inProjZ: ['linear_attn.in_proj_z.weight'],
-  inProjA: ['linear_attn.in_proj_a.weight'],
-  inProjB: ['linear_attn.in_proj_b.weight'],
-  conv1D: ['linear_attn.conv1d.weight'],
-  dtBias: ['linear_attn.dt_bias'],
-  aLog: ['linear_attn.A_log'],
-  norm: ['linear_attn.norm.weight'],
+  qkvProj: ['linear_attn.in_proj_qkv.weight', 'attn_qkv.weight'],
+  outProj: ['linear_attn.out_proj.weight', 'ssm_out.weight'],
+  inProjZ: ['linear_attn.in_proj_z.weight', 'attn_gate.weight'],
+  inProjA: ['linear_attn.in_proj_a.weight', 'ssm_alpha.weight'],
+  inProjB: ['linear_attn.in_proj_b.weight', 'ssm_beta.weight'],
+  conv1D: ['linear_attn.conv1d.weight', 'ssm_conv1d.weight'],
+  dtBias: ['linear_attn.dt_bias', 'ssm_dt.bias'],
+  aLog: ['linear_attn.A_log', 'ssm_a'],
+  norm: ['linear_attn.norm.weight', 'ssm_norm.weight'],
 };
 
 export const CONV_SUFFIXES = {
@@ -79,10 +79,14 @@ export const FFN_SUFFIXES = {
 
 
 export const ROUTER_SUFFIXES = {
-  routerWeight: ['mlp.router.weight', 'block_sparse_moe.gate.weight', 'router.proj.weight'],
+  routerWeight: ['mlp.gate.weight', 'mlp.router.weight', 'block_sparse_moe.gate.weight', 'router.proj.weight', 'ffn_gate_inp.weight'],
   routerBias: ['mlp.router.bias'],
   routerScale: ['router.scale'],
   routerPerExpertScale: ['router.per_expert_scale'],
+  sharedExpertGate: ['mlp.shared_expert.gate_proj.weight', 'ffn_gate_shexp.weight'],
+  sharedExpertUp: ['mlp.shared_expert.up_proj.weight', 'ffn_up_shexp.weight'],
+  sharedExpertDown: ['mlp.shared_expert.down_proj.weight', 'ffn_down_shexp.weight'],
+  sharedExpertRouter: ['mlp.shared_expert_gate.weight', 'ffn_gate_inp_shexp.weight'],
 };
 
 
@@ -96,7 +100,7 @@ export const MATMUL_KEYS = [
   'ffnGate', 'ffnUp', 'ffnDown', 'ffnGateUp',
   'perLayerInputGate', 'perLayerProjection',
   'convInProj', 'convOutProj',
-  'routerWeight',
+  'routerWeight', 'sharedExpertGate', 'sharedExpertUp', 'sharedExpertDown', 'sharedExpertRouter',
 ];
 
 
@@ -107,5 +111,9 @@ export const LAYER_WEIGHT_CONSUMERS = Object.freeze([
   ['linear_qkv_proj', LINEAR_ATTN_SUFFIXES.qkvProj], ['linear_out_proj', LINEAR_ATTN_SUFFIXES.outProj],
   ['linear_z_proj', LINEAR_ATTN_SUFFIXES.inProjZ], ['linear_a_proj', LINEAR_ATTN_SUFFIXES.inProjA],
   ['linear_b_proj', LINEAR_ATTN_SUFFIXES.inProjB], ['ffn_gate_up', FFN_SUFFIXES.ffnGateUp],
+  ['ffn_gate', ['mlp.experts.gate_up_proj']], ['ffn_down', ['mlp.experts.down_proj']],
+  ['ffn_gate', ROUTER_SUFFIXES.sharedExpertGate], ['ffn_up', ROUTER_SUFFIXES.sharedExpertUp],
+  ['ffn_down', ROUTER_SUFFIXES.sharedExpertDown],
+  ['moe_router', ROUTER_SUFFIXES.routerWeight], ['moe_shared_router', ROUTER_SUFFIXES.sharedExpertRouter],
   ['ffn_gate', FFN_SUFFIXES.ffnGate, ['ffn_gate_up']], ['ffn_up', FFN_SUFFIXES.ffnUp, ['ffn_gate_up']], ['ffn_down', FFN_SUFFIXES.ffnDown],
 ].map(([role, suffixes, additionalRoles = []]) => Object.freeze({ role, suffixes, additionalRoles: Object.freeze(additionalRoles) })));

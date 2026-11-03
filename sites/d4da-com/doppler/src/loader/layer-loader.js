@@ -1,5 +1,3 @@
-
-
 import { getKernelCapabilities } from '../gpu/device.js';
 import {
   isWeightBuffer,
@@ -7,14 +5,14 @@ import {
   getWeightDtype,
   resolveWeightBufferMaterialization,
 } from '../gpu/weight-buffer.js';
-import { dequantize, dequantizeRowwise } from '../gpu/kernel-selector.js';
+import { dequantize, dequantizeRowwise } from '../gpu/kernels/dequant.js';
 import { releaseBuffer, acquireBuffer, uploadData } from '../memory/buffer-pool.js';
 import { batchDowncastWeights } from './weight-downcast.js';
-import { QK_K, Q4K_BLOCK_BYTES } from './quantization-constants.js';
+import { QK_K, Q4K_BLOCK_BYTES } from '../config/schema/quantization.schema.js';
 import { log, trace as debugTrace } from '../debug/index.js';
 import { createTensor } from '../gpu/tensor.js';
 import { castF16ToF32 } from '../gpu/kernels/cast.js';
-import { dequantizeQ4KM, dequantizeQ4KMRowWise } from '../converter/quantizer.js';
+import { dequantizeQ4KM, dequantizeQ4KMRowWise } from '../formats/q4k-dequant.js';
 import {
   ATTN_SUFFIXES,
   CONV_SUFFIXES,
@@ -26,7 +24,7 @@ import {
   ROUTER_SUFFIXES,
   SINK_SUFFIXES,
 } from './layer-tensor-aliases.js';
-import { getWeightShape, toPositiveInt } from './layer-weight-shape.js';
+import { getWeightShape, toPositiveInt, getVectorElementCount } from './layer-weight-shape.js';
 
 function inferLinearQKVSizes(ctx, linearQkvProj, linearOutProj) {
   const qkvShape = getWeightShape(linearQkvProj);
@@ -635,18 +633,6 @@ async function loadStablePerLayerInputGate(ctx, layerIdx, prefixes, tryLoad) {
   return tryLoad(FFN_SUFFIXES.perLayerInputGate);
 }
 
-function getVectorElementCount(shape, label) {
-  if (!Array.isArray(shape) || shape.length === 0) {
-    throw new Error(`[LayerLoader] ${label} requires a non-empty shape.`);
-  }
-  return shape.reduce((product, dim) => {
-    if (!Number.isInteger(dim) || dim <= 0) {
-      throw new Error(`[LayerLoader] ${label} has invalid shape dimension: ${String(dim)}.`);
-    }
-    return product * dim;
-  }, 1);
-}
-
 async function materializeRouterPerExpertScale(ctx, weight, layerIdx) {
   if (!weight || !isWeightBuffer(weight)) return weight;
   const dtype = getWeightDtype(weight);
@@ -681,6 +667,9 @@ async function materializeRouterPerExpertScale(ctx, weight, layerIdx) {
 }
 
 async function loadRouterWeights(ctx, weights, layerIdx, tryLoad) {
+  if (typeof ctx.expertFormat !== 'string' || ctx.expertFormat.length === 0) {
+    throw new Error(`[MoE] Layer ${layerIdx} requires expertFormat in its loader context.`);
+  }
   const [routerWeight, routerBias, routerScale, routerPerExpertScale] = await settleWeightLoads([
     tryLoad(ROUTER_SUFFIXES.routerWeight),
     tryLoad(ROUTER_SUFFIXES.routerBias),
@@ -692,6 +681,16 @@ async function loadRouterWeights(ctx, weights, layerIdx, tryLoad) {
   weights.routerBias =  (routerBias);
   weights.routerScale =  (routerScale);
   weights.routerPerExpertScale =  (await materializeRouterPerExpertScale(ctx, routerPerExpertScale, layerIdx));
+  if (ctx.expertFormat === 'qwen3_5') {
+    const [sharedExpertGate, sharedExpertUp, sharedExpertDown, sharedExpertRouter] = await settleWeightLoads([
+      tryLoad(ROUTER_SUFFIXES.sharedExpertGate), tryLoad(ROUTER_SUFFIXES.sharedExpertUp),
+      tryLoad(ROUTER_SUFFIXES.sharedExpertDown), tryLoad(ROUTER_SUFFIXES.sharedExpertRouter),
+    ]);
+    if (!sharedExpertGate || !sharedExpertUp || !sharedExpertDown || !sharedExpertRouter) {
+      throw new Error(`[MoE] Qwen layer ${layerIdx} missing shared expert projection or gate.`);
+    }
+    Object.assign(weights, { sharedExpertGate, sharedExpertUp, sharedExpertDown, sharedExpertRouter });
+  }
 }
 
 // ============================================================================

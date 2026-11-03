@@ -1,8 +1,10 @@
 
 
+import { PreparedDecodeWorkspace } from '../gpu/prepared-decode-workspace.js';
 import { getDevice } from '../gpu/device.js';
 import { tensorElementBytes } from '../gpu/tensor.js';
 import { padToQ4KBlock } from '../config/schema/index.js';
+import { getBufferDevice, isDeviceLost, registerBufferDevice } from '../memory/device-residency.js';
 
 export class DecodeBufferManager {
   
@@ -11,6 +13,10 @@ export class DecodeBufferManager {
   config = null;
 
   pingPongIndex = 0;
+
+  workspace = null;
+
+  workspaceDevice = null;
 
   ensureBuffers(config) {
     if (config.enablePingPong == null) {
@@ -25,6 +31,13 @@ export class DecodeBufferManager {
       components: normalizedConfig.activationComponents,
       elementStrideBytes: normalizedConfig.activationElementStrideBytes,
     });
+    const device = getDevice();
+    if (!device || isDeviceLost(device)) {
+      throw new Error('Decode buffers require a live GPU device.');
+    }
+    if (this.buffers && getBufferDevice(this.buffers.hidden) !== device) {
+      throw new Error('Decode buffers belong to another GPUDevice; release the session first.');
+    }
 
     // Check if we already have matching buffers
     if (this.buffers && this.config &&
@@ -41,11 +54,6 @@ export class DecodeBufferManager {
     // Release old buffers if config changed
     if (this.buffers) {
       this.release();
-    }
-
-    const device = getDevice();
-    if (!device) {
-      throw new Error('GPU device not initialized');
     }
 
     // Allocate buffers
@@ -66,6 +74,7 @@ export class DecodeBufferManager {
     const create = descriptor => {
       const buffer = device.createBuffer(descriptor);
       allocated.push(buffer);
+      registerBufferDevice(buffer, device);
       return buffer;
     };
     try {
@@ -107,6 +116,24 @@ export class DecodeBufferManager {
       for (const buffer of allocated) buffer.destroy();
       throw error;
     }
+  }
+
+  getWorkspace(device) {
+    if (!this.buffers) {
+      throw new Error('Prepared decode workspace requires initialized decode buffers.');
+    }
+    if (!device || isDeviceLost(device)) {
+      throw new Error('Prepared decode workspace requires a live GPU device.');
+    }
+    if (getBufferDevice(this.buffers.hidden) !== device) {
+      throw new Error('Decode buffers belong to another GPUDevice; release the session first.');
+    }
+    if (this.workspace && this.workspaceDevice !== device) {
+      throw new Error('Prepared decode workspace belongs to another GPUDevice; release the session first.');
+    }
+    this.workspace ??= new PreparedDecodeWorkspace(device);
+    this.workspaceDevice = device;
+    return this.workspace;
   }
 
   getHiddenBuffer() {
@@ -153,8 +180,9 @@ export class DecodeBufferManager {
     const hiddenBytes = this.buffers.hidden.size;
     const intermediateBytes = this.buffers.ffnIntermediate.size;
     const bufferCount = this.buffers?.hiddenAlt ? 4 : 3;
-    const totalBytes = hiddenBytes * (bufferCount - 1) + intermediateBytes;
-    return { hiddenBytes, intermediateBytes, totalBytes, activationDtype: this.config.activationDtype };
+    const workspace = this.workspace?.getStats() ?? null;
+    const totalBytes = hiddenBytes * (bufferCount - 1) + intermediateBytes + (workspace?.bytes ?? 0);
+    return { hiddenBytes, intermediateBytes, totalBytes, activationDtype: this.config.activationDtype, workspace };
   }
 
   ownsBuffer(buffer) {
@@ -162,10 +190,14 @@ export class DecodeBufferManager {
     return buffer === this.buffers.hidden
       || buffer === this.buffers.hiddenAlt
       || buffer === this.buffers.attnOutput
-      || buffer === this.buffers.ffnIntermediate;
+      || buffer === this.buffers.ffnIntermediate
+      || this.workspace?.ownsBuffer(buffer) === true;
   }
 
   release() {
+    this.workspace?.release();
+    this.workspace = null;
+    this.workspaceDevice = null;
     if (this.buffers) {
       this.buffers.hidden.destroy();
       this.buffers.attnOutput.destroy();

@@ -1,7 +1,7 @@
 import { hasNodeVersion as isNodeRuntime } from '../../../storage/runtime-env.js';
 import { getDevice } from '../../../gpu/device.js';
 import { createTrainingConfig } from '../../../config/training-defaults.js';
-import { runMatmul } from '../../../gpu/kernels/index.js';
+import { runMatmul } from '../../../gpu/kernels/matmul.js';
 import { createTensor } from '../../../gpu/tensor.js';
 import { acquireBuffer, uploadData, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { OpType } from '../autograd.js';
@@ -15,7 +15,7 @@ import {
   resolveDistillDataScope,
   summarizeDirectionCounts,
 } from '../distillation/suite-data.js';
-import { initializeInference } from '../../../inference/test-harness.js';
+import { initializeInference } from '../../../tooling/test-harness.js';
 import { createPipeline } from '../../../inference/pipelines/text.js';
 import { parseManifest } from '../../../formats/rdrr/index.js';
 import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';

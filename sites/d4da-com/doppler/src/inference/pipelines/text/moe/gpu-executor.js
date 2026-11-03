@@ -1,18 +1,14 @@
+import { ggufBlockBytes } from '../../../../formats/gguf/block-storage.js';
 import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, BufferUsage, releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { createTensor } from '../../../../gpu/tensor.js';
 import { castF16ToF32, castF32ToF16 } from '../../../../gpu/kernels/cast.js';
-import {
-  runMatmul,
-  runSiLU,
-  runSiLURowSplit,
-  runGeLU,
-  dequantizeMXFP4Expert,
-  runBiasAdd,
-  runSwiGLURowsplitBias,
-  runGemma4RouteQ4MatmulF16A,
-  runScatterAddRoutesF16ExpertScale,
-} from '../../../../gpu/kernel-selector.js';
+import { runMatmul } from '../../../../gpu/kernels/matmul.js';
+import { runSiLU, runSiLURowSplit, runSwiGLURowsplitBias } from '../../../../gpu/kernels/silu.js';
+import { runGeLU } from '../../../../gpu/kernels/gelu.js';
+import { dequantizeMXFP4Expert } from '../../../../gpu/kernels/dequant.js';
+import { runBiasAdd } from '../../../../gpu/kernels/residual.js';
+import { runGemma4RouteQ4MatmulF16A, runScatterAddRoutesF16ExpertScale } from '../../../../gpu/kernels/gemma4-route-expert.js';
 import {
   getBuffer,
   getWeightDtype,
@@ -67,6 +63,7 @@ function alignTo4(value) {
 
 function resolveMatrixStorageStrideBytes(buffer, rows, cols, label) {
   const dtype = inferBufferDtype(buffer, rows * cols, label);
+  if (dtype === 'q4_0' || dtype === 'q4_1' || dtype === 'q8_0' || dtype === 'q6k') return ggufBlockBytes([rows,cols],dtype);
   if (dtype === 'q4k') {
     return alignTo4(rows * Math.ceil(cols / QK_K) * Q4K_BLOCK_BYTES);
   }
@@ -363,7 +360,9 @@ export async function runGemma4Expert(
   intermediateSize,
   activationDtype,
   swigluLimit,
-  kernelPath
+  kernelPath,
+  hiddenActivation,
+  matmulRoles
 ) {
   const numExperts = weights.numExperts;
   const expertIdx = weights.expertIdx;
@@ -377,6 +376,20 @@ export async function runGemma4Expert(
     throw new Error(`[MoE] Gemma-style expert index ${expertIdx} out of range for ${numExperts} experts.`);
   }
 
+  if (weights.projectionLayout === 'separate') {
+    const owned=[];
+    try {
+      const options={transposeB:true,outputDtype:activationDtype,kernelPath,aOffset:inputOffset};
+      const gate=await runMatmul(gathered,weights.gate,count,intermediateSize,hiddenSize,
+        {...options,bOffset:expertIdx*ggufBlockBytes([intermediateSize,hiddenSize],weights.gate.dtype),role:matmulRoles.gateUp});owned.push(gate.buffer);
+      const up=await runMatmul(gathered,weights.up,count,intermediateSize,hiddenSize,
+        {...options,bOffset:expertIdx*ggufBlockBytes([intermediateSize,hiddenSize],weights.up.dtype),role:matmulRoles.gateUp});owned.push(up.buffer);
+      const active=await runSiLU(up,{size:count*intermediateSize,gate,inputActivation:'identity',gateActivation:hiddenActivation,swigluLimit});owned.push(active.buffer);
+      await runMatmul(active,weights.down,count,hiddenSize,intermediateSize,{transposeB:true,outputDtype:activationDtype,kernelPath,
+        bOffset:expertIdx*ggufBlockBytes([hiddenSize,intermediateSize],weights.down.dtype),outputBuffer:expertOutputs,cOffset:outputOffset,role:matmulRoles.down});
+      return;
+    } finally {for(const buffer of owned)releaseBuffer(buffer);}
+  }
   const gateUpOutDim = intermediateSize * 2;
   const gateUpStrideBytes = resolveMatrixStorageStrideBytes(
     weights.gateUp,
@@ -393,7 +406,10 @@ export async function runGemma4Expert(
   );
   const downOffset = expertIdx * downStrideBytes;
 
-  const gateUpOut = await runMatmul(
+  let gateUpOut = null;
+  let activated = null;
+  try {
+  gateUpOut = await runMatmul(
     gathered,
     weights.gateUp,
     count,
@@ -404,18 +420,19 @@ export async function runGemma4Expert(
       aOffset: inputOffset,
       bOffset: gateUpOffset,
       outputDtype: activationDtype,
-      role: 'moe_gate_up',
+      role: matmulRoles.gateUp,
       kernelPath,
     }
   );
 
-  const activated = await runSiLURowSplit(gateUpOut, {
+  activated = await runSiLURowSplit(gateUpOut, {
     numTokens: count,
     dim: intermediateSize,
-    activation: 'gelu',
+    activation: hiddenActivation,
     swigluLimit,
   });
   releaseBuffer(gateUpOut.buffer);
+  gateUpOut = null;
 
   await runMatmul(
     activated,
@@ -429,11 +446,16 @@ export async function runGemma4Expert(
       outputBuffer: expertOutputs,
       cOffset: outputOffset,
       outputDtype: activationDtype,
-      role: 'moe_down',
+      role: matmulRoles.down,
       kernelPath,
     }
   );
   releaseBuffer(activated.buffer);
+  activated = null;
+  } finally {
+    if (gateUpOut) releaseBuffer(gateUpOut.buffer);
+    if (activated) releaseBuffer(activated.buffer);
+  }
 }
 
 export async function runMixtralExpert(

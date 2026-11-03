@@ -1,3 +1,5 @@
+import { captureLinearAttentionRecovery, isLinearAttentionRecoveryRecording } from './linear-attention-recovery.js';
+import { createSpeculativeRecoveryUniform } from './speculative-accept.js';
 import { executePairedLinearAttention } from './paired-linear-attention.js';
 import { getDevice } from '../device.js';
 import { getShaderScopeCacheKey } from './shader-source-scope.js';
@@ -12,20 +14,18 @@ import {
   getOrCreateBindGroupLayout,
   getOrCreatePipelineLayout,
 } from './pipeline-cache.js';
-import { recordDispatch } from './dispatch.js';
+import { assertWorkgroupLimits, recordDispatch } from './dispatch.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { assertImplicitDtypeTransitionAllowed } from '../../config/dtype-transition-contract.js';
+import { getKernelConfig } from './kernel-configs.js';
 import { requireNormGateActivation, resolveGatedDeltaNormGateKernel } from './gated-delta-norm-gate.js';
-
 const CONV_WORKGROUP_SIZE = WORKGROUP_SIZES.DEFAULT;
 const HEAD_WORKGROUP_SIZE = 128;
-
 let cachedEpoch = -1;
 const pipelineCache = new Map();
 let convBindGroupLayout = null;
 let recurrentBindGroupLayout = null;
 let fusedDecodeBindGroupLayout = null;
-
 function createBindGroupLayouts(device) {
   convBindGroupLayout = getOrCreateBindGroupLayout(
     'linear_attention_conv_layout',
@@ -73,21 +73,23 @@ function createBindGroupLayouts(device) {
   );
 }
 
-async function createPipelines(device, inputDtype, stateComponents, normGateActivation) {
+async function createPipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout) {
   createBindGroupLayouts(device);
   const variant = inputDtype === 'f16' ? 'f16' : 'f32';
   const suffix = variant === 'f16' ? '_f16' : '';
   // The gate-applying kernels come from their rule maps and must declare the
   // model's norm-gate activation; silu resolves to the original shader files.
-  const gateContext = { inputDtype: variant, normGateActivation };
+  const gateContext = { inputDtype: variant, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout };
   const recurrentConfig = resolveGatedDeltaNormGateKernel(
     'gated_delta_recurrent', 'gatedDeltaRecurrent', 'scalarVariant', gateContext
   );
   const fusedDecodeConfig = resolveGatedDeltaNormGateKernel(
     'gated_delta_fused_decode', 'gatedDeltaFusedDecode', 'scalarVariant', { ...gateContext, stateComponents }
   );
+  const convConfig = recurrentConfig.variantMetadata?.convVariant
+    ? getKernelConfig('gated_delta_conv', recurrentConfig.variantMetadata.convVariant) : null;
   const [convModule, recurrentModule, fusedDecodeModule] = await Promise.all([
-    getShaderModule(device, `gated_delta_conv${suffix}.wgsl`, `gated_delta_conv_${variant}`),
+    getShaderModule(device, convConfig?.shaderFile ?? `gated_delta_conv${suffix}.wgsl`, `gated_delta_conv_${variant}`),
     getShaderModule(device, recurrentConfig.shaderFile, `gated_delta_recurrent_${variant}`),
     getShaderModule(device, fusedDecodeConfig.shaderFile, `gated_delta_fused_decode_${variant}`),
   ]);
@@ -97,12 +99,21 @@ async function createPipelines(device, inputDtype, stateComponents, normGateActi
     layout: getOrCreatePipelineLayout('linear_attention_conv_pipeline_layout', [convBindGroupLayout], device),
     compute: {
       module: convModule,
-      entryPoint: 'main',
+      entryPoint: convConfig?.entryPoint ?? 'main',
       constants: {
         WORKGROUP_SIZE: CONV_WORKGROUP_SIZE,
       },
     },
   });
+  let parallelConvPipeline = null;
+  if (recurrentConfig.variantMetadata?.parallelConvVariant) {
+    const parallel = getKernelConfig('gated_delta_conv', recurrentConfig.variantMetadata.parallelConvVariant);
+    parallelConvPipeline = device.createComputePipeline({
+      label: 'linear_attention_parallel_conv',
+      layout: getOrCreatePipelineLayout('linear_attention_conv_pipeline_layout', [convBindGroupLayout], device),
+      compute: { module: convModule, entryPoint: parallel.entryPoint, constants: { WORKGROUP_SIZE: CONV_WORKGROUP_SIZE } },
+    });
+  }
   const recurrentPipeline = device.createComputePipeline({
     label: `linear_attention_recurrent_pipeline_${variant}`,
     layout: getOrCreatePipelineLayout('linear_attention_recurrent_pipeline_layout', [recurrentBindGroupLayout], device),
@@ -110,11 +121,23 @@ async function createPipelines(device, inputDtype, stateComponents, normGateActi
       module: recurrentModule,
       entryPoint: 'main',
       constants: {
-        WORKGROUP_SIZE: HEAD_WORKGROUP_SIZE,
+        WORKGROUP_SIZE: recurrentConfig.workgroupSize[0],
         RECURRENT_STATE_COMPONENTS: stateComponents,
       },
     },
   });
+  const normGateVariant = recurrentConfig.variantMetadata?.normGateVariant;
+  let normGatePipeline = null;
+  if (normGateVariant) {
+    const normConfig = getKernelConfig('gated_delta_recurrent', normGateVariant);
+    const normModule = await getShaderModule(device, normConfig.shaderFile, 'linear_prefill_norm_gate');
+    normGatePipeline = device.createComputePipeline({
+      label: 'linear_prefill_norm_gate',
+      layout: getOrCreatePipelineLayout('linear_attention_recurrent_pipeline_layout', [recurrentBindGroupLayout], device),
+      compute: { module: normModule, entryPoint: normConfig.entryPoint,
+        constants: { WORKGROUP_SIZE: normConfig.workgroupSize[0], RECURRENT_STATE_COMPONENTS: stateComponents } },
+    });
+  }
   const fusedDecodePipeline = device.createComputePipeline({
     label: `linear_attention_fused_decode_pipeline_${variant}`,
     layout: getOrCreatePipelineLayout(
@@ -132,14 +155,15 @@ async function createPipelines(device, inputDtype, stateComponents, normGateActi
     },
   });
 
-  return { convPipeline, recurrentPipeline, fusedDecodePipeline };
+  return { convPipeline, parallelConvPipeline, recurrentPipeline, fusedDecodePipeline, normGatePipeline,
+    valueSliceWidth: recurrentConfig.variantMetadata?.valueSliceWidth ?? null };
 }
 
 function normalizeInputDtype(dtype) {
   return selectRuleValue('shared', 'dtype', 'f16OrF32FromDtype', { dtype });
 }
 
-async function ensurePipelines(device, inputDtype, stateComponents, normGateActivation) {
+function ensurePipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout) {
   const epoch = getShaderScopeCacheKey();
   if (epoch !== cachedEpoch) {
       pipelineCache.clear();
@@ -149,19 +173,19 @@ async function ensurePipelines(device, inputDtype, stateComponents, normGateActi
       cachedEpoch = epoch;
   }
   const dtype = normalizeInputDtype(inputDtype);
-  const variant = `${dtype}:${stateComponents}:${normGateActivation}`;
-  if (!pipelineCache.has(variant)) {
-    pipelineCache.set(variant, createPipelines(device, dtype, stateComponents, normGateActivation));
-    cachedEpoch = epoch;
-  }
-  try {
-    return await pipelineCache.get(variant);
-  } catch (error) {
-    pipelineCache.delete(variant);
+  const variant = `${dtype}:${stateComponents}:${normGateActivation}:${useRegisterPrefill}:${useRegisterDecode}:${sourceLayout}`;
+  const cached = pipelineCache.get(variant);
+  if (cached) return cached;
+  const task = createPipelines(device, dtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, sourceLayout).then(value => {
+    if (cachedEpoch === epoch && pipelineCache.get(variant) === task) pipelineCache.set(variant, value);
+    return value;
+  }, error => {
+    if (pipelineCache.get(variant) === task) pipelineCache.delete(variant);
     throw error;
-  }
+  });
+  pipelineCache.set(variant, task);
+  return task;
 }
-
 function buildParamsData(params) {
   const data = new ArrayBuffer(64);
   const view = new DataView(data);
@@ -185,12 +209,19 @@ function buildParamsData(params) {
   return data;
 }
 
+// Epsilons come from the manifest (rmsNormEps) and the caller (qkL2NormEps);
+// a missing or non-positive value is a contract error, not a default.
+function requirePositiveEpsilon(value, label) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`[LinearAttention] ${label} must be a positive finite number; got ${JSON.stringify(value)}.`);
+  }
+  return value;
+}
 function requireGpuBuffer(buffer, label) {
   if (!(buffer instanceof GPUBuffer)) {
     throw new Error(`linear_attention kernel requires GPUBuffer for ${label}.`);
   }
 }
-
 function resolveOutputDtype(outputDtype) {
   const normalized = selectRuleValue('shared', 'dtype', 'f16OrF32FromDtype', { dtype: outputDtype });
   if (normalized === 'f16' || normalized === 'f32') {
@@ -200,7 +231,7 @@ function resolveOutputDtype(outputDtype) {
 }
 
 function canUseFusedDecodeCore(layerState, numTokens, options, aTensor, bTensor) {
-  const session = getRuntimeConfig()?.inference?.session;
+  const session = options.runtimeSession ?? getRuntimeConfig().inference.session;
   return session?.useLinearAttentionFusedDecodeCore === true
     && numTokens === 1
     && options?.abPacked === true
@@ -218,7 +249,24 @@ function canUseFusedDecodeCore(layerState, numTokens, options, aTensor, bTensor)
 }
 
 export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTensor, layerState, options = {}) {
-  if (qkvTensor?.precision === 'two-f32') return executePairedLinearAttention(qkvTensor, zTensor, aTensor, bTensor, layerState, options);
+  if (options.recoveryAcceptance != null && (!options.recorder || layerState.sourceLayout !== 'gguf-v1'
+      || qkvTensor?.dtype !== 'f32' || qkvTensor?.precision != null
+      || layerState.recurrentStatePrecision !== 'f32' || options.outputDtype !== 'f32')) {
+    throw new Error('GPU prefix recovery requires recorded native GGUF F32 state and activations.');
+  }
+  if (layerState.sourceLayout === 'gguf-v1' && (qkvTensor?.precision === 'two-f32'
+      || qkvTensor?.dtype !== 'f32' || layerState.recurrentStatePrecision !== 'f32'
+      || options.normGateActivation !== 'silu')) {
+    throw new Error('Native GGUF GDN requires scalar F32 activations/state and SiLU norm gating.');
+  }
+  if (qkvTensor?.precision === 'two-f32') {
+    const session = options.runtimeSession ?? getRuntimeConfig().inference.session;
+    if ((options.numTokens === 1 && session.useLinearAttentionRegisterDecode === true)
+        || (options.numTokens > 1 && session.useLinearAttentionRegisterPrefill === true)) {
+      throw new Error('Register linear attention requires scalar F32 inputs and state.');
+    }
+    return executePairedLinearAttention(qkvTensor, zTensor, aTensor, bTensor, layerState, options);
+  }
   const device = getDevice();
   if (!device) {
     throw new Error('No GPU device available for linear_attention core.');
@@ -227,7 +275,6 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   const useRecorder = recorder
     && typeof recorder.getEncoder === 'function'
     && typeof recorder.trackTemporaryBuffer === 'function';
-
   requireGpuBuffer(qkvTensor?.buffer, 'qkvTensor');
   requireGpuBuffer(zTensor?.buffer, 'zTensor');
   requireGpuBuffer(aTensor?.buffer, 'aTensor');
@@ -238,10 +285,10 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   requireGpuBuffer(layerState?.normWeightGPU, 'normWeightGPU');
   requireGpuBuffer(layerState?.convStateGPU, 'convStateGPU');
   requireGpuBuffer(layerState?.recurrentStateGPU, 'recurrentStateGPU');
-
+  if (layerState.sourceLayout != null && layerState.sourceLayout !== 'hf' && layerState.sourceLayout !== 'gguf-v1') throw new Error('Unsupported linear-attention source layout.');
   const numTokens = Number(options.numTokens ?? 0);
-  if (!Number.isFinite(numTokens) || numTokens <= 0) {
-    throw new Error('runLinearAttentionCoreGPU requires numTokens > 0.');
+  if (!Number.isSafeInteger(numTokens) || numTokens <= 0) {
+    throw new Error('runLinearAttentionCoreGPU requires numTokens to be a positive safe integer.');
   }
   if (!Number.isFinite(layerState.headVDim) || layerState.headVDim <= 0) {
     throw new Error(`linear_attention requires positive headVDim, got ${layerState.headVDim}.`);
@@ -250,7 +297,6 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
     throw new Error(`linear_attention requires supported normMode, got ${layerState.normMode}.`);
   }
   const normGateActivation = requireNormGateActivation(options.normGateActivation, 'linear_attention core');
-
   const inputDtype = normalizeInputDtype(qkvTensor?.dtype);
   if (normalizeInputDtype(zTensor?.dtype) !== inputDtype) {
     throw new Error(`linear_attention core requires matching qkv/z dtypes; got ${qkvTensor?.dtype} and ${zTensor?.dtype}.`);
@@ -261,7 +307,6 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   if (normalizeInputDtype(bTensor?.dtype) !== inputDtype) {
     throw new Error(`linear_attention core requires matching qkv/b dtypes; got ${qkvTensor?.dtype} and ${bTensor?.dtype}.`);
   }
-
   const precision = layerState.recurrentStatePrecision;
   if (precision !== 'f32' && precision !== 'two-f32') {
     throw new Error('linear_attention core requires an explicit recurrent state precision.');
@@ -275,10 +320,72 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
       || layerState.recurrentStateGPU.size < stateBytes) {
     throw new Error('linear_attention recurrent state binding does not match declared storage layout.');
   }
-  const pipelines = await ensurePipelines(device, inputDtype, stateComponents, normGateActivation);
+  const prefillSession = options.runtimeSession ?? getRuntimeConfig().inference.session;
+  if (numTokens > 1 && typeof prefillSession.useLinearAttentionRegisterPrefill !== 'boolean') {
+    throw new Error('Linear attention prefill requires boolean useLinearAttentionRegisterPrefill.');
+  }
+  if (numTokens === 1 && typeof prefillSession.useLinearAttentionRegisterDecode !== 'boolean') {
+    throw new Error('Linear attention decode requires boolean useLinearAttentionRegisterDecode.');
+  }
+  const ggufSource = layerState.sourceLayout === 'gguf-v1';
+  // GGUF has one register recurrent program for every token count (state held in
+  // registers, the unfused program's arithmetic); register decode runs it at one token.
+  const useRegisterPrefill = (numTokens > 1 && prefillSession.useLinearAttentionRegisterPrefill)
+    || (ggufSource && numTokens === 1 && prefillSession.useLinearAttentionRegisterDecode);
+  if (useRegisterPrefill) {
+    const selected = resolveGatedDeltaNormGateKernel('gated_delta_recurrent', 'gatedDeltaRecurrent', 'scalarVariant',
+      { inputDtype, normGateActivation, useRegisterPrefill, sourceLayout: layerState.sourceLayout });
+    const shape = selected.variantMetadata;
+    if (!Number.isSafeInteger(shape?.headKDim) || layerState.headKDim !== shape.headKDim
+        || stateComponents !== shape.stateComponents || layerState.headVDim > shape.maxHeadVDim) {
+      throw new Error('Register prefill requires its registered head width, F32 state/inputs and silu norm gating.');
+    }
+    if (shape.sourceLayout === 'gguf-v1'
+        && (!Number.isSafeInteger(numTokens) || !Number.isSafeInteger(layerState.numKHeads)
+          || layerState.numKHeads <= 0 || layerState.numVHeads % layerState.numKHeads !== 0
+          || layerState.qSize !== layerState.numKHeads * layerState.headKDim
+          || layerState.kSize !== layerState.qSize
+          || layerState.valueDim !== layerState.numVHeads * layerState.headVDim
+          || layerState.convDim !== layerState.qSize + layerState.kSize + layerState.valueDim)) {
+      throw new Error('GGUF register prefill requires integral token/head counts and declared Q/K/V geometry.');
+    }
+  }
+  const useRegisterDecode = !ggufSource && numTokens === 1 && prefillSession.useLinearAttentionRegisterDecode;
+  if (ggufSource && prefillSession.useLinearAttentionFusedDecodeCore) {
+    throw new Error('Native GGUF GDN has no fused decode core; it runs the unfused or register recurrent program.');
+  }
+  if (options.recoveryAcceptance != null && (useRegisterDecode || prefillSession.useLinearAttentionFusedDecodeCore)) {
+    throw new Error('GPU prefix recovery requires the declared unfused or register-prefill recurrent program.');
+  }
+  const useFusedDecodeCore = canUseFusedDecodeCore(layerState, numTokens, options, aTensor, bTensor);
+  if (useRegisterDecode) {
+    const selected = resolveGatedDeltaNormGateKernel('gated_delta_fused_decode', 'gatedDeltaFusedDecode', 'scalarVariant',
+      { inputDtype, normGateActivation, stateComponents, useRegisterDecode });
+    const shape = selected.variantMetadata;
+    if (!useFusedDecodeCore || layerState.headKDim !== shape?.headKDim || stateComponents !== shape.stateComponents
+        || layerState.headVDim > shape.maxHeadVDim) {
+      throw new Error('Register decode requires its declared F32 fused-core geometry and packed AB input.');
+    }
+  }
+  const prepared = ensurePipelines(device, inputDtype, stateComponents, normGateActivation, useRegisterPrefill, useRegisterDecode, layerState.sourceLayout);
+  const pipelines = prepared instanceof Promise ? await prepared : prepared;
   if (!pipelines) {
     throw new Error(`linear_attention core failed to resolve pipelines for dtype "${inputDtype}".`);
   }
+
+  if (recorder && options.recoveryAcceptance == null && isLinearAttentionRecoveryRecording(recorder)) {
+    captureLinearAttentionRecovery(recorder, layerState, numTokens, async (recoveryRecorder, acceptance) => {
+      const output = await runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTensor, layerState,
+        { ...options, recorder: recoveryRecorder, recoveryAcceptance: acceptance });
+      recoveryRecorder.trackTemporaryBuffer(output.buffer);
+    });
+  }
+
+  const parallelConvWorkgroups = pipelines.parallelConvPipeline && numTokens >= layerState.convKernelSize
+    ? assertWorkgroupLimits(device,
+      [Math.ceil(layerState.convDim / CONV_WORKGROUP_SIZE), numTokens, 1],
+      'linear_attention_parallel_conv')
+    : null;
 
   const convOutSize = numTokens * layerState.convDim * Float32Array.BYTES_PER_ELEMENT;
   const outputSize = numTokens * layerState.valueDim * Float32Array.BYTES_PER_ELEMENT;
@@ -298,14 +405,19 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
     valueDim: layerState.valueDim,
     qRep: layerState.qRep,
     normMode: layerState.normMode === 'per_head' ? 1 : 0,
-    rmsNormEps: Number(layerState.rmsNormEps) || 1e-6,
-    qkL2NormEps: Number(options.qkL2NormEps) || 1e-6,
+    rmsNormEps: requirePositiveEpsilon(layerState.rmsNormEps, 'layerState.rmsNormEps'),
+    qkL2NormEps: requirePositiveEpsilon(options.qkL2NormEps, 'options.qkL2NormEps'),
     abPacked: options.abPacked === true,
     qkvzPacked: options.qkvzPacked === true,
     bProjOffsetElements: options.bProjOffsetElements,
   };
-  const useFusedDecodeCore = canUseFusedDecodeCore(layerState, numTokens, options, aTensor, bTensor);
-  const outputBuffer = acquireBuffer(outputSize, undefined, `L${options.layerIdx ?? 0}.linear_attention_core_out`);
+  const workspace = options.recoveryAcceptance == null && numTokens === 1 && inputDtype === 'f32' && outputDtype === 'f32' && stateComponents === 1
+    && Number.isInteger(options.layerIdx) && options.layerIdx >= 0 ? recorder?.decodeWorkspace : null;
+  const bindGroupForSlot = (slot, descriptor) => workspace
+    ? workspace.getBindGroup(slot, descriptor) : device.createBindGroup(descriptor);
+  const outputBuffer = workspace
+    ? workspace.getBuffer(`linear_core:${options.layerIdx}`, outputSize)
+    : acquireBuffer(outputSize, undefined, `L${options.layerIdx ?? 0}.linear_attention_core_out`);
   if (useFusedDecodeCore) {
     if (useRecorder) {
       try {
@@ -314,7 +426,7 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
           buildParamsData(paramsPayload),
           recorder
         );
-        const fusedBindGroup = device.createBindGroup({
+        const descriptor = {
           label: 'linear_attention_fused_decode_bind_group',
           layout: fusedDecodeBindGroupLayout,
           entries: [
@@ -330,7 +442,8 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
             { binding: 9, resource: { buffer: layerState.recurrentStateGPU } },
             { binding: 10, resource: { buffer: outputBuffer } },
           ],
-        });
+        };
+        const fusedBindGroup = bindGroupForSlot(`linear_core:${options.layerIdx}`, descriptor);
         recordDispatch(
           recorder,
           pipelines.fusedDecodePipeline,
@@ -358,7 +471,7 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
         }
         return output;
       } catch (error) {
-        releaseBuffer(outputBuffer);
+        if (!workspace) releaseBuffer(outputBuffer);
         throw error;
       }
     }
@@ -414,12 +527,12 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
           detail: 'Linear attention core would narrow activations implicitly.',
         });
         const casted = await castF32ToF16(output);
-        releaseBuffer(outputBuffer);
+        if (!workspace) releaseBuffer(outputBuffer);
         return casted;
       }
       return output;
     } catch (error) {
-      releaseBuffer(outputBuffer);
+      if (!workspace) releaseBuffer(outputBuffer);
       throw error;
     } finally {
       if (submitted) {
@@ -437,37 +550,20 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   }
 
   try {
-    convOutBuffer = acquireBuffer(convOutSize, undefined, `L${options.layerIdx ?? 0}.linear_conv_out`);
+    convOutBuffer = workspace
+      ? workspace.getBuffer(`linear:${options.layerIdx}:conv-out`, convOutSize)
+      : acquireBuffer(convOutSize, undefined, `L${options.layerIdx ?? 0}.linear_conv_out`);
   } catch (error) {
-    releaseBuffer(outputBuffer);
+    if (!workspace) releaseBuffer(outputBuffer);
     throw error;
   }
   if (useRecorder) {
     try {
-      const paramsBuffer = createUniformBufferFromData(
-        'linear_attention_params',
-        buildParamsData({
-          numTokens,
-          convDim: layerState.convDim,
-          convKernelSize: layerState.convKernelSize,
-          numVHeads: layerState.numVHeads,
-          numKHeads: layerState.numKHeads,
-          headKDim: layerState.headKDim,
-          headVDim: layerState.headVDim,
-          qSize: layerState.qSize,
-          kSize: layerState.kSize,
-          valueDim: layerState.valueDim,
-          qRep: layerState.qRep,
-          normMode: layerState.normMode === 'per_head' ? 1 : 0,
-          rmsNormEps: Number(layerState.rmsNormEps) || 1e-6,
-          qkL2NormEps: Number(options.qkL2NormEps) || 1e-6,
-          abPacked: options.abPacked === true,
-          qkvzPacked: options.qkvzPacked === true,
-          bProjOffsetElements: options.bProjOffsetElements,
-        }),
-        recorder
-      );
-      const convBindGroup = device.createBindGroup({
+      const paramsData = buildParamsData(paramsPayload);
+      const paramsBuffer = options.recoveryAcceptance != null
+        ? createSpeculativeRecoveryUniform(recorder, options.recoveryAcceptance, paramsData, numTokens)
+        : createUniformBufferFromData('linear_attention_params', paramsData, recorder);
+      const convBindGroup = bindGroupForSlot(`linear_core:${options.layerIdx}:conv`, {
         label: 'linear_attention_conv_bind_group',
         layout: convBindGroupLayout,
         entries: [
@@ -479,7 +575,7 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
         ],
       });
 
-      const recurrentBindGroup = device.createBindGroup({
+      const recurrentBindGroup = bindGroupForSlot(`linear_core:${options.layerIdx}:recurrent`, {
         label: 'linear_attention_recurrent_bind_group',
         layout: recurrentBindGroupLayout,
         entries: [
@@ -503,15 +599,19 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
         [Math.ceil(layerState.convDim / CONV_WORKGROUP_SIZE), 1, 1],
         'linear_attention_conv'
       );
+      if (parallelConvWorkgroups) recordDispatch(recorder, pipelines.parallelConvPipeline,
+        convBindGroup, parallelConvWorkgroups, 'linear_attention_parallel_conv');
       recordDispatch(
         recorder,
         pipelines.recurrentPipeline,
         recurrentBindGroup,
-        [layerState.numVHeads, 1, 1],
+        [layerState.numVHeads, pipelines.valueSliceWidth ? Math.ceil(layerState.headVDim / pipelines.valueSliceWidth) : 1, 1],
         'linear_attention_recurrent'
       );
+      if (pipelines.normGatePipeline) recordDispatch(recorder, pipelines.normGatePipeline,
+        recurrentBindGroup, [layerState.numVHeads, numTokens, 1], 'linear_prefill_norm_gate');
 
-      recorder.trackTemporaryBuffer(convOutBuffer);
+      if (!workspace) recorder.trackTemporaryBuffer(convOutBuffer);
 
       const output = createTensor(
         outputBuffer,
@@ -533,8 +633,8 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
       }
       return output;
     } catch (error) {
-      releaseBuffer(convOutBuffer);
-      releaseBuffer(outputBuffer);
+      if (!workspace) releaseBuffer(convOutBuffer);
+      if (!workspace) releaseBuffer(outputBuffer);
       throw error;
     }
   }
@@ -544,25 +644,7 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
   try {
     paramsBuffer = createUniformBufferFromData(
       'linear_attention_params',
-      buildParamsData({
-        numTokens,
-        convDim: layerState.convDim,
-        convKernelSize: layerState.convKernelSize,
-        numVHeads: layerState.numVHeads,
-        numKHeads: layerState.numKHeads,
-        headKDim: layerState.headKDim,
-        headVDim: layerState.headVDim,
-        qSize: layerState.qSize,
-        kSize: layerState.kSize,
-        valueDim: layerState.valueDim,
-        qRep: layerState.qRep,
-        normMode: layerState.normMode === 'per_head' ? 1 : 0,
-        rmsNormEps: Number(layerState.rmsNormEps) || 1e-6,
-        qkL2NormEps: Number(options.qkL2NormEps) || 1e-6,
-        abPacked: options.abPacked === true,
-        qkvzPacked: options.qkvzPacked === true,
-        bProjOffsetElements: options.bProjOffsetElements,
-      }),
+      buildParamsData(paramsPayload),
       null,
       device,
       { useCache: false }
@@ -603,6 +685,11 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
       pass.setPipeline(pipelines.convPipeline);
       pass.setBindGroup(0, convBindGroup);
       pass.dispatchWorkgroups(Math.ceil(layerState.convDim / CONV_WORKGROUP_SIZE), 1, 1);
+      if (parallelConvWorkgroups) {
+        pass.setPipeline(pipelines.parallelConvPipeline);
+        pass.setBindGroup(0, convBindGroup);
+        pass.dispatchWorkgroups(parallelConvWorkgroups[0], parallelConvWorkgroups[1], parallelConvWorkgroups[2]);
+      }
       pass.end();
     }
 
@@ -610,7 +697,13 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
       const pass = encoder.beginComputePass({ label: 'linear_attention_recurrent_pass' });
       pass.setPipeline(pipelines.recurrentPipeline);
       pass.setBindGroup(0, recurrentBindGroup);
-      pass.dispatchWorkgroups(layerState.numVHeads, 1, 1);
+      pass.dispatchWorkgroups(layerState.numVHeads,
+        pipelines.valueSliceWidth ? Math.ceil(layerState.headVDim / pipelines.valueSliceWidth) : 1, 1);
+      if (pipelines.normGatePipeline) {
+        pass.setPipeline(pipelines.normGatePipeline);
+        pass.setBindGroup(0, recurrentBindGroup);
+        pass.dispatchWorkgroups(layerState.numVHeads, numTokens, 1);
+      }
       pass.end();
     }
 
@@ -632,12 +725,12 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
         detail: 'Linear attention core would narrow activations implicitly.',
       });
       const casted = await castF32ToF16(output);
-      releaseBuffer(outputBuffer);
+      if (!workspace) releaseBuffer(outputBuffer);
       return casted;
     }
     return output;
   } catch (error) {
-    releaseBuffer(outputBuffer);
+    if (!workspace) releaseBuffer(outputBuffer);
     throw error;
   } finally {
     if (submitted) {
@@ -651,6 +744,6 @@ export async function runLinearAttentionCoreGPU(qkvTensor, zTensor, aTensor, bTe
     } else {
       paramsBuffer?.destroy();
     }
-    releaseBuffer(convOutBuffer);
+    if (!workspace) releaseBuffer(convOutBuffer);
   }
 }

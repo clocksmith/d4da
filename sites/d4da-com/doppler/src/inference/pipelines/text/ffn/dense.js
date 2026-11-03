@@ -12,19 +12,14 @@ import {
 import { getDevice, getKernelCapabilities } from '../../../../gpu/device.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { acquireBuffer, releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
-import {
-  runFusedFFN,
-  recordFusedFFN,
-  runFusedFFNFromRMSNormStats,
-  recordFusedFFNFromRMSNormStats,
-  castF16ToF32,
-  castF32ToF16,
-  recordCastF16ToF32,
-  recordCastF32ToF16,
-  isFusedQ4KDisabled
-} from '../../../../gpu/kernel-selector.js';
+import { runFusedFFN, recordFusedFFN, runFusedFFNFromRMSNormStats, recordFusedFFNFromRMSNormStats } from '../../../../gpu/kernels/fused_ffn.js';
+import { castF16ToF32, castF32ToF16, recordCastF16ToF32, recordCastF32ToF16 } from '../../../../gpu/kernels/cast.js';
+import { isFusedQ4KDisabled } from '../../../../gpu/kernels/matmul.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
-import { isKernelDebugEnabled, dumpTokenVector, decodeReadback, getLogitsHealth, shouldDebugLayerOutput } from '../debug-utils.js';
+import { isKernelDebugEnabled, dumpTokenVector } from '../debug-utils/tensor.js';
+import { decodeReadback } from '../debug-utils/readback-decoding.js';
+import { getLogitsHealth } from '../debug-utils/health-metrics.js';
+import { shouldDebugLayerOutput } from '../debug-utils/config.js';
 import { applyLoRA } from '../lora-apply.js';
 import { getLoRAModule } from '../lora.js';
 import { getWeightBuffer, getNormWeightBuffer, getVectorTensor } from '../weights.js';
@@ -40,35 +35,13 @@ import { assertImplicitDtypeTransitionAllowed } from '../dtype-contract.js';
 import { canFuseSplitPrefillF16GateUpPath, hasQ4KMaterialization, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathMode } from './dense-plan.js';
 import { coerceTensorDtype, dispatchActivation, dispatchFusedGateUp, requireFusedWeightDtype, resolveActivationOp, resolveMatmulStepDtype, runDenseUngatedFFNGPU } from './dense-executor.js';
 import { runPairedFFNGPU } from './paired.js';
+import { captureTrainingActivation, enqueueRecordedDenseHealth } from './activation-observation.js';
+import { borrowDecodeFfnIntermediate } from './decode-intermediate.js';
+
+// Lazily loaded once: each dynamic import() makes the browser re-walk the module graph.
+let fusedGateUpGeluModule = null;
 export { canUseNativeF16FusedGateUp, runDenseFFNWithFusedPostNormGPU } from './dense-executor.js';
 export { canFuseSplitPrefillF16GateUpPath, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathMode } from './dense-plan.js';
-async function captureTrainingActivation(context, layerIdx, tensor, numTokens, hiddenSize) {
-  const capture = context.trainingCapture;
-  if (!capture || capture.layerIdx !== layerIdx || capture.stage !== 'ffn_act') return;
-  await capture.capture({
-    layerIdx,
-    stage: 'ffn_act',
-    tensor,
-    numTokens,
-    hiddenSize,
-    recorder: context.recorder ?? null,
-  });
-}
-function enqueueRecordedDenseHealth(context, layerIdx, label, tensor, elementCount) {
-  const recorder = context.recorder ?? null;
-  if (!recorder || !isTraceEnabled('logits') || !shouldDebugLayerOutput(layerIdx, context.debugLayers)) {
-    return;
-  }
-  if (!tensor?.buffer || !Number.isFinite(elementCount) || elementCount <= 0) {
-    return;
-  }
-  const dtype = tensor.dtype;
-  const bytesPerElement = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype });
-  recorder.enqueueCompletionTask(async () => {
-    const data = await readBuffer(tensor.buffer, elementCount * bytesPerElement);
-    trace.logits(`L${layerIdx}.${label}_HEALTH`, getLogitsHealth(decodeReadback(data, dtype)));
-  });
-}
 function isWideTileQ4KPhaseEnabled(session, phase) {
   return phase === 'decode'
     ? session?.useWideTileQ4KDecode === true
@@ -386,12 +359,14 @@ export async function runDenseFFNGPU(
     const gateWeight = getWeightBuffer(fusedGateUpWeights.gate ?? layerWeights.gate, 'ffn_gate');
     const upWeight = getWeightBuffer(fusedGateUpWeights.up ?? layerWeights.up, 'ffn_up');
     const downWeight = getWeightBuffer(layerWeights.down, 'ffn_down');
+    const fusedRuntimeSession = context.resolvedRuntimeSession?.runtime?.session;
     const fusedGateUpPipelineConstants = resolveFusedGateUpPipelineConstants({
+      runtimeSession: fusedRuntimeSession,
       kernelPath,
       phase,
       layerIdx,
     });
-    const fusedGateUpVariant = resolveFusedGateUpVariant({ phase });
+    const fusedGateUpVariant = resolveFusedGateUpVariant({ phase, runtimeSession: fusedRuntimeSession });
     const fusedDownOutputDtype = resolveMatmulStepDtype(
       'ffn_down',
       phase,
@@ -414,11 +389,12 @@ export async function runDenseFFNGPU(
     const fusedOutput = await dispatchFusedGateUp({
       inputTensor: fusedInput, gateWeight, upWeight, gateDtype,
       hiddenSize, intermediateSize, numTokens,
-      hiddenActivation, swigluLimit, recorder,
+      hiddenActivation, swigluLimit, recorder, layerIdx,
       executionPolicies: context.executionPolicies ?? null,
       normStats: context.__pendingFfnInputNormStats ?? null,
       pipelineConstants: fusedGateUpPipelineConstants,
       variant: fusedGateUpVariant,
+      outputBuffer: borrowDecodeFfnIntermediate(context, numTokens, intermediateSize, fusedInput.dtype),
     });
     await runProbes('ffn_act', fusedOutput.buffer, {
       layerIdx,
@@ -519,7 +495,7 @@ export async function runDenseFFNGPU(
       if (fusedInputOwned) {
         recorder.trackTemporaryBuffer(fusedInput.buffer);
       }
-      recorder.trackTemporaryBuffer(fusedOutput.buffer);
+      releaseOrTrack(recorder, fusedOutput.buffer, context.decodeBuffers);
     } else {
       if (downInput !== fusedOutput) {
         releaseBuffer(downInput.buffer);
@@ -527,7 +503,7 @@ export async function runDenseFFNGPU(
       if (fusedInputOwned) {
         releaseBuffer(fusedInput.buffer);
       }
-      releaseBuffer(fusedOutput.buffer);
+      releaseOrTrack(null, fusedOutput.buffer, context.decodeBuffers);
     }
 
     return output;
@@ -635,7 +611,7 @@ export async function runDenseFFNGPU(
     && upF16Dtype === 'f16';
   if (fusedGateUpGeluCandidate) {
     const { runFusedGateUpGelu, recordFusedGateUpGelu } =
-      await import('../../../../gpu/kernels/fused-gate-up-gelu.js');
+      await (fusedGateUpGeluModule ??= import('../../../../gpu/kernels/fused-gate-up-gelu.js'));
     const fused = recorder
       ? await recordFusedGateUpGelu(recorder, sharedInputTensor, gateF16, upF16, {
         M: numTokens,

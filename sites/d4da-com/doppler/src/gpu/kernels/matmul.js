@@ -1,3 +1,6 @@
+import { isGgufBlockDtype } from '../../formats/gguf/block-storage.js';
+import { runQ40Matmul, recordQ40Matmul } from './q4_0.js';
+import { runFP8Matmul, recordFP8Matmul } from './fp8.js';
 import { executePairedMatmul, resolvePairedMatmulPipeline } from './paired-matmul.js';
 import { createKernelBindingEntries } from './kernel-bindings.js';
 import { getDevice, getKernelCapabilities } from '../device.js';
@@ -41,7 +44,7 @@ import {
   createMatmulBindGroupLayout,
   getMatmulPipeline,
 } from './matmul-dispatch.js';
-import { getPipelineBindGroupLayout } from './pipeline-cache.js';
+import { getCachedPipeline, getPipelineBindGroupLayout } from './pipeline-cache.js';
 import { runW8A8Matmul, recordW8A8Matmul } from './w8a8.js';
 
 export { isFusedQ4KDisabled, selectMatmulKernel };
@@ -243,6 +246,14 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
   if (pathVariant && getKernelConfig('matmul', pathVariant).variantMetadata?.inputPrecision === 'two-f32') {
     throw new Error('[Matmul] Declared paired kernel requires explicit paired Tensor metadata.');
   }
+  if (isGgufBlockDtype(getWeightDtype(B))) {
+    const bound = { ...options, variant: pathVariant };
+    return recorder ? recordQ40Matmul(recorder, A, B, M, N, K, bound) : runQ40Matmul(A, B, M, N, K, bound);
+  }
+  if (['fp8e4', 'fp8e5'].includes(getWeightDtype(B))) {
+    const bound = { ...options, variant: pathVariant };
+    return recorder ? recordFP8Matmul(recorder, A, B, M, N, K, bound) : runFP8Matmul(A, B, M, N, K, bound);
+  }
   if (getWeightDtype(B) === 'w8a8' || (pathVariant && getKernelConfig('matmul', pathVariant).weightDtype === 'w8a8')) {
     const bound = { ...options, variant: pathVariant };
     return recorder ? recordW8A8Matmul(recorder, A, B, M, N, K, bound) : runW8A8Matmul(A, B, M, N, K, bound);
@@ -402,7 +413,10 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
   }
 
   let bindingSizes;
+  let config;
   try {
+    config = getMatmulConfig(variant, constants);
+    if (!config.weightDtype) throw new Error(`[${opLabel}] Selected matmul kernel lacks a weight storage contract.`);
     bindingSizes = getMatmulBindingSizes(
       opLabel,
       matmulInput.buffer,
@@ -414,7 +428,8 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
       bDtype,
       transposeB,
       aOffset,
-      bOffset
+      bOffset,
+      config.weightDtype
     );
   } catch (err) {
     const detailParts = [];
@@ -486,7 +501,6 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
     );
   }
 
-  let config;
   let kernel;
   let pipeline;
   let C = null;
@@ -496,21 +510,27 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
   let ownsOutput = false;
   let dispatchPlan;
   try {
-    config = getMatmulConfig(variant, constants);
     kernel = new MatmulKernel(device);
-    pipeline = await getMatmulPipeline(variant, constants);
+    pipeline = getCachedPipeline('matmul', variant, constants, device)
+      ?? await getMatmulPipeline(variant, constants);
 
+    const workspaceSlot = M === 1 && aDtype === 'f32' && options.outputDtype === 'f32'
+      && Number.isInteger(options.layerIdx) && options.layerIdx >= 0 && options.role
+      && aOffset === 0 && bOffset === 0 && cOffset === 0
+      ? `matmul:${options.layerIdx}:${options.role}` : null;
+    const suppliedOutput = outputBuffer ?? (workspaceSlot && recorder?.decodeWorkspace
+      ? recorder.decodeWorkspace.getBuffer(workspaceSlot, N * 4) : null);
     const outputInfo = resolveMatmulOutput(
       variant,
       M,
       N,
-      outputBuffer
+      suppliedOutput
     );
     C = outputInfo.output;
     outputSize = outputInfo.outputSize;
     cBindingSize = outputInfo.cBindingSize;
     actualOutputDtype = outputInfo.actualOutputDtype;
-    ownsOutput = outputBuffer == null;
+    ownsOutput = suppliedOutput == null;
 
     if (isAttnProj && shouldLogAttentionWeightBuffer) {
       log.warn('MatmulVariantDiag',
@@ -578,11 +598,14 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
       w4a16ScaleBuffer
     );
 
-    const bindGroup = device.createBindGroup({
+    const bindingDescriptor = {
       label: 'matmul_bind_group',
       layout: getPipelineBindGroupLayout(pipeline, 0),
       entries,
-    });
+    };
+    const bindGroup = recorder?.decodeWorkspace && Number.isInteger(options.layerIdx) && options.role
+      ? recorder.decodeWorkspace.getBindGroup(`matmul:${options.layerIdx}:${options.role}`, bindingDescriptor)
+      : device.createBindGroup(bindingDescriptor);
 
     if (isRecord) {
       kernel.record(recorder, pipeline, bindGroup, dispatchPlan.workgroups, buildProfileLabel(options));

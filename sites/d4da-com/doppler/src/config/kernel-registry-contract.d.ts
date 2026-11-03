@@ -1,10 +1,25 @@
 export interface VariantMetadata {
+  /** False only when the algorithm supports arbitrary positive workgroup dimensions. Omission preserves legacy power-of-two validation. */
+  workgroupPowerOfTwo?: boolean;
+  /** Resolved pipeline constants controlling workgroup X/Y/Z; null keeps the static registry axis. */
+  workgroupConstants?: readonly [string | null, string | null, string | null];
+  /** Dynamic workgroup arrays in bytes per invocation, added to resolved static sharedMemory bytes. */
+  workgroupStorageBytesPerInvocation?: number;
   pairedMechanismKernels?: readonly { operation: string; variant: string }[];
   mechanismKernels?: readonly { operation: string; variant: string }[];
   colsPerWg?: number;
   tileM?: number;
   outputBinding?: number;
   maxKVLen?: number;
+  subgroupPartitionLanes?: number;
+  headKDim?: number;
+  maxHeadVDim?: number;
+  stateComponents?: number;
+  valueSliceWidth?: number;
+  normGateVariant?: string;
+  convVariant?: string;
+  parallelConvVariant?: string;
+  fusedFfnDefaults?: Readonly<Record<string, number | boolean>>;
   /** Gate activation applied by a gated-delta kernel's gated RMSNorm; guarded against the manifest. */
   normGateActivation?: 'silu' | 'sigmoid';
   [key: string]: unknown;

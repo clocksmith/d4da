@@ -1,4 +1,6 @@
 {
+  "pathSanitized": true,
+  "pathSanitization": "artifacts/private-detail-sanitization-20261030/model-manifest-reidentification-20261031.json",
   "schemaVersion": 1,
   "kind": "rerank-engine-compare",
   "timestamp": "2026-07-10T01:44:50.047Z",
@@ -109,13 +111,13 @@
         "probability": "sigmoid"
       },
       "source": "models/local/qwen-3-reranker-0-6b-q4k-ehf16-af32/manifest.json",
-      "sourceSha256": "03298342c5f91680864526c1ead2ecaf16ba59307843c84e09842bcb4b9cc7c5"
+      "sourceSha256": "2f900bf5af208079b8664faf796b6fb46f3718cd9a3b320f3f5d47680e97bb38"
     }
   },
   "commands": {
     "dopplerBench": [
       "/usr/bin/node",
-      "/home/x/deco/doppler/src/cli/doppler-cli.js",
+      "$HOME/deco/doppler/src/cli/doppler-cli.js",
       "bench",
       "--config",
       "{\"request\":{\"workload\":\"rerank\",\"modelId\":\"qwen-3-reranker-0-6b-q4k-ehf16-af32\",\"modelUrl\":\"https://huggingface.co/Clocksmith/rdrr/resolve/f86fe245b9bbc275cd69af46b1d45d47ea685a55/models/qwen-3-reranker-0-6b-q4k-ehf16-af32\",\"cacheMode\":\"warm\",\"loadMode\":\"http\",\"runtimeConfig\":{\"shared\":{\"benchmark\":{\"run\":{\"warmupRuns\":1,\"timedRuns\":15,\"loadMode\":\"http\"}}},\"inference\":{\"rerank\":{\"query\":\"What API exposes GPU hardware for browser compute workloads?\",\"documents\":[\"WebGPU provides low-level access to graphics processors for compute workloads.\",\"WebSocket provides full-duplex communication over TCP.\",\"CSS grid arranges page layout rows and columns.\"]}}},\"runtimeProfile\":\"profiles/qwen-3-reranker-0-6b-metal-throughput\"},\"run\":{\"surface\":\"browser\",\"timestamp\":\"2026-07-10T01:44:50.047Z\",\"browser\":{\"timeoutMs\":600000,\"opfsCache\":false}}}",
@@ -123,7 +125,7 @@
     ],
     "dopplerVerify": [
       "/usr/bin/node",
-      "/home/x/deco/doppler/src/cli/doppler-cli.js",
+      "$HOME/deco/doppler/src/cli/doppler-cli.js",
       "verify",
       "--config",
       "{\"request\":{\"workload\":\"rerank\",\"modelId\":\"qwen-3-reranker-0-6b-q4k-ehf16-af32\",\"modelUrl\":\"https://huggingface.co/Clocksmith/rdrr/resolve/f86fe245b9bbc275cd69af46b1d45d47ea685a55/models/qwen-3-reranker-0-6b-q4k-ehf16-af32\",\"cacheMode\":\"warm\",\"loadMode\":\"http\",\"runtimeConfig\":{\"shared\":{\"benchmark\":{\"run\":{\"warmupRuns\":0,\"timedRuns\":1,\"loadMode\":\"http\"}}},\"inference\":{\"rerank\":{\"query\":\"What API exposes GPU hardware for browser compute workloads?\",\"documents\":[\"WebGPU provides low-level access to graphics processors for compute workloads.\",\"WebSocket provides full-duplex communication over TCP.\",\"CSS grid arranges page layout rows and columns.\"]}}},\"runtimeProfile\":\"profiles/qwen-3-reranker-0-6b-metal-stability\"},\"run\":{\"surface\":\"browser\",\"timestamp\":\"2026-07-10T01:44:50.047Z\",\"browser\":{\"timeoutMs\":600000,\"opfsCache\":false}}}",
@@ -131,7 +133,7 @@
     ],
     "transformersjsBench": [
       "/usr/bin/node",
-      "/home/x/deco/doppler/benchmarks/runners/transformersjs-bench.js",
+      "$HOME/deco/doppler/benchmarks/runners/transformersjs-bench.js",
       "--task",
       "rerank",
       "--model",
@@ -155,7 +157,7 @@
       "--format",
       "onnx",
       "--semantic-fixture",
-      "/home/x/deco/doppler/src/inference/fixtures/rerank-semantic-fixtures.json",
+      "$HOME/deco/doppler/src/inference/fixtures/rerank-semantic-fixtures.json",
       "--profile-ops",
       "off",
       "--timeout",
@@ -5124,7 +5126,7 @@
         "browserExecutable": null
       },
       "benchmarkPolicy": {
-        "source": "/home/x/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+        "source": "$HOME/deco/doppler/benchmarks/vendors/benchmark-policy.json",
         "schemaVersion": 1,
         "updated": "2026-03-29"
       },

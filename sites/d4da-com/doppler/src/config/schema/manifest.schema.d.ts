@@ -1,3 +1,5 @@
+export declare const DEFAULT_LINEAR_ATTENTION_SOURCE_LAYOUT: 'hf';
+import type { FP8Policy } from './fp8.schema.js';
 import type { W8A8Policy } from './w8a8.schema.js';
 /**
  * Manifest Schema Definitions
@@ -75,8 +77,9 @@ export type WeightLayout = 'row' | 'column';
 /** Quantization value (string for forward compatibility) */
 export type QuantizationValue =
   | 'q4k'      // Q4_K_M block quantization (canonical short form)
+  | 'q4_1' | 'q5_0' | 'q8_0' | 'q6k' | 'q5k'
   | 'q4_0'     // GGUF Q4_0 block quantization
-  | 'q6k'      // Q6_K block quantization
+  | 'q6k' | 'q5k'      // Q6_K block quantization
   | 'q8_0'     // Q8_0 quantization
   | 'w8a8'     // Symmetric per-channel weights and per-token activations
   | 'w4a16'    // Packed W4A16 quantization
@@ -96,6 +99,7 @@ export type SourceTrainingQuantization =
   | 'ptq';
 
 export type SourceQuantizationTarget =
+  | 'q4_1' | 'q5_0' | 'q8_0' | 'q6k' | 'q5k'
   | 'q4_0'
   | 'w4a16'
   | 'wNa8o8';
@@ -111,10 +115,12 @@ export interface QuantizationInfoSchema {
   // Core text model components
   weights: QuantizationValue;
   w8a8?: W8A8Policy;
+  fp8?: FP8Policy;
   embeddings?: QuantizationValue;
   lmHead?: QuantizationValue;
   sourceTrainingQuantization?: SourceTrainingQuantization;
   sourceQuantizationTarget?: SourceQuantizationTarget;
+  preserveSourceTensors?: boolean;
   sourceQuantizationFormat?: SourceQuantizationFormat;
   experts?: QuantizationValue;
   expertsFormat?: string;
@@ -249,6 +255,7 @@ export interface ArchitectureSchema {
   linearValueHeadDim?: number;
   linearConvKernelDim?: number;
   linearNormMode?: LinearNormMode;
+  linearAttentionSourceLayout?: 'hf' | 'gguf-v1';
 }
 
 /**
@@ -669,9 +676,10 @@ export interface MoEConfigSchema {
   numExperts: number;
   numExpertsPerToken: number;
   /** Expert tensor format (required for MoE models) */
-  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4';
+  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4' | 'qwen3_5';
   /** Expert hidden width when it differs from architecture.intermediateSize. */
   expertIntermediateSize?: number;
+  sharedExpertIntermediateSize?: number;
   sharedExperts?: number[];
   expertShardMap?: Record<string, number[]>;
   expertTensors?: Record<string, string[]>;

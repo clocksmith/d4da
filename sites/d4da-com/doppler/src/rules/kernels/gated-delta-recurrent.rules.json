@@ -2,6 +2,31 @@
   "scalarVariant": [
     {
       "match": {
+        "sourceLayout": "gguf-v1",
+        "inputDtype": "f32",
+        "normGateActivation": "silu",
+        "useRegisterPrefill": true
+      },
+      "value": "gguf_register_prefill"
+    },
+    {
+      "match": {
+        "sourceLayout": "gguf-v1",
+        "inputDtype": "f32",
+        "normGateActivation": "silu"
+      },
+      "value": "gguf_f32"
+    },
+    {
+      "match": {
+        "inputDtype": "f32",
+        "normGateActivation": "silu",
+        "useRegisterPrefill": true
+      },
+      "value": "register_prefill"
+    },
+    {
+      "match": {
         "inputDtype": "f32",
         "normGateActivation": "silu"
       },

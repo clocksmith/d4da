@@ -1,16 +1,9 @@
-import {
-  recordMatmul,
-  recordRMSNorm,
-  runMatmul,
-  runRMSNorm,
-  castF32ToF16,
-  castF16ToF32,
-  recordCastF32ToF16,
-  recordCastF16ToF32,
-} from '../../../gpu/kernel-selector.js';
-import { readBuffer, releaseBuffer, uploadData } from '../../../memory/buffer-pool.js';
+import { recordMatmul, runMatmul } from '../../../gpu/kernels/matmul.js';
+import { recordRMSNorm, runRMSNorm } from '../../../gpu/kernels/rmsnorm.js';
+import { castF32ToF16, castF16ToF32, recordCastF32ToF16, recordCastF16ToF32 } from '../../../gpu/kernels/cast.js';
+import { readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { log } from '../../../debug/index.js';
-import { decodeReadback } from './debug-utils/index.js';
+import { decodeReadback } from './debug-utils/readback-decoding.js';
 import { runLinearAttentionCoreGPU } from '../../../gpu/kernels/linear-attention-core.js';
 import {
   resolveLinearAttentionABProjection,
@@ -23,7 +16,8 @@ import { getLoRAModule } from './lora.js';
 import { applyProjectionLoRA, createLayerRuntimeState, ensureLayerRuntimeGpuBuffers, inferLinearNormModeFromWeight, isGpuBuffer, normalizeLinearNormMode, projectLinearTensor, releaseOrTrackBuffer, releaseResolvedWeightBuffer, resolveMatmulStepDtype, toPositiveInt } from './linear-attention/plan.js';
 export { applyLinearNormWeightOffset } from './linear-attention/plan.js';
 import { assertRecurrentStateLayout, assertConvolutionStateLayout, resolveRecurrentStateLayout } from './linear-attention/state-layout.js';
-import { LINEAR_RUNTIME_SCHEMA_VERSION, cloneLayerRuntimeState } from './linear-attention/state-clone.js';
+import { LINEAR_RUNTIME_SCHEMA_VERSION, clearLayerRuntimeStates, cloneLayerRuntimeState } from './linear-attention/state-clone.js';
+import { recordDeclaredLinearNormAB } from './linear-attention/norm-ab.js';
 const QK_L2NORM_EPS = 1e-6;
 // Prepared parameters belong to the loaded pipeline, never to a conversation.
 // Snapshots intentionally do not carry these source-identity associations.
@@ -32,7 +26,7 @@ const freshSequenceLayers = new WeakSet();
 function preparationSources(layerWeights, config) {
   return [layerWeights.linearConv1D, layerWeights.linearDtBias, layerWeights.linearALog,
     layerWeights.linearNorm, config.linearConvKernelDim, config.linearNormMode,
-    config.rmsNormEps, config.rmsNormWeightOffset, config.sessionSettings?.intermediatePrecision,
+    config.linearAttentionSourceLayout, config.rmsNormEps, config.rmsNormWeightOffset, config.sessionSettings?.intermediatePrecision,
     resolveRecurrentStateLayout(config.sessionSettings).precision];
 }
 function cloneLayerMap(layers) {
@@ -90,21 +84,12 @@ function resolveProjectionLayout(config, layerWeights) {
     kSize,
     vSize,
     qRep: numVHeads / numKHeads,
+    sourceLayout: config.linearAttentionSourceLayout,
     convDim: qSize + kSize + vSize,
   };
 }
 export function inferLinearNormMode(weight, projectionLayout) {
   return inferLinearNormModeFromWeight(weight, projectionLayout);
-}
-function clearDynamicLayerState(layerState) {
-  layerState.convState.fill(0);
-  layerState.recurrentState.fill(0);
-  if (isGpuBuffer(layerState.convStateGPU)) {
-    uploadData(layerState.convStateGPU, layerState.convState);
-  }
-  if (isGpuBuffer(layerState.recurrentStateGPU)) {
-    uploadData(layerState.recurrentStateGPU, layerState.recurrentState);
-  }
 }
 async function observeLinearAttentionState(layerState, options) {
   for (const [name, field] of [
@@ -193,6 +178,7 @@ function isLayerRuntimeCompatible(layerState, projectionLayout, requestedNormMod
     && layerState.numVHeads === projectionLayout.numVHeads
     && layerState.headKDim === projectionLayout.headKDim
     && layerState.headVDim === projectionLayout.headVDim
+    && layerState.sourceLayout === projectionLayout.sourceLayout
     && layerState.qRep === projectionLayout.qRep
     && layerState.qSize === projectionLayout.qSize
     && layerState.kSize === projectionLayout.kSize
@@ -317,7 +303,9 @@ export function resetLinearAttentionSequence(runtime) {
     for (const layerState of target.layers.values()) {
       assertRecurrentStateLayout(layerState);
       assertConvolutionStateLayout(layerState);
-      clearDynamicLayerState(layerState);
+    }
+    clearLayerRuntimeStates(target.layers.values());
+    for (const layerState of target.layers.values()) {
       layerState.seqLen = 0;
       layerState.warnedSeqMismatch = false;
       freshSequenceLayers.add(layerState);
@@ -431,7 +419,17 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
   let coreQkvTensor = null, coreZTensor = null, coreATensor = null, coreBTensor = null, coreTensor = null;
   try {
 
-  if (precomputedInputNorm) {
+  // A declared linear_norm_ab step runs the input norm with in_proj_a and in_proj_b.
+  const fusedAB = await recordDeclaredLinearNormAB(recorder, {
+    kernelPath, phase: options.executionPhase ?? phase, layerIdx, numTokens, inputTensor, precomputedInputNorm, layerWeights, getNormWeightBuffer,
+    projectionDtype, rmsNormWeightOffset: config.rmsNormWeightOffset, eps: layerState.rmsNormEps,
+    hasABLoRA: !!(getLoRAModule(lora, layerIdx, 'in_proj_a') || getLoRAModule(lora, layerIdx, 'in_proj_b')),
+    hiddenSize, rows: projectionLayout.numVHeads,
+  });
+  if (fusedAB) {
+    normedTensor = fusedAB.normed;
+    normedCreated = true;
+  } else if (precomputedInputNorm) {
     if (
       phase !== 'decode'
       || numTokens !== 1
@@ -483,8 +481,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     convDim: projectionLayout.convDim,
     valueDim: projectionLayout.valueDim,
     layerIdx,
-    debugProbes: options.debugProbes,
-    operatorDiagnostics: options.operatorDiagnostics,
+    runtimeSession: options.runtimeSession,
   });
   const qkvzTensor = qkvzProjection
     ? await projectLinearTensor({
@@ -535,14 +532,13 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     executionPolicies,
     loraModule: zLoRA,
   });
-  const abProjection = aLoRA || bLoRA ? null : resolveLinearAttentionABProjection(layerWeights, {
+  const abProjection = fusedAB || aLoRA || bLoRA ? null : resolveLinearAttentionABProjection(layerWeights, {
     phase,
     numTokens,
     hiddenSize,
     numVHeads: projectionLayout.numVHeads,
     layerIdx,
-    debugProbes: options.debugProbes,
-    operatorDiagnostics: options.operatorDiagnostics,
+    runtimeSession: options.runtimeSession,
   });
   const abTensor = abProjection
     ? await projectLinearTensor({
@@ -561,7 +557,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       executionPolicies,
     })
     : null;
-  aTensor = abTensor ?? await projectLinearTensor({
+  aTensor = fusedAB?.a ?? abTensor ?? await projectLinearTensor({
     inputTensor: normedTensor,
     sourceWeight: layerWeights.linearInProjA,
     role: 'linear_a_proj',
@@ -577,7 +573,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     executionPolicies,
     loraModule: aLoRA,
   });
-  bTensor = abTensor ?? await projectLinearTensor({
+  bTensor = fusedAB?.b ?? abTensor ?? await projectLinearTensor({
     inputTensor: normedTensor,
     sourceWeight: layerWeights.linearInProjB,
     role: 'linear_b_proj',
@@ -656,6 +652,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       layerState,
       {
         numTokens,
+        runtimeSession: options.runtimeSession,
         outputDtype: outProjInputDtype,
         layerIdx,
         normGateActivation: config.linearNormGateActivation,

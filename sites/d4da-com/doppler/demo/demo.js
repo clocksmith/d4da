@@ -4,9 +4,9 @@ import { reloadActiveModel, setModelCallbacks } from './models.js';
 import { initInput, setRunHandler } from './input.js';
 import { initSettings } from './settings.js';
 import { initReport } from './report.js';
-import { onModelLoaded, runGeneration, stopGeneration, loadSampleInspection } from './core.js';
+import { onModelLoaded, runGeneration, stopGeneration, loadSampleInspection, loadIllustrativeExample, syncBranchView } from './core.js';
 import { SAMPLE_INSPECTION_RECEIPT } from './data/sample-inspection.js';
-import { renderChatMessages, renderWordQuality, showTokenInspectorView, showWordQuality } from './output.js';
+import { showTokenInspectorView } from './output.js';
 import { state } from './ui/state.js';
 import { initPrecisionReplay } from './ui/precision-replay/index.js';
 import { initXray, getXrayRuntimeNoticeText, isXrayProfilingNeeded } from './ui/xray/index.js';
@@ -79,21 +79,42 @@ async function init() {
   $('stop-btn')?.addEventListener('click', stopGeneration);
 
   // Wire sample inspection
-  $('chat-thread')?.addEventListener('click', (event) => {
-    if (!event.target.closest('#sample-run-btn')) return;
+  $('output-area')?.addEventListener('click', (event) => {
+    if (!event.target.closest('#sample-run-btn, #inspect-recorded-run')) return;
     loadSampleInspection(SAMPLE_INSPECTION_RECEIPT);
     refreshRuntimeNotice();
   });
-  // Wire token inspector toggle
+  // Wire Branch: the toggle records alternatives; threshold and "all tokens"
+  // only change which recorded tokens are offered as branch points.
   const inspectorToggle = $('token-inspector-toggle');
+  const branchOptions = $('branch-options');
+  const branchThreshold = $('branch-threshold');
+  const branchAllTokens = $('branch-all-tokens');
+  const syncBranchControls = () => {
+    if (branchOptions) branchOptions.hidden = !state.tokenInspectorActive;
+    if (branchThreshold) branchThreshold.disabled = state.branchShowAll;
+  };
   if (inspectorToggle) {
     state.tokenInspectorActive = inspectorToggle.checked;
     inspectorToggle.addEventListener('change', () => {
       state.tokenInspectorActive = inspectorToggle.checked;
+      syncBranchControls();
       showTokenInspectorView(state.tokenInspectorActive);
       refreshRuntimeNotice();
     });
   }
+  branchThreshold?.addEventListener('input', () => {
+    const percent = Number(branchThreshold.value);
+    if (!branchThreshold.checkValidity() || !Number.isFinite(percent)) return;
+    state.branchThreshold = percent / 100;
+    syncBranchView();
+  });
+  branchAllTokens?.addEventListener('change', () => {
+    state.branchShowAll = branchAllTokens.checked;
+    syncBranchControls();
+    syncBranchView();
+  });
+  syncBranchControls();
 
   // Init xray (reads URL ?xray= flags, wires the all-panels checkbox)
   setBootStatus('Preparing inspection tools...');
@@ -102,18 +123,6 @@ async function init() {
   } catch {
     // xray init is optional
   }
-  $('set-word-quality')?.addEventListener('change', () => {
-    const liveMessage = $('live-assistant-message');
-    if (liveMessage?.hidden) {
-      renderChatMessages(state.conversationHistory);
-    } else {
-      const receipt = state.lastInspection;
-      const quality = state.wordQualityEnabled && receipt?.quality != null;
-      if (quality) renderWordQuality(receipt.quality, receipt.outputText);
-      showWordQuality(quality);
-    }
-    refreshRuntimeNotice();
-  });
   $('set-trace')?.addEventListener('change', refreshRuntimeNotice);
   refreshRuntimeNotice();
 
@@ -126,7 +135,7 @@ async function init() {
   // Boot sequence
   await boot();
   if (state.phase === 'ready' && !state.model && !state.conversationHistory.length) {
-    loadSampleInspection(SAMPLE_INSPECTION_RECEIPT);
+    loadIllustrativeExample();
     refreshRuntimeNotice();
   }
 }

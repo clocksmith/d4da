@@ -4,7 +4,7 @@ import {
   getPlatformConfig,
   setDevice,
 } from '../../gpu/device.js';
-import { isDeviceLost } from '../../gpu/device-state.js';
+import { isDeviceLost } from '../../memory/device-residency.js';
 import { applyDebugConfig, setGPUDevice } from '../../debug/index.js';
 import { getRuntimeConfig, resolveRuntimeConfig, enterRuntimeConfig } from '../../config/runtime.js';
 import { kernelTrace } from './text/kernel-trace.js';
@@ -106,9 +106,10 @@ export function applyPipelineContexts(target, contexts = {}, options = {}) {
 
   const previousDevice = getDevice();
   const previousPlatformConfig = getPlatformConfig();
-  const previousAdapterInfo = previousDevice
-    ? (getKernelCapabilities().adapterInfo ?? null)
-    : null;
+  // Probed capabilities (e.g. a failed shader-f16 compile probe) must survive
+  // a scoped rebind; setDevice() without them re-derives f16 from features.
+  const previousCapabilities = previousDevice ? getKernelCapabilities() : null;
+  const previousAdapterInfo = previousCapabilities?.adapterInfo ?? null;
   const previousDebugState = captureDebugState();
   const targetSnapshot = {
     gpuContext: captureTargetField(target, 'gpuContext'),
@@ -134,6 +135,7 @@ export function applyPipelineContexts(target, contexts = {}, options = {}) {
       setDevice(previousDevice, {
         platformConfig: previousPlatformConfig,
         adapterInfo: previousAdapterInfo,
+        capabilities: previousCapabilities,
       });
     } else {
       setDevice(null);
@@ -156,13 +158,8 @@ export function applyPipelineContexts(target, contexts = {}, options = {}) {
       // the per-step NaN/Inf anomaly detector without a bespoke CLI flag.
       const kernelTraceCfg = sharedDebug.kernelTrace;
       if (kernelTraceCfg && (kernelTraceCfg.enabled === true || kernelTraceCfg.breakOnAnomaly === true)) {
-        kernelTrace.enable({
-          layers: kernelTraceCfg.layers ?? [],
-          breakOnAnomaly: kernelTraceCfg.breakOnAnomaly ?? true,
-          explosionThreshold: kernelTraceCfg.explosionThreshold ?? 10,
-          collapseThreshold: kernelTraceCfg.collapseThreshold ?? 1e-6,
-          maxSteps: kernelTraceCfg.maxSteps ?? 100,
-        });
+        // Resolved runtime config carries every field (schema: DEFAULT_KERNEL_TRACE_CONFIG).
+        kernelTrace.enable(kernelTraceCfg);
       } else if (kernelTrace.enabled && kernelTraceCfg?.enabled === false) {
         kernelTrace.disable();
       }
@@ -178,6 +175,9 @@ export function applyPipelineContexts(target, contexts = {}, options = {}) {
       setDevice(device, {
         ...(nextAdapterInfo ? { adapterInfo: nextAdapterInfo } : {}),
         ...(nextPlatformConfig !== undefined ? { platformConfig: nextPlatformConfig } : {}),
+        ...(contexts.gpu.capabilities !== undefined
+          ? { capabilities: contexts.gpu.capabilities }
+          : (isRebindingCurrentDevice ? { capabilities: previousCapabilities } : {})),
       });
       setGPUDevice(device);
       if (options.assignGpuContext) {

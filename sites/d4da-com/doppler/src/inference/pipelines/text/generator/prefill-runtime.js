@@ -2,7 +2,7 @@ import { getDevice, setTrackSubmits } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer, readBuffer, readBufferSlice, uploadData, getBufferPool } from '../../../../memory/buffer-pool.js';
 import { resetSubmitStats, logSubmitStats } from '../../../../gpu/submit-tracker.js';
 import { createCommandRecorder, createProfilingRecorder, CommandRecorder } from '../../../../gpu/command-recorder.js';
-import { allowReadback } from '../../../../gpu/perf-guards.js';
+import { allowReadback } from '../../../../debug/perf-guards.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { sample, logitsSanity } from '../sampling.js';
@@ -17,7 +17,8 @@ import {
   getLogitsWeights,
 } from './logits-config.js';
 import { releaseSharedAttentionState } from './attention-lifecycle.js';
-import { decodeReadback, getLogitsHealth } from '../debug-utils/index.js';
+import { decodeReadback } from '../debug-utils/readback-decoding.js';
+import { getLogitsHealth } from '../debug-utils/health-metrics.js';
 import { parseFinitenessStatusWords } from '../finiteness-guard-status.js';
 import { drainPendingTsirReads } from '../tsir-fixture-writer.js';
 import { resolvePrefillRecorderChunkLayers } from '../execution-plan.js';
@@ -25,8 +26,8 @@ import { hasLinearAttentionLayers, resetLinearAttentionSequence } from '../linea
 import { preparePerLayerInputs } from '../per-layer-inputs.js';
 import { getActivationRepresentation } from './activation-storage.js';
 import { createTensor, tensorElementBytes } from '../../../../gpu/tensor.js';
-import { releasePerLayerInputBuffer, shouldDisablePrefillCommandBatching } from './prefill-policy.js';
-import { probePrefillEmbedding, tracePrefillEmbeddingIds } from './prefill-observation.js';
+import { releasePerLayerInputBuffer, resolvePrefillMaxInFlightChunks, shouldDisablePrefillCommandBatching } from './prefill-policy.js';
+import { logPrefillCacheState, probePrefillEmbedding, tracePrefillEmbeddingIds } from './prefill-observation.js';
 import {
   normalizePrefixEmbeddingOverride,
   resolvePrefillEmbeddingInputIds,
@@ -199,7 +200,8 @@ export async function _prefill(inputIds, opts) {
     const disableCommandBatching = shouldDisablePrefillCommandBatching(
       this._state,
       opts,
-      multimodalBidirectionalSpan
+      multimodalBidirectionalSpan,
+      { startPos, returnHidden }
     );
     const createRecorder = (label) => {
       if (!device || disableCommandBatching) return undefined;
@@ -577,21 +579,23 @@ export async function _prefill(inputIds, opts) {
             );
             // Chunk boundary exists only to bound intermediate buffer lifetime.
             // When the runtime opts into async chunk submit AND profile timings
-            // are not being collected, skip the CPU-GPU wait: queue order is
+            // are not being collected, overlap within the runtime queue bound: queue order is
             // preserved across submits and queue-owned cleanup releases
             // tracked buffers when GPU work completes. Retain each recorder
-            // to observe completion failures before returning. Profile runs keep the
+            // until completion to observe failures. Profile runs keep the
             // sync path because resolveProfileTimings requires the submitted
             // work to be done.
-            const chunkSubmitMode = resolvePrefillChunkSubmitMode(
-              this._state.runtimeConfig,
-              this._state.modelConfig
-            );
+            const chunkSubmitMode = resolvePrefillChunkSubmitMode(this._state.runtimeConfig, this._state.modelConfig);
             const chunkSubmitStart = performance.now();
             recordPrefillRecorderStats(this._state, currentRecorder);
             if (chunkSubmitMode === 'async' && !opts.profile) {
+              const maxInFlightChunks = resolvePrefillMaxInFlightChunks(this._state);
               currentRecorder.submit({ cleanup: 'queue' });
               submittedChunks.push(currentRecorder);
+              if (submittedChunks.length >= maxInFlightChunks) {
+                await submittedChunks[0].completeDeferredCleanup();
+                submittedChunks.shift();
+              }
             } else {
               await currentRecorder.submitAndWait();
               await recordProfile(currentRecorder);
@@ -656,6 +660,12 @@ export async function _prefill(inputIds, opts) {
           await drainPendingTsirReads(tsirFixtureCfg);
         }
       }
+      // The prefill's last recorded commands: while the GPU runs them the caller may prepare
+      // the step after the prompt (opts._whileFinalPrefillRuns, internal, at most once).
+      const submitFinalRecorder = async (recorder) => {
+        const settled = recorder.submitAndWait();
+        try { await opts?._whileFinalPrefillRuns?.(startPos + numTokens, inputIds[numTokens - 1]); } finally { await settled; }
+      };
       if (this._state.finitenessBuffer) {
         if (currentRecorder) {
           currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(
@@ -664,7 +674,7 @@ export async function _prefill(inputIds, opts) {
               'prefill_finiteness_carry'
             );
             recordPrefillRecorderStats(this._state, currentRecorder);
-            await currentRecorder.submitAndWait();
+            await submitFinalRecorder(currentRecorder);
             await recordProfile(currentRecorder);
             currentRecorder = undefined;
         }
@@ -808,7 +818,7 @@ export async function _prefill(inputIds, opts) {
             'prefill_logits_carry'
           );
           recordPrefillRecorderStats(this._state, currentRecorder);
-          await currentRecorder.submitAndWait();
+          await submitFinalRecorder(currentRecorder);
           await recordProfile(currentRecorder);
         }
         const logits = await computeLogits(
@@ -854,11 +864,7 @@ export async function _prefill(inputIds, opts) {
       }
 
       if (opts.debug) {
-        if (this._state.kvCache?.hasGPUCache?.()) {
-          log.debug('Pipeline', `KV cache active after prefill: seqLen=${this._state.kvCache.getKeyCache(0)?.constructor.name ?? '?'}`);
-        } else {
-          log.warn('Pipeline', `KV cache NOT active after prefill! hasGPUCache=${this._state.kvCache?.hasGPUCache?.()}`);
-        }
+        logPrefillCacheState(this._state);
       }
 
       if (tracePrefillEnabled) {

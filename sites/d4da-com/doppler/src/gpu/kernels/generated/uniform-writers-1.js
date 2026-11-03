@@ -2,6 +2,46 @@
 // Do not edit; npm run kernels:uniforms:sync.
 import { writeU32, writeI32, writeF32 } from '../uniform-encoding.js';
 
+export function write_rmsnorm_pair_default(view, values, kernel) {
+  writeU32(view, 0, values["size"], kernel, "size");
+  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
+  writeF32(view, 8, values["eps"], kernel, "eps");
+  writeU32(view, 12, values["has_residual"], kernel, "has_residual");
+  writeU32(view, 16, values["token_stride"], kernel, "token_stride");
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_residual_rmsnorm_pair_subgroup(view, values, kernel) {
+  writeU32(view, 0, values["size"], kernel, "size");
+  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
+  writeF32(view, 8, values["eps"], kernel, "eps");
+  writeF32(view, 12, values["output_scale"], kernel, "output_scale");
+  writeU32(view, 16, values["token_stride"], kernel, "token_stride");
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_rmsnorm_qk_default(view, values, kernel) {
+  writeU32(view, 0, values["q_rows"], kernel, "q_rows");
+  writeU32(view, 4, values["k_rows"], kernel, "k_rows");
+  writeU32(view, 8, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 12, values["row_stride"], kernel, "row_stride");
+  writeF32(view, 16, values["eps"], kernel, "eps");
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_layernorm_default(view, values, kernel) {
+  writeU32(view, 0, values["size"], kernel, "size");
+  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
+  writeF32(view, 8, values["eps"], kernel, "eps");
+  view.setUint32(12, 0, true);
+}
+
 export function write_fused_matmul_rmsnorm_small(view, values, kernel) {
   writeU32(view, 0, values["N"], kernel, "N");
   writeU32(view, 4, values["K"], kernel, "K");
@@ -178,6 +218,13 @@ export function write_gather_vec4(view, values, kernel) {
   view.setUint32(20, 0, true);
   view.setUint32(24, 0, true);
   view.setUint32(28, 0, true);
+}
+
+export function write_gather_q4_0(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
+  writeU32(view, 8, values["vocab_size"], kernel, "vocab_size");
+  writeU32(view, 12, values["index_offset"], kernel, "index_offset");
 }
 
 export function write_gather_split4_f16_vec4_f16_out(view, values, kernel) {
@@ -552,52 +599,4 @@ export function write_gated_delta_recurrent_backward_default(view, values, kerne
   writeU32(view, 20, values["value_dim"], kernel, "value_dim");
   writeF32(view, 24, values["query_scale"], kernel, "query_scale");
   view.setUint32(28, 0, true);
-}
-
-export function write_rope_backward_default(view, values, kernel) {
-  writeU32(view, 0, values["seq_len"], kernel, "seq_len");
-  writeU32(view, 4, values["num_heads"], kernel, "num_heads");
-  writeU32(view, 8, values["head_dim"], kernel, "head_dim");
-  writeU32(view, 12, values["start_pos"], kernel, "start_pos");
-  writeU32(view, 16, values["rotary_dim"], kernel, "rotary_dim");
-  writeU32(view, 20, values["pair_span_dim"], kernel, "pair_span_dim");
-  writeU32(view, 24, values["interleaved"], kernel, "interleaved");
-  view.setUint32(28, 0, true);
-}
-
-export function write_cross_entropy_loss_default(view, values, kernel) {
-  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
-  writeU32(view, 4, values["vocab_size"], kernel, "vocab_size");
-  view.setUint32(8, 0, true);
-  view.setUint32(12, 0, true);
-}
-
-export function write_conv2d_default(view, values, kernel) {
-  writeU32(view, 0, values["in_channels"], kernel, "in_channels");
-  writeU32(view, 4, values["out_channels"], kernel, "out_channels");
-  writeU32(view, 8, values["height"], kernel, "height");
-  writeU32(view, 12, values["width"], kernel, "width");
-  writeU32(view, 16, values["out_height"], kernel, "out_height");
-  writeU32(view, 20, values["out_width"], kernel, "out_width");
-  writeU32(view, 24, values["kernel_h"], kernel, "kernel_h");
-  writeU32(view, 28, values["kernel_w"], kernel, "kernel_w");
-  writeU32(view, 32, values["stride"], kernel, "stride");
-  writeU32(view, 36, values["pad"], kernel, "pad");
-  view.setUint32(40, 0, true);
-  view.setUint32(44, 0, true);
-}
-
-export function write_depthwise_conv2d_default(view, values, kernel) {
-  writeU32(view, 0, values["channels"], kernel, "channels");
-  writeU32(view, 4, values["height"], kernel, "height");
-  writeU32(view, 8, values["width"], kernel, "width");
-  writeU32(view, 12, values["out_height"], kernel, "out_height");
-  writeU32(view, 16, values["out_width"], kernel, "out_width");
-  writeU32(view, 20, values["kernel_h"], kernel, "kernel_h");
-  writeU32(view, 24, values["kernel_w"], kernel, "kernel_w");
-  writeU32(view, 28, values["stride"], kernel, "stride");
-  writeU32(view, 32, values["pad"], kernel, "pad");
-  view.setUint32(36, 0, true);
-  view.setUint32(40, 0, true);
-  view.setUint32(44, 0, true);
 }

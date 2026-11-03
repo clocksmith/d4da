@@ -9,7 +9,7 @@
  *
  * Used by tests/harness.html (explicit mode/workload/modelId page context) and other test harnesses.
  *
- * @module inference/test-harness
+ * @module tooling/test-harness
  */
 
 import { type KernelCapabilities } from '../gpu/device.js';
@@ -70,6 +70,7 @@ export interface InferenceHarnessOptions {
 export interface InitializeResult {
   pipeline: Pipeline;
   manifest: RDRRManifest;
+  manifestHash: string;
   capabilities: KernelCapabilities;
 }
 

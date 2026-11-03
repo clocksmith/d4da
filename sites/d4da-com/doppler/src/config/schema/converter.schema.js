@@ -9,10 +9,12 @@ import { MB } from './units.schema.js';
 export const DEFAULT_CONVERTER_QUANTIZATION_CONFIG = {
   weights: null,
   w8a8: null,
+  fp8: null,
   embeddings: null,
   lmHead: null,
   sourceTrainingQuantization: null,
   sourceQuantizationTarget: null,
+  preserveSourceTensors: false,
   sourceQuantizationFormat: null,
   vision: DEFAULT_QUANTIZATION_DEFAULTS.visionDtype,
   audio: DEFAULT_QUANTIZATION_DEFAULTS.audioDtype,

@@ -1,10 +1,15 @@
 
 
 import { getDevice } from './device.js';
-import { isDeviceLost, observeDeviceLoss, registerBufferDevice } from './device-state.js';
+import { isDeviceLost, observeDeviceLoss, registerBufferDevice } from '../memory/device-residency.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 
 const uniformOwners = new WeakMap();
+const uniformContents = new WeakMap();
+
+export function peekUniformCacheBytes(buffer) {
+  return uniformContents.get(buffer) ?? null;
+}
 
 
 function hashUniformBytes(view) {
@@ -124,6 +129,7 @@ export class UniformBufferCache {
       throw error;
     }
     uniformOwners.set(buffer, this);
+    uniformContents.set(buffer, dataBytes);
 
     // Evict if at capacity
     if (this.#cache.size >= this.#maxEntries) {

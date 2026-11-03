@@ -20,10 +20,14 @@ export interface SoftmaxOptions extends OutputBufferOptions {
 }
 
 export interface SoftmaxTopKOptions {
+  indicesBuffer?: GPUBuffer | null;
+  weightsBuffer?: GPUBuffer | null;
   normalize?: boolean;
   inputDtype: 'f16' | 'f32';
   weightsDtype: 'f16' | 'f32';
   modelType?: string | null;
+  /** A declared registered topk variant; omitted, the softmax rules select one. */
+  variant?: string | null;
 }
 
 /**
@@ -39,6 +43,15 @@ export declare function runSoftmax(
  * Run fused softmax + top-K for MoE routing
  */
 export declare function runSoftmaxTopK(
+  logits: GPUBuffer,
+  numTokens: number,
+  numExperts: number,
+  topK: number,
+  options: SoftmaxTopKOptions
+): Promise<{ indices: GPUBuffer; weights: GPUBuffer }>;
+
+export declare function recordSoftmaxTopK(
+  recorder: CommandRecorder,
   logits: GPUBuffer,
   numTokens: number,
   numExperts: number,

@@ -66,9 +66,9 @@ export declare class InferencePipeline extends PipelineState {
 
   initialize(contexts?: PipelineContexts): Promise<void>;
 
-  loadModel(manifest: Manifest): Promise<void>;
+  loadModel(manifest: Manifest, options?: { signal?: AbortSignal }): Promise<void>;
 
-  private _loadWeights(): Promise<void>;
+  private _loadWeights(options?: { signal?: AbortSignal }): Promise<void>;
   private _ensureVisionWeightsLoaded(): Promise<void>;
   private _ensureAudioWeightsLoaded(): Promise<void>;
 
@@ -87,7 +87,7 @@ export declare class InferencePipeline extends PipelineState {
   generateTokenIds(
     prompt: PromptInput,
     options?: GenerateOptions
-  ): Promise<{ tokenIds: number[]; stats: PipelineStats }>;
+  ): Promise<{ tokenIds: number[]; inputTokenIds: number[]; stats: PipelineStats }>;
 
   resetToSeqLen(seqLen: number): void;
   resetGenerationState(): void;
@@ -137,6 +137,14 @@ export declare class InferencePipeline extends PipelineState {
   encodeSequence(sequence: string, options?: SequenceEncodeOptions): Promise<SequenceEncodeResult>;
 
   prefillWithLogits(prompt: PromptInput, options?: GenerateOptions): Promise<PrefillResult>;
+  /**
+   * Open one operator-diagnostics session for a forced-prefix sequence: the following
+   * prefillWithLogits and decodeStepLogits calls record into it, each labelled with its
+   * phase, absolute position (decode) and sequence step.
+   */
+  beginDiagnosticSequence(options?: { captureConfig?: Partial<import('../../../debug/capture-policy.js').CaptureConfig> }): void;
+  /** Close the open diagnostic sequence and return its timeline. */
+  endDiagnosticSequence(): import('./generator/diagnostic-sequence.js').DiagnosticSequenceResult;
 
   prefillWithTokenLogits(prompt: PromptInput, tokenIds: readonly number[], options?: GenerateOptions): Promise<{
     seqLen: number;
@@ -185,6 +193,8 @@ export declare class InferencePipeline extends PipelineState {
       kvDtype?: string | null;
       counters?: Record<string, unknown> | null;
     };
+    /** Session-owned storage, including cumulative prepared binding counters. */
+    decodeBuffers?: NonNullable<ReturnType<import('../../decode-buffers.js').DecodeBufferManager['getStats']>>;
     emulation?: EmulationStats;
   };
 

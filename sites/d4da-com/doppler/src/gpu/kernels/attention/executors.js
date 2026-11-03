@@ -1,5 +1,5 @@
 import { executePairedAttention } from '../paired-attention.js';
-import { getDevice, getDeviceEpoch, getDeviceLimits, getKernelCapabilities } from '../../device.js';
+import { getDeviceLimits, getKernelCapabilities } from '../../device.js';
 import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor } from '../../tensor.js';
 import { KernelBase } from '../kernel-base.js';
@@ -10,194 +10,41 @@ import { getKernelConfig, getKernelValidator } from '../kernel-configs.js';
 import { getPipelineBindGroupLayout } from '../pipeline-cache.js';
 import { hasRequiredFeatures } from '../feature-check.js';
 import { dispatchIndirect, recordDispatchIndirect } from '../dispatch.js';
-import { releaseUniformBuffer } from '../../uniform-cache.js';
 import { trace } from '../../../debug/index.js';
 import { getRuntimeConfig } from '../../../config/runtime.js';
-import { resolveAttentionPlan, resolveOnlineDecodePipelineConstants } from './plan.js';
+import { declareDecodeAttentionLimit, resolveAttentionPlan, resolveOnlineDecodePipelineConstants } from './plan.js';
+import {
+  F32_BYTES,
+  getKvLenFallbackBuffer,
+  getPageTableFallbackBuffer,
+  AttentionKernel,
+  AttentionBDPAKernel,
+  createAttentionUniformBuffer,
+  createBDPAAttentionUniformBuffer,
+  resolveAttentionExecution,
+  assertAttentionBindGroupBuffer,
+  releaseAttentionUniform,
+  dispatchAttentionKernel,
+} from './executors-components.js';
 
-export let kvLenFallbackBuffer = null;
-export let kvLenFallbackBufferEpoch = -1;
-export const U32_BYTES = Uint32Array.BYTES_PER_ELEMENT;
-export const F32_BYTES = Float32Array.BYTES_PER_ELEMENT;
-export function getKvLenFallbackBuffer(device) {
-  const epoch = getDeviceEpoch();
-  if (!kvLenFallbackBuffer || kvLenFallbackBufferEpoch !== epoch) {
-    kvLenFallbackBuffer = device.createBuffer({
-      label: 'attention_kv_len_fallback',
-      size: U32_BYTES,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(kvLenFallbackBuffer, 0, new Uint32Array([0]));
-    kvLenFallbackBufferEpoch = epoch;
-  }
-  return kvLenFallbackBuffer;
-}
-
-export let pageTableFallbackBuffer = null;
-export let pageTableFallbackBufferEpoch = -1;
-export function getPageTableFallbackBuffer(device) {
-  const epoch = getDeviceEpoch();
-  if (!pageTableFallbackBuffer || pageTableFallbackBufferEpoch !== epoch) {
-    pageTableFallbackBuffer = device.createBuffer({
-      label: 'attention_page_table_fallback',
-      size: U32_BYTES,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(pageTableFallbackBuffer, 0, new Uint32Array([0]));
-    pageTableFallbackBufferEpoch = epoch;
-  }
-  return pageTableFallbackBuffer;
-}
-
-export class AttentionKernel extends KernelBase {
-
-  async getPipeline(variant, constants = null) {
-    return this.getPipelineFor('attention', variant, null, constants);
-  }
-
-  dispatch(
-    pipeline,
-    bindGroup,
-    workgroups
-  ) {
-    this.dispatchKernel(pipeline, bindGroup, workgroups, 'attention');
-  }
-
-  record(
-    recorder,
-    pipeline,
-    bindGroup,
-    workgroups
-  ) {
-    this.recordKernel(recorder, pipeline, bindGroup, workgroups, 'attention');
-  }
-}
-
-export class AttentionBDPAKernel extends KernelBase {
-  async getPipeline(variant) {
-    return this.getPipelineFor('attention_bdpa', variant);
-  }
-
-  dispatch(
-    pipeline,
-    bindGroup,
-    workgroups
-  ) {
-    this.dispatchKernel(pipeline, bindGroup, workgroups, 'attention_bdpa');
-  }
-
-  record(
-    recorder,
-    pipeline,
-    bindGroup,
-    workgroups
-  ) {
-    this.recordKernel(recorder, pipeline, bindGroup, workgroups, 'attention_bdpa');
-  }
-}
-
-export function createAttentionUniformBuffer(
-  device,
-  recorder,
-  params
-) {
-  return createUniformBufferWithView(
-    'attention_uniforms',
-    80,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.numKVHeads, true);
-      view.setUint32(8, params.headDim, true);
-      view.setUint32(12, params.kvLen, true);
-      view.setUint32(16, params.seqLen, true);
-      view.setFloat32(20, params.scale, true);
-      view.setUint32(24, params.causal ? 1 : 0, true);
-      view.setUint32(28, params.startPos, true);
-      view.setFloat32(32, params.attnSoftcap, true); // Gemma 2: 50.0, 0 = disabled
-      view.setUint32(36, params.slidingWindow, true); // Sliding window size, 0 = disabled
-      view.setUint32(40, params.kvLenSource, true); // 0 = uniform kvLen, 1 = buffer
-      view.setUint32(44, params.kvStart ?? 0, true);
-      view.setUint32(48, params.pageSize ?? 0, true);
-      view.setUint32(52, params.kvLayout ?? 0, true);
-      view.setUint32(56, params.bidirectionalSpanStart ?? 0, true);
-      view.setUint32(60, params.bidirectionalSpanLength ?? 0, true);
-      view.setUint32(64, 0, true);
-      view.setUint32(68, 0, true);
-      view.setUint32(72, 0, true);
-    },
-    recorder,
-    device
-  );
-}
-
-export function createBDPAAttentionUniformBuffer(
-  device,
-  recorder,
-  params
-) {
-  return createUniformBufferWithView(
-    'attention_bdpa_uniforms',
-    64,
-    (view) => {
-      view.setUint32(0, params.numHeads, true);
-      view.setUint32(4, params.numKVHeads, true);
-      view.setUint32(8, params.headDim, true);
-      view.setUint32(12, params.kvLen, true);
-      view.setUint32(16, params.seqLen, true);
-      view.setFloat32(20, params.scale, true);
-      view.setUint32(24, params.causal ? 1 : 0, true);
-      view.setUint32(28, params.startPos, true);
-      view.setFloat32(32, params.attnSoftcap, true);
-      view.setUint32(36, params.slidingWindow, true);
-      view.setUint32(40, 0, true); // padding
-      view.setUint32(44, 0, true); // padding
-      view.setUint32(48, 0, true); // padding
-      view.setUint32(52, 0, true); // padding
-      view.setUint32(56, 0, true); // padding
-      view.setUint32(60, 0, true); // padding
-    },
-    recorder,
-    device
-  );
-}
-
-export function resolveAttentionExecution(recorder) {
-  return {
-    recorder: recorder || null,
-    device: recorder?.device || getDevice(),
-  };
-}
-
-export function assertAttentionBindGroupBuffer(kernelName, variant, bindingIndex, bindingLabel, buffer, details = []) {
-  const isGpuBuffer = buffer && (
-    typeof GPUBuffer === 'undefined'
-      ? true
-      : buffer instanceof GPUBuffer
-  );
-  if (isGpuBuffer) {
-    return;
-  }
-  const detailText = details.filter(Boolean).join(', ');
-  throw new Error(
-    `[${kernelName}] variant="${variant}" binding ${bindingIndex} "${bindingLabel}" requires a GPUBuffer` +
-    (detailText ? ` (${detailText})` : '') +
-    '.'
-  );
-}
-
-export function releaseAttentionUniform(execution, uniformBuffer) {
-  if (!execution.recorder) {
-    releaseUniformBuffer(uniformBuffer);
-  }
-}
-
-export function dispatchAttentionKernel(execution, kernel, pipeline, bindGroup, workgroups) {
-  if (execution.recorder) {
-    kernel.record(execution.recorder, pipeline, bindGroup, workgroups);
-    return;
-  }
-  kernel.dispatch(pipeline, bindGroup, workgroups);
-}
+export {
+  kvLenFallbackBuffer,
+  kvLenFallbackBufferEpoch,
+  U32_BYTES,
+  F32_BYTES,
+  getKvLenFallbackBuffer,
+  pageTableFallbackBuffer,
+  pageTableFallbackBufferEpoch,
+  getPageTableFallbackBuffer,
+  AttentionKernel,
+  AttentionBDPAKernel,
+  createAttentionUniformBuffer,
+  createBDPAAttentionUniformBuffer,
+  resolveAttentionExecution,
+  assertAttentionBindGroupBuffer,
+  releaseAttentionUniform,
+  dispatchAttentionKernel,
+} from './executors-components.js';
 
 export async function executeAttentionBDPA(
   recorder,
@@ -225,6 +72,9 @@ export async function executeAttentionBDPA(
     ropeCos = null,
     ropeSin = null,
   } = options;
+  if ((options.bidirectionalSpanLength ?? 0) > 0) {
+    throw new Error('[Attention] BDPA attention has no bidirectional-span mask.');
+  }
 
   if (seqLen !== 1) {
     throw new Error(`BDPA attention currently supports decode only (seqLen=1), got seqLen=${seqLen}.`);
@@ -325,6 +175,9 @@ export async function executeAttention(
   headDim,
   options = {}
 ) {
+  if (options.useOrtFlashPrefill === true) {
+    return executeOrtFlashAttentionPrefill();
+  }
   if (Q.precision !== undefined || Q.components !== undefined || Q.elementStrideBytes !== undefined) {
     return executePairedAttention(recorder, Q, K, V, mask, numHeads, headDim, options);
   }
@@ -365,70 +218,6 @@ export async function executeAttention(
     );
   }
 
-  // ORT-style single-pass flash attention (adapted from microsoft/onnxruntime
-  // flash_attention.wgsl.template). Single kernel, no reduce pass — each WG
-  // handles one (head, query-tile) and processes all K online. Gated by
-  // useOrtFlashPrefill; takes precedence over the split+reduce flash path.
-  if (
-    options.useOrtFlashPrefill === true
-    && headDim === FLASH_HEAD_DIM
-    && seqLen > 1
-    && kvLayout === 'contiguous'
-    && bidirectionalSpanLength === 0
-    && indirectBuffer == null
-    && K?.dtype === 'f16'
-    && V?.dtype === 'f16'
-  ) {
-    return executeOrtFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, {
-      seqLen,
-      kvLen,
-      numKVHeads,
-      scale,
-      causal,
-      startPos,
-      outputBuffer,
-      attnSoftcap,
-      slidingWindow,
-      kvLenBuffer,
-      kvStart,
-      kvLayout,
-      kvPageTable,
-      kvPageSize,
-    });
-  }
-
-  // Flash-attention prefill path: raises RDNA3 occupancy via KV-axis workgroup
-  // splitting + online-softmax reduction. Gated by options.useFlashPrefill so
-  // callers opt in deliberately (runtime config flag). Conservative conditions:
-  // head_dim=256, prefill (seqLen>1), contiguous KV, no bidirectional span.
-  if (
-    options.useFlashPrefill === true
-    && headDim === FLASH_HEAD_DIM
-    && seqLen > 1
-    && kvLayout === 'contiguous'
-    && bidirectionalSpanLength === 0
-    && indirectBuffer == null
-    && K?.dtype === 'f16'
-    && V?.dtype === 'f16'
-  ) {
-    return executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, {
-      seqLen,
-      kvLen,
-      numKVHeads,
-      scale,
-      causal,
-      startPos,
-      outputBuffer,
-      attnSoftcap,
-      slidingWindow,
-      kvLenBuffer,
-      kvStart,
-      kvLayout,
-      kvPageTable,
-      kvPageSize,
-    });
-  }
-
   const limits = getDeviceLimits();
   const sharedLimit = limits?.maxComputeWorkgroupStorageSize ?? Infinity;
   const caps = getKernelCapabilities();
@@ -449,12 +238,35 @@ export async function executeAttention(
     isPaged,
     kernelPath
   );
+  if (options.useFlashPrefill === true && plan.tier !== 'flash_prefill') {
+    throw new Error('[FlashAttention] useFlashPrefill requires an execution graph selecting the registered flash prefill kernel.');
+  }
+  // A span is honored only by kernels whose uniform contract declares it; any other
+  // kernel would apply plain causal masking to the span's later keys.
+  if (bidirectionalSpanLength > 0 && !getKernelConfig('attention', plan.variant).uniforms?.fields
+    ?.some((field) => field.name === 'bidirectional_span_length')) {
+    throw new Error(`[Attention] Variant "${plan.variant}" has no bidirectional-span mask; select a span-capable attention kernel.`);
+  }
+  if (plan.isDecode) declareDecodeAttentionLimit(execution.recorder, plan.variant, kvLen, kvStart, slidingWindow);
 
   getKernelValidator('attention', plan.variant)?.({
     operation: 'attention', variant: plan.variant, bindings: [Q, K, V, outputBuffer],
     uniforms: { seqLen, numHeads, headDim, kvLen, numKVHeads },
     workgroups: plan.workgroups, constants: null, extraBindings: null,
   });
+
+  if (plan.variant === DECODE_GQA_SPLITK_VARIANT) {
+    if (bidirectionalSpanLength > 0 || mask != null || indirectBuffer != null || seqLen !== 1
+      || Q.dtype !== 'f32' || K.dtype !== 'f32' || V.dtype !== 'f32' || headDim !== 256
+      || numHeads !== numKVHeads * 8 || slidingWindow > 0 || attnSoftcap !== 0 || kvStart !== 0
+      || (kvLayout != null && kvLayout !== 'contiguous') || !causal || startPos + 1 !== kvLen) {
+      throw new Error('[Attention] decode_gqa_splitk requires single-query causal decode, f32 Q/K/V, '
+        + 'head_dim 256, eight query heads per KV head and contiguous unwindowed KV.');
+    }
+    return executeDecodeGqaSplitK(execution, Q, K, V, numHeads, headDim, {
+      kvLen, numKVHeads, scale, startPos, outputBuffer, kvLenBuffer,
+    });
+  }
 
   // The selected split-K kernel owns a nine-binding, two-pass contract.
   // It cannot use the ordinary seven-binding attention dispatcher.
@@ -595,6 +407,64 @@ export async function executeAttention(
   const outputTensor = createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_output');
   outputTensor.outputGateFused = usesOutputGateFusion;
   return outputTensor;
+}
+
+export const DECODE_GQA_SPLITK_VARIANT = 'decode_gqa_splitk';
+const DECODE_GQA_SPLITK_SPLITS = 64;
+
+// Two passes in queue order: per-(split, kv head) partials, then a per-head combine.
+// The dispatch grid depends only on the model geometry, never on the position.
+async function executeDecodeGqaSplitK(execution, Q, K, V, numHeads, headDim, options) {
+  const { kvLen, numKVHeads, scale, startPos, outputBuffer, kvLenBuffer } = options;
+  const device = execution.device;
+  const kernel = new AttentionKernel(device);
+  const constants = { SPLITS: DECODE_GQA_SPLITK_SPLITS };
+  const partialPipeline = await kernel.getPipeline(DECODE_GQA_SPLITK_VARIANT, constants);
+  const combinePipeline = await kernel.getPipeline(`${DECODE_GQA_SPLITK_VARIANT}_combine`, constants);
+  const outputBuf = outputBuffer || acquireBuffer(padToQ4KBlock(numHeads * headDim) * 4, undefined, 'attention_output');
+  const partialBytes = numHeads * DECODE_GQA_SPLITK_SPLITS * (headDim + 2) * 4;
+  const partials = acquireBuffer(partialBytes, undefined, 'attention_splitk_partials');
+  const uniformBuffer = createAttentionUniformBuffer(device, execution.recorder, {
+    numHeads, numKVHeads, headDim, kvLen, seqLen: 1, scale, causal: true, startPos,
+    attnSoftcap: 0, slidingWindow: 0, kvLenSource: kvLenBuffer ? 1 : 0, kvStart: 0, pageSize: 0, kvLayout: 0,
+    bidirectionalSpanStart: 0, bidirectionalSpanLength: 0,
+  });
+  const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
+  try {
+    const partialGroup = device.createBindGroup({
+      label: 'attention_splitk_partials_bg',
+      layout: getPipelineBindGroupLayout(partialPipeline, 0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: { buffer: Q.buffer } },
+        { binding: 2, resource: { buffer: K.buffer } },
+        { binding: 3, resource: { buffer: V.buffer } },
+        { binding: 5, resource: { buffer: kvLenBinding } },
+        { binding: 7, resource: { buffer: partials } },
+      ],
+    });
+    const combineGroup = device.createBindGroup({
+      label: 'attention_splitk_combine_bg',
+      layout: getPipelineBindGroupLayout(combinePipeline, 0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 4, resource: { buffer: outputBuf } },
+        { binding: 5, resource: { buffer: kvLenBinding } },
+        { binding: 7, resource: { buffer: partials } },
+      ],
+    });
+    dispatchAttentionKernel(execution, kernel, partialPipeline, partialGroup, [DECODE_GQA_SPLITK_SPLITS, numKVHeads, 1]);
+    dispatchAttentionKernel(execution, kernel, combinePipeline, combineGroup, [numHeads, 1, 1]);
+  } finally {
+    if (execution.recorder) {
+      execution.recorder.trackTemporaryBuffer(partials);
+    } else {
+      await device.queue.onSubmittedWorkDone();
+      releaseBuffer(partials);
+    }
+    releaseAttentionUniform(execution, uniformBuffer);
+  }
+  return createTensor(outputBuf, 'f32', [1, numHeads, headDim], 'attention_output');
 }
 
 export const FLASH_BLOCK_SIZE = 32;
@@ -862,82 +732,6 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
 
 export const ORT_FLASH_WG = 64;
 
-export async function executeOrtFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, options = {}) {
-  if (headDim !== FLASH_HEAD_DIM) {
-    throw new Error(`[OrtFlashAttention] headDim must be ${FLASH_HEAD_DIM}, got ${headDim}.`);
-  }
-  const execution = resolveAttentionExecution(recorder);
-  const {
-    seqLen = 1,
-    kvLen = seqLen,
-    numKVHeads = numHeads,
-    scale = 1.0 / Math.sqrt(headDim),
-    causal = true,
-    startPos = 0,
-    outputBuffer = null,
-    attnSoftcap = 0,
-    slidingWindow = 0,
-    kvLenBuffer = null,
-    kvStart = 0,
-    kvLayout = 'contiguous',
-    kvPageTable = null,
-    kvPageSize = 0,
-  } = options;
-
-  if (kvLayout !== 'contiguous') {
-    throw new Error(`[OrtFlashAttention] kvLayout must be "contiguous", got "${kvLayout}".`);
-  }
-
-  const device = execution.device;
-  const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
-  const outputSize = seqLen * paddedHiddenSize * 4;
-  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_ort_flash_output');
-
-  const uniform = createAttentionUniformBuffer(device, execution.recorder, {
-    numHeads,
-    numKVHeads,
-    headDim,
-    kvLen,
-    seqLen,
-    scale,
-    causal,
-    startPos,
-    attnSoftcap,
-    slidingWindow,
-    kvLenSource: kvLenBuffer ? 1 : 0,
-    kvStart,
-    pageSize: kvPageSize,
-    kvLayout: 0, // contiguous only
-  });
-
-  const kernel = new AttentionKernel(device);
-  const pipeline = await kernel.getPipeline('prefill_flash_ort_head256_f16kv');
-  const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
-  const pageTableBinding = kvPageTable || getPageTableFallbackBuffer(device);
-
-  const bindGroup = execution.device.createBindGroup({
-    label: 'attention_ort_flash_prefill_bg',
-    layout: getPipelineBindGroupLayout(pipeline, 0),
-    entries: [
-      { binding: 0, resource: { buffer: uniform } },
-      { binding: 1, resource: { buffer: Q.buffer } },
-      { binding: 2, resource: { buffer: K.buffer } },
-      { binding: 3, resource: { buffer: V.buffer } },
-      { binding: 4, resource: { buffer: outputBuf } },
-      { binding: 5, resource: { buffer: kvLenBinding } },
-      { binding: 6, resource: { buffer: pageTableBinding } },
-    ],
-  });
-
-  const numSeqTiles = Math.max(1, Math.ceil(seqLen / ORT_FLASH_WG));
-  const workgroups = [numHeads, numSeqTiles, 1];
-
-  if (execution.recorder) {
-    kernel.record(execution.recorder, pipeline, bindGroup, workgroups);
-  } else {
-    kernel.dispatch(pipeline, bindGroup, workgroups);
-  }
-
-  if (uniform) releaseUniformBuffer(uniform);
-  return createTensor(outputBuf, 'f32', [seqLen, numHeads, headDim], 'attention_ort_flash_output');
+export async function executeOrtFlashAttentionPrefill() {
+  throw new Error('[OrtFlashAttention] unsupported: no registered ORT flash kernel. Select a registered attention kernel in the execution graph.');
 }

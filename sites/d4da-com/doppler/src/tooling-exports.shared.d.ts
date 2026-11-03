@@ -13,9 +13,7 @@
 export { log, installDebugGlobal } from './debug/index.js';
 
 // Config
-export {
-  createConverterConfig,
-} from './config/index.js';
+export { createConverterConfig } from './config/schema/index.js';
 export { getRuntimeConfig, setRuntimeConfig } from './config/runtime.js';
 export { TOOLING_INTENTS } from './config/schema/tooling.schema.js';
 export {
@@ -47,12 +45,17 @@ export { captureMemorySnapshot } from './loader/memory-monitor.js';
 export { destroyBufferPool } from './memory/buffer-pool.js';
 
 // Browser-safe runtime profile helpers
+export { loadRuntimeConfigFromUrl, applyRuntimeConfigFromUrl, loadRuntimeProfile, applyRuntimeProfile } from './tooling/browser-harness/runtime-config.js';
+// Reference-transcript capture helpers (canonical signatures in browser-harness).
 export {
-  loadRuntimeConfigFromUrl,
-  applyRuntimeConfigFromUrl,
-  loadRuntimeProfile,
-  applyRuntimeProfile,
-} from './inference/browser-harness-runtime-helpers.js';
+  buildReferenceTranscriptSeed,
+  resolveExecutionGraphHash,
+} from './tooling/browser-harness.js';
+export {
+  captureKvCacheByteProof,
+  digestLogitsForTranscript,
+  runRerank,
+} from './tooling/browser-harness-text-helpers.js';
 
 export {
   MODEL_CHECKPOINT_EVIDENCE_SCHEMA,

@@ -2,6 +2,54 @@
 // Do not edit; npm run kernels:uniforms:sync.
 import { writeU32, writeI32, writeF32 } from '../uniform-encoding.js';
 
+export function write_rope_backward_default(view, values, kernel) {
+  writeU32(view, 0, values["seq_len"], kernel, "seq_len");
+  writeU32(view, 4, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 8, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 12, values["start_pos"], kernel, "start_pos");
+  writeU32(view, 16, values["rotary_dim"], kernel, "rotary_dim");
+  writeU32(view, 20, values["pair_span_dim"], kernel, "pair_span_dim");
+  writeU32(view, 24, values["interleaved"], kernel, "interleaved");
+  view.setUint32(28, 0, true);
+}
+
+export function write_cross_entropy_loss_default(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["vocab_size"], kernel, "vocab_size");
+  view.setUint32(8, 0, true);
+  view.setUint32(12, 0, true);
+}
+
+export function write_conv2d_default(view, values, kernel) {
+  writeU32(view, 0, values["in_channels"], kernel, "in_channels");
+  writeU32(view, 4, values["out_channels"], kernel, "out_channels");
+  writeU32(view, 8, values["height"], kernel, "height");
+  writeU32(view, 12, values["width"], kernel, "width");
+  writeU32(view, 16, values["out_height"], kernel, "out_height");
+  writeU32(view, 20, values["out_width"], kernel, "out_width");
+  writeU32(view, 24, values["kernel_h"], kernel, "kernel_h");
+  writeU32(view, 28, values["kernel_w"], kernel, "kernel_w");
+  writeU32(view, 32, values["stride"], kernel, "stride");
+  writeU32(view, 36, values["pad"], kernel, "pad");
+  view.setUint32(40, 0, true);
+  view.setUint32(44, 0, true);
+}
+
+export function write_depthwise_conv2d_default(view, values, kernel) {
+  writeU32(view, 0, values["channels"], kernel, "channels");
+  writeU32(view, 4, values["height"], kernel, "height");
+  writeU32(view, 8, values["width"], kernel, "width");
+  writeU32(view, 12, values["out_height"], kernel, "out_height");
+  writeU32(view, 16, values["out_width"], kernel, "out_width");
+  writeU32(view, 20, values["kernel_h"], kernel, "kernel_h");
+  writeU32(view, 24, values["kernel_w"], kernel, "kernel_w");
+  writeU32(view, 28, values["stride"], kernel, "stride");
+  writeU32(view, 32, values["pad"], kernel, "pad");
+  view.setUint32(36, 0, true);
+  view.setUint32(40, 0, true);
+  view.setUint32(44, 0, true);
+}
+
 export function write_depthwise_conv1d_depthwise_conv1d(view, values, kernel) {
   writeU32(view, 0, values["channels"], kernel, "channels");
   writeU32(view, 4, values["length"], kernel, "length");
@@ -321,4 +369,62 @@ export function write_paired_pointwise_add(view, values, kernel) {
   writeF32(view, 4, values["scale_hi"], kernel, "scale_hi");
   writeF32(view, 8, values["scale_lo"], kernel, "scale_lo");
   view.setUint32(12, 0, true);
+}
+
+export function write_moe_route_matmul_q4k_f32(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeF32(view, 12, values["alpha"], kernel, "alpha");
+  writeU32(view, 16, values["num_blocks_per_row"], kernel, "num_blocks_per_row");
+  writeU32(view, 20, values["num_experts"], kernel, "num_experts");
+  writeU32(view, 24, values["top_k"], kernel, "top_k");
+  writeU32(view, 28, values["input_mode"], kernel, "input_mode");
+}
+
+export function write_moe_route_matmul_q4_0_f32(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeF32(view, 12, values["alpha"], kernel, "alpha");
+  writeU32(view, 16, values["blocks"], kernel, "blocks");
+  writeU32(view, 20, values["num_experts"], kernel, "num_experts");
+  writeU32(view, 24, values["top_k"], kernel, "top_k");
+  writeU32(view, 28, values["input_mode"], kernel, "input_mode");
+}
+
+export function write_sigmoid_gated_add_f32(view, values, kernel) {
+  writeU32(view, 0, values["size"], kernel, "size");
+  writeU32(view, 4, values["dispatch_stride"], kernel, "dispatch_stride");
+  writeF32(view, 8, values["clamp_max"], kernel, "clamp_max");
+  view.setUint32(12, 0, true);
+}
+
+export function write_moe_grouped_sort_native_f32(view, values, kernel) {
+  writeU32(view, 0, values["num_routes"], kernel, "num_routes");
+  writeU32(view, 4, values["num_experts"], kernel, "num_experts");
+  writeU32(view, 8, values["top_k"], kernel, "top_k");
+  writeU32(view, 12, values["pair_offset"], kernel, "pair_offset");
+  writeU32(view, 16, values["gu_groups"], kernel, "gu_groups");
+  writeU32(view, 20, values["down_groups"], kernel, "down_groups");
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_moe_grouped_gu_native_f32(view, values, kernel) {
+  writeU32(view, 0, values["num_routes"], kernel, "num_routes");
+  writeU32(view, 4, values["num_experts"], kernel, "num_experts");
+  writeU32(view, 8, values["top_k"], kernel, "top_k");
+  writeU32(view, 12, values["pair_offset"], kernel, "pair_offset");
+  writeU32(view, 16, values["N"], kernel, "N");
+  writeU32(view, 20, values["K"], kernel, "K");
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_speculative_accept_greedy(view, values, kernel) {
+  writeU32(view, 0, values["draft_count"], kernel, "draft_count");
+  writeU32(view, 4, values["output_limit"], kernel, "output_limit");
+  writeU32(view, 8, values["vocab_size"], kernel, "vocab_size");
+  writeU32(view, 12, values["_pad"], kernel, "_pad");
 }

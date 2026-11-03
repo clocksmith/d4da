@@ -15,20 +15,18 @@ import type { ProbeConfigSchema, KernelPathSchema } from '../../../config/schema
 import type { ExpertLoader } from './moe-impl.js';
 import type { MoERouter } from '../../moe-router.js';
 import type { DecodeBufferManager } from '../../decode-buffers.js';
-import type { CommandRecorder } from '../../../gpu/kernel-selector.js';
+import type { CommandRecorder } from '../../../gpu/command-recorder.js';
 import type { CompiledLayerPipeline } from './layer-plan.js';
 import type { WeightBufferConfig, WeightDebugFlags, LayerWeights, ExpertWeights, RouterWeights } from './weights.js';
 import type {
   ExecutionV1PerLayerInputsSessionSchema,
   ExecutionV1PoliciesSchema,
 } from '../../../config/schema/execution-v1.schema.js';
-import type {
-  KVCache,
-  SlidingWindowKVCache,
-  TieredKVCache,
-  BasisDecomposedPagedCache,
-  MixedGeometryKVCache,
-} from '../../kv-cache.js';
+import type { KVCache } from '../../kv-cache/base.js';
+import type { SlidingWindowKVCache } from '../../kv-cache/sliding-window.js';
+import type { TieredKVCache } from '../../kv-cache/tiered.js';
+import type { BasisDecomposedPagedCache } from '../../kv-cache/basis-decomposed-paged.js';
+import type { MixedGeometryKVCache } from '../../kv-cache/mixed-geometry.js';
 import type { DecodeRingStats } from '../../decode-ring.js';
 import type { LinearAttentionRuntime } from './linear-attention.js';
 import type { TokenizerLoadTiming } from '../../tokenizer.js';
@@ -112,7 +110,12 @@ export interface LayerContext {
   /** Optional layer pipeline plan (JSON-configured) */
   pipelinePlan?: CompiledLayerPipeline | null;
   __pendingFfnResidualTensor?: unknown;
+  /** Decode output buffer a residual-adding FFN consumer writes the layer output to. */
+  __pendingFfnResidualOutputBuffer?: GPUBuffer | null;
   __ffnResidualFusedFired?: boolean;
+  /** Post-attention norm handed to a fused MoE norm + router dispatch (moe_norm_router). */
+  __pendingFfnNorm?: PendingFfnNorm | null;
+  __ffnNormFusedFired?: boolean;
   __layerScalarFusedFired?: boolean;
   __precomputedInputNorm?: {
     layerIdx: number;
@@ -153,6 +156,8 @@ export interface LayerContext {
   lora?: LoRAAdapter | null;
   /** Pre-allocated decode buffers (for M=1 decode optimization) */
   decodeBuffers?: DecodeBufferManager | null;
+  /** Runtime MoE routing snapshot for layer execution. */
+  runtimeMoERoutingConfig?: import('../../../config/schema/moe.schema.js').MoERoutingConfigSchema;
   /** Runtime compute config snapshot for layer execution. */
   runtimeComputeConfig?: {
     activationDtype?: 'f16' | 'f32';
@@ -353,7 +358,7 @@ export interface GenerateOptions {
   /** Synchronous constraint; errors abort, and generatedIds excludes prompt tokens. */
   logitMaskFn?: ((logits: Float32Array, context: { generatedIds: number[]; tokenizer: unknown; vocabSize: number }) => void) | null;
   logitMaskIdentity?: { id: string; contentDigest: string } | null;
-  /** @internal Callback with finalized per-step logits before sampling returns the token. */
+  /** @internal Observed finalized logits exclude in-place sampler pad/token suppression; tokenId is already selected. */
   onLogits?: ((logits: Float32Array, context: {
     tokenId: number;
     inputTokenCount: number | null;
@@ -569,7 +574,8 @@ export type PipelineLoadTimingPhase =
   | 'executionSetup'
   | 'loadWeights'
   | 'rope'
-  | 'convStates';
+  | 'convStates'
+  | 'warmGeneration';
 
 export interface PipelineLoadTiming {
   schemaVersion: 1;
@@ -579,11 +585,31 @@ export interface PipelineLoadTiming {
   phasesMs: Record<PipelineLoadTimingPhase, number | null>;
   details: {
     tokenizer: TokenizerLoadTiming | null;
+    warmGeneration: import('./warm-generation.js').WarmGenerationResult | null;
   };
   totalMs: number | null;
 }
 
+/**
+ * The decode post-attention RMSNorm processFFNStandard hands to a fused MoE norm + router
+ * dispatch: rmsnorm(input + residual) * weight, with input + residual written to prenorm.
+ */
+export interface PendingFfnNorm {
+  input: import('../../../gpu/tensor.js').Tensor;
+  residual: import('../../../gpu/tensor.js').Tensor;
+  weight: GPUBuffer | WeightBuffer;
+  rmsNormWeightOffset: boolean;
+  eps: number;
+  prenorm: GPUBuffer;
+}
+
 export interface PipelineStats {
+  /** Per-generation whole-token counters; dispatches is null until a program is built. */
+  wholeTokenProgram?: import('./generator/whole-token-program.js').WholeTokenProgram['stats'] & {
+    dispatches: number | null;
+  };
+  /** Per-generation wall time of replayed whole-token decode steps, in milliseconds. */
+  wholeTokenProgramWallMs?: number;
   /** Full raw decoding counts when a manifest declares final-answer output semantics. */
   outputUsage?: { rawCharacters: number; rawTokens: number; finalCharacters: number; state: string };
   /** Total prefill time in milliseconds */

@@ -85,7 +85,7 @@ async function loadNodeGpuCastRuntime() {
         { acquireBuffer, releaseBuffer, getBufferPool, destroyBufferPool },
       ] = await Promise.all([
         import('../gpu/device.js'),
-        import('../gpu/kernel-selector.js'),
+        import('../gpu/kernels/cast.js'),
         import('../gpu/tensor.js'),
         import('../memory/buffer-pool.js'),
       ]);
@@ -383,6 +383,7 @@ export async function convertSafetensorsDirectory(options) {
   let embeddingPostprocessor = null;
   let modelKind = 'transformer';
   let sourceQuantization = null;
+  let sourceExclusions = null;
   let tokenizerJson = null;
   let tokenizerConfig = null;
   let generationConfig = null;
@@ -539,13 +540,16 @@ export async function convertSafetensorsDirectory(options) {
       signal: null,
     });
     config = parsedGGUF.config;
+    tokenizerJson = parsedGGUF.tokenizerJson;
+    tokenizerConfig = parsedGGUF.tokenizerConfig;
     tensors = parsedGGUF.tensors.map((tensor) => ({
       ...tensor,
       sourcePath: ggufPath,
     }));
     architectureHint = parsedGGUF.architecture;
     sourceQuantization = parsedGGUF.quantization ?? null;
-    architecture = extractArchitecture({}, parsedGGUF.config || {});
+    sourceExclusions = parsedGGUF.excludedTensors ?? null;
+    architecture = parsedGGUF.normalizedArchitecture ?? extractArchitecture({}, parsedGGUF.config || {});
   } else {
     if (!isInputDirectory) {
       throw new Error(
@@ -745,6 +749,7 @@ export async function convertSafetensorsDirectory(options) {
     // inside config.tokenizer; lift it to model.tokenizer so resolveEosTokenId
     // and other manifest helpers find it without a GGUF-specific branch.
     tokenizer: tokenizerConfig ?? config?.tokenizer ?? null,
+    ...(sourceExclusions?.length ? { sourceExclusions } : {}),
     generationConfig,
     tokenizerModel: hasTokenizerModel ? 'tokenizer.model' : null,
     embeddingPostprocessor,

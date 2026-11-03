@@ -1,3 +1,4 @@
+import { isGgufBlockDtype } from '../../../formats/gguf/block-storage.js';
 import { expandExecutionV1, EXECUTION_V1_SCHEMA_ID } from '../../../config/schema/index.js';
 import {
   buildInlineKernelPath,
@@ -11,10 +12,7 @@ import { mergeKernelPathPolicy } from '../../../config/merge/kernel-path-policy.
 import { mergeRuntimeValues } from '../../../config/runtime-merge.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { buildOpIdFromExecutionStep } from './operator-identity.js';
-import {
-  resolveCapabilityTransforms,
-  resolveFinitenessFallbackTransform,
-} from '../../../config/transforms/capability-transform-resolver.js';
+import { resolveCapabilityTransforms, resolveFinitenessFallbackTransform } from '../../../converter/capability-transform-resolver.js';
 import { composeTransforms } from '../../../converter/execution-graph-transforms.js';
 import { log } from '../../../debug/index.js';
 import { kernelPathRequiresWeightDtype } from '../../../config/kernel-path-loader.js';
@@ -198,9 +196,10 @@ function isFullAttentionExecutionLayerType(layerType) {
     || normalized === 'standard';
 }
 
-function isQ4ProjectionKernel(kernelEntry) {
+// Linear-attention layers alias q_proj/o_proj: global programs must match packed storage.
+function isPackedProjectionKernel(kernelEntry, packedDtype) {
   return kernelEntry != null && kernelPathRequiresWeightDtype(
-    { decode: { steps: [kernelEntry] } }, 'q4k', 'matmul'
+    { decode: { steps: [kernelEntry] } }, packedDtype, 'matmul'
   );
 }
 
@@ -264,6 +263,7 @@ function assertHybridLinearProjectionIsolation(execution, layerTypes, modelId, w
   if (normalizedWeightDtype === 'f16' || normalizedWeightDtype === 'f32') {
     return;
   }
+  const packedDtype = isGgufBlockDtype(normalizedWeightDtype) ? normalizedWeightDtype : 'q4k';
 
   const linearLayers = layerTypes
     .map((layerType, layerIdx) => ({ layerType, layerIdx }))
@@ -308,7 +308,7 @@ function assertHybridLinearProjectionIsolation(execution, layerTypes, modelId, w
     }
 
     const hasUnsafeGlobalEntry = entries.some(
-      (entry) => entry.layers === 'all' && !isQ4ProjectionKernel(entry.kernelEntry)
+      (entry) => entry.layers === 'all' && !isPackedProjectionKernel(entry.kernelEntry, packedDtype)
     );
     if (!hasUnsafeGlobalEntry) {
       continue;
@@ -317,7 +317,7 @@ function assertHybridLinearProjectionIsolation(execution, layerTypes, modelId, w
     const coveredLinearLayers = collectCoveredLayers(
       entries,
       linearLayers,
-      (kernelEntry) => isQ4ProjectionKernel(kernelEntry)
+      (kernelEntry) => isPackedProjectionKernel(kernelEntry, packedDtype)
     );
     const missingLinearLayers = linearLayers.filter((layerIdx) => !coveredLinearLayers.has(layerIdx));
     if (missingLinearLayers.length === 0) {

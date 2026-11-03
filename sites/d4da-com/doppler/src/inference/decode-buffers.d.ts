@@ -50,10 +50,15 @@ export declare class DecodeBufferManager {
   private buffers;
   private config;
   private pingPongIndex;
+  private workspace;
+  private workspaceDevice;
+  /** Borrow the workspace only after buffers are initialized on this live device. */
+  getWorkspace(device: GPUDevice): import('../gpu/prepared-decode-workspace.js').PreparedDecodeWorkspace;
 
   /**
    * Ensure buffers are allocated for the given config.
-   * No-op if already allocated with matching config.
+   * No-op for matching config on the same live device.
+   * A device change requires explicit session release before allocation.
    */
   ensureBuffers(config: DecodeBufferConfig): DecodeBuffers;
 
@@ -97,7 +102,7 @@ export declare class DecodeBufferManager {
   /**
    * Get actual padded allocation sizes for debugging.
    */
-  getStats(): { hiddenBytes: number; intermediateBytes: number; totalBytes: number; activationDtype: 'f16' | 'f32' } | null;
+  getStats(): { hiddenBytes: number; intermediateBytes: number; totalBytes: number; activationDtype: 'f16' | 'f32'; workspace: ReturnType<import('../gpu/prepared-decode-workspace.js').PreparedDecodeWorkspace['getStats']> | null } | null;
 
   /**
    * Check whether a buffer is managed by this decode buffer manager.

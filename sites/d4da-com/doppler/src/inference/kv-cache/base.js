@@ -2,7 +2,7 @@ import { copyKVCacheState } from './copy-state.js';
 import { getDevice } from '../../gpu/device.js';
 import { castF16ToF32 } from '../../gpu/kernels/cast.js';
 import { createTensor } from '../../gpu/tensor.js';
-import { allowReadback } from '../../gpu/perf-guards.js';
+import { allowReadback } from '../../debug/perf-guards.js';
 import { log } from '../../debug/index.js';
 import { readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import {
@@ -16,6 +16,7 @@ import {
   recordF16UpdateAlreadyWrittenFromGPU as recordF16UpdateAlreadyWrittenFromGPUImpl,
   _updateContiguous as _updateContiguousImpl,
   _updatePaged as _updatePagedImpl,
+  markAppended as markAppendedImpl,
 } from './update.js';
 
 // ============================================================================
@@ -645,7 +646,7 @@ export class KVCache {
     return cloned;
   }
 
-  
+  markAppended(layerIdx, startPos, numTokens) { return markAppendedImpl.call(this, layerIdx, startPos, numTokens); }
   truncate(length) {
     if (length >= this.currentSeqLen) return;
 

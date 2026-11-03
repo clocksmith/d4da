@@ -9,9 +9,36 @@ import { validatePairedExecution } from './paired-execution.js';
 import { kernelPathDeclaresQKNorm } from '../../../config/kernel-path-loader.js';
 import { assertLinearNormGateClosure } from '../../../config/execution-registry-contract.js';
 import { resolveLinearNormGateActivation } from '../../../config/schema/manifest.schema.js';
+import { resolveMoeExecutionProfile } from './moe-shape-validator.js';
 
 const PRIMARY_EXECUTION_PLAN_ID = 'primary';
 const FINITENESS_FALLBACK_EXECUTION_PLAN_ID = 'finiteness_fallback';
+
+export function assertPreparedDecodeWorkspaceCompatible(context) {
+  const preparedMoE = context.config.useMoE
+    && context.runtimeMoERoutingConfig?.activeExpertSelection === 'topk-route'
+    && resolveMoeExecutionProfile(context.config, { modelType: context.config.modelType }).supportsPreparedDecode === true;
+  if (!context.decodeBuffers || context.activationDtype !== 'f32' || context.activationPrecision === 'two-f32'
+      || (context.config.useMoE && !preparedMoE) || context.lora
+      || context.operatorDiagnostics || context.trainingCapture || context.debugProbes?.length) {
+    throw new Error('Prepared decode workspace requires dense or supported GPU-route MoE F32 buffers without training, LoRA or diagnostics.');
+  }
+}
+
+// Session-owned decode scratch is attached to the step recorder on every decode
+// path that requests it; an unrecorded path cannot honor the request.
+export function attachPreparedDecodeWorkspace(enabled, recorder, context, device) {
+  if (typeof enabled !== 'boolean') {
+    throw new Error('Decode session requires boolean usePreparedDecodeWorkspace.');
+  }
+  if (!enabled) return null;
+  if (!recorder) {
+    throw new Error('Prepared decode workspace requires a recorded decode step; the unrecorded decode path cannot use it.');
+  }
+  assertPreparedDecodeWorkspaceCompatible(context);
+  recorder.decodeWorkspace = context.decodeBuffers.getWorkspace(device);
+  return recorder.decodeWorkspace;
+}
 
 function assertOptionalBoolean(value, label) {
   if (value === undefined) {

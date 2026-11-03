@@ -21,6 +21,7 @@ export interface LinearLayerRuntimeState {
   numVHeads: number;
   headKDim: number;
   headVDim: number;
+  sourceLayout?: 'hf' | 'gguf-v1';
   qSize: number;
   kSize: number;
   vSize: number;
@@ -52,11 +53,13 @@ export interface LinearAttentionRuntime {
 }
 
 export interface RunLinearAttentionLayerOptions {
+  runtimeSession?: Pick<import('../../../config/schema/execution-v1.schema.js').ExecutionV1SessionSchema, 'useLinearAttentionRegisterPrefill' | 'useLinearAttentionRegisterDecode' | 'useLinearAttentionFusedDecodeCore' | 'useLinearAttentionABProjectionFusion' | 'useLinearAttentionQKVZProjectionFusion'>;
   layerIdx: number;
   numTokens: number;
   hiddenSize: number;
   config: {
     sessionSettings?: { intermediatePrecision?: 'f32' | 'two-f32'; linearRecurrentStatePrecision?: 'f32' | 'two-f32' | null } | null;
+    linearAttentionSourceLayout?: 'hf' | 'gguf-v1';
     linearNumKeyHeads: number | null;
     linearNumValueHeads: number | null;
     linearKeyHeadDim: number | null;
@@ -84,6 +87,8 @@ export interface RunLinearAttentionLayerOptions {
     label: string
   ) => GPUBuffer;
   precomputedInputNorm?: Tensor | null;
+  /** The caller's execution phase; a declared linear_norm_ab (decode) step resolves by it, not by token count. */
+  executionPhase?: 'prefill' | 'decode';
   debugProbes?: ProbeConfigSchema[] | null;
   recorder?: CommandRecorder | null;
   lora?: LoRAAdapter | null;

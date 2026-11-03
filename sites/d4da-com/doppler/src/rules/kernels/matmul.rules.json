@@ -1,4 +1,18 @@
 {
+  "fp8Variant": [
+    {
+      "match": {
+        "weightDtype": "fp8e4"
+      },
+      "value": "fp8_e4m3fn_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "fp8e5"
+      },
+      "value": "fp8_e5m2_f32"
+    }
+  ],
   "litertInt4FusedVariant": [
     {
       "match": {
@@ -358,6 +372,19 @@
   "weightDtypeMismatchPolicy": [
     {
       "match": {
+        "actualWeightDtype": {
+          "in": [
+            "f16",
+            "f32",
+            "bf16"
+          ]
+        },
+        "requiredWeightDtype": "q4_0"
+      },
+      "value": "fallthrough"
+    },
+    {
+      "match": {
         "actualWeightDtype": "f16",
         "requiredWeightDtype": "q4k"
       },
@@ -485,6 +512,187 @@
         "scalarOutput": true
       },
       "value": "paired_q4k_scalar"
+    }
+  ],
+  "q40Variant": [
+    {
+      "match": {
+        "weightDtype": "q5k",
+        "M": 1
+      },
+      "value": "q5k_gemv"
+    },
+    {
+      "match": {
+        "weightDtype": "q5k"
+      },
+      "value": "q5k_prefill"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_0",
+        "M": 1
+      },
+      "value": "q4_0_gemv"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_1",
+        "M": 1
+      },
+      "value": "q4_1_gemv"
+    },
+    {
+      "match": {
+        "weightDtype": "q5_0",
+        "M": 1
+      },
+      "value": "q5_0_gemv"
+    },
+    {
+      "match": {
+        "weightDtype": "q8_0",
+        "M": 1
+      },
+      "value": "q8_0_gemv"
+    },
+    {
+      "match": {
+        "weightDtype": "q6k",
+        "M": 1
+      },
+      "value": "q6k_gemv"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_0"
+      },
+      "value": "q4_0_prefill"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_1"
+      },
+      "value": "q4_1_prefill"
+    },
+    {
+      "match": {
+        "weightDtype": "q5_0"
+      },
+      "value": "q5_0_prefill"
+    },
+    {
+      "match": {
+        "weightDtype": "q8_0"
+      },
+      "value": "q8_0_prefill"
+    },
+    {
+      "match": {
+        "weightDtype": "q6k"
+      },
+      "value": "q6k_prefill"
+    }
+  ],
+  "routeQ4Variant": [
+    {
+      "match": {
+        "weightDtype": "q4_0",
+        "split": true
+      },
+      "value": "q4_0_split_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_1",
+        "split": true
+      },
+      "value": "q4_1_split_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q8_0",
+        "split": true
+      },
+      "value": "q8_0_split_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q6k",
+        "split": true
+      },
+      "value": "q6k_split_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_0"
+      },
+      "value": "q4_0_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q4_1"
+      },
+      "value": "q4_1_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q8_0"
+      },
+      "value": "q8_0_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q6k"
+      },
+      "value": "q6k_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q4k"
+      },
+      "value": "q4k_f32"
+    }
+  ],
+  "denseDecodeCandidate": [
+    {
+      "match": {
+        "M": 1,
+        "activationDtype": "f32",
+        "outputDtype": "f32",
+        "transposeB": true,
+        "hasSubgroups": true,
+        "sourceVariant": "f32",
+        "weightDtype": "f32",
+        "hasSubgroupId": true
+      },
+      "value": {
+        "variant": "gemv_f32_subgroup",
+        "reason": "explicit-candidate:single-row-F32-storage-subgroup-GEMV"
+      }
+    },
+    {
+      "match": {
+        "M": 1,
+        "activationDtype": "f32",
+        "outputDtype": "f32",
+        "transposeB": true,
+        "hasSubgroups": true,
+        "sourceVariant": "f16w_f32a",
+        "weightDtype": "f16",
+        "hasF16": true
+      },
+      "value": {
+        "variant": "gemv_subgroup_multicol",
+        "reason": "explicit-candidate:single-row-F16-storage-F32-activation-GEMV"
+      }
+    },
+    {
+      "match": {},
+      "value": {
+        "variant": null,
+        "reason": "retain-declared-kernel:shape-storage-or-capability-not-qualified"
+      }
     }
   ]
 }

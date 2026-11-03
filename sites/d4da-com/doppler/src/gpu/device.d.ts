@@ -21,6 +21,8 @@ export { setTrackSubmits } from './submit-tracker.js';
  * GPU adapter information
  */
 export interface AdapterInfo {
+  subgroupMinSize?: number | null;
+  subgroupMaxSize?: number | null;
   vendor: string;
   architecture: string;
   device: string;
@@ -100,6 +102,12 @@ export function setDevice(
   options?: {
     adapterInfo?: AdapterInfo;
     platformConfig?: ResolvedPlatformConfig | null;
+    /**
+     * Capability snapshot captured with this device (getKernelCapabilities()).
+     * When present it is installed verbatim, preserving probe results such as
+     * a failed shader-f16 compile; otherwise capabilities derive from features.
+     */
+    capabilities?: KernelCapabilities;
   }
 ): void;
 

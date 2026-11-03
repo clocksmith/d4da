@@ -8,7 +8,7 @@ import { recordCheckStop } from '../../../gpu/kernels/check-stop.js';
 import { recordCheckHotVocabStop } from '../../../gpu/kernels/check-hot-vocab-stop.js';
 import { resetSubmitStats, logSubmitStats } from '../../../gpu/submit-tracker.js';
 import { createCommandRecorder, createProfilingRecorder, CommandRecorder } from '../../../gpu/command-recorder.js';
-import { allowReadback } from '../../../gpu/perf-guards.js';
+import { allowReadback } from '../../../debug/perf-guards.js';
 import { getUniformCache } from '../../../gpu/uniform-cache.js';
 import { log } from '../../../debug/index.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
@@ -16,16 +16,19 @@ import {
   isBatchDecodeEnabled,
   isDecodeRecorderEnabled,
   isProfileDecodeRecorderEnabled,
+  attachPreparedDecodeWorkspace,
 } from './execution-plan.js';
 import { sample, applyRepetitionPenalty, logitsSanity, getTopK } from './sampling.js';
 import { samplingSeedForToken } from '../../token-sampling.js';
+import { isGreedySampling } from '../../../rules/greedy-sampling.js';
+import { shouldUseGreedyLmHeadArgmaxFusion } from './generator/greedy-head-policy.js';
 import { isStopToken } from './init.js';
 import { embed } from './embed.js';
 import { resolvePerLayerInputsSession } from './generator/session-context.js';
 import { processLayer } from './layer.js';
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, recordGreedyLmHeadArgmaxGPU, extractLastPositionLogits } from './logits/index.js';
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from '../../../gpu/weight-buffer.js';
-import { decodeReadback } from './debug-utils/index.js';
+import { decodeReadback } from './debug-utils/readback-decoding.js';
 import { captureObservedFusedDecodeLogits, emitObservedLogits } from './generator-logits-observation.js';
 import { extractEmbeddingFromHiddenGPU } from './embedding-extraction.js';
 import { parseFinitenessStatusWords } from './finiteness-guard-status.js';
@@ -47,16 +50,6 @@ const FINITENESS_STATUS_BYTES = FINITENESS_RESET_WORDS.byteLength;
 
 export function shouldUseBatchDecode(config) {
   return isBatchDecodeEnabled(config);
-}
-
-function shouldUseGreedyLmHeadArgmaxFusion(state, opts, samplingDefaults, repetitionPenalty) {
-  const probes = state.runtimeConfig?.shared?.debug?.probes;
-  return state.runtimeConfig?.inference?.session?.useGreedyLmHeadArgmaxFusion === true && (state.modelConfig?.logitOutputScale ?? 1) === 1
-    && opts.temperature < samplingDefaults.greedyThreshold
-    && repetitionPenalty === 1.0
-    && opts.presencePenalty === 0
-    && state.operatorDiagnostics == null
-    && !(Array.isArray(probes) && probes.length > 0);
 }
 
 export function createStopTokenLookup(stopTokenIds, eosTokenId) {
@@ -543,6 +536,8 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     }
 
     const context = helpers.buildLayerContext(recorder, true, opts.debugLayers, executionPlan);
+    attachPreparedDecodeWorkspace((state.resolvedRuntimeSession?.runtime?.session
+      ?? state.runtimeConfig.inference.session).usePreparedDecodeWorkspace, recorder, context, device);
     const embedBufferRaw = state.weights.get('embed');
     if (isCpuWeightBuffer(embedBufferRaw)) {
       throw new Error('[Pipeline] GPU-only decode not supported with CPU-resident embeddings.');
@@ -704,7 +699,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
           });
         }
 
-        if (opts.temperature < samplingDefaults.greedyThreshold) {
+        if (isGreedySampling(opts.temperature, opts.topK, samplingDefaults.greedyThreshold)) {
           await recordArgmax(recorder, logitsBuffer, vocabSize, {
             padTokenId,
             logitSoftcap,

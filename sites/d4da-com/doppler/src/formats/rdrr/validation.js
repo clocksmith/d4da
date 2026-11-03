@@ -1,3 +1,4 @@
+import { validateFP8ManifestContract } from './fp8-contract.js';
 import { isPlainObject } from '../plain-object.js';
 import { validateW8A8Policy } from '../../config/schema/w8a8.schema.js';
 import { validateW8A8StorageDescriptor } from './w8a8-storage.js';
@@ -246,7 +247,7 @@ function validateArtifactIdentityContract(manifest, errors) {
 }
 
 export function validateManifest(manifest) {
-  const errors = [];
+  const errors = validateFP8ManifestContract(manifest);
   const warnings = [];
 
   if (manifest.quantizationInfo?.weights === 'w8a8' || manifest.quantizationInfo?.w8a8 != null) {
@@ -427,8 +428,13 @@ export function validateManifest(manifest) {
     }
     if (typeof moe.expertFormat !== 'string') {
       errors.push('Invalid moeConfig.expertFormat');
-    } else if (moe.expertFormat !== 'mixtral' && moe.expertFormat !== 'gpt-oss' && moe.expertFormat !== 'gemma4') {
+    } else if (moe.expertFormat !== 'mixtral' && moe.expertFormat !== 'gpt-oss' && moe.expertFormat !== 'gemma4' && moe.expertFormat !== 'qwen3_5') {
       errors.push(`Invalid moeConfig.expertFormat: ${moe.expertFormat}`);
+    }
+    if (moe.expertFormat === 'qwen3_5') {
+      for (const key of ['expertIntermediateSize', 'sharedExpertIntermediateSize']) {
+        if (!Number.isSafeInteger(moe[key]) || moe[key] < 1) errors.push(`Invalid moeConfig.${key}`);
+      }
     }
     if (moe.numExpertsPerToken > moe.numExperts) {
       errors.push('numExpertsPerToken cannot exceed numExperts');

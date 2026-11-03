@@ -15,6 +15,11 @@ import {
 import { selectRuleValue as selectKernelRuleValue } from './rule-registry.js';
 import { selectRuleValue as selectSharedRuleValue } from '../../rules/rule-registry.js';
 import { logKernelSelectionOnce } from '../kernel-selection-log.js';
+import { resolvePipelineIdentity } from './pipeline-cache.js';
+import { assertSubgroupPartition } from './subgroup-partition.js';
+import { validateMatmulWorkgroupCapacity } from './matmul-workgroup-capacity.js';
+
+const preparedMatmulConfigs = new WeakMap();
 
 // =============================================================================
 // Q4K Variant Lookup Tables
@@ -75,31 +80,47 @@ export function resolveMatmulConstants(options, phase) {
 
 
 function applyMatmulConstants(config, constants) {
-  if (!constants) return config;
+  if (!constants && config.variantMetadata?.workgroupConstants === undefined) return config;
 
   let workgroupSize = config.workgroupSize;
   let variantMetadata = config.variantMetadata;
   let updated = false;
 
-  if (Number.isFinite(constants.WORKGROUP_SIZE)) {
+  if (Number.isFinite(constants?.WORKGROUP_SIZE)) {
     workgroupSize = [constants.WORKGROUP_SIZE, workgroupSize[1], workgroupSize[2]];
     updated = true;
   }
-  if (Number.isFinite(constants.TILE_M)) {
+  if (Number.isFinite(constants?.TILE_M)) {
     variantMetadata = { ...(variantMetadata ?? {}), tileM: constants.TILE_M };
     updated = true;
   }
-  if (Number.isFinite(constants.TILE_N)) {
+  if (Number.isFinite(constants?.TILE_N)) {
     workgroupSize = [constants.TILE_N, workgroupSize[1], workgroupSize[2]];
     variantMetadata = { ...(variantMetadata ?? {}), colsPerWg: constants.TILE_N };
     updated = true;
   }
-  if (Number.isFinite(constants.COLS_PER_WG)) {
+  if (Number.isFinite(constants?.COLS_PER_WG)) {
     variantMetadata = { ...(variantMetadata ?? {}), colsPerWg: constants.COLS_PER_WG };
     updated = true;
   }
-  if (Number.isFinite(constants.MULTICOL_COLS_PER_WG)) {
+  if (Number.isFinite(constants?.MULTICOL_COLS_PER_WG)) {
     variantMetadata = { ...(variantMetadata ?? {}), colsPerWg: constants.MULTICOL_COLS_PER_WG };
+    updated = true;
+  }
+
+  const bindings = variantMetadata?.workgroupConstants;
+  if (bindings !== undefined) {
+    if (!Array.isArray(bindings) || bindings.length !== 3
+      || bindings.some(name => name !== null && (typeof name !== 'string' || name.length === 0))) {
+      throw new Error(`Matmul kernel "${config.variant}" requires three workgroupConstants names or null axes.`);
+    }
+    workgroupSize = bindings.map((name, axis) => name === null ? workgroupSize[axis] : constants?.[name]);
+    if (workgroupSize.some(value => !Number.isSafeInteger(value) || value <= 0 || value > 0xffffffff)) {
+      throw new Error(`Matmul kernel "${config.variant}" requires positive u32 resolved workgroup dimensions.`);
+    }
+    if (!Number.isSafeInteger(workgroupSize.reduce((product, value) => product * value, 1))) {
+      throw new Error(`Matmul kernel "${config.variant}" workgroup invocation count is not a safe integer.`);
+    }
     updated = true;
   }
 
@@ -108,9 +129,27 @@ function applyMatmulConstants(config, constants) {
     variantMetadata: variantMetadata === null ? null : Object.freeze(variantMetadata) });
 }
 
-
 export function getMatmulConfig(variant, constants) {
-  return applyMatmulConstants(getKernelConfig('matmul', variant), constants);
+  const config = getKernelConfig('matmul', variant);
+  let plans = preparedMatmulConfigs.get(config);
+  if (!plans) {
+    plans = { empty: null, inputs: new WeakMap() };
+    preparedMatmulConfigs.set(config, plans);
+  }
+  let resolved = constants == null ? plans.empty : plans.inputs.get(constants);
+  if (!resolved) {
+    resolved = applyMatmulConstants(config,
+      resolvePipelineIdentity({ operation: 'matmul', variant, constants }).constants);
+    if (constants == null) plans.empty = resolved;
+    else if (Object.isFrozen(constants)
+      && Object.values(Object.getOwnPropertyDescriptors(constants)).every(descriptor => 'value' in descriptor)) {
+      plans.inputs.set(constants, resolved);
+    }
+  }
+  // Geometry is program-owned; capacity belongs to the current device, including
+  // when the immutable geometry plan came from a previous device's cache hit.
+  validateMatmulWorkgroupCapacity(resolved);
+  return resolved;
 }
 
 
@@ -134,7 +173,6 @@ export function toMatmulDtype(dtype) {
 export function selectMatmulKernel(options = {}) {
   const capabilities = getKernelCapabilities();
   const {
-    preferF16 = true,
     useVec4 = false,
     aDtype = null,
     bDtype = null,
@@ -149,11 +187,14 @@ export function selectMatmulKernel(options = {}) {
   const { tiledPrefillMinRows } = getKernelThresholdSnapshot().matmul;
 
   const inputsAreF16 = aDtype === 'f16' && bDtype === 'f16';
+  if (bDtype === 'f16' && !capabilities.hasF16) {
+    throw new Error('[Matmul] F16 weight storage requires shader-f16 or explicit materialization before selection.');
+  }
   // F16 weights needing F32a path: weights are F16 and either activation is already F32,
   // or both inputs are F16 but output is F32 (activation will be cast to F32 by executeMatmul)
   const weightsAreF16 = bDtype === 'f16' && (aDtype !== 'f16' || outputDtype !== 'f16');
-  const useF16Matmul = outputDtype === 'f16' && preferF16 && inputsAreF16 && capabilities.hasF16;
-  const useF16wF32a = preferF16 && weightsAreF16 && capabilities.hasF16;
+  const useF16Matmul = outputDtype === 'f16' && inputsAreF16 && capabilities.hasF16;
+  const useF16wF32a = weightsAreF16 && capabilities.hasF16;
   const useTiled = isPrefill
     && useF16Matmul
     && transposeB === true
@@ -220,7 +261,10 @@ export function validateMatmulOffsets(label, aOffset, bOffset, cOffset) {
 }
 
 
-export function getMatmulBindingSizes(label, A, B, M, N, K, aDtype, bDtype, transposeB, aOffset, bOffset) {
+export function getMatmulBindingSizes(label, A, B, M, N, K, aDtype, bDtype, transposeB, aOffset, bOffset, kernelWeightDtype = null) {
+  if (kernelWeightDtype !== null && kernelWeightDtype !== bDtype) {
+    throw new Error(`[${label}] Selected kernel requires ${kernelWeightDtype} weight storage, but B dtype is ${bDtype}.`);
+  }
   const aBytesPerElem = aDtype === 'f16' ? 2 : 4;
   const aBindingSize = Math.ceil((M * K * aBytesPerElem) / 4) * 4;
   const aRequired = aOffset + aBindingSize;
@@ -234,7 +278,11 @@ export function getMatmulBindingSizes(label, A, B, M, N, K, aDtype, bDtype, tran
   let bBindingSize;
   let bRequired;
 
-  if (bDtype === 'q4k') {
+  if (bDtype === 'q4_0') {
+    if (K % 32) throw new Error('Q4_0 binding K must be divisible by 32.');
+    bBindingSize = Math.ceil(N * (K / 32) * 18 / 4) * 4;
+    bRequired = bOffset + bBindingSize;
+  } else if (bDtype === 'q4k') {
     const numBlocksPerRow = Math.ceil(K / QK_K);
     bBindingSize = Math.ceil((N * numBlocksPerRow * Q4K_BLOCK_BYTES) / 4) * 4;
     bRequired = bOffset + bBindingSize;
@@ -333,6 +381,9 @@ function resolveMatmulOverride(
   }
 
   const outputDtype = config.outputDtype;
+  if (config.variantMetadata?.subgroupPartitionLanes !== undefined) {
+    assertSubgroupPartition(config.variantMetadata.subgroupPartitionLanes, capabilities.adapterInfo);
+  }
   if (!outputDtype) {
     return failOrWarn(`Matmul kernel "${variantOverride}" is missing outputDtype.`);
   }

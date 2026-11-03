@@ -10,17 +10,15 @@ import { createTensor } from '../../../src/gpu/tensor.js';
 // Ensure platform/registry lookups resolve to the main config paths when bundled
 import { setPlatformsBaseUrl } from '../../../src/config/platforms/loader.js';
 import { setRegistryUrl } from '../../../src/config/kernels/registry.js';
-import { createPipeline, createUniformBufferWithView } from '../../../src/gpu/kernels/utils.js';
+import { createPipeline } from '../../../src/gpu/kernels/pipeline-cache.js';
+import { createUniformBufferWithView } from '../../../src/gpu/kernels/uniform-utils.js';
 import { dispatch } from '../../../src/gpu/kernels/dispatch.js';
 
 // Kernel path can be injected via URL param for targeted tests
 import { resolveKernelPath, setActiveKernelPath } from '../../../src/config/kernel-path-loader.js';
 
-import {
-  runBackwardKernel,
-  recordBackwardKernel,
-  runMatmulTransposeA,
-} from '../../../src/gpu/kernels/backward/utils.js';
+import { runBackwardKernel, recordBackwardKernel } from '../../../src/gpu/kernels/backward/executor.js';
+import { runMatmulTransposeA } from '../../../src/gpu/kernels/backward/matmul.js';
 import * as kernelSelector from '../../../src/gpu/kernel-selector.js';
 
 // Destructure available functions with defaults
@@ -50,6 +48,11 @@ const {
   castF16ToF32 = null,
   runGeLU = null,
   runSplitQKV = null,
+  runVisionPatchEmbed = null,
+  runVisionSpatialMerge = null,
+  runVisionAveragePool = null,
+  runVisionPositionEmbedding = null,
+  runVisionRope2D = null,
   runConv2D = null,
   runGroupNorm = null,
   runLayerNorm = null,
@@ -322,7 +325,12 @@ const testHarness = {
 
     // Test uses standard layout B [K, N], so transposeB = false
     // (GPU kernel defaults to transposeB=true for SafeTensors [N, K] layout)
-    const resultTensor = await runMatmul(tensorA, bufB, M, N, K, { alpha, transposeB: false });
+    const resultTensor = await runMatmul(tensorA, bufB, M, N, K, {
+      alpha,
+      transposeB: false,
+      bDtype: 'f32',
+      outputDtype: 'f32',
+    });
 
     const result = new Float32Array(await readBufferData(resultTensor.buffer, M * N * 4));
 
@@ -360,7 +368,11 @@ const testHarness = {
 
     // Run matmul - kernel auto-detects q4k and uses fused variant
     // transposeB is implicit for Q4K (weight matrix stored as [N, K])
-    const resultTensor = await runMatmul(tensorA, bufB, M, N, K, { alpha, bDtype: 'q4k' });
+    const resultTensor = await runMatmul(tensorA, bufB, M, N, K, {
+      alpha,
+      bDtype: 'q4k',
+      outputDtype: 'f32',
+    });
 
     const result = new Float32Array(await readBufferData(resultTensor.buffer, M * N * 4));
 
@@ -407,7 +419,11 @@ const testHarness = {
       numTokens,
       numExperts,
       topK,
-      { normalize: options.normalize !== false }
+      {
+        normalize: options.normalize !== false,
+        inputDtype: options.inputDtype ?? 'f32',
+        weightsDtype: options.weightsDtype ?? 'f32',
+      }
     );
 
     const indices = new Uint32Array(await readBufferData(indicesBuf, numTokens * topK * 4));
@@ -624,9 +640,11 @@ const testHarness = {
   },
 
   
-  async runResidual(dev, x, residual) {
+  async runResidual(dev, x, residual, options = {}) {
     if (!runResidualAdd) {
-      return references.residualAddRef(x, residual);
+      return options.outputScale == null
+        ? references.residualAddRef(x, residual)
+        : references.outputScaledResidualAddRef(x, residual, options.outputScale);
     }
 
     const xBuf = makeBuffer(x);
@@ -636,7 +654,9 @@ const testHarness = {
     const xTensor = createTensor(xBuf, 'f32', [size], 'residual_x');
     const resTensor = createTensor(resBuf, 'f32', [size], 'residual_res');
 
-    const resultTensor = await runResidualAdd(xTensor, resTensor, size);
+    const resultTensor = await runResidualAdd(xTensor, resTensor, size, {
+      outputScale: options.outputScale,
+    });
     const result = new Float32Array(await readBufferData(resultTensor.buffer, size * 4));
 
     xBuf.destroy();
@@ -647,22 +667,27 @@ const testHarness = {
   },
 
   
-  async runBiasAdd(dev, data, bias, numTokens, dim) {
+  async runBiasAdd(dev, data, bias, numTokens, dim, options = {}) {
+    const biasDtype = options.biasDtype ?? 'f32';
+    const biasWrapper = options.biasWrapper ?? 'tensor';
     if (!runBiasAdd) {
       const result = new Float32Array(data);
+      const resolvedBias = biasDtype === 'f16' ? toF16RoundedFloat32(bias) : bias;
       for (let t = 0; t < numTokens; t++) {
         const rowOffset = t * dim;
         for (let d = 0; d < dim; d++) {
-          result[rowOffset + d] += bias[d];
+          result[rowOffset + d] += resolvedBias[d];
         }
       }
       return result;
     }
 
     const dataBuf = makeBuffer(data);
-    const biasBuf = makeBuffer(bias);
+    const biasBuf = makeBuffer(biasDtype === 'f16' ? toF16Array(bias) : bias);
     const dataTensor = createTensor(dataBuf, 'f32', [numTokens, dim], 'bias_add_data');
-    const biasTensor = createTensor(biasBuf, 'f32', [dim], 'bias_add_bias');
+    const biasTensor = biasWrapper === 'weight'
+      ? createWeightBuffer(biasBuf, biasDtype, 'row', [dim], 'bias_add_bias')
+      : createTensor(biasBuf, biasDtype, [dim], 'bias_add_bias');
 
     const resultTensor = await runBiasAdd(dataTensor, biasTensor, numTokens, dim);
     const result = new Float32Array(await readBufferData(resultTensor.buffer, numTokens * dim * 4));
@@ -676,10 +701,52 @@ const testHarness = {
     return result;
   },
 
+  async runMatmulBias(dev, data, weight, bias, M, N, K) {
+    if (!runMatmul || !runBiasAdd) {
+      throw new Error('runMatmul and runBiasAdd kernels are required');
+    }
+
+    const dataBuf = makeBuffer(data);
+    const weightBuf = makeBuffer(toF16Array(weight));
+    const biasBuf = makeBuffer(toF16Array(bias));
+    const dataTensor = createTensor(dataBuf, 'f32', [M, K], 'matmul_bias_data');
+    const weightTensor = createWeightBuffer(
+      weightBuf,
+      'f16',
+      'row',
+      [N, K],
+      'matmul_bias_weight'
+    );
+    const biasTensor = createWeightBuffer(
+      biasBuf,
+      'f16',
+      'row',
+      [N],
+      'matmul_bias_bias'
+    );
+
+    const projected = await runMatmul(dataTensor, weightTensor, M, N, K, {
+      outputDtype: 'f32',
+      transposeB: 'auto',
+      role: 'glmocr_vision_patch_projection',
+    });
+    const resultTensor = await runBiasAdd(projected, biasTensor, M, N);
+    const result = new Float32Array(await readBufferData(resultTensor.buffer, M * N * 4));
+
+    dataBuf.destroy();
+    weightBuf.destroy();
+    biasBuf.destroy();
+    resultTensor.buffer.destroy();
+    return result;
+  },
+
   
-  async runLayerNorm(dev, input, weight, bias, batchSize, hiddenSize, eps = 1e-5) {
+  async runLayerNorm(dev, input, weight, bias, batchSize, hiddenSize, eps = 1e-5, options = {}) {
+    const paramDtype = options.paramDtype ?? 'f32';
     if (!runLayerNorm) {
       const output = new Float32Array(batchSize * hiddenSize);
+      const resolvedWeight = paramDtype === 'f16' ? toF16RoundedFloat32(weight) : weight;
+      const resolvedBias = paramDtype === 'f16' ? toF16RoundedFloat32(bias) : bias;
       for (let b = 0; b < batchSize; b++) {
         const base = b * hiddenSize;
         let mean = 0;
@@ -695,20 +762,35 @@ const testHarness = {
         const invStd = 1 / Math.sqrt(varSum / hiddenSize + eps);
         for (let i = 0; i < hiddenSize; i++) {
           const norm = (input[base + i] - mean) * invStd;
-          output[base + i] = norm * weight[i] + bias[i];
+          output[base + i] = norm * resolvedWeight[i] + resolvedBias[i];
         }
       }
       return output;
     }
 
     const inputBuf = makeBuffer(input);
-    const weightBuf = makeBuffer(weight);
-    const biasBuf = makeBuffer(bias);
+    const weightBuf = makeBuffer(paramDtype === 'f16' ? toF16Array(weight) : weight);
+    const biasBuf = makeBuffer(paramDtype === 'f16' ? toF16Array(bias) : bias);
     const inputTensor = createTensor(inputBuf, 'f32', [batchSize, hiddenSize], 'layernorm_input');
+    const weightTensor = createWeightBuffer(
+      weightBuf,
+      paramDtype,
+      'row',
+      [hiddenSize],
+      'layernorm_weight'
+    );
+    const biasTensor = createWeightBuffer(
+      biasBuf,
+      paramDtype,
+      'row',
+      [hiddenSize],
+      'layernorm_bias'
+    );
 
-    const resultTensor = await runLayerNorm(inputTensor, weightBuf, biasBuf, eps, {
+    const resultTensor = await runLayerNorm(inputTensor, weightTensor, biasTensor, eps, {
       batchSize,
       hiddenSize,
+      normWeightDtype: paramDtype,
     });
     const result = await readTensorToFloat32(resultTensor, batchSize * hiddenSize);
 
@@ -1390,72 +1472,6 @@ const testHarness = {
     return out;
   },
 
-  
-  async runAttentionDecodeOptimized(dev, Q, K, V, numHeads, numKVHeads, headDim, kvLen) {
-    if (!device) {
-      await initGPU();
-    }
-
-    try {
-      const pipeline = await createPipeline('attention_decode_optimized', 'default');
-      const qBuf = makeBuffer(Q);
-      const qTensor = createTensor(qBuf, 'f32', [numHeads, headDim], 'attn_decode_q');
-
-      const kFloat = new Float32Array(K);
-      const vFloat = new Float32Array(V);
-      const kBits = new Uint32Array(kFloat.buffer);
-      const vBits = new Uint32Array(vFloat.buffer);
-      const kBuf = makeBuffer(kBits, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
-      const vBuf = makeBuffer(vBits, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
-
-      const outputSize = numHeads * headDim * 4;
-      const outputBuf = makeBuffer(new Uint8Array(outputSize));
-      const kvLenBuf = makeBuffer(new Uint32Array([kvLen]), GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC);
-
-      const uniformBuffer = createUniformBufferWithView(
-        'attention_decode_optimized_uniforms',
-        32,
-        (view) => {
-          view.setUint32(0, 1, true);
-          view.setUint32(4, kvLen, true);
-          view.setUint32(8, numHeads, true);
-          view.setUint32(12, numKVHeads, true);
-          view.setUint32(16, headDim, true);
-          view.setUint32(20, 0, true);
-        },
-        null,
-        device
-      );
-
-      const bindGroup = device.createBindGroup({
-        label: 'attention_decode_optimized_bind_group',
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniformBuffer } },
-          { binding: 1, resource: { buffer: qTensor.buffer } },
-          { binding: 2, resource: { buffer: kBuf } },
-          { binding: 3, resource: { buffer: vBuf } },
-          { binding: 4, resource: { buffer: outputBuf } },
-          { binding: 5, resource: { buffer: kvLenBuf } },
-        ],
-      });
-
-      dispatch(device, pipeline, bindGroup, [numHeads, 1, 1], 'attention_decode_optimized');
-
-      const out = new Float32Array(await readBufferData(outputBuf, outputSize));
-
-      qBuf.destroy();
-      kBuf.destroy();
-      vBuf.destroy();
-      outputBuf.destroy();
-      kvLenBuf.destroy();
-      uniformBuffer.destroy();
-
-      return out;
-    } catch (e) {
-      return references.attentionRef(Q, K, V, 1, kvLen, numHeads, numKVHeads, headDim, null);
-    }
-  },
 
   
   async runAttentionTiered(dev, Q, K, V, seqLen, kvLen, numHeads, numKVHeads, headDim) {
@@ -1703,6 +1719,7 @@ const testHarness = {
     const tokenId = await sampleKernel.runGPUSample(logitsBuf, logits.length, {
       temperature,
       topK,
+      topP: 1,
       randomSeed: randomValue * 10000, // Convert to seed
       logitsDtype: 'f32',
       padTokenId: null,
@@ -1849,6 +1866,93 @@ const testHarness = {
     vTensor.buffer.destroy();
 
     return { Q, K, V };
+  },
+
+  async runVisionPatchEmbed(dev, image, weight, bias, geometry) {
+    if (!runVisionPatchEmbed) {
+      return references.visionPatchEmbedRef(image, weight, bias, geometry);
+    }
+    const weightBuffer = makeBuffer(weight);
+    const biasBuffer = bias ? makeBuffer(bias) : null;
+    const weightTensor = createTensor(weightBuffer, 'f32', [weight.length], 'vision_patch_embed_weight');
+    const biasTensor = biasBuffer
+      ? createTensor(biasBuffer, 'f32', [bias.length], 'vision_patch_embed_bias')
+      : null;
+    const resultTensor = await runVisionPatchEmbed(image, weightTensor, biasTensor, geometry);
+    const result = new Float32Array(await readBufferData(resultTensor.buffer, resultTensor.shape[0] * resultTensor.shape[1] * 4));
+    weightBuffer.destroy();
+    if (biasBuffer) biasBuffer.destroy();
+    bufferPool?.releaseBuffer(resultTensor.buffer);
+    return result;
+  },
+
+  async runVisionSpatialMerge(dev, input, geometry) {
+    if (!runVisionSpatialMerge) {
+      return references.visionSpatialMergeRef(input, geometry);
+    }
+    const inputBuffer = makeBuffer(input);
+    const inputTensor = createTensor(
+      inputBuffer,
+      'f32',
+      [geometry.gridHeight * geometry.gridWidth, geometry.hiddenSize],
+      'vision_spatial_merge_input'
+    );
+    const resultTensor = await runVisionSpatialMerge(inputTensor, geometry);
+    const resultElements = resultTensor.shape.reduce((product, value) => product * value, 1);
+    const result = new Float32Array(await readBufferData(resultTensor.buffer, resultElements * 4));
+    inputBuffer.destroy();
+    bufferPool?.releaseBuffer(resultTensor.buffer);
+    return result;
+  },
+
+  async runVisionAveragePool(dev, input, geometry) {
+    if (!runVisionAveragePool) {
+      return references.visionAveragePoolRef(input, geometry);
+    }
+    const inputBuffer = makeBuffer(input);
+    const inputTensor = createTensor(
+      inputBuffer,
+      'f32',
+      [geometry.gridHeight * geometry.gridWidth, geometry.hiddenSize],
+      'vision_average_pool_input'
+    );
+    const resultTensor = await runVisionAveragePool(inputTensor, geometry);
+    const resultElements = resultTensor.shape.reduce((product, value) => product * value, 1);
+    const result = new Float32Array(await readBufferData(resultTensor.buffer, resultElements * 4));
+    inputBuffer.destroy();
+    bufferPool?.releaseBuffer(resultTensor.buffer);
+    return result;
+  },
+
+  async runVisionPositionEmbedding(dev, table, geometry) {
+    if (!runVisionPositionEmbedding) {
+      return references.visionPositionEmbeddingRef(table, geometry);
+    }
+    const tableBuffer = makeBuffer(table);
+    const tableTensor = createTensor(tableBuffer, 'f32', [table.length], 'vision_position_embedding_table');
+    const resultTensor = await runVisionPositionEmbedding(tableTensor, geometry);
+    const resultElements = resultTensor.shape.reduce((product, value) => product * value, 1);
+    const result = new Float32Array(await readBufferData(resultTensor.buffer, resultElements * 4));
+    tableBuffer.destroy();
+    bufferPool?.releaseBuffer(resultTensor.buffer);
+    return result;
+  },
+
+  async runVisionRope2D(dev, input, geometry) {
+    if (!runVisionRope2D) {
+      return references.visionRope2DRef(input, geometry);
+    }
+    const inputBuffer = makeBuffer(input);
+    const inputTensor = createTensor(
+      inputBuffer,
+      'f32',
+      [geometry.numTokens, geometry.numHeads, geometry.headDim],
+      'vision_rope_2d_input'
+    );
+    const resultTensor = await runVisionRope2D(inputTensor, geometry);
+    const result = new Float32Array(await readBufferData(resultTensor.buffer, input.length * 4));
+    inputBuffer.destroy();
+    return result;
   },
 
   
@@ -2126,7 +2230,7 @@ const testHarness = {
     const elementsPerHead = seqLen * headDim;
     const totalElements = seqLen * numHeads * headDim;
 
-    const packByHead = (source) => {
+    const capsuleByHead = (source) => {
       const packed = new Float32Array(totalElements);
       for (let h = 0; h < numHeads; h++) {
         const headBase = h * elementsPerHead;
@@ -2156,10 +2260,10 @@ const testHarness = {
       return unpacked;
     };
 
-    const qPacked = packByHead(q);
-    const kPacked = packByHead(k);
-    const vPacked = packByHead(v);
-    const gPacked = packByHead(gradOutput);
+    const qPacked = capsuleByHead(q);
+    const kPacked = capsuleByHead(k);
+    const vPacked = capsuleByHead(v);
+    const gPacked = capsuleByHead(gradOutput);
 
     const qBuf = makeBuffer(qPacked);
     const kBuf = makeBuffer(kPacked);
@@ -2205,14 +2309,16 @@ const testHarness = {
       const outParams = new Float32Array(params);
       const outM1 = new Float32Array(moment1);
       const outM2 = new Float32Array(moment2);
-      const { count, step, lr, beta1, beta2, eps } = options;
+      const { count, step, lr, beta1, beta2, eps, weightDecay = 0 } = options;
       for (let i = 0; i < count; i++) {
         const g = grads[i];
         outM1[i] = beta1 * outM1[i] + (1 - beta1) * g;
         outM2[i] = beta2 * outM2[i] + (1 - beta2) * g * g;
         const mHat = outM1[i] / (1 - Math.pow(beta1, step));
         const vHat = outM2[i] / (1 - Math.pow(beta2, step));
-        outParams[i] = outParams[i] - lr * mHat / (Math.sqrt(vHat) + eps);
+        outParams[i] = outParams[i] - lr * (
+          mHat / (Math.sqrt(vHat) + eps) + weightDecay * outParams[i]
+        );
       }
       return { params: outParams, moment1: outM1, moment2: outM2 };
     }
@@ -2363,7 +2469,7 @@ const testHarness = {
         return padded;
       })();
     const qBuf = makeBuffer(alignedBytes, GPUBufferUsage.STORAGE);
-    const outTensor = await dequantizeQ6K(qBuf, numBlocks, { outputOffset: 0 });
+    const outTensor = await dequantizeQ6K(qBuf, numBlocks, { outputOffset: 0, outputDtype: 'f16' });
 
     const outBuf = outTensor.buffer;
     // Q6K outputs f16 - read raw bytes and convert
@@ -2401,6 +2507,7 @@ const testHarness = {
       bDtype: 'f16',
       preferF16: true,
       transposeB: true,
+      outputDtype: 'f32',
     });
 
     const result = new Float32Array(await readBufferData(resultTensor.buffer, M * N * 4));
@@ -2432,6 +2539,7 @@ const testHarness = {
       bDtype: 'f16',
       preferF16: true,
       transposeB: true,
+      outputDtype: 'f32',
     });
 
     const result = new Float32Array(await readBufferData(resultTensor.buffer, M * N * 4));
@@ -2524,6 +2632,7 @@ const testHarness = {
       eps,
       residual: residualBuf,
       transposeB: true,
+      rmsNormWeightOffset: 0,
     });
 
     const result = new Float32Array(await readBufferData(resultTensor.buffer, N * 4));

@@ -2,7 +2,10 @@ import { createTrainingConfig } from '../../config/training-defaults.js';
 import { loadBackwardRegistry } from '../../config/backward-registry-loader.js';
 import { getWeightDtype, isWeightBuffer } from '../../gpu/weight-buffer.js';
 import { createTensor, tensorBytes } from '../../gpu/tensor.js';
-import { runMatmul, runRMSNorm, runResidualAdd, runScale } from '../../gpu/kernels/index.js';
+import { runMatmul } from '../../gpu/kernels/matmul.js';
+import { runRMSNorm } from '../../gpu/kernels/rmsnorm.js';
+import { runResidualAdd } from '../../gpu/kernels/residual.js';
+import { runScale } from '../../gpu/kernels/scale.js';
 import { readBuffer, releaseBuffer, uploadData } from '../../memory/buffer-pool.js';
 import { LoraAdapter } from './lora.js';
 import { AdamOptimizer } from './optimizer.js';
@@ -554,7 +557,7 @@ export async function loadNativeQwenTrainingPipeline(modelUrl, options = {}) {
   if (typeof modelUrl !== 'string' || modelUrl.trim().length === 0) {
     throw new Error('loadNativeQwenTrainingPipeline requires an RDRR model URL.');
   }
-  const { initializeInference } = await import('../../inference/test-harness.js');
+  const { initializeInference } = await import('../../tooling/test-harness.js');
   const loaded = await initializeInference(modelUrl.replace(/\/$/, ''), options);
   if (loaded.manifest?.modelId !== 'qwen-3-5-0-8b-q4k-ehaf16') {
     await loaded.pipeline.unload();

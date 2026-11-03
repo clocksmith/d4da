@@ -4,6 +4,7 @@ import type { ExecutionV1PoliciesSchema } from '../../config/schema/execution-v1
 import type { LinearNormGateActivation } from '../../config/schema/inference.schema.js';
 
 export interface LinearAttentionCoreLayerState {
+  sourceLayout?: 'hf' | 'gguf-v1';
   convDim: number;
   convKernelSize: number;
   valueDim: number;
@@ -31,6 +32,10 @@ export interface LinearAttentionCoreLayerState {
 
 export interface RunLinearAttentionCoreGPUOptions {
   numTokens: number;
+  /** Recovery only: restore initial states first, then rerun this bounded prefix from retained projections. */
+  recoveryAcceptance?: import('./speculative-accept.js').SpeculativeAcceptance | null;
+  /** Resolved session; standalone calls use the current runtime session. */
+  runtimeSession?: Pick<import('../../config/schema/execution-v1.schema.js').ExecutionV1SessionSchema, 'useLinearAttentionRegisterPrefill' | 'useLinearAttentionRegisterDecode' | 'useLinearAttentionFusedDecodeCore'>;
   /** Resolved model-config gated-RMSNorm activation; selects and guards the gate kernel. */
   normGateActivation: LinearNormGateActivation;
   /**

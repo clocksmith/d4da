@@ -3,13 +3,20 @@ import { probeSubmitLatency } from './submit-probe.js';
 import { log } from '../debug/index.js';
 import { createDopplerError, ERROR_CODES } from '../errors/doppler-error.js';
 import { GB } from '../config/schema/index.js';
-import { getSharedDeviceState, isDeviceLost } from './device-state.js';
+import { getSharedDeviceState } from './device-state.js';
+import { isDeviceLost, markDeviceLost, recordCreatedBuffer } from '../memory/device-residency.js';
 import { installDeviceMemoryAccounting } from '../memory/device-budget.js';
+import { installBufferPoolDeviceRuntime } from '../memory/buffer-pool.js';
+import { wrapDeviceCreateBindGroup } from './device-bindings.js';
 
 // Re-export submit tracker for convenience
 export { setTrackSubmits };
 
 const sharedDeviceState = getSharedDeviceState();
+
+// The pool's ambient convenience API resolves the current device through
+// this owner; pools constructed with an explicit device never consult it.
+installBufferPoolDeviceRuntime(getDevice);
 
 let gpuDevice = sharedDeviceState.gpuDevice ?? null;
 
@@ -121,28 +128,6 @@ function ensureGpuBufferConstructor(device) {
 //    correct constructor name and GPUBuffer-like interface but lack the Doppler tag.
 // 3. Native GPUBuffer instanceof: the standard runtime check. Skipped when GPUBuffer
 //    is not defined (e.g. Node without WebGPU), in which case we trust the object.
-function isValidGPUBuffer(value) {
-  if (!value) {
-    return false;
-  }
-  if (value.__dopplerFakeGPUBuffer === true) {
-    return true;
-  }
-  if (
-    typeof value === 'object'
-    && value.constructor?.name === 'FakeBuffer'
-    && typeof value.size === 'number'
-    && typeof value.usage === 'number'
-    && typeof value.destroy === 'function'
-  ) {
-    return true;
-  }
-  if (typeof GPUBuffer === 'undefined') {
-    return true;
-  }
-  return value instanceof GPUBuffer;
-}
-
 function isUsableGPUDevice(device) {
   return !!(
     device
@@ -154,47 +139,6 @@ function isUsableGPUDevice(device) {
     && device.queue
     && typeof device.queue.submit === 'function'
   );
-}
-
-function describeBindGroupBufferValue(value) {
-  if (value === null) return 'null (explicitly set to null)';
-  if (value === undefined) return 'undefined (missing or never assigned)';
-  if (typeof GPUBuffer !== 'undefined' && value instanceof GPUBuffer) return 'GPUBuffer';
-  if (typeof value === 'object') {
-    return value.constructor?.name || 'object';
-  }
-  return typeof value;
-}
-
-function validateBindGroupDescriptor(descriptor, device) {
-  const label = descriptor?.label || 'unlabeled_bind_group';
-  const entries = Array.isArray(descriptor?.entries) ? descriptor.entries : [];
-  for (const entry of entries) {
-    const resource = entry?.resource;
-    if (!resource || typeof resource !== 'object' || !('buffer' in resource)) {
-      continue;
-    }
-    if (!isValidGPUBuffer(resource.buffer)) {
-      throw new Error(
-        `[${label}] binding ${entry.binding} requires a GPUBuffer; ` +
-        `got ${describeBindGroupBufferValue(resource.buffer)}.`
-      );
-    }
-    const owner = sharedDeviceState.bufferOwners.get(resource.buffer);
-    if (owner && owner !== device) {
-      throw new Error(
-        `[${label}] binding ${entry.binding} uses a GPUBuffer created by a different GPUDevice.`
-      );
-    }
-  }
-}
-
-function shouldValidateBindGroupDescriptors() {
-  const env = typeof process !== 'undefined' ? process?.env?.DOPPLER_VALIDATE_BIND_GROUPS : null;
-  if (env === '1' || env === 'true') {
-    return true;
-  }
-  return false;
 }
 
 function wrapDeviceCreateBuffer(device) {
@@ -209,7 +153,7 @@ function wrapDeviceCreateBuffer(device) {
   device.createBuffer = (descriptor) => {
     const buffer = originalCreateBuffer(descriptor);
     if (buffer && (typeof buffer === 'object' || typeof buffer === 'function')) {
-      sharedDeviceState.bufferOwners.set(buffer, device);
+      recordCreatedBuffer(buffer, device);
     }
     return buffer;
   };
@@ -223,35 +167,6 @@ function wrapDeviceCreateBuffer(device) {
   return device;
 }
 
-function wrapDeviceCreateBindGroup(device) {
-  if (!device || device.__dopplerBindGroupValidationWrapped) {
-    return device;
-  }
-  const originalCreateBindGroup = device.createBindGroup.bind(device);
-  device.createBindGroup = (descriptor) => {
-    if (shouldValidateBindGroupDescriptors()) {
-      validateBindGroupDescriptor(descriptor, device);
-    } else {
-      const entries = Array.isArray(descriptor?.entries) ? descriptor.entries : [];
-      for (const entry of entries) {
-        const buffer = entry?.resource?.buffer;
-        if (buffer && sharedDeviceState.bufferOwners.get(buffer) !== undefined) {
-          validateBindGroupDescriptor(descriptor, device);
-          break;
-        }
-      }
-    }
-    return originalCreateBindGroup(descriptor);
-  };
-  Object.defineProperty(device, '__dopplerBindGroupValidationWrapped', {
-    value: true,
-    configurable: true,
-    enumerable: false,
-    writable: false,
-  });
-  return device;
-}
-
 function registerDeviceLostHandler(device) {
   if (!device || device.__dopplerLossHandlerRegistered) {
     return device;
@@ -260,7 +175,7 @@ function registerDeviceLostHandler(device) {
   if (device.lost && typeof device.lost.then === 'function') {
     const trackedDevice = device;
     device.lost.then((info) => {
-      sharedDeviceState.lostDevices.add(trackedDevice);
+      markDeviceLost(trackedDevice);
       if (sharedDeviceState.gpuDevice !== trackedDevice) {
         return;
       }
@@ -276,7 +191,7 @@ function registerDeviceLostHandler(device) {
       clearActiveDeviceState();
       advanceDeviceEpoch();
     }).catch((error) => {
-      sharedDeviceState.lostDevices.add(trackedDevice);
+      markDeviceLost(trackedDevice);
       if (sharedDeviceState.gpuDevice !== trackedDevice) {
         return;
       }
@@ -344,6 +259,7 @@ async function requestAdapter(options = {}) {
     { ...options }, // Default
   ];
 
+  let lastError = null;
   for (const opts of adapterOptions) {
     try {
       const adapter = await navigator.gpu.requestAdapter(opts);
@@ -351,11 +267,11 @@ async function requestAdapter(options = {}) {
         return adapter;
       }
     } catch (e) {
-      // Continue to next option
+      lastError = e;
     }
   }
 
-  return null;
+  throw createDopplerError(ERROR_CODES.GPU_UNSUPPORTED_ADAPTER, 'Failed to get WebGPU adapter', { cause: lastError });
 }
 
 
@@ -442,7 +358,7 @@ async function requestDeviceWithFeatureFallback(adapter, requestedFeatures, limi
       log.warn('GPU', 'Failed to request device with features [' + label + ']: ' + error.message);
     }
   }
-  throw lastError || new Error('Failed to request WebGPU device');
+  throw createDopplerError(ERROR_CODES.GPU_DEVICE_FAILED, 'Failed to request WebGPU device', { cause: lastError });
 }
 
 
@@ -508,7 +424,7 @@ async function initializeDevice(initializationEpoch) {
 
   const adapter = await requestAdapter();
   if (!adapter) {
-    throw new Error('Failed to get WebGPU adapter');
+    throw createDopplerError(ERROR_CODES.GPU_UNSUPPORTED_ADAPTER, 'Failed to get WebGPU adapter');
   }
 
   // Initialize platform loader and kernel registry early (before device creation)
@@ -557,6 +473,8 @@ async function initializeDevice(initializationEpoch) {
       architecture: adapterInfo.architecture || 'unknown',
       device: adapterInfo.device || 'unknown',
       description: adapterInfo.description || '',
+      subgroupMinSize: adapterInfo.subgroupMinSize ?? null,
+      subgroupMaxSize: adapterInfo.subgroupMaxSize ?? null,
     },
     submitProbeMs: null,
   };
@@ -622,6 +540,31 @@ export async function initDevice() {
   }
 }
 
+function copyBoundCapabilities(capabilities, adapterInfo) {
+  if (!capabilities || typeof capabilities !== 'object'
+    || typeof capabilities.hasF16 !== 'boolean' || typeof capabilities.hasSubgroups !== 'boolean') {
+    throw new Error('setDevice capabilities must be a kernel capability snapshot from getKernelCapabilities().');
+  }
+  return { ...capabilities, adapterInfo: capabilities.adapterInfo ?? adapterInfo };
+}
+
+function deriveFeatureCapabilities(device, adapterInfo, submitProbeMs) {
+  const hasF16 = device.features.has(FEATURES.SHADER_F16);
+  const hasSubgroups = device.features.has(FEATURES.SUBGROUPS);
+  return {
+    hasSubgroups,
+    wgslLanguageFeatures: [...(globalThis.navigator?.gpu?.wgslLanguageFeatures ?? [])],
+    hasSubgroupsF16: hasSubgroups && hasF16,
+    hasF16,
+    hasTimestampQuery: device.features.has(FEATURES.TIMESTAMP_QUERY),
+    maxBufferSize: device.limits.maxStorageBufferBindingSize,
+    maxWorkgroupSize: device.limits.maxComputeInvocationsPerWorkgroup,
+    maxWorkgroupStorageSize: device.limits.maxComputeWorkgroupStorageSize,
+    adapterInfo,
+    submitProbeMs,
+  };
+}
+
 export function setDevice(device, options = {}) {
   hydrateDeviceState();
   if (isDeviceLost(device)) throw new Error('Cannot bind a lost GPU device. Explicitly initialize a replacement device.');
@@ -651,23 +594,14 @@ export function setDevice(device, options = {}) {
     description: '',
   };
 
-  const setDeviceHasF16 = gpuDevice.features.has(FEATURES.SHADER_F16);
-  const setDeviceHasSubgroups = gpuDevice.features.has(FEATURES.SUBGROUPS);
-
-  const previousSubmitProbeMs = kernelCapabilities?.submitProbeMs ?? null;
-
-  kernelCapabilities = {
-    hasSubgroups: setDeviceHasSubgroups,
-    wgslLanguageFeatures: [...(globalThis.navigator?.gpu?.wgslLanguageFeatures ?? [])],
-    hasSubgroupsF16: setDeviceHasSubgroups && setDeviceHasF16,
-    hasF16: setDeviceHasF16,
-    hasTimestampQuery: gpuDevice.features.has(FEATURES.TIMESTAMP_QUERY),
-    maxBufferSize: gpuDevice.limits.maxStorageBufferBindingSize,
-    maxWorkgroupSize: gpuDevice.limits.maxComputeInvocationsPerWorkgroup,
-    maxWorkgroupStorageSize: gpuDevice.limits.maxComputeWorkgroupStorageSize,
-    adapterInfo,
-    submitProbeMs: previousSubmitProbeMs,
-  };
+  if (options.capabilities !== undefined) {
+    // A device binding captured after initDevice() carries its probed
+    // capabilities (for example a failed shader-f16 compile probe). Re-deriving
+    // them from device.features here would silently re-enable f16.
+    kernelCapabilities = copyBoundCapabilities(options.capabilities, adapterInfo);
+  } else {
+    kernelCapabilities = deriveFeatureCapabilities(gpuDevice, adapterInfo, kernelCapabilities?.submitProbeMs ?? null);
+  }
 
   if (options.platformConfig !== undefined) {
     resolvedPlatformConfig = options.platformConfig;
@@ -727,7 +661,7 @@ export function destroyDevice() {
   hydrateDeviceState();
   invalidateDeviceInitialization();
   if (gpuDevice) {
-    sharedDeviceState.lostDevices.add(gpuDevice);
+    markDeviceLost(gpuDevice);
     gpuDevice.destroy();
     clearActiveDeviceState();
     advanceDeviceEpoch();

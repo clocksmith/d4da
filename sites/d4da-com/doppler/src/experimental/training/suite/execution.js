@@ -2,10 +2,8 @@ import { initDevice, getKernelCapabilities, getDevice } from '../../../gpu/devic
 import { setPlatformsBaseUrl } from '../../../config/platforms/loader.js';
 import { setRegistryUrl } from '../../../config/kernels/registry.js';
 import { createTrainingConfig } from '../../../config/training-defaults.js';
-import {
-  runMatmul,
-  runResidualAdd,
-} from '../../../gpu/kernels/index.js';
+import { runMatmul } from '../../../gpu/kernels/matmul.js';
+import { runResidualAdd } from '../../../gpu/kernels/residual.js';
 import { createTensor } from '../../../gpu/tensor.js';
 import { acquireBuffer, uploadData, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { OpType } from '../autograd.js';
@@ -28,7 +26,7 @@ import {
   summarizeDirectionCounts,
 } from '../distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
-import { initializeInference } from '../../../inference/test-harness.js';
+import { initializeInference } from '../../../tooling/test-harness.js';
 import { createPipeline } from '../../../inference/pipelines/text.js';
 import { parseManifest } from '../../../formats/rdrr/index.js';
 import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';

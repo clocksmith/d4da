@@ -1,4 +1,5 @@
 import { lookupDraft, verifySpeculativeTokens } from './speculative-runtime.js';
+import { markDiagnosticSequenceStep } from './diagnostic-sequence.js';
 import { isGPUSamplingAvailable } from '../../../../gpu/kernels/sample.js';
 import { samplingSeedForToken } from '../../../token-sampling.js';
 import { matchesStopSequence } from '../stopping.js';
@@ -25,6 +26,8 @@ import { createPleBufferCache, prefetchPerLayerRow, getPleHotVocabularyRuntime, 
 import { shouldDisableBatchDecodeAfterShortBatch, resolveHotVocabularyBatchDecodeAvailability, primePleDecodeRuntimeCache, resolveTokenText, usesReplayPrefillDecode, assertIncrementalDecodeSupport, summarizeExecutionPlan } from '../generator-decode-policy.js';
 import { getExperimentalIntentBundleModule, resolveSuppressedSamplingTokenIds } from './text.js';
 import { assertBatchRetryInPlaceAllowed } from './batch-retry-policy.js';
+import { verifyDecodeStepAhead } from './decode.js';
+import { wholeTokenProgramRequested, prepareWholeTokenBatch } from './whole-token-lane.js';
 
 function prepareGenerationRuntime(generator, opts, options) {
   generator._resetReplayPrefillRuntimeState();
@@ -103,6 +106,26 @@ function prepareGenerationRuntime(generator, opts, options) {
   return startTime;
 }
 
+// With a kept whole-token program, verify it on decode step 1 while the prefill's last
+// commands run, so step 1 replays it. A failure there invalidates the program; step 1 then
+// observes as it would without this.
+function wholeTokenAheadVerification(generator, opts) {
+  const state = generator._state;
+  if (!state.wholeTokenProgram?.program.ready || !wholeTokenProgramRequested(state, opts)) return undefined;
+  let used = false;
+  return async (position, placeholderToken) => {
+    if (used) return;
+    used = true;
+    try {
+      await verifyDecodeStepAhead(state, position, placeholderToken, opts, generator._getDecodeHelpers(undefined));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      state.wholeTokenProgram?.program.invalidate(`verification ahead of decode step 1 failed: ${message}`);
+      log.warn('Decode', `Whole-token verification ahead of step 1 failed (${message}); step 1 observes the program again.`);
+    }
+  };
+}
+
 async function samplePrefillToken(generator, prefillLogits, generatedIds, inputIds, opts, prefillStartSeqLen, warn) {
   try {
     return generator._sampleNextTokenFromLogits(prefillLogits, generatedIds, opts);
@@ -176,7 +199,9 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
     try {
       const prefillStartSeqLen = this._state.currentSeqLen;
       const prefillStart = performance.now();
+      opts._whileFinalPrefillRuns = wholeTokenAheadVerification(this, opts);
       const { inputIds, logits: initialPrefillLogits } = await this._prefillPromptToLogits(prompt, opts, 'generate');
+      opts._whileFinalPrefillRuns = undefined;
       const prefillLogits = initialPrefillLogits;
       this._state.stats.prefillTimeMs = performance.now() - prefillStart;
       this._assertTokenIdsInRange(inputIds, 'generate.prefillTokens');
@@ -346,6 +371,9 @@ export async function generateTokenIds(prompt, options = {}) {
 
       return {
         tokenIds,
+        // Exact prefilled IDs, so callers can replay a prefix without
+        // re-tokenizing displayed text.
+        inputTokenIds: [...inputIds],
         stats: this._state.stats,
       };
     } finally {
@@ -416,7 +444,8 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
     });
     const initialHotVocabularyBatchDecodeAvailable = resolveCurrentHotVocabularyBatchDecodeAvailable();
     const executionPlan = opts.executionPlan;
-    let useBatchPath = replayPrefillDecode
+    const wholeTokenReplay = wholeTokenProgramRequested(this._state, opts);
+    let useBatchPath = replayPrefillDecode || wholeTokenReplay
       ? false
         : shouldUseBatchDecode({
           batchSize: executionPlan.batchSize,
@@ -474,6 +503,19 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       );
     }
 
+    const batchTokenLimit = (hotVocabularyBatchDecodeAvailable) => resolveMaxBatchDecodeTokens({
+          hasHotVocabularyBatchDecode: hotVocabularyBatchDecodeAvailable,
+          hasGpuSplitPerLayerInputs,
+          hasLinearAttentionLayers: hasLinearLayers,
+          modelId: this._state.modelConfig.modelId ?? executionPlan.kernelPathId,
+          activationDtype: executionPlan.activationDtype,
+          currentSeqLen: this._state.currentSeqLen,
+          maxDecodeTokens: opts.maxTokens,
+          numLayers: this._state.modelConfig.numLayers,
+          hiddenSize: this._state.modelConfig.hiddenSize,
+          configuredMaxBatchDecodeTokens: executionPlan.maxBatchDecodeTokens,
+    });
+
     let rejectedDraftBlocks = 0;
     while (tokensGenerated < opts.maxTokens) {
       if (stopIfAborted()) break;
@@ -510,20 +552,39 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
         }
       }
 
+      if (wholeTokenReplay && executionPlan.batchSize > 1 && executionPlan.stopCheckMode === 'batch' && !executionPlan.disableMultiTokenDecode) {
+        const requested = Math.min(executionPlan.batchSize, opts.maxTokens - tokensGenerated);
+        const maximum = batchTokenLimit(hotVocabularyBatchDecodeAvailable);
+        const bounded = maximum == null ? requested : Math.min(requested, maximum);
+        if (maximum != null) this._state.batchingStats.maxBatchTokenCap = Math.max(this._state.batchingStats.maxBatchTokenCap ?? 0, maximum);
+        if (bounded < executionPlan.batchSize) this._state.batchingStats.batchClampCount = (this._state.batchingStats.batchClampCount ?? 0) + 1;
+        const batch = await prepareWholeTokenBatch(this._state, generatedIds, bounded);
+        if (batch) {
+          let stopped = false;
+          const delivered = [];
+          try {
+            for await (const token of batch.tokens) {
+              if (stopIfAborted()) { stopped = true; break; }
+              batch.publish(); generatedIds.push(token); tokensGenerated++;
+              const text = emitMode === 'token' ? '' : decodeToken(token);
+              delivered.push({ id: token, text });
+              yield emitMode === 'token' ? token : text;
+              options.onToken?.(token, text);
+              if (isStopToken(token, stopTokenIds, eosToken)) { this._recordStopReason('stop-token', token); stopped = true; break; }
+              if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
+                this._recordStopReason('stop-sequence', token); stopped = true; break;
+              }
+            }
+            if (delivered.length) options.onBatch?.(delivered);
+          } finally { await batch.settle(); }
+          if (stopped) break;
+          continue;
+        }
+      }
+
       if (useBatchPath) {
         const remaining = opts.maxTokens - tokensGenerated;
-        const maxBatchDecodeTokens = resolveMaxBatchDecodeTokens({
-          hasHotVocabularyBatchDecode: hotVocabularyBatchDecodeAvailable,
-          hasGpuSplitPerLayerInputs,
-          hasLinearAttentionLayers: hasLinearLayers,
-          modelId: this._state.modelConfig.modelId ?? executionPlan.kernelPathId,
-          activationDtype: executionPlan.activationDtype,
-          currentSeqLen: this._state.currentSeqLen,
-          maxDecodeTokens: opts.maxTokens,
-          numLayers: this._state.modelConfig.numLayers,
-          hiddenSize: this._state.modelConfig.hiddenSize,
-          configuredMaxBatchDecodeTokens: executionPlan.maxBatchDecodeTokens,
-        });
+        const maxBatchDecodeTokens = batchTokenLimit(hotVocabularyBatchDecodeAvailable);
         const requestedBatchTokens = executionPlan.batchSize * intervalBatches;
         const boundedBatchTokens = maxBatchDecodeTokens == null
           ? requestedBatchTokens
@@ -848,6 +909,7 @@ export async function decodeStepLogits(currentIds, options = {}) {
     validateCallTimeOptions(options);
 
     const opts = this._resolveStepOptions(options);
+    markDiagnosticSequenceStep(this._state, 'decode', options);
     return this._decodeStepToLogits(currentIds, opts);
   }
 

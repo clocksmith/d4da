@@ -10,19 +10,14 @@ import {
 import { getDevice, getKernelCapabilities } from '../../../../gpu/device.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { acquireBuffer, releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
-import {
-  runFusedFFN,
-  recordFusedFFN,
-  runFusedFFNFromRMSNormStats,
-  recordFusedFFNFromRMSNormStats,
-  castF16ToF32,
-  castF32ToF16,
-  recordCastF16ToF32,
-  recordCastF32ToF16,
-  isFusedQ4KDisabled
-} from '../../../../gpu/kernel-selector.js';
+import { runFusedFFN, recordFusedFFN, runFusedFFNFromRMSNormStats, recordFusedFFNFromRMSNormStats } from '../../../../gpu/kernels/fused_ffn.js';
+import { castF16ToF32, castF32ToF16, recordCastF16ToF32, recordCastF32ToF16 } from '../../../../gpu/kernels/cast.js';
+import { isFusedQ4KDisabled } from '../../../../gpu/kernels/matmul.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
-import { isKernelDebugEnabled, dumpTokenVector, decodeReadback, getLogitsHealth, shouldDebugLayerOutput } from '../debug-utils.js';
+import { isKernelDebugEnabled, dumpTokenVector } from '../debug-utils/tensor.js';
+import { decodeReadback } from '../debug-utils/readback-decoding.js';
+import { getLogitsHealth } from '../debug-utils/health-metrics.js';
+import { shouldDebugLayerOutput } from '../debug-utils/config.js';
 import { applyLoRA } from '../lora-apply.js';
 import { getLoRAModule } from '../lora.js';
 import { getWeightBuffer, getNormWeightBuffer, getVectorTensor } from '../weights.js';
@@ -87,7 +82,7 @@ export async function coerceTensorDtype(tensor, targetDtype, recorder, options =
 }
 
 export function requireFusedWeightDtype(dtype, label) {
-  if (dtype !== 'bf16' && dtype !== 'f16' && dtype !== 'f32' && dtype !== 'q4k' && dtype !== 'w4a16' && dtype !== 'w8a8') {
+  if (dtype !== 'bf16' && dtype !== 'f16' && dtype !== 'f32' && dtype !== 'q4k' && dtype !== 'q4_0' && dtype !== 'q4_1' && dtype !== 'q5_0' && dtype !== 'q8_0' && dtype !== 'q6k' && dtype !== 'q5k' && dtype !== 'w4a16' && dtype !== 'w8a8') {
     throw new Error(`[FFN] ${label} dtype metadata is required for fused gate/up planning.`);
   }
   return dtype;
@@ -113,10 +108,12 @@ export async function dispatchFusedGateUp({
   hiddenActivation,
   swigluLimit,
   recorder,
+  layerIdx = null,
   executionPolicies = null,
   normStats = null,
   pipelineConstants = null,
   variant = null,
+  outputBuffer = null,
 }) {
   const useNativeF16Fused = canUseNativeF16FusedGateUp({
     inputDtype: inputTensor.dtype,
@@ -168,6 +165,7 @@ export async function dispatchFusedGateUp({
           swigluLimit,
           rmsNormWeightOffset: normStats.rmsNormWeightOffset === true,
           pipelineConstants,
+          outputBuffer,
         }
       )
       : await runFusedFFNFromRMSNormStats(
@@ -184,6 +182,7 @@ export async function dispatchFusedGateUp({
           swigluLimit,
           rmsNormWeightOffset: normStats.rmsNormWeightOffset === true,
           pipelineConstants,
+          outputBuffer,
         }
       );
     return fusedNormedOutput;
@@ -192,12 +191,12 @@ export async function dispatchFusedGateUp({
     ? await recordFusedFFN(
       recorder, fusedInput, gateWeight, upWeight,
       hiddenSize, intermediateSize,
-      { batchSize: numTokens, activation, swigluLimit, pipelineConstants, variant }
+      { batchSize: numTokens, activation, swigluLimit, pipelineConstants, variant, outputBuffer, layerIdx }
     )
     : await runFusedFFN(
       fusedInput, gateWeight, upWeight,
       hiddenSize, intermediateSize,
-      { batchSize: numTokens, activation, swigluLimit, pipelineConstants, variant }
+      { batchSize: numTokens, activation, swigluLimit, pipelineConstants, variant, outputBuffer, layerIdx }
     );
 
   if (!recorder && fusedInput !== inputTensor) {

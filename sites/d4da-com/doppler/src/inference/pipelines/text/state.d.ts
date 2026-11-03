@@ -10,13 +10,11 @@
  */
 
 import { Tokenizer } from '../../tokenizer.js';
-import {
-  KVCache,
-  SlidingWindowKVCache,
-  TieredKVCache,
-  BasisDecomposedPagedCache,
-  MixedGeometryKVCache,
-} from '../../kv-cache.js';
+import { KVCache } from '../../kv-cache/base.js';
+import { SlidingWindowKVCache } from '../../kv-cache/sliding-window.js';
+import { TieredKVCache } from '../../kv-cache/tiered.js';
+import { BasisDecomposedPagedCache } from '../../kv-cache/basis-decomposed-paged.js';
+import { MixedGeometryKVCache } from '../../kv-cache/mixed-geometry.js';
 import { MoERouter } from '../../moe-router.js';
 import { SpeculativeDecoder } from '../../speculative.js';
 import { DecodeBufferManager } from '../../decode-buffers.js';
@@ -60,6 +58,12 @@ export class PipelineState {
   // Debug flags (combined for both layer and logits)
   debugFlags: WeightDebugFlags & LogitsDebugFlags;
   decodeStepCount: number;
+  wholeTokenProgram: {
+    program: import('./generator/whole-token-program.js').WholeTokenProgram;
+    advancers: Array<{ kind: 'kv'; owner: { seqLen: number }; layerIdx: number } | { kind: 'linear'; owner: { seqLen: number } }> | null;
+    /** Position of the step 1 its kept program was verified for ahead of time, if any. */
+    verifiedAhead?: number | null;
+  } | null;
   resolvedKernelPath: KernelPathSchema | null;
   kernelPathSource: KernelPathSource;
   executionPlanState: ExecutionPlanState | null;
@@ -82,6 +86,8 @@ export class PipelineState {
   runtimeConfig: RuntimeConfigSchema;
   commandContext: CommandContext | null;
   observationContext: ObservationContext | null;
+  /** An open forced-prefix diagnostic session (generator/diagnostic-sequence.js). */
+  diagnosticSequence: { steps: number } | null;
 
   // DopplerLoader instance
   dopplerLoader: DopplerLoader | null;

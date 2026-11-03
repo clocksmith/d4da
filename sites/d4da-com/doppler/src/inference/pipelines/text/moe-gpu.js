@@ -1,14 +1,11 @@
 import { getDevice, getKernelCapabilities } from '../../../gpu/device.js';
-import { acquireBuffer, releaseBuffer, readBuffer } from '../../../memory/buffer-pool.js';
+import { acquireBuffer, readBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor } from '../../../gpu/tensor.js';
-import {
-  runRMSNorm,
-  runScale,
-  runSoftmaxTopK,
-  runMoEGather,
-  runMoEBuildTokenOffsets,
-  runScatterAddDynamic,
-} from '../../../gpu/kernel-selector.js';
+import { recordMoENormRouter } from '../../../gpu/kernels/moe-norm-router.js';
+import { runRMSNorm, recordRMSNorm } from '../../../gpu/kernels/rmsnorm.js';
+import { runScale, recordScale } from '../../../gpu/kernels/scale.js';
+import { runSoftmaxTopK, recordSoftmaxTopK } from '../../../gpu/kernels/softmax.js';
+import { runMoEGather, runMoEBuildTokenOffsets, runScatterAddDynamic } from '../../../gpu/kernels/moe.js';
 import { trace, isTraceEnabled } from '../../../debug/index.js';
 import { f16ToF32Array } from '../../kv-cache/types.js';
 import { resolveMaxTokensPerExpert, getDequantCacheStats } from './moe-cache.js';
@@ -17,6 +14,7 @@ import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { getRuntimeConfig } from '../../../config/runtime.js';
 import {
   validateMoeShape,
+  assertMoeRoutingContract,
   resolveMoeExecutionProfile,
   resolveMoeIntermediateSize,
   resolveMoeVendorProfile,
@@ -33,6 +31,8 @@ import {
   buildActiveExpertScheduleFromIndices,
   resolveMoEActiveExpertSelection,
 } from './moe/plan.js';
+import { runQwenRouteExperts, recordQwenRouteExperts } from './moe/qwen-route-executor.js';
+import { releaseOrTrack } from './ops.js';
 
 export { buildActiveExpertScheduleFromIndices } from './moe/plan.js';
 
@@ -42,8 +42,7 @@ function resolveConfiguredMoEActiveExpertSelection() {
   );
 }
 
-async function resolveActiveExpertSchedule(indicesBuffer, numTokens, numExperts, topK, maxTokensPerExpert) {
-  const selection = resolveConfiguredMoEActiveExpertSelection();
+async function resolveActiveExpertSchedule(indicesBuffer, numTokens, numExperts, topK, maxTokensPerExpert, selection) {
   if (selection === 'all') {
     return {
       selection,
@@ -66,11 +65,18 @@ async function resolveActiveExpertSchedule(indicesBuffer, numTokens, numExperts,
 
 const MOE_ROUTE_EXECUTORS = Object.freeze({
   'gemma4-route': runGemma4RouteExperts,
+  'qwen35-route': runQwenRouteExperts,
+});
+
+// Adapter availability, not a different kernel/algorithm selection.
+const MOE_RECORDED_ROUTE_EXECUTORS = Object.freeze({
+  'qwen35-route': recordQwenRouteExperts,
 });
 
 const MOE_EXPERT_EXECUTORS = Object.freeze({
   'gpt-oss': runGptOssProfileExpert,
   'gemma4-packed': runGemma4ProfileExpert,
+  'qwen35-packed': runGemma4ProfileExpert,
   mixtral: runMixtralProfileExpert,
 });
 
@@ -83,10 +89,10 @@ function requireMoeExecutor(registry, id, label) {
 }
 
 function assertMoeExpertWeights(moeProfile, weights, expertKey) {
-  if (moeProfile.expertExecutor === 'gemma4-packed' && !weights.gateUp) {
+  if ((moeProfile.expertExecutor === 'gemma4-packed' || moeProfile.expertExecutor === 'qwen35-packed') && !weights.gateUp && !(moeProfile.expertExecutor === 'qwen35-packed' && weights.gate && weights.up)) {
     throw new Error(`[MoE] Missing Gemma-style packed weights for ${expertKey}`);
   }
-  if (moeProfile.expertExecutor === 'gemma4-packed' && !weights.down) {
+  if ((moeProfile.expertExecutor === 'gemma4-packed' || moeProfile.expertExecutor === 'qwen35-packed') && !weights.down) {
     throw new Error(`[MoE] Missing Gemma-style packed weights for ${expertKey}`);
   }
   if (moeProfile.expertExecutor === 'mixtral' && (!weights.gate || !weights.up || !weights.down)) {
@@ -129,7 +135,9 @@ async function runGemma4ProfileExpert(args) {
     args.intermediateSize,
     args.activationDtype,
     args.swigluLimit,
-    args.kernelPath
+    args.kernelPath,
+    args.hiddenActivation,
+    args.moeProfile.matmulRoles
   );
 }
 
@@ -158,7 +166,8 @@ export async function moeFeedForwardGPU(
   expertWeights,
   expertLoader,
   layerIdx,
-  layerRouterWeights
+  layerRouterWeights,
+  requestedRecorder = null
 ) {
   const device = getDevice();
   if (!device) throw new Error('No GPU device for MoE');
@@ -182,6 +191,12 @@ export async function moeFeedForwardGPU(
   }
   const modelType = config.modelType;
   const moeProfile = resolveMoeExecutionProfile(config, { modelType });
+  const activeExpertSelection = config.activeExpertSelection === undefined
+    ? resolveConfiguredMoEActiveExpertSelection() : resolveMoEActiveExpertSelection(config.activeExpertSelection);
+  const recordRouteExecutor = activeExpertSelection === 'topk-route'
+    ? MOE_RECORDED_ROUTE_EXECUTORS[moeProfile.topkRouteExecutor] : null;
+  const recorder = recordRouteExecutor ? requestedRecorder : null;
+  assertMoeRoutingContract(moeProfile, moeRouter);
   const intermediateSize = resolveMoeIntermediateSize(config, moeProfile);
   validateMoeShape(
     { hiddenSize, intermediateSize, moeTopK: topK, numExperts, expertFormat },
@@ -198,6 +213,8 @@ export async function moeFeedForwardGPU(
   const activationDtype = selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', {
     dtype: config.activationDtype,
   });
+  const workspace = recorder?.decodeWorkspace && numTokens === 1 && activationDtype === 'f32'
+    ? recorder.decodeWorkspace : null;
 
   if (!moeRouter || !moeRouter.gateWeight) {
     throw new Error('MoE router not initialized');
@@ -228,6 +245,7 @@ export async function moeFeedForwardGPU(
   let outputTensor = null;
   let routerNormTensor = null;
   let routerScaledTensor = null;
+  let sharedGateBuffer = null;
   let ownedPerExpertScaleBuffer = null;
   let activeExpertSchedule = null;
 
@@ -240,6 +258,10 @@ export async function moeFeedForwardGPU(
       layerRouter.perExpertScale || null
     );
   }
+
+  // Immediate-only adapters must execute after their recorded producers.
+  // Keep the parent recorder open for following residuals and layers.
+  if (requestedRecorder && !recorder) requestedRecorder.submitPartial();
 
   try {
     const needsRouterScale = moeProfile.routerScaleMode === 'required'
@@ -256,7 +278,8 @@ export async function moeFeedForwardGPU(
       if (!Number.isFinite(config.rmsNormEps) || config.rmsNormEps <= 0) {
         throw new Error(`[MoE] ${moeProfile.label} router RMSNorm eps is invalid: ${String(config.rmsNormEps)}.`);
       }
-      routerNormTensor = await runRMSNorm(
+      const normalize = recorder ? recordRMSNorm.bind(null, recorder) : runRMSNorm;
+      routerNormTensor = await normalize(
         inputTensor,
         layerRouter.scale,
         config.rmsNormEps,
@@ -266,29 +289,58 @@ export async function moeFeedForwardGPU(
           rmsNormWeightOffset: false,
         }
       );
-      routerScaledTensor = await runScale(
+      const scale = recorder ? recordScale.bind(null, recorder) : runScale;
+      routerScaledTensor = await scale(
         routerNormTensor,
         1 / Math.sqrt(hiddenSize),
         { count: numTokens * hiddenSize }
       );
-      releaseBuffer(routerNormTensor.buffer);
+      releaseOrTrack(recorder, routerNormTensor.buffer);
       routerNormTensor = null;
       routerInputTensor = routerScaledTensor;
     }
 
     let stepStart = perfMark();
-    logitsBuffer = await moeRouter.computeRouterLogitsGPU(routerInputTensor.buffer, numTokens, null, {
-      inputDtype: routerInputTensor.dtype,
-      outputDtype: activationDtype,
-    });
+    const normRouter = config.normRouter ?? null;
+    if (normRouter) {
+      // One dispatch writes the post-attention norm into inputBuffer, the router logits
+      // and the shared-expert gate (moe_norm_router).
+      if (!recorder || numTokens !== 1 || activationDtype !== 'f32' || needsRouterScale || moeRouter.gateBias
+        || config.routerInputBuffer != null || !config.sharedSlot) {
+        throw new Error(`[MoE] Layer ${layerIdx} fused norm + router covers recorded single-token F32 shared-slot `
+          + 'routing on the normalized input, without router scale or bias.');
+      }
+      logitsBuffer = workspace?.getBuffer(`moe:${layerIdx}:router`, numExperts * 4)
+        ?? acquireBuffer(numExperts * 4, undefined, 'moe_router_logits');
+      sharedGateBuffer = workspace?.getBuffer(`moe:${layerIdx}:shared-router`, 4)
+        ?? acquireBuffer(4, undefined, 'moe_shared_gate');
+      await recordMoENormRouter(recorder, {
+        variant: normRouter.variant, input: normRouter.input, residual: normRouter.residual, normWeight: normRouter.weight,
+        normWeightDtype: normRouter.weightDtype, rmsNormWeightOffset: normRouter.rmsNormWeightOffset,
+        eps: normRouter.eps, routerWeight: moeRouter.gateWeight, sharedRouterWeight: normRouter.sharedRouterWeight,
+        hiddenSize, numExperts, normedOutput: inputBuffer, prenormOutput: normRouter.prenorm,
+        logitsOutput: logitsBuffer, sharedGateOutput: sharedGateBuffer,
+      });
+    } else {
+      logitsBuffer = await moeRouter.computeRouterLogitsGPU(routerInputTensor.buffer, numTokens, null, {
+        kernelPath: config.kernelPath ?? null,
+        phase: config.phase,
+        inputDtype: routerInputTensor.dtype,
+        outputDtype: activationDtype,
+        recorder,
+        layerIdx,
+        outputBuffer: workspace?.getBuffer(`moe:${layerIdx}:router`, numExperts * 4),
+      });
+    }
     if (routerScaledTensor) {
-      releaseBuffer(routerScaledTensor.buffer);
+      releaseOrTrack(recorder, routerScaledTensor.buffer);
       routerScaledTensor = null;
     }
-  const logitsDtype = moeRouter.lastLogitsDtype ?? activationDtype;
+  const logitsDtype = config.normRouter ? 'f32' : (moeRouter.lastLogitsDtype ?? activationDtype);
   perfLog(`MoE L${layerIdx} router`, stepStart, { numTokens, logitsDtype });
 
   if (isTraceEnabled('buffers')) {
+    recorder?.submitPartial();
     const logitsBytesPerElement = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: logitsDtype });
     const logitsBytes = numTokens * numExperts * logitsBytesPerElement;
     const logitsData = await readBuffer(logitsBuffer, logitsBytes);
@@ -325,7 +377,8 @@ export async function moeFeedForwardGPU(
   });
 
   stepStart = perfMark();
-    ({ indices: indicesBuffer, weights: weightsBuffer } = await runSoftmaxTopK(
+    const topk = recorder ? recordSoftmaxTopK.bind(null, recorder) : runSoftmaxTopK;
+    ({ indices: indicesBuffer, weights: weightsBuffer } = await topk(
       logitsBuffer,
       numTokens,
       numExperts,
@@ -335,6 +388,9 @@ export async function moeFeedForwardGPU(
         inputDtype: logitsDtype,
         weightsDtype: activationDtype,
         modelType,
+        variant: config.topKVariant ?? null,
+        indicesBuffer: workspace?.getBuffer(`moe:${layerIdx}:indices`, topK * 4),
+        weightsBuffer: workspace?.getBuffer(`moe:${layerIdx}:weights`, topK * 4),
       }
     ));
   perfLog(`MoE L${layerIdx} topk`, stepStart, {
@@ -344,6 +400,7 @@ export async function moeFeedForwardGPU(
   });
 
   if (isTraceEnabled('buffers')) {
+    recorder?.submitPartial();
     const indicesData = await readBuffer(indicesBuffer, numTokens * topK * 4);
     const indices = new Uint32Array(indicesData);
     let minIdx = Number.MAX_SAFE_INTEGER;
@@ -386,10 +443,9 @@ export async function moeFeedForwardGPU(
     trace.buffers(`MoE L${layerIdx} topk_weights`, { minW, maxW, nanW, dtype: activationDtype });
   }
 
-    releaseBuffer(logitsBuffer);
+    releaseOrTrack(recorder, logitsBuffer);
     logitsBuffer = null;
 
-  const activeExpertSelection = resolveConfiguredMoEActiveExpertSelection();
   if (activeExpertSelection === 'topk-route') {
     if (moeProfile.topkRouteExecutor == null) {
       throw new Error(`[MoE] topk-route active expert selection is not supported by profile "${moeProfile.id}".`);
@@ -400,7 +456,13 @@ export async function moeFeedForwardGPU(
     const routeWeights = expertWeights.get(`layer_${layerIdx}_expert_0`);
     perfLog(`MoE L${layerIdx} route_weight_load`, stepStart, { expertFormat, topK });
     stepStart = perfMark();
-    outputTensor = await routeExecutor({
+    const routeOptions = {
+      groupedPrefill: config.groupedPrefill === true,
+      kernelPath: config.kernelPath,
+      phase: config.phase,
+      sharedSlot: config.sharedSlot
+        ? { ...config.sharedSlot, gate: sharedGateBuffer ? createTensor(sharedGateBuffer, 'f32', [numTokens, 1], 'moe_shared_gate') : null }
+        : null,
       inputTensor,
       indicesBuffer,
       weightsBuffer,
@@ -415,7 +477,11 @@ export async function moeFeedForwardGPU(
       intermediateSize,
       activationDtype,
       swigluLimit,
-    });
+      hiddenActivation,
+    };
+    outputTensor = recorder
+      ? await recordRouteExecutor(recorder, routeOptions)
+      : await routeExecutor(routeOptions);
     perfLog(`MoE L${layerIdx} route_experts`, stepStart, {
       numTokens,
       topK,
@@ -442,7 +508,8 @@ export async function moeFeedForwardGPU(
       numTokens,
       numExperts,
       topK,
-      maxTokensPerExpert
+      maxTokensPerExpert,
+      activeExpertSelection
     );
   perfLog(`MoE L${layerIdx} active_experts`, stepStart, {
     selection: activeExpertSchedule.selection,
@@ -483,7 +550,7 @@ export async function moeFeedForwardGPU(
     routingSlots: numTokens * topK,
   });
 
-    releaseBuffer(tokenCounts);
+    releaseOrTrack(recorder, tokenCounts);
     tokenCounts = null;
 
   const expertStrideBytes = maxTokensPerExpert * bytesPerToken;
@@ -526,6 +593,7 @@ export async function moeFeedForwardGPU(
         gathered,
         expertOutputs,
         weights,
+        moeProfile,
         layerIdx,
         expertIdx,
         count,
@@ -570,17 +638,17 @@ export async function moeFeedForwardGPU(
     );
   perfLog(`MoE L${layerIdx} scatter`, stepStart, { numTokens, hiddenSize });
 
-    releaseBuffer(gathered.buffer);
+    releaseOrTrack(recorder, gathered.buffer);
     gathered = null;
-    releaseBuffer(tokenMap);
+    releaseOrTrack(recorder, tokenMap);
     tokenMap = null;
-    releaseBuffer(expertOutputs);
+    releaseOrTrack(recorder, expertOutputs);
     expertOutputs = null;
-    releaseBuffer(tokenOffsets);
+    releaseOrTrack(recorder, tokenOffsets);
     tokenOffsets = null;
-    releaseBuffer(indicesBuffer);
+    releaseOrTrack(recorder, indicesBuffer);
     indicesBuffer = null;
-    releaseBuffer(weightsBuffer);
+    releaseOrTrack(recorder, weightsBuffer);
     weightsBuffer = null;
 
     if (perfEnabled) {
@@ -603,16 +671,17 @@ export async function moeFeedForwardGPU(
 
     return outputTensor.buffer;
   } finally {
-    if (logitsBuffer) releaseBuffer(logitsBuffer);
-    if (routerNormTensor?.buffer) releaseBuffer(routerNormTensor.buffer);
-    if (routerScaledTensor?.buffer) releaseBuffer(routerScaledTensor.buffer);
-    if (tokenCounts) releaseBuffer(tokenCounts);
-    if (gathered?.buffer) releaseBuffer(gathered.buffer);
-    if (tokenMap) releaseBuffer(tokenMap);
-    if (expertOutputs) releaseBuffer(expertOutputs);
-    if (tokenOffsets) releaseBuffer(tokenOffsets);
-    if (indicesBuffer) releaseBuffer(indicesBuffer);
-    if (weightsBuffer) releaseBuffer(weightsBuffer);
-    if (ownedPerExpertScaleBuffer) releaseBuffer(ownedPerExpertScaleBuffer);
+    if (logitsBuffer) releaseOrTrack(recorder, logitsBuffer);
+    if (sharedGateBuffer) releaseOrTrack(recorder, sharedGateBuffer);
+    if (routerNormTensor?.buffer) releaseOrTrack(recorder, routerNormTensor.buffer);
+    if (routerScaledTensor?.buffer) releaseOrTrack(recorder, routerScaledTensor.buffer);
+    if (tokenCounts) releaseOrTrack(recorder, tokenCounts);
+    if (gathered?.buffer) releaseOrTrack(recorder, gathered.buffer);
+    if (tokenMap) releaseOrTrack(recorder, tokenMap);
+    if (expertOutputs) releaseOrTrack(recorder, expertOutputs);
+    if (tokenOffsets) releaseOrTrack(recorder, tokenOffsets);
+    if (indicesBuffer) releaseOrTrack(recorder, indicesBuffer);
+    if (weightsBuffer) releaseOrTrack(recorder, weightsBuffer);
+    if (ownedPerExpertScaleBuffer) releaseOrTrack(recorder, ownedPerExpertScaleBuffer);
   }
 }

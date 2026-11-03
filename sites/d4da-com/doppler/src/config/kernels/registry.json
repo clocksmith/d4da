@@ -2,6 +2,760 @@
  "$schema": "./kernel-registry.schema.json",
  "version": "1.0",
  "operations": {
+  "moe_shared_slot_gu": {
+   "description": "Explicit native GGUF F32 shared-slot gu without outer residual",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "gate_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "up_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "shared_gate",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "shared_up",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 6,
+     "name": "indices",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 7,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "intermediate_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "shared_size",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "slot_stride",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "clamp_max",
+      "type": "f32",
+      "offset": 24
+     },
+     {
+      "name": "_pad",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "native_f32": {
+     "wgsl": "moe_shared_slot_gu_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "pair_f32": {
+     "wgsl": "moe_shared_slot_gu_pair_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "THREADS_PER_ROW": 32
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "sharedSlotGeometry": "pair"
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "moe_shared_slot_combine": {
+   "description": "Fixed slot-order combine of per-slot native GGUF shared-slot down outputs",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "slots",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "route_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "scalar_gate",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "intermediate_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "shared_size",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "slot_stride",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "clamp_max",
+      "type": "f32",
+      "offset": 24
+     },
+     {
+      "name": "_pad",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "f32": {
+     "wgsl": "moe_shared_slot_combine_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "moe_shared_slot_down": {
+   "description": "Explicit native GGUF F32 shared-slot down; outerResidual variants also add the layer residual",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "down_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "shared_down",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "indices",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "route_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 6,
+     "name": "scalar_gate",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 7,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "num_tokens",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "intermediate_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "shared_size",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "slot_stride",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "clamp_max",
+      "type": "f32",
+      "offset": 24
+     },
+     {
+      "name": "_pad",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "native_f32": {
+     "wgsl": "moe_shared_slot_down_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "pair_f32": {
+     "wgsl": "moe_shared_slot_down_pair_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "down_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "shared_down",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "THREADS_PER_ROW": 8
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "sharedSlotGeometry": "pair",
+      "perSlotOutput": true
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "pair_combine_f32": {
+     "wgsl": "moe_shared_slot_down_pair_combine_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "THREADS_PER_ROW": 8
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "sharedSlotGeometry": "pair_combine",
+      "perSlotOutput": false
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "pair_combine_residual_f32": {
+     "wgsl": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "down_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "shared_down",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "route_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 6,
+       "name": "scalar_gate",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 7,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 8,
+       "name": "residual",
+       "type": "read-only-storage"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "THREADS_PER_ROW": 8
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "outerResidual": true,
+      "sharedSlotGeometry": "pair_combine",
+      "perSlotOutput": false
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "moe_norm_router": {
+   "description": "Decode post-attention RMSNorm (folded attention residual) with the MoE expert-router and shared-expert router GEMVs in one dispatch",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "residual",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "norm_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "router_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "shared_router_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 6,
+     "name": "normed",
+     "type": "storage"
+    },
+    {
+     "index": 7,
+     "name": "prenorm",
+     "type": "storage"
+    },
+    {
+     "index": 8,
+     "name": "logits",
+     "type": "storage"
+    },
+    {
+     "index": 9,
+     "name": "shared_gate",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 16,
+    "fields": [
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "eps",
+      "type": "f32",
+      "offset": 8
+     },
+     {
+      "name": "workgroups_x",
+      "type": "u32",
+      "offset": 12
+     }
+    ]
+   },
+   "variants": {
+    "f32": {
+     "wgsl": "moe_norm_router_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "NORM_THREADS": 256
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "reproduces": ["rmsnorm/default","matmul/gemv_f32_subgroup"]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "f32_single_pass": {
+     "wgsl": "moe_norm_router_f32.wgsl",
+     "entryPoint": "single_pass",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "wgslOverrides": {
+      "NORM_THREADS": 256,
+      "ROWS": 4
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "reproduces": ["rmsnorm/default","matmul/gemv_f32_subgroup"]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "linear_norm_ab": {
+   "description": "Decode linear-attention input RMSNorm with the in_proj_a and in_proj_b GEMVs in one dispatch",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "norm_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "a_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "b_weight",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "normed",
+     "type": "storage"
+    },
+    {
+     "index": 6,
+     "name": "a_out",
+     "type": "storage"
+    },
+    {
+     "index": 7,
+     "name": "b_out",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 16,
+    "fields": [
+     {
+      "name": "hidden_size",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "rows",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "eps",
+      "type": "f32",
+      "offset": 8
+     },
+     {
+      "name": "workgroups_x",
+      "type": "u32",
+      "offset": 12
+     }
+    ]
+   },
+   "variants": {
+    "f32": {
+     "wgsl": "linear_norm_ab_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 2,
+      "NORM_THREADS": 256
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "reproduces": ["rmsnorm/default","matmul/gemv_f32_subgroup"]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "f32_single_pass": {
+     "wgsl": "linear_norm_ab_f32.wgsl",
+     "entryPoint": "single_pass",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "wgslOverrides": {
+      "NORM_THREADS": 256,
+      "ROWS": 1
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "activationDtype": "f32",
+      "reproduces": ["rmsnorm/default"]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
   "w8a8_quantize": {
    "description": "Exact rational row-interleaved signed activation packing",
    "baseBindings": [
@@ -1830,6 +2584,1171 @@
     ]
    },
    "variants": {
+    "q4_0_cooperative": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "cooperative",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "cooperative",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_cooperative": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "cooperative",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "variantMetadata": {
+      "q40Geometry": "cooperative",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q5_0_cooperative": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "cooperative",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 22,
+      "QUANT_FORMAT": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "cooperative",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_cooperative": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "cooperative",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "variantMetadata": {
+      "q40Geometry": "cooperative",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_cooperative": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "cooperative",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "variantMetadata": {
+      "q40Geometry": "cooperative",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_pair": {
+     "wgsl": "matmul_gguf_pair_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2048,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "ROWS": 1,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_pair_rows2": {
+     "wgsl": "matmul_gguf_pair_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2048,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "ROWS": 2,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_pair_rows4": {
+     "wgsl": "matmul_gguf_pair_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2048,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "ROWS": 4,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_pair": {
+     "wgsl": "matmul_gguf_pair_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2048,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "ROWS": 1,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_pair": {
+     "wgsl": "matmul_gguf_pair_f32.wgsl",
+     "entryPoint": "main_q6k",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "sharedMemory": 2048,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "ROWS": 4,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "fp8_e4m3fn_f32": {
+     "wgsl": "matmul_fp8.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "requiredWgslFeatures": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "block_n",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "block_k",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "blocks_k",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "block_words",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "weightDtype": "fp8e4",
+     "outputDtype": "f32",
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null],
+      "workgroupStorageBytesPerInvocation": 4
+     },
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64,
+      "E4M3FN": true
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#fp8Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "fp8_e5m2_f32": {
+     "wgsl": "matmul_fp8.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "requiredWgslFeatures": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "block_n",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "block_k",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "blocks_k",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "block_words",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "weightDtype": "fp8e5",
+     "outputDtype": "f32",
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null],
+      "workgroupStorageBytesPerInvocation": 4
+     },
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64,
+      "E4M3FN": false
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#fp8Variant"],
+      "wgslOnDisk": true
+     }
+    },
     "w8a8_portable": {
      "wgsl": "matmul_w8a8.wgsl",
      "entryPoint": "main",
@@ -2407,8 +4326,8 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
-       "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
@@ -2613,6 +4532,7 @@
        "glmocr/glm-ocr-f16-af32",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
+       "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "runtime/profiles/qwen-3-5-0-8b-f16-m3"
       ],
@@ -3779,6 +5699,7 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
@@ -3786,7 +5707,11 @@
        "qwen3/qwen3.8-27b-text-q4k-ehaf16",
        "runtime/profiles/qwen-3-5-0-8b-f16-m3"
       ],
-      "ruleChains": ["matmul.rules.json#gemvPathVariant","matmul.rules.json#gemvVariant"],
+      "ruleChains": [
+       "matmul.rules.json#denseDecodeCandidate",
+       "matmul.rules.json#gemvPathVariant",
+       "matmul.rules.json#gemvVariant"
+      ],
       "wgslOnDisk": true
      },
      "uniformsOverride": {
@@ -5020,6 +6945,7 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
@@ -5074,6 +7000,7 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -5135,6 +7062,7 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
@@ -5304,6 +7232,312 @@
        "wgslName": "C_f16"
       }
      ]
+    },
+    "q4_fused_subgroup1": {
+     "wgsl": "fused_matmul_q4_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 256,
+      "dispatchGeometry": "row-column-block",
+      "subgroupPartitionLanes": 1
+     },
+     "description": "Q4_K GEMV with 1 contiguous subgroup lanes per row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 256,
+      "THREADS_PER_COL_GEMV": 1
+     }
+    },
+    "q4_fused_subgroup2": {
+     "wgsl": "fused_matmul_q4_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 128,
+      "dispatchGeometry": "row-column-block",
+      "subgroupPartitionLanes": 2
+     },
+     "description": "Q4_K GEMV with 2 contiguous subgroup lanes per row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 128,
+      "THREADS_PER_COL_GEMV": 2
+     }
+    },
+    "q4_fused_subgroup4": {
+     "wgsl": "fused_matmul_q4_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 64,
+      "dispatchGeometry": "row-column-block",
+      "subgroupPartitionLanes": 4
+     },
+     "description": "Q4_K GEMV with 4 contiguous subgroup lanes per row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 64,
+      "THREADS_PER_COL_GEMV": 4
+     }
+    },
+    "q4_fused_subgroup8": {
+     "wgsl": "fused_matmul_q4_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 32,
+      "dispatchGeometry": "row-column-block",
+      "subgroupPartitionLanes": 8
+     },
+     "description": "Q4_K GEMV with 8 contiguous subgroup lanes per row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 32,
+      "THREADS_PER_COL_GEMV": 8
+     }
+    },
+    "q4_fused_subgroup16": {
+     "wgsl": "fused_matmul_q4_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 16,
+      "dispatchGeometry": "row-column-block",
+      "subgroupPartitionLanes": 16
+     },
+     "description": "Q4_K GEMV with 16 contiguous subgroup lanes per row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 16,
+      "THREADS_PER_COL_GEMV": 16
+     }
+    },
+    "q4_fused_subgroup32": {
+     "wgsl": "fused_matmul_q4_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "colsPerWg": 8,
+      "dispatchGeometry": "row-column-block",
+      "subgroupPartitionLanes": 32
+     },
+     "description": "Q4_K GEMV with 32 contiguous subgroup lanes per row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 8,
+      "THREADS_PER_COL_GEMV": 32
+     }
     },
     "q4_fused_metal_simd16": {
      "wgsl": "fused_matmul_q4_metal_simd16.wgsl",
@@ -5703,6 +7937,7 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
@@ -5889,6 +8124,424 @@
       }
      ]
     },
+    "gemv_f32_subgroup": {
+     "wgsl": "matmul_gemv_f32_subgroup.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "weightDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4
+     },
+     "variantMetadata": {
+      "workgroupPowerOfTwo": false,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null],
+      "workgroupStorageBytesPerInvocation": 0,
+      "colsPerWg": 4,
+      "dispatchGeometry": "linear-column-block"
+     },
+     "description": "Opt-in full-F32 subgroup GEMV, compact active ranks, four-component arithmetic, exact scalar buffer tails and zero workgroup scratch.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["matmul.rules.json#denseDecodeCandidate"],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "transpose_b",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "workgroups_x",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "sharedMemory": 0
+    },
+    "gemv_f32": {
+     "wgsl": "matmul_gemv_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [32,4,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "weightDtype": "f32",
+     "wgslOverrides": {
+      "THREADS_PER_COL": 32,
+      "COLS_PER_WG": 4
+     },
+     "variantMetadata": {
+      "workgroupConstants": ["THREADS_PER_COL","COLS_PER_WG",null],
+      "workgroupStorageBytesPerInvocation": 4,
+      "colsPerWg": 4,
+      "dispatchGeometry": "linear-column-block"
+     },
+     "description": "Opt-in full-F32 single-row GEMV with workgroup reductions, scalar K tails and explicit matrix layout.",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "transpose_b",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "workgroups_x",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ]
+    },
+    "f32_compensated": {
+     "wgsl": "matmul_compensated_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "weightDtype": "f32",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "transpose_b",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 20,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad2",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "variantMetadata": {
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null],
+      "workgroupStorageBytesPerInvocation": 8,
+      "dispatchGeometry": "matrix-workgroup",
+      "colsPerThread": 1,
+      "numericContract": {
+       "activationRepresentation": "single-f32",
+       "weightRepresentation": "single-f32",
+       "internalAccumulation": "compensated-f32-pair",
+       "outputRepresentation": "single-f32",
+       "residualRecovery": "integer-significand",
+       "roundingBoundary": "compensated-alpha-product-to-f32",
+       "range": "finite-operands-and-finite-intermediates; no-extended-exponent"
+      }
+     },
+     "description": "Opt-in single-F32 matmul with compensated internal product, accumulation and alpha scaling.",
+     "wgslOverrides": {
+      "COMPENSATED_F32": true,
+      "TILE_SIZE": 16
+     }
+    },
+    "gemv_f32_compensated": {
+     "wgsl": "matmul_gemv_compensated_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [32,4,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "weightDtype": "f32",
+     "wgslOverrides": {
+      "THREADS_PER_COL": 32,
+      "COLS_PER_WG": 4,
+      "COMPENSATED_F32": true
+     },
+     "variantMetadata": {
+      "workgroupConstants": ["THREADS_PER_COL","COLS_PER_WG",null],
+      "workgroupStorageBytesPerInvocation": 8,
+      "colsPerWg": 4,
+      "dispatchGeometry": "linear-column-block",
+      "numericContract": {
+       "activationRepresentation": "single-f32",
+       "weightRepresentation": "single-f32",
+       "internalAccumulation": "compensated-f32-pair",
+       "outputRepresentation": "single-f32",
+       "residualRecovery": "integer-significand",
+       "roundingBoundary": "compensated-alpha-product-to-f32",
+       "range": "finite-operands-and-finite-intermediates; no-extended-exponent"
+      }
+     },
+     "description": "Opt-in single-F32 matmul with compensated internal product, accumulation and alpha scaling.",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "transpose_b",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "workgroups_x",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ]
+    },
     "f32": {
      "wgsl": "matmul_f32.wgsl",
      "entryPoint": "main",
@@ -5902,7 +8555,13 @@
        "esm/esm2-t12-35m-ur50d-f32-af32",
        "esmc/esmc-300m-f32-af32",
        "gemma3/translategemma-4b-it-q4k-ehf16-af32",
-       "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+       "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
       ],
       "ruleChains": ["matmul.rules.json#gemvVariant","matmul.rules.json#matmulKernel"],
       "wgslOnDisk": true
@@ -7179,6 +9838,2084 @@
       "WEIGHT_Q4K": true,
       "SCALAR_OUTPUT": true
      }
+    },
+    "q4_0_gemv": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "gemv",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_prefill": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "prefill",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "tiled",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_prefill_tile64": {
+     "wgsl": "matmul_q4_0_tile64.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "variantMetadata": {
+      "q40Geometry": "tile64",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_gemv": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "gemv",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q5_0_gemv": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "gemv",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 22,
+      "QUANT_FORMAT": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_prefill": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "prefill",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "variantMetadata": {
+      "q40Geometry": "tiled",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_prefill_tile64": {
+     "wgsl": "matmul_q4_0_tile64.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "variantMetadata": {
+      "q40Geometry": "tile64",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q5_0_prefill": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "prefill",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 22,
+      "QUANT_FORMAT": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "tiled",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q5_0_prefill_tile64": {
+     "wgsl": "matmul_q4_0_tile64.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 22,
+      "QUANT_FORMAT": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "tile64",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_gemv": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "gemv",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_prefill": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "prefill",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "variantMetadata": {
+      "q40Geometry": "tiled",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_prefill_tile64": {
+     "wgsl": "matmul_q4_0_tile64.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "variantMetadata": {
+      "q40Geometry": "tile64",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q5k_gemv": {
+     "wgsl": "matmul_q5k.wgsl",
+     "entryPoint": "gemv",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 176,
+      "QUANT_FORMAT": 5
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q5k_gemv_blockwise": {
+     "wgsl": "matmul_q5k.wgsl",
+     "entryPoint": "gemv_blockwise",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 176,
+      "QUANT_FORMAT": 5
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q5k_prefill": {
+     "wgsl": "matmul_q5k.wgsl",
+     "entryPoint": "prefill",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 176,
+      "QUANT_FORMAT": 5
+     },
+     "variantMetadata": {
+      "q40Geometry": "tiled",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_gemv": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "gemv",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 1,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_prefill": {
+     "wgsl": "matmul_q4_0.wgsl",
+     "entryPoint": "prefill",
+     "workgroup": [16,16,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "variantMetadata": {
+      "q40Geometry": "tiled",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["matmul.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_prefill_tile64": {
+     "wgsl": "matmul_q4_0_tile64.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "sharedMemory": 2560,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "variantMetadata": {
+      "q40Geometry": "tile64",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 16,
+      "workgroupConstants": ["TILE_SIZE","TILE_SIZE",null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_pair_columns": {
+     "wgsl": "matmul_gguf_pair_columns_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "sharedMemory": 8192,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "ROWS": 1,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0,
+      "COLS": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair-columns",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 4,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_pair_columns": {
+     "wgsl": "matmul_gguf_pair_columns_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product","subgroup_id"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "sharedMemory": 8192,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "ROWS": 1,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2,
+      "COLS": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "pair-columns",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 4,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q5k_gemv_blockwise_columns": {
+     "wgsl": "matmul_q5k_columns.wgsl",
+     "entryPoint": "gemv_blockwise",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "a_offset",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "b_row",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "c_offset",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q5k",
+     "outputDtype": "f32",
+     "sharedMemory": 4608,
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 176,
+      "QUANT_FORMAT": 5,
+      "BATCH_ROWS": 4
+     },
+     "variantMetadata": {
+      "q40Geometry": "gemv-columns",
+      "dispatchGeometry": "column-row-tile",
+      "tileM": 4,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -7461,6 +12198,13 @@
         "padding": true
        }
       ]
+     },
+     "variantMetadata": {
+      "fusedFfnDefaults": {
+       "WORKGROUP_SIZE": 256,
+       "COLS_PER_WG": 16,
+       "THREADS_PER_COL": 16
+      }
      }
     },
     "q4k_f16a": {
@@ -7817,6 +12561,73 @@
         "padding": true
        }
       ]
+     }
+    },
+    "q4k_subgroup8": {
+     "wgsl": "fused_ffn_q4k_subgroup8.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "description": "Q4_K fused gate/up GEMV with one eight-lane subgroup partition per output row.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "hidden_size",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "intermediate_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "activation",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_blocks_per_row",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "clamp_max",
+        "type": "f32",
+        "offset": 24
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "subgroupPartitionLanes": 8,
+      "fusedFfnDefaults": {
+       "WORKGROUP_SIZE": 256,
+       "COLS_PER_WG": 32,
+       "THREADS_PER_COL": 8
+      }
      }
     }
    }
@@ -9455,6 +14266,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "glmocr/glm-ocr-f16-af32",
+       "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "runtime/profiles/qwen-3-reranker-0-6b-metal-stability",
        "runtime/profiles/qwen-3-reranker-0-6b-metal-throughput"
@@ -9496,12 +14308,16 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -9828,12 +14644,15 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
@@ -9979,12 +14798,15 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
@@ -10236,17 +15058,21 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -10458,6 +15284,7 @@
        "runtime/profiles/qwen-3-5-0-8b-metal-parity",
        "runtime/profiles/qwen-3-5-0-8b-metal-throughput",
        "runtime/profiles/qwen-3-5-0-8b-vulkan-parity",
+       "runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8",
        "runtime/profiles/qwen-3-5-2b-metal-throughput"
       ],
       "ruleChains": [],
@@ -11264,6 +16091,865 @@
       "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
+     }
+    },
+    "prefill_partitioned_head256_f16kv": {
+     "wgsl": "attention_prefill_partitioned_head256_f16kv.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16","subgroups"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 16,
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 18688,
+      "subgroupPartitionLanes": 16
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["runtime/profiles/qwen-3-5-0-8b-vulkan-subgroup8"],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "description": "Head-256 F32-query/F16-KV prefill with compensated partitioned dot products and bounded per-lane accumulators."
+    },
+    "decode_online": {
+     "wgsl": "attention_decode_online.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "subgroup",
+      "maxHeadDim": 512
+     },
+     "description": "Online decode kernel with f32 Q/K/V, f32 compensated accumulation, and subgroup reductions",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 60,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "kv_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 56,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "decode_gqa_splitk": {
+     "wgsl": "attention_decode_gqa_splitk.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "subgroup",
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 10304
+     },
+     "description": "Split-K single-query decode over f32 contiguous KV: one workgroup per (split, KV head) serving eight query heads; per-split partials merged by decode_gqa_splitk_combine",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 60,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "kv_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 56,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "decode_gqa_splitk_combine": {
+     "wgsl": "attention_decode_gqa_splitk.wgsl",
+     "entryPoint": "combine",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "splitk_combine",
+      "exactHeadDim": 256,
+      "maxHeadDim": 256
+     },
+     "description": "Per-head merge of decode_gqa_splitk partials in split order",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 60,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "kv_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 56,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "prefill_query_tile_f32": {
+     "wgsl": "attention_prefill_query_tile_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "HEAD_DIM": 256,
+      "WORKGROUP_SIZE": 256,
+      "QUERY_TILE": 8
+     },
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 8,
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 16384,
+      "subgroupPartitionLanes": 32,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "description": "Opt-in F32 online prefill query tile; component and model qualification pending.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 76,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "query_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "bidirectional_span_start",
+        "type": "u32",
+        "offset": 56
+       },
+       {
+        "name": "bidirectional_span_length",
+        "type": "u32",
+        "offset": 60
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 64,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 68,
+        "padding": true
+       },
+       {
+        "name": "_pad2",
+        "type": "u32",
+        "offset": 72,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "prefill_query_tile16_f32": {
+     "wgsl": "attention_prefill_query_tile_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [512,1,1],
+     "wgslOverrides": {
+      "HEAD_DIM": 256,
+      "WORKGROUP_SIZE": 512,
+      "QUERY_TILE": 16
+     },
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 16,
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 16384,
+      "subgroupPartitionLanes": 32,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "description": "Opt-in F32 online prefill, 16 queries share one key/value tile; requires 512-invocation workgroups.",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 76,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "query_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "bidirectional_span_start",
+        "type": "u32",
+        "offset": 56
+       },
+       {
+        "name": "bidirectional_span_length",
+        "type": "u32",
+        "offset": 60
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 64,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 68,
+        "padding": true
+       },
+       {
+        "name": "_pad2",
+        "type": "u32",
+        "offset": 72,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "prefill_query_tile_f16kv": {
+     "wgsl": "attention_prefill_query_tile_f16kv.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "HEAD_DIM": 256,
+      "WORKGROUP_SIZE": 256,
+      "QUERY_TILE": 8
+     },
+     "requires": ["subgroups","shader-f16"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 8,
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 16384,
+      "subgroupPartitionLanes": 32,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "description": "Opt-in F32 query/output online prefill with F16 KV, shared query/key tiles; full-model precision qualification pending.",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 76,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "query_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "bidirectional_span_start",
+        "type": "u32",
+        "offset": 56
+       },
+       {
+        "name": "bidirectional_span_length",
+        "type": "u32",
+        "offset": 60
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 64,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 68,
+        "padding": true
+       },
+       {
+        "name": "_pad2",
+        "type": "u32",
+        "offset": 72,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "prefill_query_tile16_f16kv": {
+     "wgsl": "attention_prefill_query_tile_f16kv.wgsl",
+     "entryPoint": "main",
+     "workgroup": [512,1,1],
+     "wgslOverrides": {
+      "HEAD_DIM": 256,
+      "WORKGROUP_SIZE": 512,
+      "QUERY_TILE": 16
+     },
+     "requires": ["subgroups","shader-f16"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "tier": "tiled_small",
+      "queryBlockSize": 16,
+      "exactHeadDim": 256,
+      "maxHeadDim": 256,
+      "requiredShared": 16384,
+      "subgroupPartitionLanes": 32,
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "description": "Opt-in F32 query/output online prefill with F16 KV, shared query/key tiles; full-model precision qualification pending.",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 76,
+      "fields": [
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "query_len",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "is_causal",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "attn_softcap",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "kv_len_source",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "page_size",
+        "type": "u32",
+        "offset": 48
+       },
+       {
+        "name": "kv_layout",
+        "type": "u32",
+        "offset": 52
+       },
+       {
+        "name": "bidirectional_span_start",
+        "type": "u32",
+        "offset": 56
+       },
+       {
+        "name": "bidirectional_span_length",
+        "type": "u32",
+        "offset": 60
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 64,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 68,
+        "padding": true
+       },
+       {
+        "name": "_pad2",
+        "type": "u32",
+        "offset": 72,
+        "padding": true
+       }
+      ]
      }
     }
    }
@@ -12605,19 +18291,25 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
-       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
       ],
       "ruleChains": ["rmsnorm.rules.json#variant"],
       "wgslOnDisk": true
@@ -14066,19 +19758,25 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
-       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
       ],
       "ruleChains": ["rope.rules.json#variant"],
       "wgslOnDisk": true
@@ -14380,19 +20078,25 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
-       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
       ],
       "ruleChains": ["silu.rules.json#variant"],
       "wgslOnDisk": true
@@ -15454,7 +21158,8 @@
        "gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af16",
        "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
-       "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+       "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32"
       ],
       "ruleChains": ["gather.rules.json#variant"],
       "wgslOnDisk": true
@@ -15581,6 +21286,7 @@
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
@@ -15887,6 +21593,386 @@
         "padding": true
        }
       ]
+     }
+    },
+    "q4_0": {
+     "wgsl": "gather_q4_0.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 16,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "hidden_size",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "vocab_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "index_offset",
+        "type": "u32",
+        "offset": 12
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["gather.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1": {
+     "wgsl": "gather_q4_0.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 16,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "hidden_size",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "vocab_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "index_offset",
+        "type": "u32",
+        "offset": 12
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["gather.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q5_0": {
+     "wgsl": "gather_q4_0.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 16,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "hidden_size",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "vocab_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "index_offset",
+        "type": "u32",
+        "offset": 12
+       }
+      ]
+     },
+     "weightDtype": "q5_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 22,
+      "QUANT_FORMAT": 4
+     },
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["gather.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0": {
+     "wgsl": "gather_q4_0.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 16,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "hidden_size",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "vocab_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "index_offset",
+        "type": "u32",
+        "offset": 12
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["gather.rules.json#q40Variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k": {
+     "wgsl": "gather_q4_0.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 16,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "hidden_size",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "vocab_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "index_offset",
+        "type": "u32",
+        "offset": 12
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "sharedMemory": 0,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": ["gather.rules.json#q40Variant"],
+      "wgslOnDisk": true
      }
     }
    }
@@ -16284,19 +22370,25 @@
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
-       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
       ],
       "ruleChains": ["residual.rules.json#biasAddVariant","residual.rules.json#residualVariant"],
       "wgslOnDisk": true
@@ -16430,6 +22522,35 @@
      "reachability": {
       "status": "unused",
       "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "fused_ranked": {
+     "wgsl": "softmax_topk_ranked.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "fused_logit_rank": {
+     "wgsl": "softmax_topk_logit_rank.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["subgroups"],
+     "requiredWgslFeatures": ["subgroup_id"],
+     "description": "Renormalized top-k by logit rank: weights are the softmax over the picked logits (normalize only).",
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -17029,6 +23150,44 @@
      "entryPoint": "scatter_add_routes",
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "f32": {
+     "wgsl": "scatter_add_routes_f32.wgsl",
+     "entryPoint": "scatter_add_routes",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "route_outputs",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "routing_weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
      "reachability": {
       "status": "unused",
       "inlineConfigs": [],
@@ -19026,17 +25185,23 @@
        "muse-glimmer/muse-glimmer-30b-text-bf16-af32",
        "muse-glimmer/muse-glimmer-30b-text-f16-af32",
        "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
+       "qwen3/qwen-3-5-0-8b-canonical-f32",
        "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
        "qwen3/qwen-3-5-2b-q4k-ehaf16",
        "qwen3/qwen-3-5-9b-f16-af32",
        "qwen3/qwen-3-5-9b-q4k-ehaf16",
        "qwen3/qwen-3-6-27b-q4k-eaf16",
        "qwen3/qwen-3-6-27b-q4k-ehaf16",
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
        "qwen3/qwen3.8-27b-text-f16-af32",
-       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
       ],
       "ruleChains": [],
       "wgslOnDisk": true
@@ -21984,7 +28149,13 @@
      "outputDtype": "f32",
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen3.8-27b-text-f16-af32","qwen3/qwen3.8-27b-text-q4k-ehaf16"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-q4_0-passthrough",
+       "qwen3/qwen3.8-27b-text-f16-af32",
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+      ],
       "ruleChains": [],
       "wgslOnDisk": true
      }
@@ -22155,6 +28326,34 @@
        }
       ]
      }
+    },
+    "prefill_prefix": {
+     "wgsl": "gated_delta_conv_prefill.wgsl",
+     "entryPoint": "main_prefix",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "description": "F32 prefill convolution with a sequential historical prefix followed by independent token/channel windows."
+    },
+    "prefill_parallel": {
+     "wgsl": "gated_delta_conv_prefill.wgsl",
+     "entryPoint": "main_parallel",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "description": "F32 prefill convolution with a sequential historical prefix followed by independent token/channel windows."
     }
    }
   },
@@ -22309,7 +28508,11 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen3.8-27b-text-f16-af32","qwen3/qwen3.8-27b-text-q4k-ehaf16"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-text-f16-af32",
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+      ],
       "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
@@ -23761,6 +29964,111 @@
        }
       ]
      }
+    },
+    "register_prefill": {
+     "wgsl": "gated_delta_recurrent_register_prefill.wgsl",
+     "entryPoint": "main",
+     "workgroup": [32,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu",
+      "headKDim": 128,
+      "stateComponents": 1,
+      "valueSliceWidth": 32,
+      "maxHeadVDim": 128,
+      "normGateVariant": "register_prefill_norm_gate",
+      "convVariant": "prefill_prefix",
+      "parallelConvVariant": "prefill_parallel",
+      "mechanismKernels": [
+       {
+        "operation": "gated_delta_recurrent",
+        "variant": "register_prefill_norm_gate"
+       },
+       {
+        "operation": "gated_delta_conv",
+        "variant": "prefill_prefix"
+       },
+       {
+        "operation": "gated_delta_conv",
+        "variant": "prefill_parallel"
+       }
+      ]
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     },
+     "description": "F32 head-K-128 prefill retaining recurrent row state locally between tokens."
+    },
+    "register_prefill_norm_gate": {
+     "wgsl": "gated_delta_prefill_norm_gate.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "description": "Complete-head gated RMSNorm after sliced F32 recurrent prefill."
+    },
+    "gguf_register_prefill": {
+     "wgsl": "gated_delta_recurrent_gguf_register_prefill.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu",
+      "sourceLayout": "gguf-v1",
+      "headKDim": 128,
+      "maxHeadVDim": 128,
+      "stateComponents": 1,
+      "convVariant": "prefill_prefix",
+      "parallelConvVariant": "prefill_parallel",
+      "mechanismKernels": [
+       {
+        "operation": "gated_delta_conv",
+        "variant": "prefill_prefix"
+       },
+       {
+        "operation": "gated_delta_conv",
+        "variant": "prefill_parallel"
+       }
+      ]
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     },
+     "description": "Opt-in GGUF F32 K=128 retained-state prefill; preserves ordered two-sweep math. Physical qualification pending."
+    },
+    "gguf_f32": {
+     "wgsl": "gated_delta_recurrent_gguf.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu",
+      "sourceLayout": "gguf-v1"
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": ["qwen3/qwen-3-6-35b-a3b-q4_0-passthrough","qwen3/qwen3.8-27b-q4_0-passthrough"],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -23984,7 +30292,12 @@
      },
      "reachability": {
       "status": "pinned",
-      "inlineConfigs": ["qwen3/qwen3.8-27b-text-f16-af32","qwen3/qwen3.8-27b-text-q4k-ehaf16"],
+      "inlineConfigs": [
+       "qwen3/qwen-3-6-35b-a3b-q4_0-passthrough",
+       "qwen3/qwen-3-6-35b-a3b-text-q4k-ehf16-af32",
+       "qwen3/qwen3.8-27b-text-f16-af32",
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+      ],
       "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
@@ -24029,6 +30342,25 @@
      "outputDtype": "f32",
      "variantMetadata": {
       "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "register_decode": {
+     "wgsl": "gated_delta_fused_decode_register.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu",
+      "headKDim": 128,
+      "maxHeadVDim": 128,
+      "stateComponents": 1
      },
      "reachability": {
       "status": "model-selectable",
@@ -26431,6 +32763,1451 @@
        "type": "storage"
       }
      ]
+    }
+   }
+  },
+  "moe_route_matmul": {
+   "description": "GPU-selected row-packed expert projections with F32 activations and accumulation",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "wgslName": "A",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "weights",
+     "wgslName": "B_q4k",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "wgslName": "C",
+     "type": "storage"
+    },
+    {
+     "index": 4,
+     "name": "route_indices",
+     "type": "read-only-storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "M",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "N",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "K",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "alpha",
+      "type": "f32",
+      "offset": 12
+     },
+     {
+      "name": "num_blocks_per_row",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 24
+     },
+     {
+      "name": "input_mode",
+      "type": "u32",
+      "offset": 28
+     }
+    ]
+   },
+   "variants": {
+    "q4k_f32": {
+     "wgsl": "moe_route_q4_f32.wgsl",
+     "entryPoint": "main_multicol",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "COLS_PER_WG": 32,
+      "THREADS_PER_COL_GEMV": 8,
+      "USE_FULL_BLOCK_FAST_PATH": false
+     },
+     "requires": [],
+     "weightDtype": "q4k",
+     "outputDtype": "f32",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "sharedMemory": 1024,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     }
+    },
+    "q4_0_f32": {
+     "wgsl": "moe_route_q4_0_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_f32": {
+     "wgsl": "moe_route_q4_0_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_f32": {
+     "wgsl": "moe_route_q4_0_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_f32": {
+     "wgsl": "moe_route_q4_0_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_0_split_f32": {
+     "wgsl": "moe_route_gguf_split_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "up_weights",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 18,
+      "QUANT_FORMAT": 0
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q4_1_split_f32": {
+     "wgsl": "moe_route_gguf_split_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "up_weights",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q4_1",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 20,
+      "QUANT_FORMAT": 1
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q8_0_split_f32": {
+     "wgsl": "moe_route_gguf_split_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "up_weights",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q8_0",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 32,
+      "BLOCK_BYTES": 34,
+      "QUANT_FORMAT": 2
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "q6k_split_f32": {
+     "wgsl": "moe_route_gguf_split_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "route_indices",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "up_weights",
+       "type": "read-only-storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "alpha",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "blocks",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "num_experts",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "top_k",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "input_mode",
+        "type": "u32",
+        "offset": 28
+       }
+      ]
+     },
+     "weightDtype": "q6k",
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 128,
+      "COLS_PER_WG": 4,
+      "THREADS_PER_COL_GEMV": 32,
+      "TILE_SIZE": 16,
+      "BLOCK_VALUES": 256,
+      "BLOCK_BYTES": 210,
+      "QUANT_FORMAT": 3
+     },
+     "sharedMemory": 512,
+     "variantMetadata": {
+      "workgroupConstants": ["WORKGROUP_SIZE",null,null]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "sigmoid_gated_add": {
+   "description": "F32 row-broadcast sigmoid gate and residual add; explicit candidate only",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "gate",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "residual",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 16,
+    "fields": [
+     {
+      "name": "size",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "dispatch_stride",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "clamp_max",
+      "type": "f32",
+      "offset": 8
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "f32": {
+     "wgsl": "sigmoid_gated_add_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "moe_grouped_sort": {
+   "description": "Opt-in stable GPU routed-expert grouping; original router IDs are retained",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "indices",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "groups",
+     "type": "storage"
+    },
+    {
+     "index": 3,
+     "name": "indirect",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "num_routes",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "pair_offset",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "gu_groups",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "down_groups",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "native_f32": {
+     "wgsl": "moe_grouped_sort.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "GROUP_SIZE": 8,
+      "MAX_EXPERTS": 256
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "maxTopK": 16,
+      "phase": "prefill",
+      "requiresDistinctTopK": true
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "moe_grouped_gu": {
+   "description": "Opt-in grouped native GGUF F32 routed projection; no residual",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "up_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "groups",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "num_routes",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "pair_offset",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "N",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "K",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "native_f32": {
+     "wgsl": "moe_grouped_matmul_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "GROUP_SIZE": 8,
+      "ROWS_PER_THREAD": 2,
+      "INPUT_IS_TOKEN": true,
+      "SPLIT_GATE_UP": true
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "phase": "prefill",
+      "weightDtypes": ["q4_0","q4_1","q8_0"],
+      "weightLayout": "row",
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "reductionLanes": 8
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "native_f32_ordered": {
+     "wgsl": "moe_grouped_matmul_ordered_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "GROUP_SIZE": 8,
+      "ROWS_PER_THREAD": 2,
+      "INPUT_IS_TOKEN": true,
+      "SPLIT_GATE_UP": true,
+      "REDUCTION_LANES": 32
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "phase": "prefill",
+      "weightDtypes": ["q4_0","q4_1","q8_0"],
+      "weightLayout": "row",
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "reductionLanes": 32,
+      "arithmetic": "scalar-fma-tree32"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "moe_grouped_down": {
+   "description": "Opt-in grouped native GGUF F32 routed projection; no residual",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "input",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "up_weights",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 4,
+     "name": "groups",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 5,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 32,
+    "fields": [
+     {
+      "name": "num_routes",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "num_experts",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "top_k",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "pair_offset",
+      "type": "u32",
+      "offset": 12
+     },
+     {
+      "name": "N",
+      "type": "u32",
+      "offset": 16
+     },
+     {
+      "name": "K",
+      "type": "u32",
+      "offset": 20
+     },
+     {
+      "name": "_pad0",
+      "type": "u32",
+      "offset": 24,
+      "padding": true
+     },
+     {
+      "name": "_pad1",
+      "type": "u32",
+      "offset": 28,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "native_f32": {
+     "wgsl": "moe_grouped_matmul_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "GROUP_SIZE": 8,
+      "ROWS_PER_THREAD": 4,
+      "INPUT_IS_TOKEN": false,
+      "SPLIT_GATE_UP": false
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "phase": "prefill",
+      "weightDtypes": ["q4_0","q4_1","q8_0"],
+      "weightLayout": "row",
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "reductionLanes": 8
+     },
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate",
+       "runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "native_f32_ordered": {
+     "wgsl": "moe_grouped_matmul_ordered_f32.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "GROUP_SIZE": 8,
+      "ROWS_PER_THREAD": 4,
+      "INPUT_IS_TOKEN": false,
+      "SPLIT_GATE_UP": false,
+      "REDUCTION_LANES": 32
+     },
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "phase": "prefill",
+      "weightDtypes": ["q4_0","q4_1","q8_0"],
+      "weightLayout": "row",
+      "activationDtype": "f32",
+      "outerResidual": false,
+      "reductionLanes": 32,
+      "arithmetic": "scalar-fma-tree32"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    }
+   }
+  },
+  "speculative_accept": {
+   "description": "GPU greedy draft-prefix acceptance and bounded recurrent recovery count",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "drafts",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "targets",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "result",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 16,
+    "fields": [
+     {
+      "name": "draft_count",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "output_limit",
+      "type": "u32",
+      "offset": 4
+     },
+     {
+      "name": "vocab_size",
+      "type": "u32",
+      "offset": 8
+     },
+     {
+      "name": "_pad",
+      "type": "u32",
+      "offset": 12
+     }
+    ]
+   },
+   "variants": {
+    "greedy": {
+     "wgsl": "speculative_accept.wgsl",
+     "entryPoint": "main",
+     "workgroup": [1,1,1],
+     "requires": [],
+     "outputDtype": "u32",
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   }

@@ -79,7 +79,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
       //   recording the next. Required when profile timings are being
       //   resolved and when low-memory constraints demand deterministic
       //   buffer release per chunk.
-      // "async": queue each prefill chunk without waiting — GPU queue ordering
+      // "async": queue prefill chunks up to prefillMaxInFlightChunks — GPU queue ordering
       //   keeps commands correct and deferred cleanup releases tracked
       //   buffers when work completes. Reduces CPU-GPU roundtrips; profile
       //   paths override to sync automatically.
@@ -89,6 +89,9 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // transitions but longer intermediate-buffer lifetime. Default 4 is
       // memory-conservative; profiles with known-safe memory can raise it.
       prefillChunkLayers: 4,
+      // Runtime scheduling bound, including the chunk currently being recorded.
+      // Wait for the oldest submitted chunk before recording beyond this limit.
+      prefillMaxInFlightChunks: 2,
       prefillTokenChunkSize: null,
       skipEmbeddingKVCacheWrites: false,
       // Opt into the flash-attention prefill kernel (head_dim=256, f16 KV,
@@ -168,16 +171,11 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // conv1d state update and recurrent scan when qRep=1 and head dims fit
       // one workgroup, eliminating the conv_out intermediate dispatch.
       useLinearAttentionFusedDecodeCore: false,
+      useLinearAttentionRegisterPrefill: false,
+      useLinearAttentionRegisterDecode: false,
       linearRecurrentStatePrecision: 'f32',
       intermediatePrecision: 'f32',
-      // Opt into the single-pass flash attention prefill kernel adapted from
-      // ORT's flash_attention.wgsl.template. 64 threads = 64 queries per WG;
-      // private Q/O tiles, shared K/V tiles, online softmax, no reduce pass.
-      // At Gemma 4 E2B prefill=64 this dispatches 8 WGs total (vs ~32 for the
-      // split+reduce Doppler flash path). Requires head_dim=256, f16 KV,
-      // contiguous KV layout, seqLen > 1. Supersedes useFlashPrefillAttention
-      // when both flags are set (this path is picked first). Default false.
-      useOrtFlashPrefillAttention: false,
+
       // Opt into the WideTile Q4_K matmul + residual fusion at the ffn_down
       // + ffn_residual call site (dense.js). Eliminates one separate residual
       // dispatch per layer. Requires f32 activations + retained Q4_K weights
@@ -200,6 +198,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
       // diagnostics do not need intermediate Q/K stage readbacks.
       useFusedQKVSplitQKNormRoPE: false,
       useGreedyLmHeadArgmaxFusion: false,
+      usePreparedDecodeWorkspace: false,
     },
     executionPatch: {},
   },

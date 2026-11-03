@@ -46,6 +46,20 @@ export function setDequantCacheMaxEntries(maxEntries: number): void;
  * Configuration for MoE feed-forward.
  */
 export interface MoEConfig {
+  phase?: 'prefill' | 'decode';
+  groupedPrefill?: boolean;
+  sharedSlot?: import('./moe/qwen-route-executor.js').QwenSharedSlot | null;
+  /**
+   * Fused decode post-attention norm: the MoE writes the normalized row into its input
+   * buffer, and the router logits and shared-expert gate, in one dispatch.
+   */
+  normRouter?: (import('./types.js').PendingFfnNorm & {
+    variant: 'f32' | 'f32_single_pass';
+    sharedRouterWeight: GPUBuffer | import('../../../gpu/weight-buffer.js').WeightBuffer;
+  }) | null;
+  /** The layer's declared moe_topk variant; null lets the softmax rules select one. */
+  topKVariant?: string | null;
+  activeExpertSelection?: import('../../../config/schema/moe.schema.js').ActiveExpertSelection;
   modelType?: string | null;
   hiddenSize: number;
   intermediateSize: number;
@@ -53,7 +67,7 @@ export interface MoEConfig {
   expertIntermediateSize?: number;
   numExperts: number;
   moeTopK: number;
-  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4';
+  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4' | 'qwen3_5';
   hiddenActivation: string;
   swigluLimit: number | null;
   activationDtype?: TensorDtype;
@@ -67,7 +81,7 @@ export interface MoEConfig {
  * Expert weights with optional GPT-OSS quantized format.
  */
 export interface MoEExpertWeights extends ExpertWeights {
-  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4';
+  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4' | 'qwen3_5';
   numExperts?: number;
   expertIntermediateSize?: number;
   gateUp?: GPUBuffer;
@@ -120,7 +134,8 @@ export function moeFeedForwardGPU(
   expertWeights: Map<string, MoEExpertWeights>,
   expertLoader: ExpertLoader,
   layerIdx: number,
-  layerRouterWeights?: Map<number, LayerRouterWeights>
+  layerRouterWeights?: Map<number, LayerRouterWeights>,
+  recorder?: import('../../../gpu/command-recorder.js').CommandRecorder | null
 ): Promise<GPUBuffer>;
 
 /**

@@ -55,9 +55,16 @@ export interface EscalationPolicy {
   resolveForIndex(opIndex: number, suspectedDivergenceIndex: number | null): CaptureLevel;
 }
 
+/**
+ * Capture level for one operator. `operatorClass` is the canonical class of the op's
+ * stage (stage-names getOperatorClass); class filtering throws without it.
+ * Requires a fully resolved CaptureConfig (use createDefaultCaptureConfig and
+ * overlay explicit overrides); null disables capture. Malformed configs throw.
+ */
 export declare function resolveCapturePolicy(
   opId: string,
-  config: CaptureConfig | null
+  config: CaptureConfig | null,
+  operatorClass?: string | null
 ): CaptureLevel;
 
 export declare function escalateCaptureLevel(
@@ -85,4 +92,5 @@ export declare function createEscalationPolicy(options?: {
 
 export declare function createDefaultCaptureConfig(): CaptureConfig;
 
+/** Validate every resolved field; missing fields and invalid values throw. */
 export declare function validateCaptureConfig(config: unknown): boolean;

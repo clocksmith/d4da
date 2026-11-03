@@ -1,16 +1,20 @@
+import { loadQ40Packed } from './q4_0-loader.js';
+import { loadFP8Packed } from './fp8-loader.js';
 import { loadW8A8Packed } from './w8a8-loader.js';
 
 
 import { getDevice, getKernelCapabilities, getPlatformConfig } from '../../gpu/device.js';
 import { acquireBuffer, releaseBuffer, readBuffer } from '../../memory/buffer-pool.js';
-import { dequantize, dequantizeRowwise, dequantizeQ6K, castF16ToF32 } from '../../gpu/kernel-selector.js';
+import { dequantize, dequantizeRowwise, dequantizeQ6K } from '../../gpu/kernels/dequant.js';
+import { castF16ToF32 } from '../../gpu/kernels/cast.js';
 import { createTensor } from '../../gpu/tensor.js';
 import { createWeightBuffer } from '../../gpu/weight-buffer.js';
 import { f16ToF32, shouldDequantizeToF16, applyBufferLayout } from '../dtype-utils.js';
-import { QK_K, Q4K_BLOCK_BYTES, Q6K_BLOCK_BYTES } from '../quantization-constants.js';
+import { QK_K, Q4K_BLOCK_BYTES, Q6K_BLOCK_BYTES } from '../../config/schema/quantization.schema.js';
 import { log, trace as debugTrace } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
-import { dequantizeQ4KM, dequantizeQ4KMRowWise, float32ToFloat16 } from '../../converter/quantizer.js';
+import { dequantizeQ4KM, dequantizeQ4KMRowWise } from '../../formats/q4k-dequant.js';
+import { float32ToFloat16 } from '../../formats/float16.js';
 import { hasSourceTransform } from './source-transform.js';
 import { loadFunctionalDescriptor } from './functional-descriptor-loader.js';
 import { loadBF16 } from './bf16-loader.js';
@@ -504,7 +508,9 @@ export async function loadW4A16Dequant(shardData, location, name, config) {
 // ============================================================================
 
 const GPU_LOADER_DISPATCH = {
+  q40_packed: loadQ40Packed,
   w8a8_packed: loadW8A8Packed,
+  fp8_packed: loadFP8Packed,
   functional_descriptor: (shardData, location, name, config) => {
     debugTrace.loader(`Loading functional descriptor: ${name}`);
     return loadFunctionalDescriptor(shardData, location, name, config);
@@ -590,7 +596,7 @@ export async function loadTensorToGPU(shardData, location, name, config) {
   if (loaderPath === 'q4k_fused' && q4kLimitFallback.limitFallbackEligible) {
     logQ4KLimitFallbackOnce(name, q4kLimitFallback);
   }
-  if (config.representationRequirement?.mode === 'packed-only' && !useFusedQ4K) {
+  if (config.representationRequirement?.mode === 'packed-only' && !useFusedQ4K && loaderPath !== 'fp8_packed' && loaderPath !== 'q40_packed') {
     throw new Error(`Tensor "${name}" cannot supply required packed Q4 storage.`);
   }
   const result = await loader(shardData, location, name, config);

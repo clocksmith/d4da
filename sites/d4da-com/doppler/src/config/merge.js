@@ -2,6 +2,7 @@ import { DEFAULT_MANIFEST_INFERENCE, resolveLinearNormGateActivation } from './s
 import { chooseDefined, chooseDefinedWithSource } from './merge/value-selection.js';
 import { log } from '../debug/index.js';
 import { validateReasoningOutput } from './reasoning-output.js';
+import { validateUnsupportedSessionOptions } from './param-validator.js';
 
 // =============================================================================
 // Merge Implementation
@@ -495,6 +496,8 @@ function mergeSession(
   const prefix = 'inference.session';
   // If both are absent, the merged session stays null (legacy/no-session path).
   if (manifest === undefined && runtime === undefined) return null;
+  validateUnsupportedSessionOptions(manifest, 'manifest.inference.session');
+  validateUnsupportedSessionOptions(runtime, 'runtime.inference.session');
   const manifestSession = manifest ?? {};
   const runtimeSession = runtime ?? {};
   return {
@@ -513,6 +516,7 @@ function mergeSession(
     useSandwichRMSNormPairFusion: overlay(`${prefix}.useSandwichRMSNormPairFusion`, manifestSession.useSandwichRMSNormPairFusion, runtimeSession.useSandwichRMSNormPairFusion, sources),
     usePostFfnNextInputRMSNormPairFusion: overlay(`${prefix}.usePostFfnNextInputRMSNormPairFusion`, manifestSession.usePostFfnNextInputRMSNormPairFusion, runtimeSession.usePostFfnNextInputRMSNormPairFusion, sources),
     usePostAttnNormFusedGateUp: overlay(`${prefix}.usePostAttnNormFusedGateUp`, manifestSession.usePostAttnNormFusedGateUp, runtimeSession.usePostAttnNormFusedGateUp, sources),
+    usePreparedDecodeWorkspace: overlay(`${prefix}.usePreparedDecodeWorkspace`, manifestSession.usePreparedDecodeWorkspace, runtimeSession.usePreparedDecodeWorkspace, sources),
     fusedFfnQ4K: overlay(`${prefix}.fusedFfnQ4K`, manifestSession.fusedFfnQ4K, runtimeSession.fusedFfnQ4K, sources),
     lmHeadArgmaxQ4K: overlay(`${prefix}.lmHeadArgmaxQ4K`, manifestSession.lmHeadArgmaxQ4K, runtimeSession.lmHeadArgmaxQ4K, sources),
     attentionDecodeOnline: overlay(`${prefix}.attentionDecodeOnline`, manifestSession.attentionDecodeOnline, runtimeSession.attentionDecodeOnline, sources),
@@ -520,6 +524,8 @@ function mergeSession(
     useLinearAttentionQKVZProjectionFusion: overlay(`${prefix}.useLinearAttentionQKVZProjectionFusion`, manifestSession.useLinearAttentionQKVZProjectionFusion, runtimeSession.useLinearAttentionQKVZProjectionFusion, sources),
     useLinearAttentionFusedDecodeCore: overlay(`${prefix}.useLinearAttentionFusedDecodeCore`, manifestSession.useLinearAttentionFusedDecodeCore, runtimeSession.useLinearAttentionFusedDecodeCore, sources),
     intermediatePrecision: overlay(`${prefix}.intermediatePrecision`, manifestSession.intermediatePrecision, runtimeSession.intermediatePrecision, sources),
+    useLinearAttentionRegisterPrefill: overlay(`${prefix}.useLinearAttentionRegisterPrefill`, manifestSession.useLinearAttentionRegisterPrefill, runtimeSession.useLinearAttentionRegisterPrefill, sources),
+    useLinearAttentionRegisterDecode: overlay(`${prefix}.useLinearAttentionRegisterDecode`, manifestSession.useLinearAttentionRegisterDecode, runtimeSession.useLinearAttentionRegisterDecode, sources),
     linearRecurrentStatePrecision: overlay(`${prefix}.linearRecurrentStatePrecision`, manifestSession.linearRecurrentStatePrecision, runtimeSession.linearRecurrentStatePrecision, sources),
     useWideTileResidualFusion: overlay(`${prefix}.useWideTileResidualFusion`, manifestSession.useWideTileResidualFusion, runtimeSession.useWideTileResidualFusion, sources),
     useFusedRmsnormWideTile: overlay(`${prefix}.useFusedRmsnormWideTile`, manifestSession.useFusedRmsnormWideTile, runtimeSession.useFusedRmsnormWideTile, sources),

@@ -1,11 +1,14 @@
+import { isGgufBlockDtype } from '../../../formats/gguf/block-storage.js';
 import { expandF32ToPaired, recordExpandF32ToPaired } from '../../../gpu/kernels/paired-cast.js';
 
 
 import { getDevice, getKernelCapabilities } from '../../../gpu/device.js';
+import { declareStepContract } from '../../../gpu/step-contract.js';
 import { acquireBuffer, releaseBuffer, readBuffer } from '../../../memory/buffer-pool.js';
-import { runGather, recordGather, runGatherSplit, recordGatherSplit, runScale, recordScale } from '../../../gpu/kernel-selector.js';
+import { runGather, recordGather, runGatherSplit, recordGatherSplit } from '../../../gpu/kernels/gather.js';
+import { runScale, recordScale } from '../../../gpu/kernels/scale.js';
 import { trace } from '../../../debug/index.js';
-import { decodeReadback } from './debug-utils/index.js';
+import { decodeReadback } from './debug-utils/readback-decoding.js';
 import { createTensor } from '../../../gpu/tensor.js';
 import { isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer } from '../../../gpu/weight-buffer.js';
 import { f16ToF32 } from '../../../loader/dtype-utils.js';
@@ -257,7 +260,7 @@ export async function embed(tokenIds, embedBuffer, config) {
     hiddenOffset,
   });
 
-  if (isGpuBufferInstance(embedBuffer) && transpose === false) {
+  if (isGpuBufferInstance(embedBuffer) && transpose === false && !isGgufBlockDtype(embeddingDtype)) {
     await runProbes('embed_weight_row', embedBuffer, {
       numTokens: vocabSize,
       hiddenSize: inputHiddenSize,
@@ -310,6 +313,8 @@ export async function embed(tokenIds, embedBuffer, config) {
       ? tokenIds
       : acquireBuffer(Math.max(numTokens * 4, 256), undefined, 'embed_tokens');
     if (!tokenBufferInput) {
+      // The write that carries the step's input tokens, named for a step observer.
+      declareStepContract(recorder, { kind: 'token-input', buffer: tokenIdBuffer, offset: 0, count: numTokens });
       device.queue.writeBuffer(tokenIdBuffer, 0, new Uint32Array( (tokenIdArray)));
     }
     try {

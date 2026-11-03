@@ -5,7 +5,7 @@ import type { GenerationRequestEvidence } from '../../inference/pipelines/text/g
 import type { RDRRManifest } from '../../formats/rdrr/index.js';
 import type { LogitsStepResult, PipelineStats, PrefillResult, SequenceEncodeOptions, SequenceEncodeResult } from '../../inference/pipelines/text/types.d.ts';
 import type { LoRAManifest } from '../runtime/types.js';
-import type { LoRALoadOptions } from '../runtime/lora.js';
+import type { LoRALoadOptions, DopplerPreparedLoRA } from '../runtime/lora.js';
 import type { DopplerPersistentCacheReceipt } from '../runtime/model-source.js';
 import type { DopplerResolutionPolicy, ResolvedDopplerResolutionPolicy } from '../runtime/resolution-policy.js';
 import type {
@@ -181,6 +181,9 @@ export interface DopplerModelHandle {
   resetGenerationState(): void;
   /** Exclusive with execution and resets; closing prevents late activation. */
   loadLoRA(adapter: LoRAManifest | RDRRManifest | string, loadOptions?: LoRALoadOptions): Promise<void>;
+  prepareLoRA(adapter: LoRAManifest | RDRRManifest | string, loadOptions?: LoRALoadOptions): Promise<DopplerPreparedLoRA>;
+  /** Requires empty sequence state; does not reacquire adapter tensors or base weights. */
+  activatePreparedLoRA(prepared: DopplerPreparedLoRA): Promise<void>;
   activateLoRAFromTrainingOutput(
     trainingOutput:
       | string
@@ -226,6 +229,13 @@ export interface DopplerModelHandle {
         policyId?: string;
         generation?: DopplerGenerateOptions;
         topKSize?: number;
+        /**
+         * Exact token IDs to prefill instead of tokenizing `prompt`. Generation
+         * starts from cleared attention and recurrent state, so the last ID is
+         * committed and sampling continues after it. Fails if the pipeline did
+         * not prefill exactly these IDs.
+         */
+        inputTokenIds?: number[];
         onEvent?: (event: {
           /** Generated IDs in order, including the first and stop tokens. Decode together to preserve Unicode. */
           type: 'token';
@@ -301,6 +311,8 @@ export interface DopplerModelInspectionReceipt {
   policy: DopplerObservationPolicy;
   fingerprint: DopplerComparisonFingerprint;
   outputText: string;
+  /** Exact IDs prefilled before the first generated token; null when the pipeline does not report them. */
+  inputTokenIds: number[] | null;
   generatedTokenIds: number[];
   wallTimingMs: number;
   performanceRepresentative: boolean;
