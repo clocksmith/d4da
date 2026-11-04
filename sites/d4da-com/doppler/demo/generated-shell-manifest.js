@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:a1b6d914018f80ea84736b195091e17b8017c071252fac54224d769b8a656fa4';
-export const CACHE_NAME = 'doppler-world-shell-a1b6d914018f80ea';
+export const SHELL_MANIFEST_DIGEST = 'sha256:ab80e20917d5a37d78579ec1f0c2c5b67e299dcc80027c2abc1ba2844e667550';
+export const CACHE_NAME = 'doppler-world-shell-ab80e20917d5a37d';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -279,6 +279,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/device-bindings.js",
   "/doppler/src/gpu/device-state.js",
   "/doppler/src/gpu/device.js",
+  "/doppler/src/gpu/greedy-speculative-frame.js",
   "/doppler/src/gpu/kernel-selection-cache.js",
   "/doppler/src/gpu/kernel-selection-log.js",
   "/doppler/src/gpu/kernel-selector.js",
@@ -287,6 +288,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/attention/executors-components.js",
   "/doppler/src/gpu/kernels/attention/executors.js",
   "/doppler/src/gpu/kernels/attention/plan.js",
+  "/doppler/src/gpu/kernels/attention/query-splitk.js",
   "/doppler/src/gpu/kernels/backward/adam.js",
   "/doppler/src/gpu/kernels/backward/attention_backward.js",
   "/doppler/src/gpu/kernels/backward/bias_add_backward.js",
@@ -319,6 +321,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/bind-group-validation.js",
   "/doppler/src/gpu/kernels/cast.js",
   "/doppler/src/gpu/kernels/causal_conv1d_silu.js",
+  "/doppler/src/gpu/kernels/check-finiteness-f32.js",
   "/doppler/src/gpu/kernels/check-finiteness.js",
   "/doppler/src/gpu/kernels/check-hot-vocab-stop.js",
   "/doppler/src/gpu/kernels/check-stop.js",
@@ -541,6 +544,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/generator/attention-lifecycle.js",
   "/doppler/src/inference/pipelines/text/generator/batch-retry-policy.js",
   "/doppler/src/inference/pipelines/text/generator/capsule-generation.js",
+  "/doppler/src/inference/pipelines/text/generator/compiled-greedy-window.js",
   "/doppler/src/inference/pipelines/text/generator/decode-components.js",
   "/doppler/src/inference/pipelines/text/generator/decode-readback.js",
   "/doppler/src/inference/pipelines/text/generator/decode-runtime.js",
@@ -555,6 +559,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/generator/prefill-runtime.js",
   "/doppler/src/inference/pipelines/text/generator/prefix-embedding.js",
   "/doppler/src/inference/pipelines/text/generator/prompt-input.js",
+  "/doppler/src/inference/pipelines/text/generator/recorded-step-executor.js",
   "/doppler/src/inference/pipelines/text/generator/recorder-stats.js",
   "/doppler/src/inference/pipelines/text/generator/recovery.js",
   "/doppler/src/inference/pipelines/text/generator/session-context.js",

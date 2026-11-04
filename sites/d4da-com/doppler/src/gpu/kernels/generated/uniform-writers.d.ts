@@ -141,6 +141,27 @@ export interface KernelUniformValues {
   "matmul/q4_0_pair_columns": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
   "matmul/q8_0_pair_columns": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
   "matmul/q5k_gemv_blockwise_columns": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/f32_row_subgroup": Parameters<typeof writers0.write_matmul_gemv_subgroup>[1];
+  "matmul/q6k_pair_columns": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_pair_columns_rows4": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q8_0_pair_columns_rows4": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q6k_pair_columns_wg128_rows1": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_1_block_columns_single": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_1_block_columns": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_pair_columns_hoisted": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q8_0_pair_columns_hoisted": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q6k_pair_columns_hoisted": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q5k_cooperative": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q5k_cooperative_columns": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q5k_prefill_tile64": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_prefill_tile64x128": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_prefill_tile64x128_bounded": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_prefill_tile128": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_1_prefill_tile128": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_prefill_tile128_bounded": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_1_prefill_tile128_bounded": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_0_prefill_tile64_bounded": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
+  "matmul/q4_1_prefill_tile64_bounded": Parameters<typeof writers0.write_matmul_q4_0_cooperative>[1];
   "fused_ffn/default": Parameters<typeof writers0.write_fused_ffn_default>[1];
   "fused_ffn/multi": Parameters<typeof writers0.write_fused_ffn_default>[1];
   "fused_ffn/f16": Parameters<typeof writers0.write_fused_ffn_default>[1];
@@ -211,6 +232,8 @@ export interface KernelUniformValues {
   "attention/prefill_query_tile16_f32": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
   "attention/prefill_query_tile16_f16kv": Parameters<typeof writers0.write_attention_prefill>[1];
+  "attention/query_splitk_f32": Parameters<typeof writers0.write_attention_prefill>[1];
+  "attention/query_splitk_reduce_f32": Parameters<typeof writers0.write_attention_prefill_flash_reduce>[1];
   "attention_tiered/decode_tiered_f16": Parameters<typeof writers0.write_attention_tiered_decode_tiered_f16>[1];
   "attention_tiered/decode_tiered_f16kv": Parameters<typeof writers0.write_attention_tiered_decode_tiered_f16>[1];
   "attention_tiered_quant/decode_tiered_int8_f16kv": Parameters<typeof writers0.write_attention_tiered_quant_decode_tiered_int8_f16kv>[1];
@@ -466,6 +489,7 @@ export interface KernelUniformValues {
   "conv2d_backward_weight/default": Parameters<typeof writers2.write_conv2d_default>[1];
   "attention_bdpa/decode_bdpa_f16": Parameters<typeof writers2.write_attention_bdpa_decode_bdpa_f16>[1];
   "check_finiteness/f16": Parameters<typeof writers2.write_check_finiteness_f16>[1];
+  "check_finiteness/f32": Parameters<typeof writers2.write_check_finiteness_f16>[1];
   "check_hot_vocab_stop/default": Parameters<typeof writers2.write_check_hot_vocab_stop_default>[1];
   "check_stop/default": Parameters<typeof writers2.write_check_stop_default>[1];
   "gated_short_conv/f32": Parameters<typeof writers2.write_gated_short_conv_f32>[1];
@@ -512,5 +536,6 @@ export interface KernelUniformValues {
   "moe_grouped_down/native_f32": Parameters<typeof writers2.write_moe_grouped_gu_native_f32>[1];
   "moe_grouped_down/native_f32_ordered": Parameters<typeof writers2.write_moe_grouped_gu_native_f32>[1];
   "speculative_accept/greedy": Parameters<typeof writers2.write_speculative_accept_greedy>[1];
+  "speculative_accept/greedy_gpu_limit": Parameters<typeof writers2.write_speculative_accept_greedy>[1];
 }
 export declare const UNIFORM_WRITERS: { readonly [K in keyof KernelUniformValues]: { readonly size: number; readonly write: (view: DataView, values: KernelUniformValues[K], kernel: string) => void } };
