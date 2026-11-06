@@ -1,12 +1,11 @@
 import { installDebugGlobal } from 'doppler-gpu/tooling/runtime';
 import { boot, setBootStatus, stopBootProgress, updateBootModelProgress } from './boot.js';
 import { reloadActiveModel, setModelCallbacks } from './models.js';
-import { initInput, setRunHandler } from './input.js';
+import { getIllustrativeExample, initInput, preloadPrompt, setRunHandler } from './input.js';
 import { initSettings } from './settings.js';
 import { initReport } from './report.js';
-import { onModelLoaded, runGeneration, stopGeneration, loadSampleInspection, loadIllustrativeExample, syncBranchView } from './core.js';
+import { onModelLoaded, runGeneration, stopGeneration, loadSampleInspection, loadIllustrativeExample } from './core.js';
 import { SAMPLE_INSPECTION_RECEIPT } from './data/sample-inspection.js';
-import { showTokenInspectorView } from './output.js';
 import { state } from './ui/state.js';
 import { initPrecisionReplay } from './ui/precision-replay/index.js';
 import { initXray, getXrayRuntimeNoticeText, isXrayProfilingNeeded } from './ui/xray/index.js';
@@ -17,7 +16,6 @@ function $(id) { return document.getElementById(id); }
 function refreshRuntimeNotice() {
   const xrayEnabled = $('xray-toggle-all')?.checked === true;
   const wordQualityEnabled = $('set-word-quality')?.checked === true;
-  const tokenInspectorActive = state.tokenInspectorActive;
 
   if (xrayEnabled) {
     const inspectionWorkspace = $('inspection-workspace');
@@ -28,12 +26,13 @@ function refreshRuntimeNotice() {
   if (!el) return;
   const text = getXrayRuntimeNoticeText({
     wordQualityEnabled,
-    tokenInspectorActive,
+    // Every live answer records alternatives, so execution is always observed.
+    alternativesRecorded: true,
     traceEnabled: $('set-trace')?.checked === true,
     profilingEnabled: isXrayProfilingNeeded(),
   });
   el.textContent = text ?? '';
-  el.hidden = !xrayEnabled && !wordQualityEnabled && !tokenInspectorActive;
+  el.hidden = !text;
 }
 
 // Paint travels independently of button geometry, and completes after release.
@@ -84,38 +83,6 @@ async function init() {
     loadSampleInspection(SAMPLE_INSPECTION_RECEIPT);
     refreshRuntimeNotice();
   });
-  // Wire Branch: the toggle records alternatives; threshold and "all tokens"
-  // only change which recorded tokens are offered as branch points.
-  const inspectorToggle = $('token-inspector-toggle');
-  const branchOptions = $('branch-options');
-  const branchThreshold = $('branch-threshold');
-  const branchAllTokens = $('branch-all-tokens');
-  const syncBranchControls = () => {
-    if (branchOptions) branchOptions.hidden = !state.tokenInspectorActive;
-    if (branchThreshold) branchThreshold.disabled = state.branchShowAll;
-  };
-  if (inspectorToggle) {
-    state.tokenInspectorActive = inspectorToggle.checked;
-    inspectorToggle.addEventListener('change', () => {
-      state.tokenInspectorActive = inspectorToggle.checked;
-      syncBranchControls();
-      showTokenInspectorView(state.tokenInspectorActive);
-      refreshRuntimeNotice();
-    });
-  }
-  branchThreshold?.addEventListener('input', () => {
-    const percent = Number(branchThreshold.value);
-    if (!branchThreshold.checkValidity() || !Number.isFinite(percent)) return;
-    state.branchThreshold = percent / 100;
-    syncBranchView();
-  });
-  branchAllTokens?.addEventListener('change', () => {
-    state.branchShowAll = branchAllTokens.checked;
-    syncBranchControls();
-    syncBranchView();
-  });
-  syncBranchControls();
-
   // Init xray (reads URL ?xray= flags, wires the all-panels checkbox)
   setBootStatus('Preparing inspection tools...');
   try {
@@ -134,8 +101,11 @@ async function init() {
 
   // Boot sequence
   await boot();
+  // First visit: show the example answer and preload its prompt, so Send runs it live.
   if (state.phase === 'ready' && !state.model && !state.conversationHistory.length) {
-    loadIllustrativeExample();
+    const example = getIllustrativeExample();
+    loadIllustrativeExample(example);
+    if (example) preloadPrompt(example.prompt);
     refreshRuntimeNotice();
   }
 }
