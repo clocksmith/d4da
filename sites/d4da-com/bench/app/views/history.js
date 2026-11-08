@@ -21,7 +21,7 @@ export function renderHistory(container, index, { navigate, query = "" }) {
   const params = new URLSearchParams(query);
   const force = ["svg", "webgl2"].includes(params.get("renderer")) ? params.get("renderer") : null;
   const filters = { family: params.get("family") ?? "", section: params.get("section") ?? "", execution: params.get("execution") ?? "", valid: params.get("valid") ?? "" };
-  mount(container, h('h1', { class: 'bx-h1', id: 'view-title' }, 'History: every Doe observation'), h('p', { class: 'bx-muted', role: 'status' }, 'Loading history…'));
+  mount(container, h('h1', { class: 'bx-h1', id: 'view-title' }, 'GPU test history'), h('p', { class: 'bx-muted', role: 'status' }, 'Loading history…'));
   loadHistory().then(history => build(history)).catch(error => mount(container, h('h1', { class: 'bx-h1', id: 'view-title' }, 'History unavailable'), h('p', null, error.message)));
 
   function build(history) {
@@ -47,9 +47,9 @@ export function renderHistory(container, index, { navigate, query = "" }) {
     const toggle = h('button', { type: 'button', class: 'btn bx-btn-small', 'aria-pressed': 'false', onclick: () => { tableWrap.hidden = !tableWrap.hidden; toggle.setAttribute('aria-pressed', String(!tableWrap.hidden)); toggle.textContent = tableWrap.hidden ? 'Show table (first 500)' : 'Hide table'; if (!tableWrap.hidden && !tableWrap.childElementCount) tableWrap.append(table()); } }, 'Show table (first 500)');
     stage.append(canvas, overlay, tooltip);
     mount(container, 
-      h('h1', { class: 'bx-h1', id: 'view-title' }, 'History: every Doe observation'),
-      h('p', { class: 'bx-lede' }, `${plural(history.count, 'observation')} across ${families.length} families from the Doe benchmark cube at ${history.repo.slug} ${history.repo.commit?.slice(0, 9) ?? ''}. Position answers "what has been measured where"; values in different families are not comparable. Zero series are qualified; each point keeps its own execution status.`),
-      controls, status, rendererNote, stage, toggle, tableWrap);
+      h('h1', { class: 'bx-h1', id: 'view-title' }, 'GPU test history'),
+      h('details', { class: 'bx-chart-info' }, h('summary', null, 'About this history'), h('p', { class: 'bx-lede' }, `${plural(history.count, 'observation')} across ${families.length} families from the Doe benchmark cube at ${history.repo.slug} ${history.repo.commit?.slice(0, 9) ?? ''}. Position answers "what has been measured where"; values in different families are not comparable. Zero series are qualified; each point keeps its own execution status.`), rendererNote),
+      controls, status, stage, toggle, tableWrap);
 
     let placed = [];
     let active = -1;

@@ -14,6 +14,11 @@ export function scatterChart({ id, rows, metric, width = 640, height = 360, onAc
     const m = row.metrics.find(x => x.name === metric.name);
     return m && m.value !== null && m.comparatorValue !== null ? [{ row, m }] : [];
   });
+  const names = [...new Set(points.map(p => p.row.subject.implementation))];
+  const otherNames = [...new Set(points.map(p => p.row.comparator?.name).filter(Boolean))];
+  const friendly = name => ({ doppler: 'Doppler', doe: 'Doe', transformersjs: 'Transformers.js', dawn: 'Dawn' }[name] ?? name);
+  const name = names.length === 1 ? friendly(names[0]) : 'Tested runtime';
+  const otherName = otherNames.length === 1 ? friendly(otherNames[0]) : 'Other runtime';
   const groups = new Set(points.map(p => p.row.comparability.group));
   const valid = points.filter(p => p.row.comparability.valid === true).length;
   const better = metric.direction === 'higher' ? 'above' : metric.direction === 'lower' ? 'below' : 'away from';
@@ -22,7 +27,7 @@ export function scatterChart({ id, rows, metric, width = 640, height = 360, onAc
     : `No row carries both an implementation and a comparator value for ${metric.label} under the current filters.`;
   return chartFrame({
     id,
-    title: `${metric.label}: implementation versus comparator`,
+    title: `${metric.label} · ${name} vs ${otherName}`,
     question: 'How does each measured pair sit against parity, and which pairs are valid comparisons?',
     summary,
     note: 'No numeric quality measure exists in these ledgers, so no quality axis and no Pareto frontier are drawn. Correctness is categorical and shown per row.',
@@ -38,8 +43,8 @@ export function scatterChart({ id, rows, metric, width = 640, height = 360, onAc
       const svg = s('svg', { viewBox: `0 0 ${width} ${height}`, class: 'bx-svg', preserveAspectRatio: 'xMidYMid meet' });
       svg.append(gridLines(x, y));
       svg.append(s('line', { class: 'bx-parity', x1: x(x.domain[0]), y1: y(x.domain[0]), x2: x(x.domain[1]), y2: y(x.domain[1]) }));
-      svg.append(axisBottom(x, { y: height - MARGIN.bottom, label: `comparator ${metric.unit ?? ''}`.trim(), format: v => formatTick(v, x.type) }));
-      svg.append(axisLeft(y, { x: MARGIN.left, label: `implementation ${metric.unit ?? ''}`.trim(), format: v => formatTick(v, y.type) }));
+      svg.append(axisBottom(x, { y: height - MARGIN.bottom, label: `${otherName} ${metric.unit ?? ''}`.trim(), format: v => formatTick(v, x.type) }));
+      svg.append(axisLeft(y, { x: MARGIN.left, label: `${name} ${metric.unit ?? ''}`.trim(), format: v => formatTick(v, y.type) }));
       const marks = points.map((p, index) => {
         const tone = validityTone(p.row.comparability.valid);
         const px = x(p.m.comparatorValue), py = y(p.m.value);

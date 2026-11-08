@@ -228,3 +228,58 @@ body { font-family: var(--font); line-height: var(--font-read-leading); min-heig
 .bx-pipeline-state { display: inline-block; }
 .bx-pipeline-state:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .bx-finding { overflow-wrap: anywhere; }
+
+/* Graphs lead; the underlying results and reading notes stay one action away. */
+.bx-explore-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.bx-explore-heading .bx-h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); letter-spacing: -1.3px; }
+.bx-explore-subtitle { color: var(--bx-muted); margin: 4px 0 0; font-size: 14px; }
+.bx-catalog-link { font-size: 13px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+.bx-quick-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bx-quick-filters .bx-field-wide { grid-column: auto; }
+.bx-more-filters { margin: 4px 0 14px; }
+.bx-more-filters > summary, .bx-result-details > summary, .bx-chart-info > summary { cursor: pointer; color: var(--bx-muted); font-size: 13px; min-height: 44px; align-content: center; }
+.bx-chart-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.bx-chart-choice { display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--bx-line); background: transparent; color: var(--bx-muted); border-radius: 8px; padding: 12px 8px; font: inherit; font-size: 13px; min-height: 52px; cursor: pointer; }
+.bx-chart-choice svg { fill: currentColor; flex: none; }
+.bx-icon-line { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.bx-chart-choice[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.bx-chart-choice:focus-visible { outline: 2px solid var(--bx-focus); outline-offset: 3px; }
+.bx-charts { display: block; }
+.bx-charts > [hidden] { display: none !important; }
+.bx-chart { border-radius: 12px; overflow: hidden; }
+.bx-chart .card-header { padding: 14px 18px 4px; border: 0; }
+.bx-chart .card-body { padding: 8px 16px 0; }
+.bx-chart-title { font-size: 16px; }
+.bx-chart-info { border-top: 1px solid var(--bx-line); margin-top: 6px; }
+.bx-chart-info p { color: var(--bx-muted); font-size: 13px; }
+.bx-chart-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: var(--bx-muted); padding: 4px 0 10px; }
+.bx-chart-legend .bx-glyph { width: 12px; height: 12px; }
+.bx-result-details { margin: 18px 0; border-top: 1px solid var(--bx-line); }
+.bx-summary { font-size: 12px; margin: 10px 0; }
+@media (max-width: 760px) {
+  .bx-explore-heading { align-items: start; margin-bottom: 14px; }
+  .bx-catalog-link { font-size: 12px; }
+  .bx-explore-subtitle { font-size: 12px; max-width: 25ch; }
+  .bx-quick-filters { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bx-quick-filters .bx-field-wide { grid-column: 1 / -1; }
+  .bx-chart-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .bx-chart-choice { flex-direction: column; gap: 3px; padding: 7px 3px; font-size: 11px; min-height: 58px; }
+  .bx-chart .card-header { padding: 12px 10px 0; }
+  .bx-chart .card-body { padding: 4px 4px 0; }
+  .bx-chart-title { font-size: 14px; }
+  .bx-chart-legend { gap: 10px; padding-left: 6px; font-size: 11px; }
+  .bx-chart-info { margin: 8px; }
+}
+@media (max-width: 760px) {
+  .bx-header { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 4px 12px; }
+  .bx-nav { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .bx-nav a { justify-content: center; flex: 1; padding: 0 8px; font-size: 14px; }
+  .bx-theme-toggle { grid-column: 2; grid-row: 1; }
+}
+.bx-status-bars { display: grid; gap: 28px; padding: 28px 12px 40px; }
+.bx-bar-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 10px; }
+.bx-bar-track { height: 22px; background: var(--bx-surface); border-radius: 4px; overflow: hidden; }
+.bx-bar-fill { height: 100%; min-width: 2px; }
+.bx-bar-ok { background: var(--bx-ok); }
+.bx-bar-bad { background: var(--bx-bad); }
+.bx-bar-muted { background: var(--bx-muted); }

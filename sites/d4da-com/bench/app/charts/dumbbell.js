@@ -25,14 +25,17 @@ export function dumbbellChart({ id, rows, metric, width = 720, onActivate, onSel
   const labelFor = c => `${c.row.subject.modelLabel ?? c.row.subject.implementation} · ${text(c.row.workload.id)}${c.row.subject.surface ? ` · ${c.row.subject.surface}` : ''}`;
   return chartFrame({
     id,
-    title: `${metric.label}: matched pairs`,
+    title: `${metric.label} · matched tests`,
     question: 'For each valid pair, how far apart are implementation and comparator?',
     summary,
     onActivate, onSelect,
     render(plot) {
       if (!paired.length) {
         emptyState(plot, 'No valid pairs to draw.');
-        if (excluded.length) plot.append(excludedTable(excluded, metric));
+        if (excluded.length) {
+          const details = h('details', { class: 'bx-chart-info' }, h('summary', null, `${excluded.length} excluded results`), excludedTable(excluded, metric));
+          plot.append(details);
+        }
         return { marks: [] };
       }
       const ext = extent(paired.flatMap(c => [c.m.value, c.m.comparatorValue]));
@@ -55,7 +58,7 @@ export function dumbbellChart({ id, rows, metric, width = 720, onActivate, onSel
       const ret = reticle();
       svg.append(ret);
       plot.append(svg);
-      if (excluded.length) plot.append(excludedTable(excluded, metric));
+      if (excluded.length) plot.append(h('details', { class: 'bx-chart-info' }, h('summary', null, `${excluded.length} excluded results`), excludedTable(excluded, metric)));
       return { svg, marks, reticle: ret };
     },
     table: () => ({

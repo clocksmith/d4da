@@ -12,7 +12,7 @@ export async function renderAbout(container, index) {
   mount(container,
     h('h1', { class: 'bx-h1', id: 'view-title' }, 'About this explorer'),
     section('Hypothesis', h('p', null, 'One place where a visitor sees a benchmark result, opens its receipt, reproduces it, later runs the same configuration on their own device, compares answers blind, and contributes evidence. That loop is a hypothesis to test with users, not a claim that nobody else benchmarks or votes. Geekbench AI, Arena, Artificial Analysis and Hugging Face Fleet already cover large parts of this space. Doppler and Doe rows sit beside the baselines that exist in the receipts: Transformers.js for Doppler and Dawn for Doe. Reploid may coordinate runs later, never as a requirement.')),
-    section('What exists and what is designed', h('ul', null,
+    section('What exists and what is designed', h('p', null, h('a', { href: '#/device' }, 'Test my device prototype'), ' · ', h('a', { href: '#/judge' }, 'Judge prototype')), h('ul', null,
       h('li', null, h('strong', null, 'Exists: '), 'Explore, result detail, the chart suite and History, all fed by committed receipts in the Doppler and Doe repositories through read-only adapters.'),
       h('li', null, h('strong', null, 'Designed only: '), 'Test my device and Judge. They show states, not behavior. Nothing downloads, runs, votes or submits.'),
       h('li', null, h('strong', null, 'Not built: '), 'any backend. Contribution, submission and vote storage do not exist.'))),

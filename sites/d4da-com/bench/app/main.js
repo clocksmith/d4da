@@ -27,7 +27,7 @@ export function applyTheme(choice) {
   const resolved = choice === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : choice;
   root.dataset.theme = resolved;
   root.dataset.themeChoice = choice;
-  themeButton.textContent = `Theme: ${choice}${choice === 'auto' ? ` (${resolved})` : ''}`;
+  themeButton.textContent = `Theme: ${choice}`;
   themeButton.setAttribute('aria-label', `Theme ${choice}, currently ${resolved}. Activate to change.`);
   try { localStorage.setItem('bx-theme', choice); } catch { /* storage may be unavailable */ }
   update({ theme: resolved });
@@ -63,7 +63,7 @@ function navigate(href) {
 }
 
 function renderNav(active) {
-  mount(nav, ROUTES.map(r => h('a', { href: r.href, class: r.name === active || (active === 'row' && r.name === 'explore') ? 'bx-nav-active' : null, 'aria-current': r.name === active ? 'page' : null }, r.label)));
+  mount(nav, ROUTES.filter(r => !['device', 'judge'].includes(r.name)).map(r => h('a', { href: r.href, class: r.name === active || (active === 'row' && r.name === 'explore') ? 'bx-nav-active' : null, 'aria-current': r.name === active ? 'page' : null }, r.label)));
 }
 
 let initialRoute = true;
@@ -81,8 +81,8 @@ async function route() {
     renderFooter();
   }
   if (parsed.name === 'explore') {
-    const { filters, metric } = filtersFromQuery(parsed.query);
-    update({ filters, metric });
+    const { filters, metric, chart } = filtersFromQuery(parsed.query);
+    update({ filters, metric, chart });
   }
   if (parsed.name !== 'history' && historyController.renderer) { /* history canvas stays dormant off-route */ }
   switch (parsed.name) {
@@ -112,7 +112,7 @@ function renderFooter() {
     h('a', { href: `https://github.com/${indexData.repos.doppler.slug}/commit/${indexData.repos.doppler.commit}`, target: '_blank', rel: 'noopener' }, `doppler ${indexData.repos.doppler.commit?.slice(0, 9)}`),
     ' and ',
     h('a', { href: `https://github.com/${indexData.repos.doe.slug}/commit/${indexData.repos.doe.commit}`, target: '_blank', rel: 'noopener' }, `fawn ${indexData.repos.doe.commit?.slice(0, 9)}`),
-    '. Prototype in Hatch; statuses are verbatim from the ledgers.');
+    ' · ', h('a', { href: '#/about' }, 'About the tests'));
 }
 
 window.benchExplorer = {

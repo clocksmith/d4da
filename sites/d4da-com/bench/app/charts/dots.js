@@ -25,7 +25,7 @@ export function dotsChart({ id, rows, metric, width = 720, onActivate, onSelect 
     : `No observation carries ${metric.label} under the current filters.`;
   return chartFrame({
     id,
-    title: `${metric.label}: observations by comparability lane`,
+    title: `${metric.label} · measurements`,
     question: 'How are the recorded values spread, and how many runs stand behind each?',
     summary,
     note: 'ECDF unavailable: the ledgers retain aggregates (median, p95, mean), not per-run samples, so no distribution curve is drawn. Uncertainty whiskers appear only where the source recorded bounds.',

@@ -29,7 +29,7 @@ export function compatibilityMatrix({ id, rows }) {
   for (const m of models) for (const p of platforms) { const w = platformTone(m.compat[p]).word; if (counts[w] !== undefined) counts[w]++; }
   return chartFrame({
     id,
-    title: 'Compatibility: model by platform',
+    title: 'Model support',
     question: 'Will this model run on my platform at all, before asking how fast?',
     summary: models.length
       ? `${models.length} Doppler models across ${platforms.join(', ')}: ${counts.pass} pass, ${counts.fail} fail, ${counts.unmeasured} unmeasured cells. "Unmeasured" means no verification record exists; it is not a failure. Doe rows record no per-platform matrix and are not shown here.`
@@ -41,7 +41,7 @@ export function compatibilityMatrix({ id, rows }) {
         h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Model'), platforms.map(p => h('th', { scope: 'col' }, p)))),
         h('tbody', null, models.map(m => h('tr', null,
           h('th', { scope: 'row' }, h('a', { href: `#/row/${encodeURIComponent(m.id)}` }, m.label), m.quant ? h('span', { class: 'bx-muted' }, ` ${m.quant}`) : null),
-          platforms.map(p => { const t = platformTone(m.compat[p]); return h('td', null, statusCell(`${t.word} (${text(m.compat[p])})`, t)); }))))));
+          platforms.map(p => { const t = platformTone(m.compat[p]); return h('td', { title: text(m.compat[p]) }, statusCell(t.word, t)); }))))));
       return { marks: [] };
     },
     table: () => ({ caption: 'Compatibility matrix', columns: ['Model', ...platforms], rows: models.map(m => [m.label, ...platforms.map(p => text(m.compat[p]))]) }),
@@ -58,18 +58,25 @@ export function statusMatrix({ id, rows }) {
   const validity = tallyBy(rows, r => (r.comparability.valid === true ? 'valid comparison' : r.comparability.valid === false ? 'not comparable' : 'undecided'));
   return chartFrame({
     id,
-    title: 'Evidence status, in the ledgers’ own words',
+    title: 'Test status',
     question: 'How is the current selection distributed across claim, execution and verdict strings?',
     summary: `${rows.length} rows: ${validity.map(([k, v]) => `${v} ${k}`).join(', ')}. Doppler claim statuses and Doe execution and verdict strings are shown verbatim; see the glossary for their meaning.`,
     render(plot) {
       const block = (title, entries, toneFor) => h('div', { class: 'bx-status-block' },
         h('h4', { class: 'bx-subheading' }, title),
         entries.length ? h('ul', { class: 'bx-status-list' }, entries.map(([k, v]) => h('li', null, statusCell(k, toneFor(k)), h('span', { class: 'bx-num' }, String(v))))) : h('p', { class: 'bx-muted' }, 'none in selection'));
-      plot.append(h('div', { class: 'bx-status-grid' },
-        block('Comparability decision', validity, k => (k === 'valid comparison' ? { tone: 'ok', shape: 'circle' } : k === 'not comparable' ? { tone: 'bad', shape: 'cross' } : { tone: 'muted', shape: 'ring' })),
-        block(`Doppler claimStatus (${doppler.length})`, dopplerClaims, claimTone),
-        block(`Doe executionStatus (${doe.length})`, doeExec, executionTone),
-        block(`Doe verdict (${doe.length})`, doeVerdict, k => (k === 'reported-comparable' || k === 'reproducible-win' ? { tone: 'ok', shape: 'circle' } : /fail|incomparable/.test(k) ? { tone: 'bad', shape: 'cross' } : { tone: 'muted', shape: 'ring' }))));
+      const maximum = Math.max(1, ...validity.map(([, count]) => count));
+      const display = { 'valid comparison': ['Matched tests', 'ok'], 'not comparable': ['Not comparable', 'bad'], undecided: ['Not established', 'muted'] };
+      plot.append(h('div', { class: 'bx-status-bars' }, validity.map(([key, value]) => {
+        const [label, tone] = display[key];
+        return h('div', { class: 'bx-status-bar' },
+          h('div', { class: 'bx-bar-label' }, label, h('span', { class: 'bx-num' }, value.toLocaleString())),
+          h('div', { class: 'bx-bar-track' }, h('div', { class: `bx-bar-fill bx-bar-${tone}`, style: { width: `${100 * value / maximum}%` } })));
+      })), h('details', { class: 'bx-chart-info' }, h('summary', null, 'Status by source'),
+        h('div', { class: 'bx-status-grid' },
+          block('Doppler', dopplerClaims, claimTone),
+          block('Doe execution', doeExec, executionTone),
+          block('Doe reported outcomes', doeVerdict, k => (k === 'reported-comparable' || k === 'reproducible-win' ? { tone: 'ok', shape: 'circle' } : /fail|incomparable/.test(k) ? { tone: 'bad', shape: 'cross' } : { tone: 'muted', shape: 'ring' })))));
       return { marks: [] };
     },
     table: () => ({ caption: 'Status counts', columns: ['Axis', 'Status', 'Rows'], rows: [...validity.map(([k, v]) => ['comparability', k, String(v)]), ...dopplerClaims.map(([k, v]) => ['doppler claim', k, String(v)]), ...doeExec.map(([k, v]) => ['doe execution', k, String(v)]), ...doeVerdict.map(([k, v]) => ['doe verdict', k, String(v)])] }),

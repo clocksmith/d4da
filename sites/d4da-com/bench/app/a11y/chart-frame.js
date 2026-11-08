@@ -11,16 +11,17 @@ export function chartFrame({ id, title, question, summary, render, table, onActi
   const summaryId = `${id}-summary`;
   const plot = h('div', { class: 'bx-plot' });
   const tableWrap = h('div', { class: 'bx-chart-table', hidden: true });
-  const toggle = h('button', { class: 'btn bx-btn-small', type: 'button', 'aria-pressed': 'false', 'aria-controls': `${id}-table` }, 'Show table');
+  const toggle = h('button', { class: 'btn bx-btn-small', type: 'button', 'aria-pressed': 'false', 'aria-controls': `${id}-table` }, 'Data');
   const frame = h('section', { class: 'bx-chart card', 'aria-labelledby': titleId, 'aria-describedby': summaryId, id },
     h('div', { class: 'card-header bx-chart-header' },
-      h('div', null, h('h3', { id: titleId, class: 'bx-chart-title' }, title), question ? h('p', { class: 'bx-chart-question' }, question) : null),
-      toggle),
+      h('h3', { id: titleId, class: 'bx-chart-title' }, title), toggle),
     h('div', { class: 'card-body' },
-      h('p', { id: summaryId, class: 'bx-chart-summary' }, summary),
       plot,
       tableWrap,
-      note ? h('p', { class: 'bx-chart-note' }, note) : null));
+      h('details', { class: 'bx-chart-info' }, h('summary', null, 'About this chart'),
+        question ? h('p', { class: 'bx-chart-question' }, question) : null,
+        h('p', { id: summaryId, class: 'bx-chart-summary' }, summary),
+        note ? h('p', { class: 'bx-chart-note' }, note) : null)));
   tableWrap.id = `${id}-table`;
 
   const result = render(plot) || {};
@@ -74,7 +75,7 @@ export function chartFrame({ id, title, question, summary, render, table, onActi
     const open = tableWrap.hidden;
     tableWrap.hidden = !open;
     toggle.setAttribute('aria-pressed', String(open));
-    toggle.textContent = open ? 'Hide table' : 'Show table';
+    toggle.textContent = open ? 'Hide data' : 'Data';
     if (open && !tableWrap.childElementCount) tableWrap.append(dataTable(table()));
   });
 

@@ -6,6 +6,7 @@ export const state = {
   route: { name: 'explore', params: {} },
   filters: { ledger: '', implementation: '', family: '', quantization: '', backend: '', surface: '', workload: '', device: '', claim: '', execution: '', validity: '', from: '', to: '', q: '' },
   metric: 'decodeTokensPerSec',
+  chart: 'scatter',
   selectedId: null,
   theme: null,
 };
@@ -32,6 +33,7 @@ export function filtersToQuery(filters = state.filters) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
   if (state.metric && state.metric !== 'decodeTokensPerSec') params.set('metric', state.metric);
+  if (state.chart && state.chart !== 'scatter') params.set('chart', state.chart);
   return params.toString();
 }
 
@@ -40,5 +42,6 @@ export function filtersFromQuery(query) {
   const filters = { ...state.filters };
   for (const key of Object.keys(filters)) filters[key] = params.get(key) ?? '';
   const metric = params.get('metric') || state.metric;
-  return { filters, metric };
+  const chart = ['scatter', 'dumbbell', 'dots', 'compat', 'status', 'timeline'].includes(params.get('chart')) ? params.get('chart') : 'scatter';
+  return { filters, metric, chart };
 }

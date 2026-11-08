@@ -1,9 +1,9 @@
 // Explore: filters, the results table, and the chart suite over the filtered rows.
 // Every chart and the table read the same filtered list and the same selection.
-import { h, clear, mount } from '../dom.js';
+import { h, s, clear, mount } from '../dom.js';
 import { applyFilters, facets, metricCatalog, deviceLabel } from '../data.js';
 import { state, setFilters, setSelected, update, filtersToQuery } from '../state.js';
-import { formatMetric, formatRatio, formatDate, validityTone, executionTone, claimTone, text, plural } from '../format.js';
+import { metricLabel, formatMetric, formatRatio, formatDate, validityTone, executionTone, claimTone, text, plural } from '../format.js';
 import { statusCell } from '../charts/matrix.js';
 import { scatterChart } from '../charts/scatter.js';
 import { dumbbellChart } from '../charts/dumbbell.js';
@@ -13,52 +13,77 @@ import { timelineChart } from '../charts/timeline.js';
 import { announce } from '../a11y/announce.js';
 
 const PAGE = 40;
-const FILTER_LABELS = { ledger: 'Ledger', implementation: 'Implementation', family: 'Family', quantization: 'Quantization', backend: 'Backend', surface: 'Surface', workload: 'Workload', device: 'Device', claim: 'Claim status', execution: 'Execution status', validity: 'Comparability' };
+const FILTER_LABELS = { ledger: 'Tests', implementation: 'Implementation', family: 'Family', quantization: 'Quantization', backend: 'Backend', surface: 'Surface', workload: 'Workload', device: 'Device', claim: 'Claim status', execution: 'Execution status', validity: 'Comparability' };
 
 export function renderExplore(container, index, { navigate }) {
   const all = index.rows;
   const allFacets = facets(all);
-  const catalog = metricCatalog(all);
+  const catalog = metricCatalog(all).map(m => ({ ...m, label: metricLabel(m) }));
   if (!catalog.some(m => m.name === state.metric)) update({ metric: catalog[0]?.name ?? 'decodeTokensPerSec' });
   let shown = PAGE;
 
+  const quickFilters = h('div', { class: 'bx-quick-filters' });
+  const moreFilters = h('details', { class: 'bx-more-filters' }, h('summary', null, 'More filters'));
   const filterForm = h('form', { class: 'bx-filters', 'aria-label': 'Filters', onsubmit: e => e.preventDefault() });
   const selects = {};
   for (const [key, label] of Object.entries(FILTER_LABELS)) {
     const select = h('select', { id: `f-${key}`, name: key, onchange: e => { setFilters({ [key]: e.target.value }); shown = PAGE; rerender(); } },
-      h('option', { value: '' }, `All (${all.length})`),
-      allFacets[key].map(([value, count]) => h('option', { value, selected: state.filters[key] === value }, `${value} (${count})`)));
+      h('option', { value: '' }, 'All'),
+      allFacets[key].map(([value, count]) => h('option', { value, selected: state.filters[key] === value }, `${({ 'doppler-scoreboard': 'AI models · Doppler', 'doe-cube': 'GPU runtime · Doe', 'doppler-flash-next-report': 'Flash-Next checks' })[value] ?? value} (${count})`)));
     selects[key] = select;
-    filterForm.append(h('label', { class: 'bx-field', for: `f-${key}` }, h('span', null, label), select));
+    (key === 'ledger' ? quickFilters : filterForm).append(h('label', { class: 'bx-field', for: `f-${key}` }, h('span', null, label), select));
   }
   filterForm.append(
     h('label', { class: 'bx-field', for: 'f-from' }, h('span', null, 'Executed from'), h('input', { type: 'date', id: 'f-from', value: state.filters.from, onchange: e => { setFilters({ from: e.target.value }); rerender(); } })),
     h('label', { class: 'bx-field', for: 'f-to' }, h('span', null, 'Executed to'), h('input', { type: 'date', id: 'f-to', value: state.filters.to, onchange: e => { setFilters({ to: e.target.value }); rerender(); } })),
-    h('label', { class: 'bx-field bx-field-wide', for: 'f-q' }, h('span', null, 'Search'), h('input', { type: 'search', id: 'f-q', placeholder: 'model, workload, comparator', value: state.filters.q, oninput: e => { setFilters({ q: e.target.value }); shown = PAGE; rerender(); } })),
-    h('label', { class: 'bx-field', for: 'f-metric' }, h('span', null, 'Chart metric'),
+    h('label', { class: 'bx-field', for: 'f-metric' }, h('span', null, 'Measure'),
       h('select', { id: 'f-metric', onchange: e => { update({ metric: e.target.value }); rerender(); } },
-        catalog.map(m => h('option', { value: m.name, selected: m.name === state.metric }, `${m.label} (${m.paired} paired, ${m.rows} rows)`)))),
+        catalog.map(m => h('option', { value: m.name, selected: m.name === state.metric }, `${m.label}${m.unit ? ` · ${m.unit}` : ''}`)))),
     h('button', { type: 'button', class: 'btn bx-btn-small', onclick: () => { setFilters(Object.fromEntries(Object.keys(state.filters).map(k => [k, '']))); shown = PAGE; syncControls(); rerender(); } }, 'Clear filters'));
+
+  quickFilters.append(filterForm.querySelector('[for="f-metric"]'));
+  filterForm.prepend(h('label', { class: 'bx-field bx-field-wide', for: 'f-q' }, h('span', null, 'Search'), h('input', { type: 'search', id: 'f-q', placeholder: 'model, workload, comparator', value: state.filters.q, oninput: e => { setFilters({ q: e.target.value }); shown = PAGE; rerender(); } })));
+  moreFilters.append(filterForm);
 
   const summary = h('p', { class: 'bx-summary', role: 'status' });
   const tableWrap = h('div', { class: 'bx-results' });
   const charts = h('div', { class: 'bx-charts' });
-  const audit = index.audit;
-  const auditStrip = h('div', { class: 'bx-audit', role: 'note' },
-    h('span', null, `Doppler: ${audit.dopplerClaimStatus.claimable ?? 0} claimable of ${audit.byLedger['doppler-scoreboard'] ?? 0} rows`),
-    h('span', null, `Doe: ${audit.doeSeries.latestQualified} qualified of ${audit.doeSeries.total} series; ${audit.doeSeries.latestMeasured} with a latest measurement`),
-    h('span', null, `Links: ${audit.links.public} public receipts`),
-    h('a', { href: '#/about' }, 'What these numbers mean'));
+  const results = h('details', { class: 'bx-result-details' }, h('summary', null, 'All results'), tableWrap);
+  const chartTypes = [
+    ['scatter', 'Compare'], ['dumbbell', 'Paired dots'], ['dots', 'Measurements'],
+    ['compat', 'Platforms'], ['status', 'Status'], ['timeline', 'Timeline'],
+  ];
+  const chartPicker = h('div', { class: 'bx-chart-picker', role: 'group', 'aria-label': 'Chart type' });
+  const chartButtons = new Map(chartTypes.map(([key, label]) => {
+    const button = h('button', { type: 'button', class: 'bx-chart-choice', 'data-chart': key,
+      'aria-pressed': String(state.chart === key), 'aria-controls': `chart-${key}`,
+      onclick: () => { update({ chart: key }); showChart(); } }, chartIcon(key), h('span', null, label));
+    chartPicker.append(button);
+    return [key, button];
+  }));
 
-  mount(container, 
-    h('h1', { class: 'bx-h1', id: 'view-title' }, 'Explore benchmark evidence'),
-    h('p', { class: 'bx-lede' }, 'Measured rows from the Doppler scoreboard and the Doe benchmark cube, each with its receipt, its comparability decision and what was not tested. Rows are never ranked across comparability groups.'),
-    auditStrip,
-    filterForm,
-    summary,
-    tableWrap,
-    h('h2', { class: 'bx-h2' }, 'Charts over the current selection'),
-    charts);
+  mount(container,
+    h('header', { class: 'bx-explore-heading' },
+      h('div', null, h('h1', { class: 'bx-h1', id: 'view-title' }, 'Performance'),
+        h('p', { class: 'bx-explore-subtitle' }, 'Select a point to inspect a test.')),
+      h('a', { href: '#/models', class: 'bx-catalog-link' }, 'Browse models →')),
+    quickFilters, moreFilters, chartPicker, summary, charts, results);
+
+  function showChart() {
+    const rows = applyFilters(all, state.filters);
+    const metric = catalog.find(m => m.name === state.metric);
+    const count = rows.filter(r => r.metrics.some(m => m.name === state.metric && m.value !== null)).length;
+    summary.textContent = ['scatter', 'dumbbell', 'dots'].includes(state.chart)
+      ? `${count.toLocaleString()} measurements${metric?.direction ? ` · ${metric.direction === 'higher' ? 'Higher' : 'Lower'} is better` : ''}`
+      : `${rows.length.toLocaleString()} test results`;
+    for (const [key, button] of chartButtons) {
+      const active = key === state.chart;
+      button.setAttribute('aria-pressed', String(active));
+      const panel = charts.querySelector(`#chart-${key}`);
+      if (panel) panel.hidden = !active;
+    }
+    history.replaceState(null, '', `#/explore?${filtersToQuery()}`);
+  }
 
   function syncControls() {
     for (const [key, select] of Object.entries(selects)) select.value = state.filters[key];
@@ -69,12 +94,16 @@ export function renderExplore(container, index, { navigate }) {
 
   function rerender() {
     const rows = applyFilters(all, state.filters);
-    const valid = rows.filter(r => r.comparability.valid === true).length;
-    const groups = new Set(rows.map(r => r.comparability.group)).size;
-    summary.textContent = `${plural(rows.length, 'row')} of ${all.length} · ${valid} valid comparisons · ${groups} comparability groups · ${rows.filter(r => !r.clocks.executedAt).length} without a retained execution time`;
+    const availableMetrics = metricCatalog(rows).map(m => ({ ...m, label: metricLabel(m) }));
+    const metricSelect = quickFilters.querySelector('#f-metric');
+    if (availableMetrics.length && !availableMetrics.some(m => m.name === state.metric)) update({ metric: ['decodeTokensPerSec', 'complete', 'cold_first_job_ms', 'compileNs'].find(name => availableMetrics.some(m => m.name === name)) ?? availableMetrics[0].name });
+    mount(metricSelect, availableMetrics.map(m => h('option', { value: m.name, selected: m.name === state.metric }, `${m.label}${m.unit ? ` · ${m.unit}` : ''}`)));
+    results.querySelector('summary').textContent = `All results (${rows.length.toLocaleString()})`;
+    moreFilters.querySelector('summary').textContent = `More filters${Object.entries(state.filters).some(([key, value]) => !['ledger', 'q'].includes(key) && value) ? ' · active' : ''}`;
     history.replaceState(null, '', `#/explore?${filtersToQuery()}`);
     renderTable(rows);
     renderCharts(rows);
+    showChart();
   }
 
   function renderTable(rows) {
@@ -87,7 +116,7 @@ export function renderExplore(container, index, { navigate }) {
         h('th', { scope: 'col' }, metric ? metric.label : 'Metric'), h('th', { scope: 'col' }, 'Key measurements'), h('th', { scope: 'col' }, 'Status'), h('th', { scope: 'col' }, 'Executed'), h('th', { scope: 'col' }, 'Evidence'))),
       h('tbody', null, slice.map(row => rowElement(row, metric))));
     const more = rows.length > shown ? h('button', { type: 'button', class: 'btn bx-btn-small bx-more', onclick: () => { shown += PAGE; renderTable(rows); } }, `Show ${Math.min(PAGE, rows.length - shown)} more (${rows.length - shown} remaining)`) : null;
-    mount(tableWrap, rows.length ? table : h('p', { class: 'bx-empty', role: 'status' }, 'No rows match these filters. The ledgers hold evidence only for the combinations listed in the filter menus; absence here means not measured, not failed.'), more);
+    mount(tableWrap, rows.length ? table : h('p', { class: 'bx-empty', role: 'status' }, 'No results match these filters.'), more);
   }
 
   function rowElement(row, metric) {
@@ -118,16 +147,20 @@ export function renderExplore(container, index, { navigate }) {
   function renderCharts(rows) {
     const metric = catalog.find(m => m.name === state.metric) ?? catalog[0];
     const available = charts.clientWidth || container.clientWidth || 720;
-    const width = Math.max(320, Math.min(720, available >= 1000 ? Math.floor(available / 2) - 48 : available - 40));
+    const width = Math.max(260, Math.min(1120, available - 32));
     const onActivate = m => { if (m.row) navigate(`#/row/${encodeURIComponent(m.row.id)}`); else if (m.event?.url) window.open(m.event.url, '_blank', 'noopener'); };
     const onSelect = m => { if (m.row) { setSelected(m.row.id); highlight(m.row.id); } };
     mount(charts, 
-      metric ? scatterChart({ id: "chart-scatter", rows, metric, width, height: Math.round(width * 0.62), onActivate, onSelect }) : null,
+      metric ? scatterChart({ id: "chart-scatter", rows, metric, width, height: Math.max(300, Math.min(430, Math.round(width * 0.62))), onActivate, onSelect }) : null,
       metric ? dumbbellChart({ id: "chart-dumbbell", rows, metric, width, onActivate, onSelect }) : null,
       metric ? dotsChart({ id: "chart-dots", rows, metric, width, onActivate, onSelect }) : null,
       compatibilityMatrix({ id: 'chart-compat', rows }),
       statusMatrix({ id: 'chart-status', rows }),
-      timelineChart({ id: "chart-timeline", rows, width: Math.max(320, Math.min(1100, available - 40)), onActivate, onSelect }));
+      timelineChart({ id: "chart-timeline", rows, width, onActivate, onSelect }));
+    for (const key of ['scatter', 'dumbbell', 'dots']) {
+      charts.querySelector(`#chart-${key} .bx-plot`).before(h('div', { class: 'bx-chart-legend' },
+        statusCell('Matched tests', validityTone(true)), statusCell('Not comparable', validityTone(false)), statusCell('Not established', validityTone(null))));
+    }
   }
 
   function highlight(id) {
@@ -137,5 +170,34 @@ export function renderExplore(container, index, { navigate }) {
   }
 
   rerender();
+  let chartWidth = charts.clientWidth;
+  const observer = new ResizeObserver(() => {
+    if (!charts.isConnected) { observer.disconnect(); return; }
+    const width = charts.clientWidth;
+    if (width && width !== chartWidth) { chartWidth = width; renderCharts(applyFilters(all, state.filters)); showChart(); }
+  });
+  observer.observe(charts);
   announce(summary.textContent);
+}
+
+function chartIcon(kind) {
+  const icon = s('svg', { viewBox: '0 0 32 22', width: 32, height: 22, 'aria-hidden': 'true', focusable: 'false' });
+  if (kind === 'scatter') {
+    icon.append(s('path', { d: 'M3 19L29 3', class: 'bx-icon-line' }));
+    for (const [cx, cy] of [[7, 12], [14, 14], [21, 6], [27, 10]]) icon.append(s('circle', { cx, cy, r: 2 }));
+  } else if (kind === 'dumbbell') {
+    for (const [x1, x2, y] of [[5, 20, 5], [11, 27, 11], [7, 24, 17]]) {
+      icon.append(s('path', { d: `M${x1} ${y}H${x2}`, class: 'bx-icon-line' }), s('circle', { cx: x1, cy: y, r: 2, class: 'bx-icon-line' }), s('circle', { cx: x2, cy: y, r: 2 }));
+    }
+  } else if (kind === 'dots') {
+    for (const [cx, cy] of [[6, 6], [13, 6], [25, 6], [11, 15], [19, 15], [28, 15]]) icon.append(s('circle', { cx, cy, r: 2 }));
+  } else if (kind === 'compat') {
+    for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++) icon.append(s('rect', { x: 3 + x * 7, y: 2 + y * 7, width: 5, height: 5, opacity: (x + y) % 3 ? 1 : 0.25 }));
+  } else if (kind === 'status') {
+    for (const [y, width] of [[3, 25], [10, 17], [17, 10]]) icon.append(s('rect', { x: 3, y, width, height: 4 }));
+  } else {
+    icon.append(s('path', { d: 'M2 11H30', class: 'bx-icon-line' }));
+    for (const [cx, cy] of [[7, 6], [17, 15], [26, 6]]) icon.append(s('path', { d: `M${cx} 11V${cy}`, class: 'bx-icon-line' }), s('circle', { cx, cy, r: 2 }));
+  }
+  return icon;
 }

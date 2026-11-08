@@ -80,3 +80,16 @@ export function platformTone(status) {
     default: return { tone: 'muted', shape: 'ring', word: text(status) };
   }
 }
+
+// Display names only; source metric IDs and units remain unchanged in receipts.
+export function metricLabel(metric) {
+  const labels = {
+    decodeTokensPerSec: 'Text generation', promptTokensPerSecToFirstToken: 'Prompt processing',
+    prefillTokensPerSec: 'Prompt processing', firstTokenMs: 'First token', modelLoadMs: 'Model loading',
+    maxRssMiB: 'Peak memory', cpuMs: 'CPU time', complete: 'Complete operation',
+    compileNs: 'Shader compilation', setupNs: 'Setup time', teardownNs: 'Cleanup time',
+    cold_first_job_ms: 'First task', 'first.completion': 'First GPU completion', 'first.encode': 'First encoding',
+    medianEmbeddingMs: 'Embedding time', avgEmbeddingsPerSec: 'Embedding throughput', medianRerankMs: 'Reranking time',
+  };
+  return labels[metric.name] ?? metric.label ?? metric.name;
+}
