@@ -34,6 +34,8 @@ Verification: TypeScript passed; 95 focused unit checks and five design checks
 passed. The production preview passed 20 Chrome browser checks, including blocked
 DuckDB, real canvas pixels, snapshots without origin keys, reload, table/receipt,
 failed and superseded fetches, cache reuse, search, room navigation and 390px layout.
+The same 20 checks passed on https://data.d4da.com/ after app-only deployment.
+Hosted source/output/seed hashes matched the checked artifact from `d81b6b5`.
 See [retained evidence](../artifacts/explorer/20261107-repair/README.md).
 Controlled FRED replies are explicitly test fixtures, not live-source evidence.
 

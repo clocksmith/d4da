@@ -43,3 +43,17 @@ The browser test does not start a model or change services.
 Raw source responses are retained, compressed, under `public/explorer-data/`;
 `src/data/explorer-captures.json` records their exact hashes and reductions. The
 current chart is never replaced by a partial or unavailable comparison.
+
+## Public deployment
+
+[deployment.json](deployment.json) records the live source/output/seed hashes.
+The artifact was built before the source commit was made; its recorded parent is
+`290800a`. Every tracked source file in that artifact was independently matched
+against committed `d81b6b5` before deployment. Concurrent World/Atlas and internal
+benchmark edits were excluded from this app artifact.
+
+[live/receipt.json](live/receipt.json) records all 20 checks passing at
+https://data.d4da.com/, with zero page exceptions. Actual hosted build and seed
+bytes matched the checked local artifact. Only Firebase `hosting:app` in `binesc`
+was deployed; no runtime provider, source service image or World hosting deployment
+was started by this repair.

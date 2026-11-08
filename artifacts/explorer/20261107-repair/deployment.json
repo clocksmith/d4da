@@ -1,0 +1,14 @@
+{
+  "schema": "d4da.explorer-deployment/v1",
+  "verifiedAt": "2026-11-08T02:46:36.777Z",
+  "url": "https://data.d4da.com/",
+  "sourceCommit": "d81b6b54cfac35cdce152d09ec58ad6baa3966a0",
+  "buildRecordedParent": "290800ae15e409c7988471eaee59009ebb84e20f",
+  "sourceHash": "sha256:e49092169a84dd204aaef1a765ae93a9f532d509fdd66878520f98a28372b7eb",
+  "outputHash": "sha256:cfa0fd105cf00d29a0d5e062f590e6fe470b1134fd1fc70ce8269d2347dec710",
+  "seedHash": "sha256:08c0573a628b8d9caea8a8df924fe9981b94da87e14c1f3bbbdb7949868911ee",
+  "committedSourceMatches": true,
+  "hostingTarget": "app",
+  "firebaseProject": "binesc",
+  "scope": "Explorer application only; World Bench and Atlas excluded"
+}
