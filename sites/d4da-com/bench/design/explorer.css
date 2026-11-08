@@ -227,3 +227,4 @@ body { font-family: var(--font); line-height: var(--font-read-leading); min-heig
 .bx-finding p { margin: 4px 0; max-width: 90ch; }
 .bx-pipeline-state { display: inline-block; }
 .bx-pipeline-state:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bx-finding { overflow-wrap: anywhere; }

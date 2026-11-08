@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "bench",
-      "revision": "98e5643eba205c5b5c56c61e1ad08aa484bb771f"
+      "revision": "531b500bb369ac49c26d1bdb920fb321d8b427e2"
     }
   ],
   "recipe": [
@@ -6367,8 +6367,8 @@
     {
       "repo": "bench",
       "path": "public/design/explorer.css",
-      "sizeBytes": 18122,
-      "hash": "sha256:fa7259b6aa03c7183c35ee41d1659e4857efb197178c6a34b0d6ab3220ae83f1"
+      "sizeBytes": 18163,
+      "hash": "sha256:fa5af1495d6f49705eeaa6378cd454565a63bafcffb31254577b3a33927c74cb"
     },
     {
       "repo": "bench",
@@ -11700,8 +11700,8 @@
     },
     {
       "path": "design/explorer.css",
-      "sizeBytes": 18122,
-      "hash": "sha256:fa7259b6aa03c7183c35ee41d1659e4857efb197178c6a34b0d6ab3220ae83f1"
+      "sizeBytes": 18163,
+      "hash": "sha256:fa5af1495d6f49705eeaa6378cd454565a63bafcffb31254577b3a33927c74cb"
     },
     {
       "path": "design/poolday-tokens.css",
@@ -11729,6 +11729,6 @@
       "hash": "sha256:31c1f1ce2561d21fe7717b651ac0365ac4a12257696a5ac527a97cb1e3aeccca"
     }
   ],
-  "inputHash": "sha256:82bf6d001ef2e6f3823e3288ef73d3081cbb5e2a59ff82fa1e45924ffe22971e",
-  "outputHash": "sha256:162b18e6d79bc41566c4430f1a74693d3f35afd7ccd3815cd93aad611680339b"
+  "inputHash": "sha256:510a6443ed51eba4c19f87116d8d5db1f6f9834fbb29c8da54f20a221f68fa4a",
+  "outputHash": "sha256:84fa01d0f24d25f45fbfba53ff2ba760524ad3e15ee4c35161c9440329069cc7"
 }
