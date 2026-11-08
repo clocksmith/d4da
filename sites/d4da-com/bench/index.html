@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="bx-root">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Bench Explorer</title>
+<meta name="description" content="Explore AI performance and capability evidence from Doppler and Doe receipts: every result with its receipt, its comparability decision and what was not tested.">
+<script>
+  // Apply the stored theme before first paint so the page never flashes.
+  try {
+    var choice = localStorage.getItem('bx-theme') || 'auto';
+    var dark = choice === 'dark' || (choice === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  } catch (e) { document.documentElement.dataset.theme = 'light'; }
+</script>
+<link rel="stylesheet" href="design/rd.css">
+<link rel="stylesheet" href="design/poolday-tokens.css">
+<link rel="stylesheet" href="design/explorer.css">
+</head>
+<body>
+<a class="bx-skip" href="#main">Skip to content</a>
+<header class="bx-header">
+  <a class="bx-brand" href="#/explore"><span class="bx-brand-mark" aria-hidden="true"></span>Bench Explorer</a>
+  <nav id="nav" class="bx-nav" aria-label="Sections"></nav>
+  <button id="theme-toggle" type="button" class="btn bx-btn-small bx-theme-toggle">Theme</button>
+</header>
+<main id="main" class="bx-main" tabindex="-1"></main>
+<footer id="footer" class="bx-footer"></footer>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

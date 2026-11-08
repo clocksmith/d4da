@@ -244,6 +244,12 @@ Primary URL map:
 - `/doppler` -> `doppler/index.html`
 - `/doppler/` -> `doppler/index.html`
 - `/doppler/*` -> hosted Doppler demo/runtime/catalog assets
+- `/doppler/atlas` -> 301 to `/doppler/atlas/` -> `doppler/atlas/index.html`, the
+  Doppler model atlas: weight counts, formats, load paths and pipelines read from
+  Doppler's code and manifests at the commit stamped on the page
+- `/bench` -> 301 to `/bench/` -> `bench/index.html`, Bench Explorer over Doppler,
+  Doe and Reploid evidence. The trailing slash is required because its assets and
+  data use relative URLs.
 - `/dream` -> `dream/index.html`
 - `/grid` -> `grid/index.html` (legacy Grid compatibility surface)
 - `/reploid` -> `reploid/index.html`
@@ -297,6 +303,17 @@ Owned by `sites/d4da-com/`:
   - `doppler/src/*`
   - `doppler/LICENSE`
   - `doppler/NOTICE`
+  - `doppler/atlas/index.html`, a standalone generated page. `sync-world-doppler`
+    resets only its runtime and demo paths, so the atlas survives Doppler syncs;
+    it is replaced by regenerating it, not by the Doppler sync.
+- the hosted `bench/` static surface: Bench Explorer copied from the built
+  `../hatch/bench-explorer/public/` by `npm run sync:world:bench` (pinned in
+  `scripts/hosting-pins/bench.json`; `--check` verifies the hosted copy). Build it
+  first with `npm run check` in `hatch/bench-explorer`. It is not part of
+  `deploy:world`, because hatch is a private sibling checkout; `deploy:world`
+  republishes the committed copy. The sync refuses machine names, tailnet
+  addresses and home paths. The d4da analytics script is not loaded on
+  `/bench/` or `/doppler/atlas/`.
 - the hosted `dream/` static surface, including:
   - `dream/index.html`
   - `dream/app/*`

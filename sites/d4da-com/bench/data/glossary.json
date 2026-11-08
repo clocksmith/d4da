@@ -1,0 +1,96 @@
+{
+  "schema": "bench-explorer.glossary/v1",
+  "note": "Status strings are copied from the source ledgers verbatim. This glossary explains them; it never renames or merges them. Entries name the document that defines each value.",
+  "ledgers": {
+    "doppler-scoreboard": {
+      "defined_in": "doppler/docs/model-competition-scoreboard.md#claim-status-rules",
+      "claim": {
+        "claim-ready": "Enough committed evidence exists for this row-level claim.",
+        "claimable": "Enough committed evidence exists for this row-level claim.",
+        "candidate": "Useful engineering evidence, not a release claim.",
+        "local-comparable": "Comparable only against a local comparator; not a release claim.",
+        "verified-no-compare": "Runtime verified, but no comparison against the competitor exists.",
+        "verification-needed": "Runtime verification is missing or stale.",
+        "compare-missing": "The compare JSON evidence is missing; the gate stays visible instead of inferred.",
+        "summary-svg-missing": "Compare evidence exists but the summary SVG evidence is missing.",
+        "failed": "Runtime verification failed for this model.",
+        "superseded-baseline": "Measured values are retained but the comparator changed; a new comparison is required before a current-baseline claim.",
+        "capability-only": "The row records capability, not a measured comparison.",
+        "withdrawn": "A previously published ratio was withdrawn after a baseline audit."
+      },
+      "correctness": {
+        "exact": "Doppler and competitor outputs matched exactly for the shared prompt.",
+        "semantic-pass": "Outputs met the semantic fixture for the shared prompt.",
+        "pass": "Correctness gate passed.",
+        "fail": "Correctness gate failed.",
+        "unavailable": "No correctness result; an engine run failed or the fixture was missing.",
+        "not-measured": "Correctness was not measured for this row.",
+        "match": "Compare receipt recorded matching outputs.",
+        "mismatch": "Compare receipt recorded differing outputs; the speed comparison is not valid.",
+        "none": "No correctness value recorded in the ledger for this row."
+      },
+      "platforms": {
+        "verified": "Runtime verification passed on this platform.",
+        "benchmarked": "Benchmarked on this platform.",
+        "missing": "No verification record exists for this platform. Not measured, not failed.",
+        "failed": "Verification failed on this platform."
+      }
+    },
+    "doe-cube": {
+      "defined_in": "doe/config/benchmark-cube-policy.json and doe/bench/inventory/CATSCAN.md",
+      "execution": {
+        "succeeded": "The run executed and produced the recorded values.",
+        "failed": "The run failed; recorded values, if any, describe the failure.",
+        "unknown": "The receipt does not say whether the run executed.",
+        "not-run": "The run was registered but not executed."
+      },
+      "qualification": {
+        "unqualified": "No independently bound qualification receipt exists. Every current cube row carries this status."
+      },
+      "acceptance": { "passed": "Acceptance criteria met.", "failed": "Acceptance criteria not met.", "unknown": "No acceptance evidence." },
+      "correctness": { "passed": "Correctness check passed.", "failed": "Correctness check failed.", "unknown": "No correctness evidence." },
+      "fallback": { "provider-observed": "A provider fallback was observed and recorded.", "unknown": "No fallback evidence." },
+      "outcome": {
+        "win": "Implementation beat the comparator under the recorded policy.",
+        "loss": "Implementation lost to the comparator under the recorded policy.",
+        "not-classified-as-loss": "Slower, but within the policy's non-loss band.",
+        "no established practical difference": "Difference inside the practical-equivalence band.",
+        "inconclusive": "Uncertainty too wide to classify.",
+        "incomparable": "The pair does not satisfy the comparison contract.",
+        "requirement-met": "A requirement, not a race, and it was met.",
+        "requirement-not-met": "A requirement, not a race, and it was not met.",
+        "unknown": "No classification recorded."
+      },
+      "verdict_note": "Verdict strings come from each campaign's context record. The Doe policy file does not publish definitions for them; entries marked verbatim are shown as written and carry no meaning added by this explorer.",
+      "verdict": {
+        "observed": "Recorded observation without a comparison claim.",
+        "diagnostic": "Diagnostic measurement; not acceptance evidence.",
+        "diagnostic-only": "Diagnostic measurement; not acceptance evidence.",
+        "reported-comparable": "The source report declares the pair comparable.",
+        "reported-diagnostic": "The source report declares the measurement diagnostic.",
+        "incomparable": "The source report declares the pair incomparable.",
+        "failed-or-uncompared": "Execution failed or no comparison was made.",
+        "failed": "The campaign context records a failure.",
+        "succeeded": "The campaign context records success without a comparison claim.",
+        "unknown": "No verdict recorded.",
+        "False": "Verbatim source string; no published definition.",
+        "behavioral-status-only": "Verbatim source string; records behavioral status rather than a measurement.",
+        "requirement-met": "A requirement, not a race, and it was met.",
+        "requirement-not-met": "A requirement, not a race, and it was not met.",
+        "diagnostic-memory-comparison": "Verbatim source string; a memory diagnostic, not acceptance evidence.",
+        "fixture-advantage-established": "Verbatim source string; no published definition.",
+        "frozen-projection-correctness": "Verbatim source string; no published definition.",
+        "reproducible-win": "Verbatim source string; the campaign records a reproducible win under its own policy.",
+        "no-material-advantage": "Verbatim source string; the campaign records no material advantage.",
+        "no-material-result": "Verbatim source string; the campaign records no material result.",
+        "receipt-explained-failure": "Verbatim source string; a failure explained by its receipt.",
+        "compiler-runtime-attribution-diagnostic": "Verbatim source string; a compiler versus runtime attribution diagnostic."
+      }
+    },
+    "doppler-flash-next-report": {
+      "defined_in": "doppler/reports/flash-next-qualification-20261107/README.md",
+      "lifecycle": "Named short interactions through the loopback operator passed. This establishes lifecycle behavior, not answer quality and not the numerical gate.",
+      "gate": "The unchanged numerical policy doppler.boundary-tolerance/quantized-v1 over all 248,320 last-position logits. Short input passes; long input fails."
+    }
+  }
+}

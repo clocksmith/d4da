@@ -35,6 +35,8 @@
     "sync:world:dream": "node scripts/sync-world-dream.mjs",
     "check:world:dream": "node --experimental-default-type=module scripts/check-world-dream.mjs",
     "sync:world:grid": "node scripts/sync-world-grid.mjs",
+    "sync:world:bench": "node scripts/sync-world-bench.mjs",
+    "check:world:bench": "node scripts/sync-world-bench.mjs --check",
     "privacy:fix:world": "node scripts/check-publication-hygiene.mjs --write sites/d4da-com",
     "privacy:check": "node scripts/check-publication-hygiene.mjs",
     "privacy:check:world": "node scripts/check-publication-hygiene.mjs sites/d4da-com",

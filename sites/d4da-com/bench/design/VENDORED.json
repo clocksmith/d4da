@@ -1,0 +1,42 @@
+{
+  "schema": "bench-explorer.vendored-design/v1",
+  "syncedAt": "2026-11-07T22:47:30.306Z",
+  "files": [
+    {
+      "output": "public/design/rd.css",
+      "source": {
+        "repo": "clocksmith/reploid",
+        "path": "shared/styles/rd.css",
+        "commit": "78271fff40a5575835948c8bcc00729c768f0101",
+        "sha256": "a870c45e86b3cbae5666c91100bec14eb6f581b1eed33f4d55b10800d53610d0"
+      },
+      "transform": "verbatim",
+      "sha256": "a870c45e86b3cbae5666c91100bec14eb6f581b1eed33f4d55b10800d53610d0"
+    },
+    {
+      "output": "public/design/poolday-tokens.css",
+      "source": {
+        "repo": "clocksmith/reploid",
+        "path": "apps/poolday/styles/poolday/tokens.css",
+        "commit": "78271fff40a5575835948c8bcc00729c768f0101",
+        "sha256": "f031de321c402215a566d69c12efa5a8ab563ad343e6162e14f98d1084530d78"
+      },
+      "transform": "scope-rewrite: \":root.pool-page, .pool-home\" -> \".bx-root\"; \".pool-home[data-pool-theme=...]\" -> \".bx-root[data-theme=...]\"",
+      "sha256": "2d7c44acb31c3d6e295582b4dc6e3adaad91d77a9c15297050b37c908fabbfd9"
+    }
+  ],
+  "conventions": [
+    {
+      "from": "simulatte/public/shared/design/world-ui/CATSCAN.md",
+      "adopted": "metrics keep subject, value, unit, time basis, freshness and validity; components never invent missing measurement semantics; 44px touch targets; reduced motion"
+    },
+    {
+      "from": "doppler/demo/ui/xray/gpu-timings.js",
+      "adopted": "missing measurements render as a diagnostic and null totals, never zero"
+    },
+    {
+      "from": "doe/bench/inventory/dashboard.js",
+      "adopted": "unknown machines display as unknown; null values print the word unknown"
+    }
+  ]
+}
