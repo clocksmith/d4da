@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "bench",
-      "revision": "531b500bb369ac49c26d1bdb920fb321d8b427e2"
+      "revision": "35adfb07bdee564d967439fb31c46963e37a9210"
     }
   ],
   "recipe": [
@@ -170,19 +170,19 @@
       "repo": "bench",
       "path": "public/data/history.json",
       "sizeBytes": 2834691,
-      "hash": "sha256:566d63eabda5797884a69953e9c4e107a3eeac2a0742c442eb9157bb1c70e3bc"
+      "hash": "sha256:82cf51d5650d543879223e9ae470d5430ead27015bc52aebd7c42bf419ef0fae"
     },
     {
       "repo": "bench",
       "path": "public/data/index.json",
       "sizeBytes": 1788637,
-      "hash": "sha256:554d53818edb6a7f37ade4770bfd7c218bf311fd768df57aaa7ddd5cd2f9cebf"
+      "hash": "sha256:d89219c688eb821e341affece1d0350e3f4acad461a22450405b7af4c2ee31b6"
     },
     {
       "repo": "bench",
       "path": "public/data/models.json",
       "sizeBytes": 101312,
-      "hash": "sha256:bb7f656bad390b95c4f695f2c76f079263fb28ea01ebb18e529a5ac0271001eb"
+      "hash": "sha256:1e79554d6f3907779b680c9320f38be800f0b979af7e77dce293d8b60c89a581"
     },
     {
       "repo": "bench",
@@ -6110,259 +6110,259 @@
       "repo": "bench",
       "path": "public/data/rows/doppler_amplify-120m-f16-af32_support.json",
       "sizeBytes": 3355,
-      "hash": "sha256:590cfe4b9fc4473ea00c4509c83ee932c9eae9e1a621feab1198e36f53e1db19"
+      "hash": "sha256:efc1bbd8e8828901d8d52f564de264f52bda9e0480653647df01276c114133e5"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_diffusiongemma-26b-a4b-it-q4k-ehf16-af16_support.json",
       "sizeBytes": 3423,
-      "hash": "sha256:8d60d0c8da73426c8bfaeedb5f6e5dd0d5f971f8fb8124208f6ad870099e4972"
+      "hash": "sha256:dcb46cac8de9e5e945b88dbbad0ec5dba162f608c2ca439775e5f8591f885dc2"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_esm2-t12-35m-ur50d-f32-af32_support.json",
       "sizeBytes": 3385,
-      "hash": "sha256:a38e4375822809eaab8b8c05090ce4ab57f53e2c5622101677df4db28e6294c4"
+      "hash": "sha256:9753b54fecc35713584c144cf6e25998e7e92c61336e307d9c1c6154041bd061"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_esmc-300m-f32-af32_support.json",
       "sizeBytes": 3318,
-      "hash": "sha256:0733354a0ffaa269a7c2dab0bb1c7da2e32dd7c96f1f5959c8c47702bf4fd3b4"
+      "hash": "sha256:df03fcfec70a306a7a0f8271fabbd47864ad4628852fd62875d65fd8d807e669"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_flash-next_loopback-operator_2026-11-07.json",
       "sizeBytes": 12150,
-      "hash": "sha256:5daafe3578d1b5846c9944888409959649cd45d952678842257e596de7f41c23"
+      "hash": "sha256:c3f9341b7658c219984f1432425e3650965cd8ee844f51618bd8cefea67f91fe"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-1b-it-q4k-ehf16-af32_generation_pending.json",
       "sizeBytes": 4296,
-      "hash": "sha256:1f04c25ac528ea50fdbfbf6bf2f4939c2e51b7911975e16bc276d36e191a0100"
+      "hash": "sha256:8cd6ae5b934c66b38d031339c2c0d949710d7064b00f643449ff1805f9da436f"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-f16-af32_support.json",
       "sizeBytes": 3827,
-      "hash": "sha256:fb30d8917f0bd2a2830c4594e9b865490b0e31def802f990708d76a12603161f"
+      "hash": "sha256:f3d562ea400035714c3a9c7db94dfc12f3665979c3d556c4aa18570cfbaf27d8"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_browser_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5425,
-      "hash": "sha256:cec366659bfd456964a87fdbaa285f5c462d7a721a840f4d212ea4cffda9b20d"
+      "hash": "sha256:08e29beeaa0955a3877aa8eef1661581c747ca2fdfd92d1aaebd372eb3289bf2"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_browser_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5425,
-      "hash": "sha256:ce60df8155d079e49624815441e6b016a0f2bc2bfc182a7fbd46ec3a68220a74"
+      "hash": "sha256:ecad394e1b330f216dcfebd1dd29dc4e0261300b0364423b15b2868aec229eb3"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_browser_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5405,
-      "hash": "sha256:a418bf95dd6bf8674d42d95b9fdaaecf2c837181266d467443ca46d070808b3c"
+      "hash": "sha256:5fc73f7024484ae0eb6ff12103652961eec2d81ae5851c91a4634e62f735055d"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_bun_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5558,
-      "hash": "sha256:5fd4f41e41952d81b49ad134116bbeb5315a925d7911ea6aa7539333e5fba5f0"
+      "hash": "sha256:c690f5e7ca628165f08485e5343c54cb590e8b355c6f317e4c4861fa709950c5"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_bun_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5564,
-      "hash": "sha256:3a4ad35d09bed2eeba0a3ae43f41831f135aed64828c194d499cab8c818f1a54"
+      "hash": "sha256:e2e509f242811c9593e2fc7488391f89d83dc8c8601646e061a37e16c365510a"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_bun_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5558,
-      "hash": "sha256:a9e7dbe42708ce45a80308471e4c5aebae058a73a3b0a959934efda3d3a9069a"
+      "hash": "sha256:e72bc88ac0a38a5a8d48e77854851d91f1bf4fc00efa5bb5bb30a6445ea79909"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_node_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5588,
-      "hash": "sha256:eff60c4b997768f5d2a4b434062aadc7f63214513470c38f771576396d30f3f6"
+      "hash": "sha256:c9e1afe4008414e724f11826b9849de9428b43a2b4adc1816b26ed920babf5a9"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_node_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5598,
-      "hash": "sha256:4a54c6fb8eb793dd463ae39ba160f67ce0db5ddda44ab46c2bd3fe166160870a"
+      "hash": "sha256:606368e0a82f7da84e388063e7dd27f13bb5ad313c697afd9027ae576cd0601d"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_node_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5588,
-      "hash": "sha256:73dc526a45126908d9d236feb8fda2ca04dd6897c9485b8015e42c27d47f4afc"
+      "hash": "sha256:47b4895cb724099017f90fb99007d86adaa9acf39e7ca081e80a3dd0834a6cf1"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-12b-it-text-q4k-ehf16-af16_support.json",
       "sizeBytes": 3767,
-      "hash": "sha256:3b85599048b223f3658291469f9dd295505660688142a6559083174f2182d142"
+      "hash": "sha256:f77021b9b4a5682a60fd79d82a893f24c2bb8eaa986996571bcdecbd4ad096bf"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-12b-it-text-q4k-ehf16-af32_support.json",
       "sizeBytes": 3767,
-      "hash": "sha256:eb57de07fe8f27b062606e20a3fc4475499fc3e6ca66d950f7345a106fbccfd5"
+      "hash": "sha256:024a331c5a69321d85df4fff8291fa8997c7fb020fcfc550a8fc710556c7c0a6"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-12b-it-text-w4a16-ct-ehf16-af16_support.json",
       "sizeBytes": 3821,
-      "hash": "sha256:0eab9174ada914666e79b8b858dd5320331b468c27c6e029ac1acc3b17fd2bde"
+      "hash": "sha256:d81d25751d9d5f5b7f57b40800e70f8e4f5f93302c2e23b7309df4307e20684d"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-31b-it-text-q4k-ehf16-af16_support.json",
       "sizeBytes": 3768,
-      "hash": "sha256:2525a9c83ea05c82c08e90db058785007a62c3881f35dd04ace5c2120419b3c5"
+      "hash": "sha256:053ab898d0110e1b10e280cc56535e43e95da694be8ebe1609394e6d7b3dd438"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-31b-it-text-q4k-ehf16-af32_support.json",
       "sizeBytes": 3768,
-      "hash": "sha256:f78b9151791846f55f6ff4244534b68a891ce61b9fc730b1b76761d49ee21436"
+      "hash": "sha256:2ddd7c4e831a6b3732f46bfa3e9955df6a63e3356aff4219b5f94e0e00235666"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-e2b-it-q4k-ehf16-af16-int4ple_support.json",
       "sizeBytes": 4041,
-      "hash": "sha256:fb7d8ec7be62793b97bdb6f7bacc875f7d8094801f3112db1ca901df7517292c"
+      "hash": "sha256:adc8d1dc6d02fbf52890baa3989f4cffe16d58cf5ac6cabebd5eb16f464a6d29"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-e2b-it-q4k-ehf16-af32_generation_pending.json",
       "sizeBytes": 4298,
-      "hash": "sha256:16ff4292b27e6d60aacc0ec5f69302000bcb541d38b25cb0b8ff524b63e13383"
+      "hash": "sha256:51e708c849153f756976553942f3c7fc01ea46e5c456015f43b0206841b42e76"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_gemma-4-e2b-it-q4k-ehf16-af32-int4ple_generation_browser_p064-d064-t0-k1_parity.json",
       "sizeBytes": 5446,
-      "hash": "sha256:3c03ce4334ece821942879aa53a7fdbee8d1d86345fcd44674adf99b49d14a52"
+      "hash": "sha256:3d34af388920d411d6ca13c06fe3ad5a6d0a1b4b1406d4c895ba653aa27c7f2b"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_google-embeddinggemma-300m-q4k-ehf16-af32_embedding_2026-07-04T15_45_00.000Z.json",
       "sizeBytes": 5953,
-      "hash": "sha256:fd05b484e7b0cd2261bd466aeda2a57e721c4f3135029d08e3e9d2f344585997"
+      "hash": "sha256:be2d8e62dd33da35bf1655a616e6928958274a08a2a91e6baf592456024c420f"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_lfm2-5-1-2b-instruct-q4k-ehf16-af32_support.json",
       "sizeBytes": 3290,
-      "hash": "sha256:78d927b02b2c7f7c166ead648d44196b61a1e353983ee93c165dbe410114f3b4"
+      "hash": "sha256:e4d3ab42585d89799ce5730264bb96d8c17c4d5cba0d9ab0861b2fd050280660"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_minicpm4-0-5b-f16-af32_support.json",
       "sizeBytes": 3279,
-      "hash": "sha256:431082255bf8c8a6ff5cc9aae024bcca4b10b9d65d6764db5fa7de934ffabcc5"
+      "hash": "sha256:3d264a555a93b05dca2ded23ac7d12b61a1fce384445ca8a3d0181f86fda3895"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_muse-glimmer-30b-text-bf16-af32_support.json",
       "sizeBytes": 3372,
-      "hash": "sha256:9912e21fbf95cd1334544f5a55cab2cb5cb3460c95dcbb09eee9e103546b16f5"
+      "hash": "sha256:8290ebc1b0cb8f342b5cfd51673ccf5ccad14d657cc4df05c4f11bdca50ccc83"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_muse-glimmer-30b-text-f16-af32_support.json",
       "sizeBytes": 3346,
-      "hash": "sha256:0747a07b22cab92a0716dfeccb0d860f1ec2f4030619c6613a3562b152a81a19"
+      "hash": "sha256:25b2b183922eb50aa8ab5aa0b4be91f3b264413c88aa1b0d9d05abace5779c27"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_nucleotide-transformer-v2-50m-f32-af32_support.json",
       "sizeBytes": 3532,
-      "hash": "sha256:77d558b8c78e947a4fd4a9b72124243b7320117e23875c40d439754fe8af0f63"
+      "hash": "sha256:e402b0e7a10b01add8cf018725fc627f807d1de20596b57d3958b264a801dc1f"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-5-0-8b-q4k-ehaf16_generation_browser_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5697,
-      "hash": "sha256:14be76a34dd90710fb51108c110221200b5f0bcfdc69dcef4ddbd7e4f26885f8"
+      "hash": "sha256:40fade0cd549673022a68e31f757b6b54983369a821cd1b98d684ba7cd1e2bcd"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-5-0-8b-q4k-ehaf16_generation_browser_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5698,
-      "hash": "sha256:0a1fa2a79d2130989998f0d3d757568556bb4c76dbdac2a3915091ec01832c25"
+      "hash": "sha256:dc678dcb61dc792466ede88476a3c764329f10a7a185156a5313e171c0cf2007"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-5-2b-q4k-ehaf16_generation_browser_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5670,
-      "hash": "sha256:06cc41d7552f7f0a614c06ddd57afec360eb44f08399425603f246ddbe9b6319"
+      "hash": "sha256:9646a7de1a3d971a960e439676682ccd444bac6f58a82094d13c8379075beea8"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-5-2b-q4k-ehaf16_generation_browser_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5672,
-      "hash": "sha256:8dfe7d8ca67b2147dc82c0d089903eba6863283230cd7cd9e94d8d6a5fe00661"
+      "hash": "sha256:907a7cb6317cd7007ace8722c43ec34c9f9cba80c04be25a127d1d2064da107a"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-5-2b-q4k-ehaf16_generation_browser_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5670,
-      "hash": "sha256:efa495b2a7fa9c24657648e174282ce6afa5c3f89e39de1c66e452fc1bcf2e04"
+      "hash": "sha256:b8286958f0d6a0c7faeed3dddfdbb54307db467ea2b482592f069c04eb68bfd4"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-6-27b-q4k-eaf16_support.json",
       "sizeBytes": 3289,
-      "hash": "sha256:6a7a54724beadf74c642cf45d0a8bd1115023c592844ef34a88e59ea2f9ccc3f"
+      "hash": "sha256:4a2d3f594e9015749c77de9646d4dbdadfd4af7023bd100c217527c2e4f5c5f7"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-6-27b-q4k-ehaf16_support.json",
       "sizeBytes": 3699,
-      "hash": "sha256:a2a4ea5cdce38c8b5979b194cd98397cbcd79a0b1f8bb596041373c8f5dd44d4"
+      "hash": "sha256:bd3c7b9743ba86f41215e902f05d6a7df49764ddce6cdcf270e14bbc3f7c975f"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-embedding-0-6b-q4k-ehf16-af32_embedding_2026-07-10T01_14_55.731Z.json",
       "sizeBytes": 5943,
-      "hash": "sha256:82a78a084c162f1078e2c925167ade9637674ff55ebff1518d2263d74d4364fd"
+      "hash": "sha256:9f19bc62978705ac87647bf22a4c0eec4b336c6e79431ba9749ba5202d88cfff"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-reranker-0-6b-f16-af32_support.json",
       "sizeBytes": 3388,
-      "hash": "sha256:88da8359bba31652e2c619ad8c7ff463da815f03ac650cd355ec4848a410a1dc"
+      "hash": "sha256:8e44130f6e53763ff720402c3bd1070e7d5bf0c8d9b83b3c6dbc5e0cffe64cfa"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen-3-reranker-0-6b-q4k-ehf16-af32_rerank_2026-07-10T01_44_50.047Z.json",
       "sizeBytes": 5892,
-      "hash": "sha256:1bfbf61771b8e12185bbcd29ff3caa8d8e386edb9be7d1f6eaa769eb78324bee"
+      "hash": "sha256:c95f650b3798f4c97059e8b6a960019cfe5c628bf99274e3438613ef18590afa"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_qwen3-8-27b-text-f16-af32_support.json",
       "sizeBytes": 3589,
-      "hash": "sha256:5ef7d60fdd36d32a964d12750b0ec82cb31f166294142d76b041592e1135f656"
+      "hash": "sha256:855589789ebebf0de7609ab2d4b1efe6600cb4a229d9212fc9168eff269ae89a"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_translategemma-4b-1b-enes-q4k-ehf16-af32_support.json",
       "sizeBytes": 3632,
-      "hash": "sha256:3b01224176a00093d0adb660567177c423d07e24ef08330fb9e291abfb974372"
+      "hash": "sha256:545880b9f93fb171e011f6f72940167b2223b60c4a12ffa2503a236f9924c3b9"
     },
     {
       "repo": "bench",
       "path": "public/data/rows/doppler_translategemma-4b-it-q4k-ehf16-af32_generation_pending.json",
       "sizeBytes": 4362,
-      "hash": "sha256:cf481b8b57fc6a5da527dcc264ce6beac49a4db8e4769ba0a67c4f4c53ca1e54"
+      "hash": "sha256:59495b26054d3f5566aa180d4a3bc10035a43f7a7abcd3145474c4c678b16714"
     },
     {
       "repo": "bench",
@@ -6531,17 +6531,17 @@
     {
       "path": "data/history.json",
       "sizeBytes": 2834691,
-      "hash": "sha256:566d63eabda5797884a69953e9c4e107a3eeac2a0742c442eb9157bb1c70e3bc"
+      "hash": "sha256:82cf51d5650d543879223e9ae470d5430ead27015bc52aebd7c42bf419ef0fae"
     },
     {
       "path": "data/index.json",
       "sizeBytes": 1788637,
-      "hash": "sha256:554d53818edb6a7f37ade4770bfd7c218bf311fd768df57aaa7ddd5cd2f9cebf"
+      "hash": "sha256:d89219c688eb821e341affece1d0350e3f4acad461a22450405b7af4c2ee31b6"
     },
     {
       "path": "data/models.json",
       "sizeBytes": 101312,
-      "hash": "sha256:bb7f656bad390b95c4f695f2c76f079263fb28ea01ebb18e529a5ac0271001eb"
+      "hash": "sha256:1e79554d6f3907779b680c9320f38be800f0b979af7e77dce293d8b60c89a581"
     },
     {
       "path": "data/rows/doe_0004bfff8f0eba1107a11a3aa26067082f7976f2974174a1ac557908fa40fd23.json",
@@ -11481,217 +11481,217 @@
     {
       "path": "data/rows/doppler_amplify-120m-f16-af32_support.json",
       "sizeBytes": 3355,
-      "hash": "sha256:590cfe4b9fc4473ea00c4509c83ee932c9eae9e1a621feab1198e36f53e1db19"
+      "hash": "sha256:efc1bbd8e8828901d8d52f564de264f52bda9e0480653647df01276c114133e5"
     },
     {
       "path": "data/rows/doppler_diffusiongemma-26b-a4b-it-q4k-ehf16-af16_support.json",
       "sizeBytes": 3423,
-      "hash": "sha256:8d60d0c8da73426c8bfaeedb5f6e5dd0d5f971f8fb8124208f6ad870099e4972"
+      "hash": "sha256:dcb46cac8de9e5e945b88dbbad0ec5dba162f608c2ca439775e5f8591f885dc2"
     },
     {
       "path": "data/rows/doppler_esm2-t12-35m-ur50d-f32-af32_support.json",
       "sizeBytes": 3385,
-      "hash": "sha256:a38e4375822809eaab8b8c05090ce4ab57f53e2c5622101677df4db28e6294c4"
+      "hash": "sha256:9753b54fecc35713584c144cf6e25998e7e92c61336e307d9c1c6154041bd061"
     },
     {
       "path": "data/rows/doppler_esmc-300m-f32-af32_support.json",
       "sizeBytes": 3318,
-      "hash": "sha256:0733354a0ffaa269a7c2dab0bb1c7da2e32dd7c96f1f5959c8c47702bf4fd3b4"
+      "hash": "sha256:df03fcfec70a306a7a0f8271fabbd47864ad4628852fd62875d65fd8d807e669"
     },
     {
       "path": "data/rows/doppler_flash-next_loopback-operator_2026-11-07.json",
       "sizeBytes": 12150,
-      "hash": "sha256:5daafe3578d1b5846c9944888409959649cd45d952678842257e596de7f41c23"
+      "hash": "sha256:c3f9341b7658c219984f1432425e3650965cd8ee844f51618bd8cefea67f91fe"
     },
     {
       "path": "data/rows/doppler_gemma-3-1b-it-q4k-ehf16-af32_generation_pending.json",
       "sizeBytes": 4296,
-      "hash": "sha256:1f04c25ac528ea50fdbfbf6bf2f4939c2e51b7911975e16bc276d36e191a0100"
+      "hash": "sha256:8cd6ae5b934c66b38d031339c2c0d949710d7064b00f643449ff1805f9da436f"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-f16-af32_support.json",
       "sizeBytes": 3827,
-      "hash": "sha256:fb30d8917f0bd2a2830c4594e9b865490b0e31def802f990708d76a12603161f"
+      "hash": "sha256:f3d562ea400035714c3a9c7db94dfc12f3665979c3d556c4aa18570cfbaf27d8"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_browser_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5425,
-      "hash": "sha256:cec366659bfd456964a87fdbaa285f5c462d7a721a840f4d212ea4cffda9b20d"
+      "hash": "sha256:08e29beeaa0955a3877aa8eef1661581c747ca2fdfd92d1aaebd372eb3289bf2"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_browser_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5425,
-      "hash": "sha256:ce60df8155d079e49624815441e6b016a0f2bc2bfc182a7fbd46ec3a68220a74"
+      "hash": "sha256:ecad394e1b330f216dcfebd1dd29dc4e0261300b0364423b15b2868aec229eb3"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_browser_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5405,
-      "hash": "sha256:a418bf95dd6bf8674d42d95b9fdaaecf2c837181266d467443ca46d070808b3c"
+      "hash": "sha256:5fc73f7024484ae0eb6ff12103652961eec2d81ae5851c91a4634e62f735055d"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_bun_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5558,
-      "hash": "sha256:5fd4f41e41952d81b49ad134116bbeb5315a925d7911ea6aa7539333e5fba5f0"
+      "hash": "sha256:c690f5e7ca628165f08485e5343c54cb590e8b355c6f317e4c4861fa709950c5"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_bun_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5564,
-      "hash": "sha256:3a4ad35d09bed2eeba0a3ae43f41831f135aed64828c194d499cab8c818f1a54"
+      "hash": "sha256:e2e509f242811c9593e2fc7488391f89d83dc8c8601646e061a37e16c365510a"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_bun_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5558,
-      "hash": "sha256:a9e7dbe42708ce45a80308471e4c5aebae058a73a3b0a959934efda3d3a9069a"
+      "hash": "sha256:e72bc88ac0a38a5a8d48e77854851d91f1bf4fc00efa5bb5bb30a6445ea79909"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_node_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5588,
-      "hash": "sha256:eff60c4b997768f5d2a4b434062aadc7f63214513470c38f771576396d30f3f6"
+      "hash": "sha256:c9e1afe4008414e724f11826b9849de9428b43a2b4adc1816b26ed920babf5a9"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_node_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5598,
-      "hash": "sha256:4a54c6fb8eb793dd463ae39ba160f67ce0db5ddda44ab46c2bd3fe166160870a"
+      "hash": "sha256:606368e0a82f7da84e388063e7dd27f13bb5ad313c697afd9027ae576cd0601d"
     },
     {
       "path": "data/rows/doppler_gemma-3-270m-it-q4k-ehf16-af32_generation_node_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5588,
-      "hash": "sha256:73dc526a45126908d9d236feb8fda2ca04dd6897c9485b8015e42c27d47f4afc"
+      "hash": "sha256:47b4895cb724099017f90fb99007d86adaa9acf39e7ca081e80a3dd0834a6cf1"
     },
     {
       "path": "data/rows/doppler_gemma-4-12b-it-text-q4k-ehf16-af16_support.json",
       "sizeBytes": 3767,
-      "hash": "sha256:3b85599048b223f3658291469f9dd295505660688142a6559083174f2182d142"
+      "hash": "sha256:f77021b9b4a5682a60fd79d82a893f24c2bb8eaa986996571bcdecbd4ad096bf"
     },
     {
       "path": "data/rows/doppler_gemma-4-12b-it-text-q4k-ehf16-af32_support.json",
       "sizeBytes": 3767,
-      "hash": "sha256:eb57de07fe8f27b062606e20a3fc4475499fc3e6ca66d950f7345a106fbccfd5"
+      "hash": "sha256:024a331c5a69321d85df4fff8291fa8997c7fb020fcfc550a8fc710556c7c0a6"
     },
     {
       "path": "data/rows/doppler_gemma-4-12b-it-text-w4a16-ct-ehf16-af16_support.json",
       "sizeBytes": 3821,
-      "hash": "sha256:0eab9174ada914666e79b8b858dd5320331b468c27c6e029ac1acc3b17fd2bde"
+      "hash": "sha256:d81d25751d9d5f5b7f57b40800e70f8e4f5f93302c2e23b7309df4307e20684d"
     },
     {
       "path": "data/rows/doppler_gemma-4-31b-it-text-q4k-ehf16-af16_support.json",
       "sizeBytes": 3768,
-      "hash": "sha256:2525a9c83ea05c82c08e90db058785007a62c3881f35dd04ace5c2120419b3c5"
+      "hash": "sha256:053ab898d0110e1b10e280cc56535e43e95da694be8ebe1609394e6d7b3dd438"
     },
     {
       "path": "data/rows/doppler_gemma-4-31b-it-text-q4k-ehf16-af32_support.json",
       "sizeBytes": 3768,
-      "hash": "sha256:f78b9151791846f55f6ff4244534b68a891ce61b9fc730b1b76761d49ee21436"
+      "hash": "sha256:2ddd7c4e831a6b3732f46bfa3e9955df6a63e3356aff4219b5f94e0e00235666"
     },
     {
       "path": "data/rows/doppler_gemma-4-e2b-it-q4k-ehf16-af16-int4ple_support.json",
       "sizeBytes": 4041,
-      "hash": "sha256:fb7d8ec7be62793b97bdb6f7bacc875f7d8094801f3112db1ca901df7517292c"
+      "hash": "sha256:adc8d1dc6d02fbf52890baa3989f4cffe16d58cf5ac6cabebd5eb16f464a6d29"
     },
     {
       "path": "data/rows/doppler_gemma-4-e2b-it-q4k-ehf16-af32-int4ple_generation_browser_p064-d064-t0-k1_parity.json",
       "sizeBytes": 5446,
-      "hash": "sha256:3c03ce4334ece821942879aa53a7fdbee8d1d86345fcd44674adf99b49d14a52"
+      "hash": "sha256:3d34af388920d411d6ca13c06fe3ad5a6d0a1b4b1406d4c895ba653aa27c7f2b"
     },
     {
       "path": "data/rows/doppler_gemma-4-e2b-it-q4k-ehf16-af32_generation_pending.json",
       "sizeBytes": 4298,
-      "hash": "sha256:16ff4292b27e6d60aacc0ec5f69302000bcb541d38b25cb0b8ff524b63e13383"
+      "hash": "sha256:51e708c849153f756976553942f3c7fc01ea46e5c456015f43b0206841b42e76"
     },
     {
       "path": "data/rows/doppler_google-embeddinggemma-300m-q4k-ehf16-af32_embedding_2026-07-04T15_45_00.000Z.json",
       "sizeBytes": 5953,
-      "hash": "sha256:fd05b484e7b0cd2261bd466aeda2a57e721c4f3135029d08e3e9d2f344585997"
+      "hash": "sha256:be2d8e62dd33da35bf1655a616e6928958274a08a2a91e6baf592456024c420f"
     },
     {
       "path": "data/rows/doppler_lfm2-5-1-2b-instruct-q4k-ehf16-af32_support.json",
       "sizeBytes": 3290,
-      "hash": "sha256:78d927b02b2c7f7c166ead648d44196b61a1e353983ee93c165dbe410114f3b4"
+      "hash": "sha256:e4d3ab42585d89799ce5730264bb96d8c17c4d5cba0d9ab0861b2fd050280660"
     },
     {
       "path": "data/rows/doppler_minicpm4-0-5b-f16-af32_support.json",
       "sizeBytes": 3279,
-      "hash": "sha256:431082255bf8c8a6ff5cc9aae024bcca4b10b9d65d6764db5fa7de934ffabcc5"
+      "hash": "sha256:3d264a555a93b05dca2ded23ac7d12b61a1fce384445ca8a3d0181f86fda3895"
     },
     {
       "path": "data/rows/doppler_muse-glimmer-30b-text-bf16-af32_support.json",
       "sizeBytes": 3372,
-      "hash": "sha256:9912e21fbf95cd1334544f5a55cab2cb5cb3460c95dcbb09eee9e103546b16f5"
+      "hash": "sha256:8290ebc1b0cb8f342b5cfd51673ccf5ccad14d657cc4df05c4f11bdca50ccc83"
     },
     {
       "path": "data/rows/doppler_muse-glimmer-30b-text-f16-af32_support.json",
       "sizeBytes": 3346,
-      "hash": "sha256:0747a07b22cab92a0716dfeccb0d860f1ec2f4030619c6613a3562b152a81a19"
+      "hash": "sha256:25b2b183922eb50aa8ab5aa0b4be91f3b264413c88aa1b0d9d05abace5779c27"
     },
     {
       "path": "data/rows/doppler_nucleotide-transformer-v2-50m-f32-af32_support.json",
       "sizeBytes": 3532,
-      "hash": "sha256:77d558b8c78e947a4fd4a9b72124243b7320117e23875c40d439754fe8af0f63"
+      "hash": "sha256:e402b0e7a10b01add8cf018725fc627f807d1de20596b57d3958b264a801dc1f"
     },
     {
       "path": "data/rows/doppler_qwen-3-5-0-8b-q4k-ehaf16_generation_browser_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5697,
-      "hash": "sha256:14be76a34dd90710fb51108c110221200b5f0bcfdc69dcef4ddbd7e4f26885f8"
+      "hash": "sha256:40fade0cd549673022a68e31f757b6b54983369a821cd1b98d684ba7cd1e2bcd"
     },
     {
       "path": "data/rows/doppler_qwen-3-5-0-8b-q4k-ehaf16_generation_browser_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5698,
-      "hash": "sha256:0a1fa2a79d2130989998f0d3d757568556bb4c76dbdac2a3915091ec01832c25"
+      "hash": "sha256:dc678dcb61dc792466ede88476a3c764329f10a7a185156a5313e171c0cf2007"
     },
     {
       "path": "data/rows/doppler_qwen-3-5-2b-q4k-ehaf16_generation_browser_p064-d064-t0-k1_throughput.json",
       "sizeBytes": 5670,
-      "hash": "sha256:06cc41d7552f7f0a614c06ddd57afec360eb44f08399425603f246ddbe9b6319"
+      "hash": "sha256:9646a7de1a3d971a960e439676682ccd444bac6f58a82094d13c8379075beea8"
     },
     {
       "path": "data/rows/doppler_qwen-3-5-2b-q4k-ehaf16_generation_browser_p256-d128-t0-k1_throughput.json",
       "sizeBytes": 5672,
-      "hash": "sha256:8dfe7d8ca67b2147dc82c0d089903eba6863283230cd7cd9e94d8d6a5fe00661"
+      "hash": "sha256:907a7cb6317cd7007ace8722c43ec34c9f9cba80c04be25a127d1d2064da107a"
     },
     {
       "path": "data/rows/doppler_qwen-3-5-2b-q4k-ehaf16_generation_browser_p512-d128-t0-k1_throughput.json",
       "sizeBytes": 5670,
-      "hash": "sha256:efa495b2a7fa9c24657648e174282ce6afa5c3f89e39de1c66e452fc1bcf2e04"
+      "hash": "sha256:b8286958f0d6a0c7faeed3dddfdbb54307db467ea2b482592f069c04eb68bfd4"
     },
     {
       "path": "data/rows/doppler_qwen-3-6-27b-q4k-eaf16_support.json",
       "sizeBytes": 3289,
-      "hash": "sha256:6a7a54724beadf74c642cf45d0a8bd1115023c592844ef34a88e59ea2f9ccc3f"
+      "hash": "sha256:4a2d3f594e9015749c77de9646d4dbdadfd4af7023bd100c217527c2e4f5c5f7"
     },
     {
       "path": "data/rows/doppler_qwen-3-6-27b-q4k-ehaf16_support.json",
       "sizeBytes": 3699,
-      "hash": "sha256:a2a4ea5cdce38c8b5979b194cd98397cbcd79a0b1f8bb596041373c8f5dd44d4"
+      "hash": "sha256:bd3c7b9743ba86f41215e902f05d6a7df49764ddce6cdcf270e14bbc3f7c975f"
     },
     {
       "path": "data/rows/doppler_qwen-3-embedding-0-6b-q4k-ehf16-af32_embedding_2026-07-10T01_14_55.731Z.json",
       "sizeBytes": 5943,
-      "hash": "sha256:82a78a084c162f1078e2c925167ade9637674ff55ebff1518d2263d74d4364fd"
+      "hash": "sha256:9f19bc62978705ac87647bf22a4c0eec4b336c6e79431ba9749ba5202d88cfff"
     },
     {
       "path": "data/rows/doppler_qwen-3-reranker-0-6b-f16-af32_support.json",
       "sizeBytes": 3388,
-      "hash": "sha256:88da8359bba31652e2c619ad8c7ff463da815f03ac650cd355ec4848a410a1dc"
+      "hash": "sha256:8e44130f6e53763ff720402c3bd1070e7d5bf0c8d9b83b3c6dbc5e0cffe64cfa"
     },
     {
       "path": "data/rows/doppler_qwen-3-reranker-0-6b-q4k-ehf16-af32_rerank_2026-07-10T01_44_50.047Z.json",
       "sizeBytes": 5892,
-      "hash": "sha256:1bfbf61771b8e12185bbcd29ff3caa8d8e386edb9be7d1f6eaa769eb78324bee"
+      "hash": "sha256:c95f650b3798f4c97059e8b6a960019cfe5c628bf99274e3438613ef18590afa"
     },
     {
       "path": "data/rows/doppler_qwen3-8-27b-text-f16-af32_support.json",
       "sizeBytes": 3589,
-      "hash": "sha256:5ef7d60fdd36d32a964d12750b0ec82cb31f166294142d76b041592e1135f656"
+      "hash": "sha256:855589789ebebf0de7609ab2d4b1efe6600cb4a229d9212fc9168eff269ae89a"
     },
     {
       "path": "data/rows/doppler_translategemma-4b-1b-enes-q4k-ehf16-af32_support.json",
       "sizeBytes": 3632,
-      "hash": "sha256:3b01224176a00093d0adb660567177c423d07e24ef08330fb9e291abfb974372"
+      "hash": "sha256:545880b9f93fb171e011f6f72940167b2223b60c4a12ffa2503a236f9924c3b9"
     },
     {
       "path": "data/rows/doppler_translategemma-4b-it-q4k-ehf16-af32_generation_pending.json",
       "sizeBytes": 4362,
-      "hash": "sha256:cf481b8b57fc6a5da527dcc264ce6beac49a4db8e4769ba0a67c4f4c53ca1e54"
+      "hash": "sha256:59495b26054d3f5566aa180d4a3bc10035a43f7a7abcd3145474c4c678b16714"
     },
     {
       "path": "design/VENDORED.json",
@@ -11729,6 +11729,6 @@
       "hash": "sha256:31c1f1ce2561d21fe7717b651ac0365ac4a12257696a5ac527a97cb1e3aeccca"
     }
   ],
-  "inputHash": "sha256:510a6443ed51eba4c19f87116d8d5db1f6f9834fbb29c8da54f20a221f68fa4a",
-  "outputHash": "sha256:84fa01d0f24d25f45fbfba53ff2ba760524ad3e15ee4c35161c9440329069cc7"
+  "inputHash": "sha256:537e39e6ea27efbae12f8b58d7e6ca809287519fd560893575759b8d6abbd6b3",
+  "outputHash": "sha256:8673d3473c838c8a28f2bddef9887d7cfa9747718d869e79f432089dbb482408"
 }

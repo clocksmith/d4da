@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "completedAt": "2026-11-08T02:54:03.282Z",
+  "checks": [
+    {
+      "url": "https://d4da.com/bench/#/models",
+      "viewport": 390,
+      "width": 390,
+      "models": 31,
+      "analytics": []
+    },
+    {
+      "url": "https://d4da.com/bench/#/models",
+      "viewport": 320,
+      "width": 320,
+      "models": 31,
+      "analytics": []
+    },
+    {
+      "url": "https://d4da.com/doppler/atlas/#qwen-3-5-2b-q4k-ehaf16",
+      "anchor": true,
+      "models": 26,
+      "analytics": []
+    }
+  ]
+}
