@@ -2,7 +2,7 @@
 
 Production: https://d4da.com/doppler/
 
-The deployed demo is pinned to Doppler `b3869fc3`, with Dialogue, Model activity
+The first three-section deployment was pinned to Doppler `b3869fc3`, with Dialogue, Model activity
 and Precision effects. Only `/doppler/` assets changed in this deployment. The
 Firebase world target republishes the hosting tree; no other sibling source
 synchronization was run. Runtime source bytes retain the previously checked
@@ -29,3 +29,14 @@ Acceptance: Doppler reachability/shell checks, D4DA hosting/privacy checks,
 preview and production browser controls, plus the separately recorded physical
 check. Boundary effects: D4DA hosts the pinned Doppler UI/runtime; Reploid and
 Jupiter services were not modified.
+
+## Catalog-label follow-up
+
+The follow-up deployment pins `75b822de`, restoring published catalog labels,
+including configuration suffixes. `catalog-label-followup.json` checks all six
+rendered picker entries against the deployed catalog, the three section headings,
+and horizontal overflow at 1280 and 390 pixels, with no page errors. This is a
+rendered UI check without inference; the physical result above remains bound to
+its original `b3869fc3` release. The focused model-label test and hosted preview
+browser contract also passed before this deployment. In-progress activity-grid
+source edits that appeared afterward were not staged, synchronized or deployed.
