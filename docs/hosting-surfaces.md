@@ -244,12 +244,13 @@ Primary URL map:
 - `/doppler` -> `doppler/index.html`
 - `/doppler/` -> `doppler/index.html`
 - `/doppler/*` -> hosted Doppler demo/runtime/catalog assets
-- `/doppler/atlas` -> 301 to `/doppler/atlas/` -> `doppler/atlas/index.html`, the
+- `/doppler/atlas` -> `doppler/atlas/index.html` (Firebase adds the trailing slash), the
   Doppler model atlas: weight counts, formats, load paths and pipelines read from
   Doppler's code and manifests at the commit stamped on the page
-- `/bench` -> 301 to `/bench/` -> `bench/index.html`, Bench Explorer over Doppler,
-  Doe and Reploid evidence. The trailing slash is required because its assets and
-  data use relative URLs.
+- `/bench` -> `bench/index.html`, Bench Explorer over Doppler, Doe and Reploid
+  evidence. Its assets and data use relative URLs, so it needs the trailing slash.
+  Firebase adds it for directory indexes; an explicit `/bench` -> `/bench/`
+  redirect loops, because redirect matching ignores the trailing slash.
 - `/dream` -> `dream/index.html`
 - `/grid` -> `grid/index.html` (legacy Grid compatibility surface)
 - `/reploid` -> `reploid/index.html`

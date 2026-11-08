@@ -115,16 +115,6 @@
       ],
       "redirects": [
         {
-          "source": "/bench",
-          "destination": "/bench/",
-          "type": 301
-        },
-        {
-          "source": "/doppler/atlas",
-          "destination": "/doppler/atlas/",
-          "type": 301
-        },
-        {
           "source": "/doe",
           "destination": "https://github.com/clocksmith/fawn/tree/main/runtime",
           "type": 301
