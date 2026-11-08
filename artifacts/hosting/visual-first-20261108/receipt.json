@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "completedAt": "2026-11-08T11:54:21.073Z",
+  "url": "https://d4da.com/bench/",
+  "checks": [
+    {
+      "width": 1280,
+      "document": 1280,
+      "title": "Performance",
+      "graphTop": 495.15625,
+      "tableClosed": true,
+      "notesClosed": true,
+      "graphs": 1
+    },
+    {
+      "width": 390,
+      "document": 390,
+      "title": "Performance",
+      "graphTop": 624.921875,
+      "tableClosed": true,
+      "notesClosed": true,
+      "graphs": 1
+    },
+    {
+      "width": 320,
+      "document": 320,
+      "title": "Performance",
+      "graphTop": 647.3125,
+      "tableClosed": true,
+      "notesClosed": true,
+      "graphs": 1
+    }
+  ],
+  "statusBars": 3,
+  "consoleErrors": []
+}
