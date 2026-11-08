@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "url": "https://d4da.com/bench/",
+  "completedAt": "2026-11-08T12:09:28.412Z",
+  "checks": [
+    {
+      "width": 1280,
+      "height": 900,
+      "document": 1280,
+      "share": 0.8466666666666667,
+      "menuClosed": true,
+      "rowsClosed": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "document": 390,
+      "share": 0.8431390699052133,
+      "menuClosed": true,
+      "rowsClosed": true
+    },
+    {
+      "width": 320,
+      "height": 720,
+      "document": 320,
+      "share": 0.8333333333333334,
+      "menuClosed": true,
+      "rowsClosed": true
+    }
+  ]
+}
