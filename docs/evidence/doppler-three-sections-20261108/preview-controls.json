@@ -1,0 +1,15 @@
+{
+  "schema": "doppler.demo-hosted-controls-check/v1",
+  "status": "passed",
+  "createdAtUtc": "2026-11-08T12:10:37.332Z",
+  "entrypoint": "/doppler/",
+  "executionClass": "mocked-contract",
+  "journey": {
+    "catalogRendered": true,
+    "modelSelected": true,
+    "modelLoaded": true,
+    "generationCompleted": true
+  },
+  "shellManifestDigest": "sha256:3075a0c8849e212793f40b66ad3a7056b370e65609799b21e820c92f895f0194",
+  "fatalConsoleErrors": []
+}
