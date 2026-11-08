@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:45375aa66b415eb250e2d02555f8a1bb78e68ad83b6fb7532611864024963c28';
-export const CACHE_NAME = 'doppler-world-shell-45375aa66b415eb2';
+export const SHELL_MANIFEST_DIGEST = 'sha256:56937b2da34159e3ae5143a28a1eccd92bf2728d124ad3912eda9a437b4b3bbb';
+export const CACHE_NAME = 'doppler-world-shell-56937b2da34159e3';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -30,9 +30,14 @@ export const APP_SHELL = Object.freeze([
   "/doppler/demo/styles/rd-tokens.css",
   "/doppler/demo/styles/rd.css",
   "/doppler/demo/sw.js",
+  "/doppler/demo/ui/activation-grid/config.json",
+  "/doppler/demo/ui/activation-grid/data.js",
+  "/doppler/demo/ui/activation-grid/index.js",
+  "/doppler/demo/ui/activation-grid/styles.css",
   "/doppler/demo/ui/chat-markdown.js",
   "/doppler/demo/ui/dom.js",
   "/doppler/demo/ui/precision-replay/index.js",
+  "/doppler/demo/ui/precision-replay/live.js",
   "/doppler/demo/ui/state.js",
   "/doppler/demo/ui/styles/app.css",
   "/doppler/demo/ui/styles/demo-components.css",
@@ -141,6 +146,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/config/runtime-merge.js",
   "/doppler/src/config/runtime.js",
   "/doppler/src/config/runtime/profiles/default.json",
+  "/doppler/src/config/runtime/profiles/demo-f16-comparison.json",
   "/doppler/src/config/runtime/profiles/low-memory.json",
   "/doppler/src/config/runtime/profiles/production.json",
   "/doppler/src/config/runtime/profiles/throughput.json",
@@ -210,6 +216,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/converter/execution-graph/kv-storage.js",
   "/doppler/src/converter/execution-graph/validation.js",
   "/doppler/src/converter/quantizer.js",
+  "/doppler/src/debug/activation-trace.js",
   "/doppler/src/debug/capture-policy.js",
   "/doppler/src/debug/config.js",
   "/doppler/src/debug/history.js",
