@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:fb314810f44178363109229aeb7ff6270bdf0f98b06b3de22bbe0bdf918301c7';
-const CACHE_NAME = 'doppler-world-shell-fb314810f4417836';
+const SHELL_MANIFEST_DIGEST = 'sha256:86adc295e0a1c9ecaa7e3238320287e4727bbd0f386b0ec9d7ca72a6c05176dc';
+const CACHE_NAME = 'doppler-world-shell-86adc295e0a1c9ec';
 const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -36,7 +36,11 @@ const APP_SHELL = Object.freeze([
   "/doppler/demo/ui/activation-grid/config.json",
   "/doppler/demo/ui/activation-grid/data.js",
   "/doppler/demo/ui/activation-grid/index.js",
+  "/doppler/demo/ui/activation-grid/modes.json",
+  "/doppler/demo/ui/activation-grid/recording-codec.js",
   "/doppler/demo/ui/activation-grid/styles.css",
+  "/doppler/demo/ui/activation-grid/validation.js",
+  "/doppler/demo/ui/activation-grid/views.js",
   "/doppler/demo/ui/chat-markdown.js",
   "/doppler/demo/ui/dom.js",
   "/doppler/demo/ui/precision-replay/index.js",
@@ -115,6 +119,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/config/generation-contract.json",
   "/doppler/src/config/heterogeneous-attention-contract.js",
   "/doppler/src/config/initial-execution-identity.js",
+  "/doppler/src/config/inspection/activity-stages.json",
   "/doppler/src/config/inspection/observation-policies.json",
   "/doppler/src/config/kernel-path-loader.js",
   "/doppler/src/config/kernel-registry-contract.js",
@@ -220,6 +225,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/converter/execution-graph/validation.js",
   "/doppler/src/converter/quantizer.js",
   "/doppler/src/debug/activation-trace.js",
+  "/doppler/src/debug/activity-trace.js",
   "/doppler/src/debug/capture-policy.js",
   "/doppler/src/debug/config.js",
   "/doppler/src/debug/history.js",
@@ -491,6 +497,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/shared/clipped-linear.js",
   "/doppler/src/inference/pipelines/text.js",
   "/doppler/src/inference/pipelines/text/abort-contract.js",
+  "/doppler/src/inference/pipelines/text/activity-weights.js",
   "/doppler/src/inference/pipelines/text/attention/attn-config.js",
   "/doppler/src/inference/pipelines/text/attention/cache-cast.js",
   "/doppler/src/inference/pipelines/text/attention/dispatch-params.js",
@@ -611,6 +618,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/lifecycle.js",
   "/doppler/src/inference/pipelines/text/linear-attention-ab-fusion.js",
   "/doppler/src/inference/pipelines/text/linear-attention.js",
+  "/doppler/src/inference/pipelines/text/linear-attention/activity.js",
   "/doppler/src/inference/pipelines/text/linear-attention/norm-ab.js",
   "/doppler/src/inference/pipelines/text/linear-attention/plan.js",
   "/doppler/src/inference/pipelines/text/linear-attention/state-checkpoint.js",
