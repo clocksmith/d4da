@@ -30,7 +30,7 @@ interface KpRecord {
 }
 
 export class KpIndexFetcher {
-  private readonly baseUrl = 'https://kp.gfz-potsdam.de/app/json/';
+  private readonly baseUrl = 'https://kp.gfz.de/app/json/';
 
   async fetchSeries(years: number = 5): Promise<Result<FetchResult, ApiError>> {
     const end = new Date();
@@ -81,7 +81,7 @@ export class KpIndexFetcher {
         const d = new Date(p.eventTime);
         const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
         const prev = byDay.get(key) ?? 0;
-        if (p.value > prev) byDay.set(key, p.value);
+        if (!byDay.has(key) || p.value > prev) byDay.set(key, p.value);
       }
 
       const daily: TimeSeriesPoint[] = [];

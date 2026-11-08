@@ -13,9 +13,10 @@ import './styles/components/rotating-four.css';
 
 const Rooms = lazy(() => import('./app/rooms/RoomApp').then(module => ({ default: module.RoomApp })));
 function App() {
-  const [explorer, setExplorer] = useState(location.hash === '#explorer');
+  const isExplorer = () => !/^#rooms(?:\/|$)/.test(location.hash);
+  const [explorer, setExplorer] = useState(isExplorer);
   useEffect(() => {
-    const change = () => setExplorer(location.hash === '#explorer');
+    const change = () => setExplorer(isExplorer());
     addEventListener('hashchange', change); return () => removeEventListener('hashchange', change);
   }, []);
   return explorer ? <MainApp /> : <Suspense fallback={<div className="room-boot" role="status"><LoadingFour label="Opening rooms" /></div>}><Rooms /></Suspense>;

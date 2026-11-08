@@ -5,6 +5,16 @@ financial research first, with a general time-series core**.
 
 **Bring your series. Forecast together. Reproduce every update.**
 
+## Exploration restored (owner direction, 2026-11-07)
+
+Restore the earlier cross-domain chart and discovery experience at the app's
+front door. A visitor should see usable captured data, compare dates and patterns,
+search other sources, and import local series without first creating a room.
+Forecasting rooms remain available for investigations; the September room
+contracts below still apply there. Source dates, provenance and the distinction
+between captured examples and current retrieval remain explicit. This is a
+presentation/product expansion, not evidence of forecast quality or peer custody.
+
 ## The product
 
 A room holds one question, the observations relevant to it, competing forecasts,

@@ -916,4 +916,70 @@ export const FEED_CATALOG = {
     source: {"url":"https://fenix.fao.org/faostat/api/v1/en/data/PP","provider":"FAO FAOSTAT","method":"Public REST API (no key required)","metadata":{"commodity":"cocoa"}},
     license: {"type":"cc_by","redistributionAllowed":true,"url":"https://www.fao.org/contact-us/terms/en/","notes":"FAO data is freely available under CC-BY"},
   },
+  createAuroraAttentionFeed: {
+    "name": "Aurora Attention (Wikipedia)",
+    "description": "Daily user-classified views of the English Aurora article. Counts pageviews, not unique people; does not establish awareness or causation.",
+    "category": "social",
+    "tags": [
+        "wikipedia",
+        "attention",
+        "pageviews",
+        "aurora",
+        "daily"
+    ],
+    "unit": "views",
+    "coverage": {
+        "start": 1435708800000,
+        "frequency": "daily",
+        "timezone": "UTC"
+    },
+    "source": {
+        "url": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/Aurora/daily",
+        "provider": "Wikimedia",
+        "method": "Public Analytics API",
+        "metadata": {
+            "article": "Aurora",
+            "agent": "user",
+            "days": 365
+        }
+    },
+    "license": {
+        "type": "cc0",
+        "redistributionAllowed": true,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+},
+  createEarthquakeAttentionFeed: {
+    "name": "Earthquake Attention (Wikipedia)",
+    "description": "Daily user-classified views of the English Earthquake article. Counts pageviews, not unique people; does not establish awareness or causation.",
+    "category": "social",
+    "tags": [
+        "wikipedia",
+        "attention",
+        "pageviews",
+        "earthquake",
+        "daily"
+    ],
+    "unit": "views",
+    "coverage": {
+        "start": 1435708800000,
+        "frequency": "daily",
+        "timezone": "UTC"
+    },
+    "source": {
+        "url": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/Earthquake/daily",
+        "provider": "Wikimedia",
+        "method": "Public Analytics API",
+        "metadata": {
+            "article": "Earthquake",
+            "agent": "user",
+            "days": 365
+        }
+    },
+    "license": {
+        "type": "cc0",
+        "redistributionAllowed": true,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+},
 } satisfies Record<string, Definition>;

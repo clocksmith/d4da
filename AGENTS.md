@@ -5,6 +5,14 @@ first, with a general time-series core. Preserve authorized historical data,
 source revisions, reproducible input cutoffs, and portable investigations.
 The user approved streaming, forecasting, and workrooms on 2026-09-05.
 
+## Current front-door direction (2026-11-07)
+
+The owner requested restoring the older cross-domain chart/exploration experience
+at data.d4da.com. Open the explorer at `/`; retain forecasting rooms under
+`#rooms` and `#rooms/<id>`. This expands presentation intent without weakening
+room, source-custody or permission contracts. Captured examples must remain
+labeled and separate from origin/cache records.
+
 ## Git workflow: direct to main
 
 - Commit on the owning repo's `main` and push to `origin/main`. No feature

@@ -1,0 +1,28 @@
+{
+  "base": "http://127.0.0.1:5194/",
+  "at": "2026-11-08T02:33:38.553Z",
+  "browser": "157.0.8103.38",
+  "headless": true,
+  "checks": [
+    "captured chart opens with DuckDB assets unavailable",
+    "root is the explorer and a chart is visible above the catalog",
+    "rendered canvas contains colored traces",
+    "capture dates retain the year",
+    "keyed-source snapshots are available without an origin API key",
+    "comparison reload preserves selection and snapshot mode",
+    "table exposes actual observations with UTC dates",
+    "export retains snapshot identity and content digest",
+    "failed source retrieval preserves both prior lines",
+    "failure clears loading controls",
+    "controlled origin requests reach the actual fetch path",
+    "late origin results cannot overwrite a newer comparison",
+    "cache hits clear loading and do not bypass local data",
+    "search compares both sides of a question",
+    "forecast room library remains reachable",
+    "return from rooms restores comparison",
+    "phone layout has no horizontal page overflow",
+    "phone chart stays in viewport",
+    "no browser page exceptions"
+  ],
+  "errors": []
+}

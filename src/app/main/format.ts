@@ -9,6 +9,6 @@ export function formatValue(val: number): string {
 export function formatDate(ts: number): string {
   if (!Number.isFinite(ts)) return '\u2014';
   const d = new Date(ts);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 

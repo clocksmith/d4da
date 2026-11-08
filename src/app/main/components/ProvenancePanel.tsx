@@ -44,7 +44,8 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
     seriesId: series.id,
     label: series.label,
     provider: series.provider,
-    sourceUrl: metadata?.sourceUrl ?? null,
+    sourceUrl: series.capturedSource?.url ?? metadata?.sourceUrl ?? null,
+    capturedSource: series.capturedSource ?? null,
     route: series.source,
     peerId: series.peerId ?? null,
     contentHash,
@@ -96,7 +97,7 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
       <summary>Provenance and receipt</summary>
       <dl className="d4-provenance__grid">
         <dt>Route</dt>
-        <dd>{series.source.toUpperCase()}{series.peerId ? ` via peer ${series.peerId.slice(0, 12)}` : ''}</dd>
+        <dd>{series.source === 'demo' ? 'Captured snapshot' : series.source.toUpperCase()}{series.peerId ? ` via peer ${series.peerId.slice(0, 12)}` : ''}</dd>
         <dt>Provider</dt>
         <dd>{metadata?.provider ?? series.provider}</dd>
         <dt>Coverage</dt>
@@ -111,9 +112,12 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
         <dd className="d4-provenance__hash">
           {contentHash ?? (hashError ? 'digest unavailable' : 'computing SHA-256…')}
         </dd>
+        {series.capturedSource && <><dt>Retained source digest</dt><dd className="d4-provenance__hash">{series.capturedSource.hash}</dd>
+          {series.capturedSource.capturedAt && <><dt>Source captured</dt><dd>{series.capturedSource.capturedAt}</dd></>}
+        </>}
       </dl>
-      {metadata?.sourceUrl && (
-        <a href={metadata.sourceUrl} target="_blank" rel="noopener noreferrer">
+      {(series.capturedSource?.url ?? metadata?.sourceUrl) && (
+        <a href={series.capturedSource?.url ?? metadata?.sourceUrl} target="_blank" rel="noopener noreferrer">
           Open original source
         </a>
       )}

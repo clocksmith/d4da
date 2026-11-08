@@ -40,7 +40,7 @@ export const SeriesTable: FunctionComponent<{
       <table className="d4-table">
         <thead>
           <tr style={{ position: 'sticky', top: 0, background: 'var(--d4-bg-surface)' }}>
-            <th style={{ width: '180px' }}>Time</th>
+            <th style={{ width: '180px' }}>Time (UTC)</th>
             {series.map((s) => (
               <th key={s.id} className="d4-th--right" style={{ color: s.color }}>
                 {s.label}
@@ -54,7 +54,7 @@ export const SeriesTable: FunctionComponent<{
             return (
               <tr key={i}>
                 <td className="d4-td--mono d4-text-muted">
-                  {new Date(t).toLocaleString()}
+                  {new Date(t).toISOString().replace('T', ' ').replace('.000Z', '')}
                 </td>
                 {series.map((s) => {
                   const value = asOfValue(s, t);

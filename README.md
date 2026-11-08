@@ -10,6 +10,12 @@ A room has four actions: open a question, add streams, compare forecasts, and
 share or fork the investigation. Local use should not require a wallet, cloud
 inference account, or contribution obligation.
 
+The app opens the cross-domain Data Explorer: captured historical comparisons,
+calendar-aligned charts, source search and local import. Forecasting rooms remain
+under `#rooms` (existing `#rooms/<id>` links are preserved). Examples are labeled
+snapshots, not live source retrievals, and are never inserted into the archive
+cache as if downloaded from their origin.
+
 ## Current state
 
 Local rooms ingest CSV and seven starter sources, retain corrections and

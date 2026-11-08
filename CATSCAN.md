@@ -4,8 +4,8 @@ Parent: none
 
 ## Target
 
-Enable authorized, reproducible time-series investigations through shared
-forecasting rooms, financial research first. [VISION](docs/VISION.md) owns intent.
+Enable cross-domain time-series exploration as the front door, with shared
+forecasting rooms for deeper, reproducible investigations. [VISION](docs/VISION.md) owns intent.
 
 ## Authority
 

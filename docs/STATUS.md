@@ -11,6 +11,37 @@ with a general time-series core. [SPEC](SPEC.md) owns the contracts. Current
 implementation evidence follows; the original audit remains below as historical
 adverse evidence.
 
+## Explorer restoration: 2026-11-07
+
+The owner requested restoring the cross-domain chart experience at the front door.
+`/` now opens the explorer; `#rooms` and `#rooms/<id>` retain forecasting rooms.
+This is a presentation change, not new qualification of forecasting or peer sharing.
+
+The chart uses a shared timestamp domain instead of stretching each series by row
+index. Captures load independently of DuckDB, retain their dates and source identity,
+and never enter the origin cache. Failed and superseded comparisons preserve the
+accepted chart. Cache/peer early returns now release loading state. Query-string
+reloads preserve the selected comparison and view.
+
+Four retained 2025 captures add daily maximum GFZ Kp, global USGS magnitude-4.5+
+earthquake counts, and English Wikipedia Aurora/Earthquake user pageviews. Source
+responses, compressed/raw hashes, acquisition times and reductions are retained in
+`src/data/explorer-captures.json` and `public/explorer-data/`. These are historical
+snapshots, not live measurements or causal evidence. Missing source days fail the
+capture build; the incomplete transit-source candidate was not included.
+
+Verification: TypeScript passed; 95 focused unit checks and five design checks
+passed. The production preview passed 20 Chrome browser checks, including blocked
+DuckDB, real canvas pixels, snapshots without origin keys, reload, table/receipt,
+failed and superseded fetches, cache reuse, search, room navigation and 390px layout.
+See [retained evidence](../artifacts/explorer/20261107-repair/README.md).
+Controlled FRED replies are explicitly test fixtures, not live-source evidence.
+
+The existing Reploid forecasting package and signed room WebRTC transport remain.
+Reploid's general swarm interface is not a verified drop-in replacement for the
+room lease, identity and permission contracts; this release makes no new claim of
+Reploid transport integration or multi-device qualification.
+
 ## Live starter-source updates: 2026-09-06
 
 All seven starter rooms now connect their captured histories to current source

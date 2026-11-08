@@ -19,8 +19,9 @@ function devRewrites(): Plugin {
           '/d4da': '/apps/d4da/index.html',
           '/d4da/': '/apps/d4da/index.html',
         };
-        if (req.url && rewrites[req.url]) {
-          req.url = rewrites[req.url];
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        if (rewrites[url.pathname]) {
+          req.url = rewrites[url.pathname] + url.search;
         }
         next();
       });

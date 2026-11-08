@@ -75,11 +75,12 @@ export class WikipediaFetcher {
     project: string = 'en.wikipedia',
     startDate: string,
     endDate: string,
-    granularity: 'daily' | 'monthly' = 'daily'
+    granularity: 'daily' | 'monthly' = 'daily',
+    agent: 'all-agents' | 'user' = 'all-agents'
   ): Promise<Result<WikipediaPageviewsResponse, ApiError>> {
     // URL encode the article title
     const encodedArticle = encodeURIComponent(article);
-    const url = `${this.baseUrl}/${project}/all-access/all-agents/${encodedArticle}/${granularity}/${startDate}/${endDate}`;
+    const url = `${this.baseUrl}/${project}/all-access/${agent}/${encodedArticle}/${granularity}/${startDate}/${endDate}`;
 
     try {
       const response = await fetch(url, {
@@ -120,7 +121,8 @@ export class WikipediaFetcher {
   async getDailyPageviews(
     article: string,
     days: number = 365,
-    project: string = 'en.wikipedia'
+    project: string = 'en.wikipedia',
+    agent: 'all-agents' | 'user' = 'all-agents'
   ): Promise<Result<TimeSeriesPoint[], ApiError>> {
     const now = Date.now();
     const endDate = new Date(now - 24 * 60 * 60 * 1000); // Yesterday (today's data may be incomplete)
@@ -135,7 +137,7 @@ export class WikipediaFetcher {
       normalizedArticle,
       project,
       formatDate(startDate),
-      formatDate(endDate)
+      formatDate(endDate), 'daily', agent
     );
 
     if (!result.ok) {
@@ -147,7 +149,7 @@ export class WikipediaFetcher {
       const year = parseInt(item.timestamp.slice(0, 4));
       const month = parseInt(item.timestamp.slice(4, 6)) - 1;
       const day = parseInt(item.timestamp.slice(6, 8));
-      const dateTs = new Date(year, month, day).getTime();
+      const dateTs = Date.UTC(year, month, day);
 
       return {
         eventTime: timestamp(dateTs),
@@ -169,7 +171,8 @@ export class WikipediaFetcher {
   async fetchSeries(
     article: string,
     days: number = 365,
-    project: string = 'en.wikipedia'
+    project: string = 'en.wikipedia',
+    agent: 'all-agents' | 'user' = 'all-agents'
   ): Promise<Result<FetchResult, ApiError>> {
     const fetchedAt = timestamp(Date.now());
     const normalizedArticle = article.replace(/ /g, '_');
@@ -177,9 +180,9 @@ export class WikipediaFetcher {
     const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const formatDate = (d: Date) => d.toISOString().split('T')[0].replace(/-/g, '');
 
-    const sourceUrl = `${this.baseUrl}/${project}/all-access/all-agents/${encodeURIComponent(normalizedArticle)}/daily/${formatDate(startDate)}/${formatDate(endDate)}`;
+    const sourceUrl = `${this.baseUrl}/${project}/all-access/${agent}/${encodeURIComponent(normalizedArticle)}/daily/${formatDate(startDate)}/${formatDate(endDate)}`;
 
-    const pointsResult = await this.getDailyPageviews(article, days, project);
+    const pointsResult = await this.getDailyPageviews(article, days, project, agent);
 
     if (!pointsResult.ok) {
       return pointsResult;

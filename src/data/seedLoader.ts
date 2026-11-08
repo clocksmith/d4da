@@ -1,9 +1,8 @@
 /**
  * Seed Loader
  *
- * On first app load, seeds OPFS/DuckDB with pre-fetched historical data
- * bundled at build time. Transparent to the rest of the app — series IDs
- * are the sole dedup key, decoupled from how data was obtained.
+ * Captured historical examples, read independently of DuckDB. The explorer
+ * keeps them labeled and outside the origin/cache namespace.
  *
  * The room capture catalog supplies the release examples.
  * Run `npm run prepare:starters` to reconstruct public/data/seed.json offline.
@@ -21,6 +20,9 @@ export interface SeedEntry {
   /** Parallel value array. */
   v: number[];
   sourceHash?: string;
+  sourceUrl?: string;
+  capturedAt?: string;
+  note?: string;
   attribution?: string;
   licenseUrl?: string;
 }
@@ -31,12 +33,27 @@ interface SeedFile {
   series: SeedEntry[];
 }
 
+export function parseSeedFile(value: unknown): SeedFile | null {
+  if (!value || typeof value !== 'object') return null;
+  const seed = value as Partial<SeedFile>;
+  if (seed.version !== 1 || typeof seed.generated !== 'string' || !Array.isArray(seed.series)) return null;
+  const ids = new Set<string>();
+  for (const entry of seed.series) {
+    if (!entry || typeof entry.id !== 'string' || !entry.id || ids.has(entry.id)
+      || !Array.isArray(entry.t) || !Array.isArray(entry.v) || !entry.t.length || entry.t.length !== entry.v.length
+      || entry.t.some((t, i) => !Number.isFinite(t) || (i > 0 && t <= entry.t[i - 1]!))
+      || entry.v.some(v => !Number.isFinite(v))) return null;
+    ids.add(entry.id);
+  }
+  return seed as SeedFile;
+}
+
 let seedFilePromise: Promise<SeedFile | null> | null = null;
 
 async function readSeedFile(): Promise<SeedFile | null> {
   if (!seedFilePromise) {
     seedFilePromise = fetch('/data/seed.json')
-      .then(async (response) => response.ok ? await response.json() as SeedFile : null)
+      .then(async (response) => response.ok ? parseSeedFile(await response.json()) : null)
       .catch(() => null);
   }
   return seedFilePromise;
@@ -54,6 +71,10 @@ export async function getBundledSnapshot(seriesId: string): Promise<SeedEntry | 
 export async function hasBundledSnapshots(): Promise<boolean> {
   const seed = await readSeedFile();
   return Boolean(seed?.series.length);
+}
+
+export async function getBundledSnapshots(): Promise<SeedEntry[]> {
+  return (await readSeedFile())?.series ?? [];
 }
 
 /**

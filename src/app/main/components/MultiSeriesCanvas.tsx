@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { precomputeCPUVectors, type CPUAnimationVectors } from '../../../lib/gpu-animation';
 import type { TransitionState } from '../../../lib/renderer';
 import { formatValue } from '../format';
+import { chartTimeDomain, timeFraction, nearestObservation } from '../chart-time';
 
 export type CanvasSeries = {
   id: string;
@@ -30,6 +31,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
   emphasizedIds?: Set<string> | null;
 }> = ({ width, height, series, onHover, transition, emphasizedIds }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pixelRatio = Math.min(globalThis.devicePixelRatio || 1, 2);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const transitionRef = useRef<TransitionState | null>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -60,6 +62,8 @@ export const MultiSeriesCanvas: FunctionComponent<{
     if (!canvas || series.length === 0) return;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const domain = chartTimeDomain(series);
 
     const padding = 20;
     const chartHeight = height - padding * 2;
@@ -98,7 +102,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
 
       if (s.timestamps.length <= 1) {
         if (s.timestamps.length === 1) {
-          const x = chartLeft + chartWidth / 2;
+          const x = chartLeft + timeFraction(s.timestamps[0]!, domain) * chartWidth;
           const y = height / 2;
           ctx.fillStyle = s.color;
           ctx.beginPath();
@@ -161,7 +165,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
       const numAnimPoints = currentTransition ? currentTransition.delays.length : 0;
 
       for (let i = 0; i < s.timestamps.length; i += stride) {
-        const x = chartLeft + (i / (s.timestamps.length - 1)) * chartWidth;
+        const x = chartLeft + timeFraction(s.timestamps[i]!, domain) * chartWidth;
 
         let value = vals[i];
         const seriesVectors = animVectorsPerSeriesRef.current[idx];
@@ -208,7 +212,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
     ctx.globalAlpha = 1.0;
 
     return { chartLeft, chartWidth, chartHeight, padding };
-  }, [height, series, width]);
+  }, [height, series, width, pixelRatio]);
 
   const animStartRef = useRef<number>(0);
   const phaseDuration = 433;
@@ -263,9 +267,10 @@ export const MultiSeriesCanvas: FunctionComponent<{
     const { chartLeft, chartWidth, padding } = layout;
 
     if (mousePos && series[0] && series[0].timestamps.length > 1) {
-      const dataIndex = Math.round(((mousePos.x - chartLeft) / chartWidth) * (series[0].timestamps.length - 1));
-      const clampedIndex = Math.max(0, Math.min(dataIndex, series[0].timestamps.length - 1));
-      const crossX = chartLeft + (clampedIndex / (series[0].timestamps.length - 1)) * chartWidth;
+      const domain = chartTimeDomain(series);
+      const fraction = Math.max(0, Math.min(1, (mousePos.x - chartLeft) / chartWidth));
+      const time = domain[0] + fraction * (domain[1] - domain[0]);
+      const crossX = chartLeft + fraction * chartWidth;
 
       ctx.strokeStyle = '#555';
       ctx.lineWidth = 1;
@@ -276,19 +281,19 @@ export const MultiSeriesCanvas: FunctionComponent<{
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const values = series.map((s) => ({
-        label: s.label,
-        value: s.values[Math.min(clampedIndex, s.values.length - 1)] ?? 0,
-        color: s.color,
-      }));
-      const ts = series[0].timestamps[clampedIndex]!;
-      onHover?.({ x: crossX, date: new Date(ts).toLocaleString(), values });
+      const values = series.flatMap(s => {
+        const index = nearestObservation(s.timestamps, time);
+        return index === null ? [] : [{ label: s.label, value: s.values[index]!, color: s.color,
+          observedAt: new Date(s.timestamps[index]!).toISOString().slice(0, 10) }];
+      });
+      onHover?.({ x: crossX, date: new Date(time).toISOString().slice(0, 10), values });
 
       values.forEach((v, idx) => {
         const y = padding + 12 + idx * 14;
         ctx.fillStyle = v.color;
         ctx.font = '10px monospace';
-        ctx.fillText(`${v.label}: ${formatValue(v.value)}`, chartLeft + 4, y);
+        ctx.textAlign = 'left';
+        ctx.fillText(`${v.label.replace(/ \(.*\)$/, '')}: ${formatValue(v.value)} · ${v.observedAt}`, chartLeft + 4, y, chartWidth - 8);
       });
     } else {
       onHover?.(null);
@@ -312,15 +317,18 @@ export const MultiSeriesCanvas: FunctionComponent<{
       ref={canvasRef}
       role="img"
       aria-label={`Historical time-series chart for ${series.map((entry) => entry.label).join(', ')}. Use the Table view for accessible values.`}
-      width={width}
-      height={height}
+      width={Math.round(width * pixelRatio)}
+      height={Math.round(height * pixelRatio)}
       style={{
         display: 'block',
+        width: `${width}px`,
+        height: `${height}px`,
+        maxWidth: '100%',
         cursor: 'crosshair',
         border: '1px solid var(--d4-border-subtle)',
         borderRadius: 'var(--d4-radius-md)',
       }}
-      onMouseMove={handleMouseMove as any}
+      onPointerMove={event => handleMouseMove(event)}
       onMouseLeave={handleMouseLeave}
     >
       Historical time-series chart. Use the Table view for accessible values.

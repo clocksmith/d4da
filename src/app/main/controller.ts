@@ -12,7 +12,7 @@ import { generateTransitionDelays, type TransitionState } from '../../lib/render
 import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, getNetworkSignaling, type PeerId } from '../../network';
 import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
 import { getBootstrapFeeds } from '../../data/bootstrap';
-import { getBundledSnapshot, hasBundledSnapshots } from '../../data/seedLoader';
+import { getBundledSnapshots, type SeedEntry } from '../../data/seedLoader';
 
 import { createVerifiedData, verifiedDataRegistry } from '../../network/verified-data';
 import { SeriesExchange } from '../../network/series-exchange';
@@ -82,6 +82,17 @@ function readDeviceTabInventories(nowMs: number): Set<string> {
   return available;
 }
 
+function capturedSeries(source: DataSourceDef, data: SeedEntry, colorIndex: number): SeriesData {
+  return { id: source.id, label: source.label,
+    timestamps: new Float64Array(data.t), values: new Float64Array(data.v),
+    color: SERIES_COLORS[colorIndex % SERIES_COLORS.length]!, source: 'demo',
+    provider: source.provider, license: sourceLicense(source), pointCount: data.t.length,
+    loadedAt: Date.now(), capturedSource: data.sourceHash ? { hash: data.sourceHash, url: data.sourceUrl, capturedAt: data.capturedAt, transformation: data.note } : undefined,
+    note: 'Captured through ' + new Date(data.t.at(-1)!).toISOString().slice(0, 10)
+      + '. ' + (data.note ?? '')
+      + '. ' + (data.attribution ?? '') + (data.licenseUrl ? ' · ' + data.licenseUrl : '') };
+}
+
 export function useMainController() {
   const exchangeRef = useRef<SeriesExchange | null>(null);
   // Services (singleton per hook lifetime)
@@ -138,7 +149,10 @@ export function useMainController() {
   const [searchPlaceholder, setSearchPlaceholder] = useState(SEARCH_PLACEHOLDERS[0]!);
 
   const [isDemo, setIsDemo] = useState(false);
-  const [seedReady, setSeedReady] = useState(false);
+  const [snapshots, setSnapshots] = useState<Map<string, SeedEntry> | null>(null);
+  const comparisonRevision = useRef(0);
+  const pendingFetches = useRef(new Map<string, symbol>());
+  useEffect(() => () => { comparisonRevision.current++; clearAnimTimeouts(); }, []);
 
   // Transition animation state
   const [transition, setTransition] = useState<TransitionState | null>(null);
@@ -162,6 +176,9 @@ export function useMainController() {
     clearAnimTimeouts();
     const runId = ++animRunIdRef.current;
     const oldSeries = seriesRef.current;
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setTransition(null); setSeries(newSeries); seriesRef.current = newSeries; return;
+    }
     const animT0 = performance.now();
 
     console.log(`[Anim] replaceSeriesAnimated: runId=${runId}, old=${oldSeries.length} series, new=${newSeries.length} series`);
@@ -311,6 +328,8 @@ export function useMainController() {
 
   const ingestFiles = useCallback(async (files: FileList) => {
     if (!files.length) return;
+    const revision = ++comparisonRevision.current;
+    stopDemo();
     await handleFileDrop(db, files, setStatus);
 
     const lastFile = files[0]!;
@@ -322,6 +341,7 @@ export function useMainController() {
 
     try {
       const res = await db.querySeries(seriesId);
+      if (revision !== comparisonRevision.current) return;
       {
         const filtered = seriesRef.current.filter((s) => s.id !== seriesId);
         const newSeries: SeriesData = {
@@ -339,7 +359,6 @@ export function useMainController() {
         };
         replaceSeriesAnimated([...filtered, newSeries]);
       }
-      stopDemo();
       setStatus(`Loaded ${res.timestamps.length.toLocaleString()} points`);
     } catch (err) {
       console.error('Could not query dropped series:', err);
@@ -679,12 +698,20 @@ export function useMainController() {
     };
   }, []);
 
-  // DB init + seed
+  // Examples render immediately; database/network initialization is independent.
+  useEffect(() => {
+    let active = true;
+    void getBundledSnapshots().then(entries => {
+      if (active) setSnapshots(new Map(entries.map(entry => [entry.id, entry])));
+    });
+    return () => { active = false; };
+  }, []);
+
+  // Database is needed for uploads and archive retrieval, not captured charts.
   useEffect(() => {
     db.init()
-      .then(async () => {
-        setStatus('Ready');
-        setSeedReady(await hasBundledSnapshots());
+      .then(() => {
+        setStatus(previous => previous === 'Initializing Worker...' ? 'Ready' : previous);
       })
       .catch((err) => {
         console.error('Initialization failed:', err);
@@ -732,101 +759,99 @@ export function useMainController() {
     // since runQuestion handles stopDemo itself.
     if (!onResult) {
       stopDemo();
-      setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
     }
 
+    const revision = onResult ? comparisonRevision.current : ++comparisonRevision.current;
+    const token = Symbol(query.id);
+    pendingFetches.current.set(query.id, token);
+    const current = () => comparisonRevision.current === revision;
+    const accept = (entry: SeriesData) => {
+      if (!current()) return;
+      if (onResult) onResult(entry);
+      else replaceSeriesAnimated([...seriesRef.current.filter(s => s.id !== query.id), entry]);
+    };
     const startTime = performance.now();
     setLoadingIds((prev) => new Set([...prev, query.id]));
     setCurrentQuery(query.id);
 
-    // 1) Cache
     try {
-      if (bypassLocalCache) throw new Error('Explicit network fetch');
-      const cached = await db.querySeries(query.id);
-      if (cached.timestamps.length > 0) {
-        const latencyMs = Math.round(performance.now() - startTime);
-        const sizeBytes = calcSize(cached.timestamps, cached.values);
-        logFetch({ seriesId: query.id, label: query.label, source: 'cache', points: cached.timestamps.length, latencyMs, sizeBytes, note: '☛ Cache hit' });
-        setStatus(`★ ${query.label} (cache)`);
+      // 1) Cache
+      try {
+        if (bypassLocalCache) throw new Error('Explicit network fetch');
+        const cached = await db.querySeries(query.id);
+        if (cached.timestamps.length > 0) {
+          const latencyMs = Math.round(performance.now() - startTime);
+          const sizeBytes = calcSize(cached.timestamps, cached.values);
+          logFetch({ seriesId: query.id, label: query.label, source: 'cache', points: cached.timestamps.length, latencyMs, sizeBytes, note: '☛ Cache hit' });
+          current() && setStatus(`★ ${query.label} (cache)`);
 
-        const license = sourceLicense(query);
-        {
-          const entry: SeriesData = {
-            id: query.id,
-            label: query.label,
-            timestamps: cached.timestamps,
-            values: cached.values,
-            color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
-            source: 'cache',
-            provider: query.provider,
-            license,
-            pointCount: cached.timestamps.length,
-            loadedAt: Date.now(),
-            note: 'Local cache hit; the content digest is recomputed, but this cache schema does not retain the original retrieval time.',
-          };
-          if (onResult) {
-            onResult(entry);
-          } else {
-            const filtered = seriesRef.current.filter((s) => s.id !== query.id);
-            replaceSeriesAnimated([...filtered, entry]);
+          const license = sourceLicense(query);
+          {
+            const entry: SeriesData = {
+              id: query.id,
+              label: query.label,
+              timestamps: cached.timestamps,
+              values: cached.values,
+              color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
+              source: 'cache',
+              provider: query.provider,
+              license,
+              pointCount: cached.timestamps.length,
+              loadedAt: Date.now(),
+              note: 'Local cache hit; the content digest is recomputed, but this cache schema does not retain the original retrieval time.',
+            };
+            accept(entry);
           }
+          addToLocalData(query.id, license);
+          return;
         }
-        addToLocalData(query.id, license);
-        return;
+      } catch {
+        // ignore cache miss errors
       }
-    } catch {
-      // ignore cache miss errors
-    }
 
-    // 2) P2P
-    const mesh = getNetworkMesh();
-    if (mesh && mesh.getStats().directPeers > 0) {
-      setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
-      const p2pResult = await exchangeRef.current?.request(query.id, { timeoutMs: 5000 });
-      if (p2pResult) {
-        const latencyMs = Math.round(performance.now() - startTime);
-        const sizeBytes = calcSize(p2pResult.timestamps, p2pResult.values);
-        logFetch({ seriesId: query.id, label: query.label, source: 'p2p', peerId: p2pResult.peerId, points: p2pResult.timestamps.length, latencyMs, sizeBytes, note: '☛ P2P fetch' });
-        setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
+      // 2) P2P
+      const mesh = getNetworkMesh();
+      if (mesh && mesh.getStats().directPeers > 0) {
+        current() && setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
+        const p2pResult = await exchangeRef.current?.request(query.id, { timeoutMs: 5000 });
+        if (p2pResult) {
+          const latencyMs = Math.round(performance.now() - startTime);
+          const sizeBytes = calcSize(p2pResult.timestamps, p2pResult.values);
+          logFetch({ seriesId: query.id, label: query.label, source: 'p2p', peerId: p2pResult.peerId, points: p2pResult.timestamps.length, latencyMs, sizeBytes, note: '☛ P2P fetch' });
+          current() && setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
 
-        await db.insertPoints(
-          p2pResult.timestamps.map((ts, i) => ({ seriesId: query.id, eventTime: ts, ingestTime: Date.now(), value: p2pResult.values[i]! })),
-          query.id,
-        );
+          await db.insertPoints(
+            p2pResult.timestamps.map((ts, i) => ({ seriesId: query.id, eventTime: ts, ingestTime: Date.now(), value: p2pResult.values[i]! })),
+            query.id,
+          );
 
-        const license = sourceLicense(query);
-        {
-          const entry: SeriesData = {
-            id: query.id,
-            label: query.label,
-            timestamps: new Float64Array(p2pResult.timestamps),
-            values: new Float64Array(p2pResult.values),
-            color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
-            source: 'p2p',
-            peerId: p2pResult.peerId,
-            provider: query.provider,
-            license,
-            pointCount: p2pResult.timestamps.length,
-            loadedAt: Date.now(),
-            note: query.limitations?.[0],
-          };
-          if (onResult) {
-            onResult(entry);
-          } else {
-            const filtered = seriesRef.current.filter((s) => s.id !== query.id);
-            replaceSeriesAnimated([...filtered, entry]);
+          const license = sourceLicense(query);
+          {
+            const entry: SeriesData = {
+              id: query.id,
+              label: query.label,
+              timestamps: new Float64Array(p2pResult.timestamps),
+              values: new Float64Array(p2pResult.values),
+              color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
+              source: 'p2p',
+              peerId: p2pResult.peerId,
+              provider: query.provider,
+              license,
+              pointCount: p2pResult.timestamps.length,
+              loadedAt: Date.now(),
+              note: query.limitations?.[0],
+            };
+            accept(entry);
           }
+
+          addToLocalData(query.id, license);
+          return;
         }
-
-        addToLocalData(query.id, license);
-        return;
       }
-    }
 
-    // 3) API fallback (last resort)
-    setStatus(`☁ Fetching ${query.label} from API...`);
+      // 3) API fallback (last resort)
+      current() && setStatus(`☁ Fetching ${query.label} from API...`);
 
-    try {
       const { points, source, note } = await fetchExplorerSeries(query,
         isApiKeyProvider(query.provider) ? getApiKey(query.provider) ?? undefined : undefined);
 
@@ -884,26 +909,24 @@ export function useMainController() {
           loadedAt: Date.now(),
           note: note ?? query.limitations?.[0],
         };
-        if (onResult) {
-          onResult(entry);
-        } else {
-          const filtered = seriesRef.current.filter((s) => s.id !== query.id);
-          replaceSeriesAnimated([...filtered, entry]);
-        }
+        accept(entry);
       }
 
       addToLocalData(query.id, license);
-      setStatus(`★ ${query.label}`);
+      current() && setStatus(`★ ${query.label}`);
     } catch (err) {
       console.error('Fetch failed:', err);
-      setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
+      current() && setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setLoadingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(query.id);
-        return next;
-      });
-      setCurrentQuery((prev) => (prev === query.id ? null : prev));
+      if (pendingFetches.current.get(query.id) === token) {
+        pendingFetches.current.delete(query.id);
+        setLoadingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(query.id);
+          return next;
+        });
+        setCurrentQuery((prev) => (prev === query.id ? null : prev));
+      }
     }
   }, [addNotice, addToLocalData, db, logFetch, replaceSeriesAnimated, stopDemo]);
 
@@ -987,7 +1010,7 @@ export function useMainController() {
     const resolved: DataSourceDef[] = [];
 
     for (const ds of question.datasets) {
-      const match = findMatchingSource(ds);
+      const match = dataSources.find(source => source.id === ds.id) ?? findMatchingSource(ds);
       if (match) {
         resolved.push(match);
         continue;
@@ -1023,112 +1046,75 @@ export function useMainController() {
    * Returns matching DataSourceDefs ranked by relevance.
    */
   const searchDatasets = useCallback((query: string): SearchResult[] => {
-    // Get a generous pool, then filter to sources the user can actually fetch
-    const KEY_PROVIDERS = ['fred', 'noaa', 'epa', 'bls'];
-    const raw = searchIndex.searchCorrelation(query, 4);
-    const available = raw.filter(r => {
-      const src = dataSources.find(s => s.id === r.entry.id);
-      if (!src || !src.supported) return false;
-      if (KEY_PROVIDERS.includes(src.provider) && !getApiKey(src.provider as 'fred' | 'noaa' | 'epa' | 'bls')) return false;
-      return true;
-    });
-    return available.slice(0, 3);
+    return searchIndex.searchCorrelation(query, 1).filter(result =>
+      dataSources.some(source => source.id === result.entry.id && source.supported)).slice(0, 3);
   }, [searchIndex, dataSources]);
 
   const runQuestion = useCallback(async (
     question: (typeof EXAMPLE_QUESTIONS)[0],
     selectedIds?: Set<string>,
-    {
-      autoplay = false,
-      allowDemoFallback = false,
-    }: { autoplay?: boolean; allowDemoFallback?: boolean } = {},
+    { snapshot = false, preferSnapshots = false }: { snapshot?: boolean; preferSnapshots?: boolean } = {},
   ) => {
-    if (!autoplay) {
-      setSeries([]);
-      stopDemo();
-    }
-
-    let matchedSources = getQuestionSources(question);
-    if (selectedIds && selectedIds.size > 0) {
-      matchedSources = matchedSources.filter((s) => selectedIds.has(s.id));
-    }
-    if (matchedSources.length === 0) return;
-
-    const newHighlightIds = new Set(matchedSources.map((s) => s.id));
-    setHighlightedSourceIds(newHighlightIds);
-
-    // Bundled snapshots stay outside the origin/cache namespace.
-    if (autoplay) {
-      setIsDemo(true);
-      setNotices([]);
-      const collected: SeriesData[] = [];
-      for (let i = 0; i < matchedSources.length; i++) {
-        const src = matchedSources[i]!;
-        try {
-          const snapshot = await getBundledSnapshot(src.id);
-          if (snapshot?.t.length) {
-            const license = sourceLicense(src);
-            collected.push({
-              id: src.id,
-              label: src.label,
-              timestamps: new Float64Array(snapshot.t),
-              values: new Float64Array(snapshot.v),
-              color: SERIES_COLORS[i % SERIES_COLORS.length]!,
-              source: 'demo',
-              provider: src.provider,
-              license,
-              pointCount: snapshot.t.length,
-              loadedAt: Date.now(),
-              note: 'Captured snapshot through ' + new Date(snapshot.t.at(-1)!).toISOString().slice(0, 10) +
-                '; not a live retrieval. ' + (snapshot.attribution ?? '') + (snapshot.licenseUrl ? ' · ' + snapshot.licenseUrl : ''),
-            });
-          }
-        } catch { /* skip missing */ }
-      }
-      if (collected.length > 0) replaceSeriesAnimated(collected);
-      setStatus(`★ ${question.question}`);
-      return;
-    }
-
-    // Normal path: full fetch with loading UI
-    setStatus(`Loading: ${question.question}`);
-    const ids = matchedSources.map((s) => s.id);
-    setLoadingIds((prev) => new Set([...prev, ...ids]));
-
+    const revision = ++comparisonRevision.current;
+    stopDemo();
+    const matchedSources = getQuestionSources(question).filter(s => !selectedIds?.size || selectedIds.has(s.id));
+    if (!matchedSources.length) { addNotice('No supported sources match this comparison.'); return; }
+    setHighlightedSourceIds(new Set(matchedSources.map(s => s.id)));
     const collected: SeriesData[] = [];
-    await Promise.allSettled(
-      matchedSources.map((source, i) => fetchSeries(
-        source,
-        i,
-        (entry) => {
-          collected.push(entry);
-        },
-        { allowDemoFallback, bypassLocalCache: true },
-      ))
-    );
-
-    if (collected.length > 0) {
-      replaceSeriesAnimated(collected);
-      setStatus(`★ ${question.question}`);
+    if (snapshot) {
+      const available = new Map((await getBundledSnapshots()).map(entry => [entry.id, entry]));
+      if (revision !== comparisonRevision.current) return;
+      const missing = matchedSources.filter(s => !available.has(s.id));
+      if (missing.length) {
+        addNotice('No captured snapshot for ' + missing.map(s => s.label).join(', ') + '. Previous chart preserved.');
+        return;
+      }
+      for (const [i, source] of matchedSources.entries()) {
+        collected.push(capturedSeries(source, available.get(source.id)!, i));
+      }
     } else {
-      setStatus('☒ No origin series loaded');
-      addNotice('Origin data was unavailable. Choose “Use bundled snapshot” if you want to continue with explicitly labeled example data.');
+      setStatus(`Loading: ${question.question}`);
+      // Preserve documented retrieval order: local cache, authorized peers, origin.
+      await Promise.all(matchedSources.map((source, i) => {
+        const captured = preferSnapshots ? snapshots?.get(source.id) : null;
+        if (captured) { collected[i] = capturedSeries(source, captured, i); return; }
+        return fetchSeries(source, i, entry => { collected[i] = entry; });
+      }));
+      if (revision !== comparisonRevision.current) return;
+      if (collected.filter(Boolean).length !== matchedSources.length) {
+        addNotice('Not all requested sources could be loaded. Previous chart preserved; inspect System → Log or configure origin keys in Settings.');
+        return;
+      }
     }
+    if (revision !== comparisonRevision.current) return;
+    setIsDemo(collected.every(entry => entry.source === 'demo'));
+    setNotices([]);
+    replaceSeriesAnimated(collected);
+    setStatus(question.question);
+  }, [addNotice, fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo, snapshots]);
 
-    setLoadingIds((prev) => {
-      const next = new Set(prev);
-      ids.forEach((id) => next.delete(id));
-      return next;
-    });
-  }, [addNotice, db, fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo]);
+  const exploreSource = useCallback(async (source: DataSourceDef) => {
+    if (!snapshots?.has(source.id)) return fetchSeries(source);
+    ++comparisonRevision.current;
+    stopDemo();
+    const data = snapshots.get(source.id)!;
+    const previous = seriesRef.current.filter(s => s.id !== source.id);
+    replaceSeriesAnimated([...previous, capturedSeries(source, data, previous.length)]);
+  }, [fetchSeries, snapshots, stopDemo, replaceSeriesAnimated]);
+
+  const removeSeries = useCallback((id: string) => {
+    ++comparisonRevision.current;
+    stopDemo();
+    setSeries(previous => previous.filter(s => s.id !== id));
+  }, [stopDemo]);
 
   /**
    * Run a free-text query as if it were a question card.
    * Searches for matching datasets, then fetches and displays them.
    */
   const runSearchQuery = useCallback(async (query: string) => {
-    const results = searchIndex.searchCorrelation(query, 3);
-    if (results.length === 0) return;
+    const results = searchDatasets(query);
+    if (!results.length) { addNotice('No supported datasets match this search. Try a source from the catalog.'); return; }
 
     const datasets = results.map(r => ({
       id: r.entry.id,
@@ -1143,8 +1129,8 @@ export function useMainController() {
       datasets,
     };
 
-    await runQuestion(syntheticQuestion);
-  }, [searchIndex, runQuestion]);
+    await runQuestion(syntheticQuestion, undefined, { preferSnapshots: true });
+  }, [searchDatasets, snapshots, runQuestion, addNotice]);
 
   return {
     dataSources,
@@ -1182,7 +1168,8 @@ export function useMainController() {
     handleLogoClick,
     searchPlaceholder,
     isDemo,
-    snapshotAvailable: seedReady,
+    snapshots,
+    snapshotAvailable: Boolean(snapshots?.size),
 
     peerStatus,
 
@@ -1197,6 +1184,8 @@ export function useMainController() {
     disconnectWallet,
 
     fetchSeries,
+    exploreSource,
+    removeSeries,
     runQuestion,
     searchDatasets,
     runSearchQuery,

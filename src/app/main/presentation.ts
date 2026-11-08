@@ -15,11 +15,27 @@ export const EXAMPLE_QUESTIONS: Array<{
   datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[];
 }> = [
   {
+    question: 'Does the internet notice a solar storm?',
+    description: 'Daily geomagnetic activity beside Aurora pageviews. A full year of sky events and human attention.',
+    datasets: [
+      { id: 'kp_geomagnetic_index_gfz_potsd', label: 'Geomagnetic activity', provider: 'kpindex', params: { years: 5 } },
+      { id: 'aurora_attention_wikipedia', label: 'Aurora attention', provider: 'wikipedia', params: { article: 'Aurora', agent: 'user' } },
+    ],
+  },
+  {
+    question: 'Does earthquake attention outlast the shaking?',
+    description: 'Cataloged M4.5+ earthquakes versus Earthquake pageviews. Compare the spikes and the quiet stretches.',
+    datasets: [
+      { id: 'daily_earthquake_count_usgs', label: 'Daily earthquakes', provider: 'usgs', params: { queryType: 'daily_count', minMagnitude: 4.5 } },
+      { id: 'earthquake_attention_wikipedia', label: 'Earthquake attention', provider: 'wikipedia', params: { article: 'Earthquake', agent: 'user' } },
+    ],
+  },
+  {
     question: 'How do energy prices and interest rates move?',
     description: 'Compare WTI spot prices with the effective federal funds rate.',
     datasets: [
       { id: 'wti_crude_oil_price_fred', label: 'WTI spot price', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
-      { id: 'federal_funds_effective_rate_fr', label: 'Federal funds rate', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 'federal_funds_effective_rate_f', label: 'Federal funds rate', provider: 'fred', params: { seriesId: 'DFF' } },
     ],
   },
   {
@@ -35,7 +51,7 @@ export const EXAMPLE_QUESTIONS: Array<{
     description: 'Compare public AI pageviews and interest-rate history. Association does not establish a cause.',
     datasets: [
       { id: 'ai_interest_wikipedia', label: 'AI pageviews', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
-      { id: 'federal_funds_effective_rate_fr', label: 'Federal funds rate', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 'federal_funds_effective_rate_f', label: 'Federal funds rate', provider: 'fred', params: { seriesId: 'DFF' } },
     ],
   },
   {
@@ -49,20 +65,9 @@ export const EXAMPLE_QUESTIONS: Array<{
 ];
 
 export const SEARCH_PLACEHOLDERS = [
-  // Thematic — echoes the 4 autoplay questions
-  'AI attention vs semiconductors...',
-  'geomagnetic stress vs gold...',
-  'subway ridership vs volatility...',
-  'weather anomalies vs crude oil...',
-  // General exploration
-  'arxiv papers vs stock market...',
-  'wheat prices vs exchange rates...',
-  'npm downloads vs equities...',
-  'temperature vs energy prices...',
-  'developer adoption vs repricing...',
-  'commuter flows vs risk appetite...',
-  'food stress vs currencies...',
-  'research signals vs software stocks...',
+  'NYC Open-Meteo vs AI pageviews…',
+  'oil prices vs interest rates…',
+  'Search a topic, place or dataset…',
 ];
 
 export const D4DA_TAGLINES: Array<{ text: string; styled: boolean }> = [

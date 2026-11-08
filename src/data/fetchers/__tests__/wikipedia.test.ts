@@ -119,6 +119,17 @@ describe('WIKIPEDIA_ARTICLES Constants', () => {
 // =============================================================================
 
 describe('WikipediaFetcher.getPageviews', () => {
+  it('requests the declared user traffic filter instead of including automated traffic', async () => {
+    let requested = '';
+    installMockFetch(async url => {
+      requested = String(url);
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    });
+    try {
+      await new WikipediaFetcher().fetchSeries('Aurora', 365, 'en.wikipedia.org', 'user');
+      expect(requested).toContain('/en.wikipedia.org/all-access/user/Aurora/daily/');
+    } finally { restoreFetch(); }
+  });
   it('should parse successful response', async () => {
     const mockResponse = createMockPageviewsResponse('Bitcoin', 5);
 
@@ -441,9 +452,7 @@ describe('WikipediaFetcher.getDailyPageviews', () => {
 
       const point = result.value[0];
       const date = new Date(point.eventTime);
-      expect(date.getFullYear()).toBe(2024);
-      expect(date.getMonth()).toBe(5);
-      expect(date.getDate()).toBe(1);
+      expect(date.toISOString()).toBe('2024-06-01T00:00:00.000Z');
     } finally {
       restoreFetch();
     }

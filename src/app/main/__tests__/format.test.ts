@@ -94,6 +94,10 @@ describe('formatValue', () => {
 // =============================================================================
 
 describe('formatDate', () => {
+  it('preserves UTC observation dates and years across a multi-year comparison', () => {
+    expect(formatDate(Date.parse('2024-09-01T00:00:00Z'))).toBe('Sep 1, 2024');
+    expect(formatDate(Date.parse('2026-09-01T00:00:00Z'))).toBe('Sep 1, 2026');
+  });
   it('should format timestamp to readable date', () => {
     // January 1, 2024, 00:00:00 UTC
     const ts = new Date('2024-01-01T00:00:00Z').getTime();

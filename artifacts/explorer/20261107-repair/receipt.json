@@ -1,0 +1,14 @@
+{
+  "base": "http://127.0.0.1:5194/",
+  "at": "2026-11-08T02:28:58.706Z",
+  "browser": "157.0.8103.38",
+  "headless": true,
+  "checks": [
+    "captured chart opens with DuckDB assets unavailable",
+    "root is the explorer and a chart is visible above the catalog",
+    "rendered canvas contains colored traces",
+    "capture dates retain the year",
+    "keyed-source snapshots are available without an origin API key"
+  ],
+  "errors": []
+}

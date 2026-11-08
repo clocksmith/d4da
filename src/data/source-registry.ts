@@ -33,7 +33,7 @@ export const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
     coinbase: { type: 'api_tos', shareable: true, url: 'https://www.coinbase.com/legal/user_agreement' },
     coingecko: { type: 'api_tos', shareable: true, url: 'https://www.coingecko.com/en/terms' },
     openmeteo: { type: 'cc_by', shareable: true, url: 'https://open-meteo.com/en/terms' },
-    wikipedia: { type: 'cc_by_sa', shareable: true, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+    wikipedia: { type: 'cc0', shareable: true, url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
     github: { type: 'api_tos', shareable: true, url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service' },
     manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
     polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
@@ -313,7 +313,7 @@ export function buildDataSources(feeds: SourceDescription[]): DataSourceDef[] {
         }
         if (provider === 'wikipedia') {
             const article = (meta.article as string | undefined) ?? extractWikipediaArticleFromUrl(sourceUrl) ?? 'Bitcoin';
-            return { id, label: feed.name, provider: 'wikipedia', params: { article, days: meta.days ?? 90 }, category: feed.category, tags: feed.tags, supported: true };
+            return { id, label: feed.name, provider: 'wikipedia', params: { article, days: meta.days ?? 90, agent: meta.agent ?? 'all-agents' }, category: feed.category, tags: feed.tags, supported: true };
         }
         if (provider === 'github') {
             return { id, label: feed.name, provider: 'github', params: { repoPath: meta.repoPath ?? extractGitHubRepoPathFromUrl(sourceUrl) ?? 'bitcoin/bitcoin' }, category: feed.category, tags: feed.tags, supported: true };

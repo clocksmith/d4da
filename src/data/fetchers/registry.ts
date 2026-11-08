@@ -38,7 +38,7 @@ const operations: Record<string, Operation> = {
     wikipedia: async (params) => {
         const { WikipediaFetcher } = await import('./wikipedia');
         const wikipediaFetcher = new WikipediaFetcher();
-        const result = await wikipediaFetcher.fetchSeries(params.article as string, params.days as number);
+        const result = await wikipediaFetcher.fetchSeries(params.article as string, params.days as number, 'en.wikipedia.org', params.agent === 'user' ? 'user' : 'all-agents');
         return result;
     },
     github: async (params) => {

@@ -6,6 +6,8 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { parseSourcePairs, sourceRows } from '../src/rooms/source-data.ts';
+import { gunzipSync } from 'node:zlib';
+import { deriveCapturedSeries } from '../src/data/captured-series.ts';
 
 // Offline derivation only. Updating a capture requires explicitly replacing the
 // source bytes and its catalog digest; builds never fetch changing origin data.
@@ -42,6 +44,21 @@ for (const entry of catalog) {
   console.log(entry.id + ': ' + rows.length + ' observations, ' + summary.first + ' to ' + summary.last);
 }
 if (!check) await fs.writeFile(file, JSON.stringify(catalog, null, 2) + '\n');
+// Additional public explorer captures do not become forecasting-room templates.
+const captures = JSON.parse(await fs.readFile(new URL('../src/data/explorer-captures.json', import.meta.url), 'utf8'));
+for (const entry of captures) {
+  const stored = await fs.readFile(publicFile(entry.sourcePath));
+  assert.equal(digest(stored), entry.storedHash, entry.id + ': retained compressed bytes');
+  const raw = gunzipSync(stored);
+  assert.equal(digest(raw), entry.sourceHash, entry.id + ': exact origin bytes');
+  assert.equal(raw.length, entry.sourceBytes);
+  const values = deriveCapturedSeries(entry.parser, JSON.parse(raw), entry.start, entry.end);
+  assert.ok(!seed.series.some(series => series.id === entry.id), 'duplicate explorer ID');
+  seed.series.push({ id: entry.id, ...values, sourceHash: entry.sourceHash, sourceUrl: entry.sourceUrl,
+    capturedAt: entry.capturedAt, attribution: entry.attribution, licenseUrl: entry.licenseUrl, note: entry.note });
+  if (entry.capturedAt > seed.generated) seed.generated = entry.capturedAt;
+  console.log(entry.id + ': ' + values.t.length + ' captured daily observations');
+}
 const seedPath = new URL('../public/data/seed.json', import.meta.url);
 const seedBytes = Buffer.from(JSON.stringify(seed) + '\n');
 if (!check || prepareSeed) { await fs.mkdir(new URL('.', seedPath), { recursive: true }); await fs.writeFile(seedPath, seedBytes); }

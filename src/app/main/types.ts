@@ -18,6 +18,7 @@ export type SeriesData = {
   pointCount: number;
   loadedAt?: number;
   note?: string;
+  capturedSource?: { hash: string; url?: string; capturedAt?: string; transformation?: string };
 };
 
 export type FetchLogEntry = {

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "kp_geomagnetic_index_gfz_potsd",
+    "parser": "kp-daily-max",
+    "sourcePath": "/explorer-data/kp.json.gz",
+    "sourceHash": "sha256:324d39296ee21a2bda0636dc73d2feb445b82f74dda0659aff3052c9b9962c93",
+    "storedHash": "sha256:95c5c7151303f1a5c069e7ea53ee0fd463d15d5836244555b27e2eced37d7ee2",
+    "sourceBytes": 100286,
+    "sourceUrl": "https://kp.gfz.de/app/json/?start=2025-01-01T00:00:00Z&end=2026-01-01T00:00:00Z&index=Kp",
+    "capturedAt": "2026-11-08T02:38:29.857714+00:00",
+    "start": "2025-01-01",
+    "end": "2026-01-01",
+    "attribution": "GFZ German Research Centre for Geosciences",
+    "licenseUrl": "https://kp.gfz.de/en/",
+    "note": "Daily UTC maximum of eight three-hour Kp observations. Kp is a geomagnetic activity index, not an aurora sighting count."
+  },
+  {
+    "id": "daily_earthquake_count_usgs",
+    "parser": "usgs-daily-count",
+    "sourcePath": "/explorer-data/quake.json.gz",
+    "sourceHash": "sha256:d3ffd471e8c325998e648450988b9281a2377837449b9b8bfef0621200744f93",
+    "storedHash": "sha256:98bb37fa156d063feea4a6721f5c7b124c6c47bce41736797d471fcb6946d5d9",
+    "sourceBytes": 6130935,
+    "sourceUrl": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2025-01-01&endtime=2026-01-01&minmagnitude=4.5&eventtype=earthquake&orderby=time-asc&limit=20000",
+    "capturedAt": "2026-11-08T02:38:29.948396+00:00",
+    "start": "2025-01-01",
+    "end": "2026-01-01",
+    "attribution": "USGS Earthquake Hazards Program",
+    "licenseUrl": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "note": "Daily UTC count of cataloged global earthquakes with magnitude at least 4.5. Includes aftershocks; catalog is subject to revision."
+  },
+  {
+    "id": "aurora_attention_wikipedia",
+    "parser": "wikimedia-user",
+    "sourcePath": "/explorer-data/aurora.json.gz",
+    "sourceHash": "sha256:3820103663fb856c764a276b3cdba89309009d84064743d08bc7bc3dfa4d8d8e",
+    "storedHash": "sha256:693031f1581e52233b2d484b976fb51282ac861338a6e9ddedaa17d09fab17f8",
+    "sourceBytes": 52208,
+    "sourceUrl": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/Aurora/daily/2025010100/2025123100",
+    "capturedAt": "2026-11-08T02:38:29.949185+00:00",
+    "start": "2025-01-01",
+    "end": "2026-01-01",
+    "attribution": "Wikimedia Analytics: English Wikipedia, user traffic, all access methods",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Daily views of the English Aurora article, agent=user. Not unique people or confirmed sightings."
+  },
+  {
+    "id": "earthquake_attention_wikipedia",
+    "parser": "wikimedia-user",
+    "sourcePath": "/explorer-data/quake-attention.json.gz",
+    "sourceHash": "sha256:e95ee679c6ef7b820e63edd13faf66a49b7171fba043ceb3dd8ae0055aa43626",
+    "storedHash": "sha256:60a86e1c92d8f100f96c8eaf1e1162b205f2477ace45022b24ec56a5ecc1cb5d",
+    "sourceBytes": 53654,
+    "sourceUrl": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/Earthquake/daily/2025010100/2025123100",
+    "capturedAt": "2026-11-08T02:38:29.949824+00:00",
+    "start": "2025-01-01",
+    "end": "2026-01-01",
+    "attribution": "Wikimedia Analytics: English Wikipedia, user traffic, all access methods",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Daily views of the English Earthquake article, agent=user. Not unique people or local exposure."
+  }
+]

@@ -8,7 +8,8 @@ import { CorrelationPanel } from './components/CorrelationPanel';
 import { ApiKeyManager } from './components/ApiKeyManager';
 import { ProvenancePanel } from './components/ProvenancePanel';
 import { getApiKey, type ApiKeyProvider } from '../../lib/api-keys';
-import { formatDate, formatValue } from './format';
+import { formatDate } from './format';
+import { chartTimeDomain } from './chart-time';
 import { trackProductEvent } from '../../lib/product-analytics';
 
 const LazyNetworkPanel = lazy(async () => {
@@ -34,99 +35,16 @@ function getSourceBadgeClass(source: string) {
 }
 
 type ExampleQuestion = { question: string; description: string; datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[] };
-function QuestionCard({
-  question,
-  getQuestionSources,
-  runQuestion,
-  runSnapshot,
-  previewQuestionSources,
-  clearPreviewQuestionSources,
-  isAnyLoading,
-  loadingIds,
-  loadedSeriesIds,
-  missingKeyProviders,
-  snapshotAvailable,
-}: {
-  question: ExampleQuestion;
-  getQuestionSources: (q: ExampleQuestion) => { id: string; label: string; provider: string }[];
-  runQuestion: (q: ExampleQuestion) => void;
-  runSnapshot: (q: ExampleQuestion) => void;
-  previewQuestionSources: (q: ExampleQuestion) => void;
-  clearPreviewQuestionSources: () => void;
-  isAnyLoading: boolean;
-  loadingIds: Set<string>;
-  loadedSeriesIds: Set<string>;
-  missingKeyProviders: Set<string>;
-  snapshotAvailable: boolean;
+function QuestionCard({ question, selected, available, loading, onExplore }: {
+  question: ExampleQuestion; selected: boolean; available: boolean; loading: boolean;
+  onExplore: () => void;
 }) {
-  const allSources = useMemo(() => getQuestionSources(question), [question, getQuestionSources]);
-  const isCardLoading = allSources.some((s) => loadingIds.has(s.id));
-  const isCardDone = allSources.length > 0 && allSources.every((s) => loadedSeriesIds.has(s.id));
-  const isDisabled = isAnyLoading && !isCardLoading;
-
-  const hasMissingKey = allSources.some(
-    (source) => KEY_REQUIRED_PROVIDERS.has(source.provider) && missingKeyProviders.has(source.provider),
-  );
-
-  return (
-    <article
-      className="d4-card d4-question-card"
-      onMouseEnter={() => previewQuestionSources(question)}
-      onMouseLeave={() => clearPreviewQuestionSources()}
-      style={{
-        textAlign: 'left',
-        display: 'flex',
-        flexDirection: 'column',
-        opacity: isDisabled ? 0.45 : 1,
-        borderColor: isCardDone ? 'var(--d4-color-lime)' : undefined,
-        transition: 'opacity 0.2s, border-color 0.2s',
-      }}
-    >
-      <div style={{ color: 'var(--d4-text-primary)', fontWeight: 600, marginBottom: 'var(--d4-space-2)' }}>{question.question}</div>
-      <div className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginBottom: 'var(--d4-space-6)' }}>{question.description}</div>
-      <div style={{ display: 'flex', gap: 'var(--d4-space-3)', flexWrap: 'wrap', marginTop: 'auto' }}>
-        {allSources.map((s) => {
-          const isLoading = loadingIds.has(s.id);
-          const isDone = loadedSeriesIds.has(s.id);
-          const needsKey = KEY_REQUIRED_PROVIDERS.has(s.provider) && missingKeyProviders.has(s.provider);
-          return (
-            <span
-              key={s.id}
-              className={`d4-badge ${isDone ? 'd4-badge--success' : isLoading ? 'd4-badge--warning' : 'd4-badge--neutral'}`}
-              style={{ opacity: needsKey && !isDone && !isLoading ? 0.5 : 1 }}
-              title={needsKey ? `Requires ${s.provider.toUpperCase()} API key for origin data` : undefined}
-            >
-              {isLoading ? '↻' : isDone ? '✓' : '○'} {s.label}
-            </span>
-          );
-        })}
-      </div>
-      <div className="d4-question-card__actions">
-        <button
-          type="button"
-          className="d4-btn d4-btn--sm d4-btn--primary"
-          disabled={isDisabled || isCardLoading || hasMissingKey}
-          onClick={() => {
-            trackProductEvent('comparison_started', { mode: 'archive' });
-            runQuestion(question);
-          }}
-        >
-          {isCardLoading ? 'Loading archive…' : hasMissingKey ? 'Origin key required' : 'Load archive data'}
-        </button>
-        <button
-          type="button"
-          className="d4-btn d4-btn--sm d4-btn--ghost"
-          disabled={isDisabled || isCardLoading || !snapshotAvailable}
-          onClick={() => {
-            trackProductEvent('comparison_started', { mode: 'snapshot' });
-            runSnapshot(question);
-          }}
-        >
-          {snapshotAvailable ? 'Use bundled snapshot' : 'Snapshot unavailable'}
-        </button>
-      </div>
-    </article>
-  );
+  return <button type="button" className="d4-card d4-question-card" aria-pressed={selected}
+    disabled={!available || loading} onClick={onExplore}>
+    <span className="d4-question-card__label">{question.question}</span>
+    <span className="d4-text-muted">{question.description}</span>
+    <span className="d4-text-lime">{selected ? 'Viewing snapshot' : available ? 'Explore snapshot →' : 'Snapshot unavailable'}</span>
+  </button>;
 }
 
 export function MainApp() {
@@ -137,13 +55,10 @@ export function MainApp() {
     getQuestionSources,
 
     series,
-    setSeries,
     status,
     notices,
     highlightedSourceIds,
     previewSourceIds,
-    previewQuestionSources,
-    clearPreviewQuestionSources,
 
     isDragOver,
     setDragOver,
@@ -166,6 +81,7 @@ export function MainApp() {
     searchPlaceholder,
     isDemo,
     snapshotAvailable,
+    snapshots,
 
     peerStatus,
 
@@ -175,7 +91,8 @@ export function MainApp() {
     clearNotices,
 
 
-    fetchSeries,
+    exploreSource,
+    removeSeries,
     runQuestion,
     runSearchQuery,
     searchDatasets,
@@ -202,6 +119,7 @@ export function MainApp() {
   // Sources list: hide key-required sources by default
   const [showAllSources, setShowAllSources] = useState(false);
   const querySectionRef = useRef<HTMLElement>(null);
+  const chartSectionRef = useRef<HTMLElement>(null);
   const catalogSectionRef = useRef<HTMLElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -229,7 +147,7 @@ export function MainApp() {
     for (const src of dataSources) {
       const isActive = series.some((s) => s.id === src.id);
       const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
-      const isFeatured = priority.length < 8 && src.supported && !needsKey;
+      const isFeatured = src.supported && (snapshots?.has(src.id) || (priority.length < 8 && !needsKey));
       const isPriority =
         isActive ||
         loadingIds.has(src.id) ||
@@ -242,22 +160,14 @@ export function MainApp() {
         collapsed++;
       } else {
         // showAllSources: include everything except unsupported/key-gated
-        if (needsKey || !src.supported) collapsed++;
+        if (!src.supported) collapsed++;
         else priority.push(src);
       }
     }
     return { prioritySources: priority, collapsedCount: collapsed };
-  }, [dataSources, series, loadingIds, highlightedSourceIds, searchMatchIds, showAllSources, missingKeyProviders, isDemo]);
+  }, [dataSources, series, loadingIds, highlightedSourceIds, searchMatchIds, showAllSources, missingKeyProviders, isDemo, snapshots]);
 
-  // Sort questions: fully-available first, key-gated last (re-sorts when keys are added)
-  const sortedQuestions = useMemo(() => {
-    return [...exampleQuestions].sort((a, b) => {
-      const aMissing = a.datasets.filter(d => KEY_REQUIRED_PROVIDERS.has(d.provider) && missingKeyProviders.has(d.provider)).length;
-      const bMissing = b.datasets.filter(d => KEY_REQUIRED_PROVIDERS.has(d.provider) && missingKeyProviders.has(d.provider)).length;
-      return aMissing - bMissing;
-    });
-  }, [exampleQuestions, missingKeyProviders]);
-
+  const sortedQuestions = exampleQuestions;
   // Responsive canvas width
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const [canvasWidth, setCanvasWidth] = useState(900);
@@ -279,71 +189,45 @@ export function MainApp() {
   const [emphasizedIds, setEmphasizedIds] = useState<Set<string> | null>(null);
   const restoredUrlRef = useRef(false);
 
+  const [urlRestored, setUrlRestored] = useState(false);
   useEffect(() => {
-    if (restoredUrlRef.current || status.startsWith('Initializing')) return;
+    if (restoredUrlRef.current || snapshots === null) return;
     restoredUrlRef.current = true;
     const params = new URLSearchParams(window.location.search);
     const ids = (params.get('series') ?? '').split(',').filter(Boolean).slice(0, 4);
     const requestedView = params.get('view');
     if (requestedView === 'chart' || requestedView === 'table') setViewMode(requestedView);
-    if (params.get('mode') === 'snapshot') {
-      const requestedIds = new Set(ids);
-      const question = exampleQuestions.find((candidate) => {
-        const candidateIds = getQuestionSources(candidate).map((source) => source.id);
-        return ids.length > 0 && ids.every((id) => candidateIds.includes(id));
-      });
-      if (question) {
-        void runQuestion(question, requestedIds, { autoplay: true });
-        return;
-      }
-    }
-    const sources = ids
-      .map((id) => dataSources.find((source) => source.id === id))
-      .filter((source): source is (typeof dataSources)[number] => Boolean(source?.supported));
-    if (sources.length > 0) {
-      const restored: typeof series = [];
-      void Promise.all(sources.map((source, index) => fetchSeries(
-        source,
-        index,
-        (entry) => restored.push(entry),
-      ))).then(() => {
-        if (restored.length > 0) setSeries(restored);
-      });
-    }
-  }, [
-    dataSources,
-    exampleQuestions,
-    fetchSeries,
-    getQuestionSources,
-    runQuestion,
-    series,
-    setSeries,
-    setViewMode,
-    status,
-  ]);
+    const sources = ids.map(id => dataSources.find(source => source.id === id))
+      .filter((source): source is (typeof dataSources)[number] => Boolean(source));
+    const question = sources.length ? { question: sources.map(s => s.label).join(' × '), description: '', datasets: sources }
+      : exampleQuestions[0]!;
+    // Opening the explorer chooses captured data explicitly; network requests
+    // retain their own mode and are never silently replaced by examples.
+    void runQuestion(question, undefined, { snapshot: !ids.length || params.get('mode') === 'snapshot' })
+      .finally(() => setUrlRestored(true));
+  }, [snapshots, dataSources, exampleQuestions, runQuestion, setViewMode]);
 
   useEffect(() => {
-    if (!restoredUrlRef.current) return;
+    if (!urlRestored || !series.length || transition) return;
     const url = new URL(window.location.href);
-    if (series.length > 0) {
-      url.searchParams.set('series', series.map((entry) => entry.id).join(','));
-      url.searchParams.set('view', viewMode);
-      if (series.every((entry) => entry.source === 'demo')) {
-        url.searchParams.set('mode', 'snapshot');
-      } else {
-        url.searchParams.delete('mode');
-      }
-    } else {
-      url.searchParams.delete('series');
-      url.searchParams.delete('view');
-      url.searchParams.delete('mode');
-    }
+    url.searchParams.set('series', series.map(entry => entry.id).join(','));
+    url.searchParams.set('view', viewMode);
+    if (series.every(entry => entry.source === 'demo')) url.searchParams.set('mode', 'snapshot');
+    else url.searchParams.delete('mode');
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-  }, [series, viewMode]);
+  }, [series, viewMode, urlRestored, transition]);
 
+  const surprise = () => {
+    const candidates = exampleQuestions.filter(q => {
+      const ids = getQuestionSources(q).map(source => source.id);
+      return ids.every(id => snapshots?.has(id)) && !(ids.length === series.length && ids.every(id => loadedSeriesIds.has(id)));
+    });
+    const next = candidates[Math.floor(Math.random() * candidates.length)];
+    if (next) void runQuestion(next, undefined, { snapshot: true });
+  };
+  const dateRange = chartTimeDomain(series);
   // Free-text search — live debounced handlers
   const handleSearchInput = useCallback((value: string) => {
-    if (isDemo) stopDemo();
     setSearchText(value);
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     const q = value.trim();
@@ -355,13 +239,14 @@ export function MainApp() {
       const results = searchDatasets(q);
       setSearchMatchIds(new Set(results.map(r => r.entry.id)));
     }, 150);
-  }, [searchDatasets, isDemo, stopDemo]);
+  }, [searchDatasets]);
 
   const handleSearchSubmit = useCallback((e: Event) => {
     e.preventDefault();
     const q = searchText.trim();
     if (!q || isLoadingAny) return;
     runSearchQuery(q);
+    chartSectionRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     setSearchText('');
     setSearchMatchIds(new Set());
   }, [searchText, isLoadingAny, runSearchQuery]);
@@ -441,6 +326,9 @@ export function MainApp() {
             </div>
           </div>
 
+          <nav className="d4-main-nav" aria-label="D4DA">
+            <a href="#explorer" aria-current="page">Explore</a>
+            <a href="#rooms">Forecast rooms</a>
           <button
             ref={systemButtonRef}
             className="d4-btn d4-btn--ghost"
@@ -453,12 +341,14 @@ export function MainApp() {
               ? ` · ${peerStatus.meshPeers || peerStatus.networkPeers} peers`
               : ' · local'}
           </button>
+          </nav>
         </header>
 
         <section className="d4-main-hero" aria-labelledby="d4-main-heading">
           <h1 id="d4-main-heading">Data Explorer</h1>
-          <p>Compare historical snapshots and export content-addressed receipts.</p>
+          <p>Weather, markets, public attention. Put different histories on the same timeline.</p>
           <div className="d4-main-hero__actions">
+            <button type="button" className="d4-btn d4-btn--primary" disabled={!snapshotAvailable} onClick={surprise}>Surprise me</button>
             <button
               type="button"
               className="d4-btn d4-btn--ghost"
@@ -502,7 +392,55 @@ export function MainApp() {
           </div>
         ) : null}
 
-        <section ref={querySectionRef} className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }} aria-labelledby="query-heading">
+        <section ref={chartSectionRef} className="d4-card d4-explore-chart" aria-label="Comparison chart">
+          <div ref={canvasContainerRef} style={{ width: '100%' }} />
+          <div className="d4-explore-chart__toolbar">
+            <div className="d4-series-legend">
+              {series.map(s => <span key={s.id} style={{ color: s.color }}>
+                {s.label.replace(/ \(.*\)$/, '')}
+                <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={() => removeSeries(s.id)} aria-label={`Remove ${s.label}`}>×</button>
+              </span>)}
+            </div>
+            <div className="d4-btn-group d4-btn-group--compact">
+              <button className={`d4-btn d4-btn--sm ${viewMode === 'chart' ? 'd4-btn--primary' : ''}`} aria-pressed={viewMode === 'chart'} onClick={() => setViewMode('chart')}>Chart</button>
+              <button className={`d4-btn d4-btn--sm ${viewMode === 'table' ? 'd4-btn--primary' : ''}`} aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')}>Table</button>
+            </div>
+          </div>
+          {series.length ? <>
+            <p className="d4-chart-caption">
+              {series.every(s => s.source === 'demo') ? 'Captured historical snapshots · not live' : 'Data route shown per source below'}
+              {' · '}{formatDate(dateRange[0])} – {formatDate(dateRange[1])}
+            </p>
+            {viewMode === 'chart' ? <>
+              <MultiSeriesCanvas width={canvasWidth} height={canvasWidth < 600 ? 280 : 370} series={series} onHover={setHoverData} transition={transition} emphasizedIds={emphasizedIds} />
+              <div className="d4-chart-dates"><span>{formatDate(dateRange[0])}</span><span>{formatDate(dateRange[1])}</span></div>
+              <p className="d4-chart-caption">Shared date axis · each line uses its own value range{series.length > 2 ? '; value axes show the first two series' : ''}.</p>
+              <p className="d4-chart-hover" aria-live="off">{hoverData ? `${hoverData.date} · nearest observations (dates shown on chart)` : 'Move across the chart to inspect observations.'}</p>
+            </> : <SeriesTable series={series} />}
+            <details className="d4-chart-sources">
+              <summary>Sources, dates & receipts · {series.length}</summary>
+              <div className="d4-chart-sources__grid">
+                {series.map(s => <div key={`${s.id}:${s.loadedAt}`} className="d4-series-card" style={{ borderLeft: `2px solid ${s.color}` }}>
+                  <strong style={{ color: s.color }}>{s.label}</strong>
+                  <span className={getSourceBadgeClass(s.source)}>{s.source === 'demo' ? 'SNAPSHOT' : s.source.toUpperCase()}</span>
+                  <p className="d4-text-muted">{s.pointCount.toLocaleString()} observations · {s.license.shareable ? 'Shareable under source terms' : 'Local use'}</p>
+                  {s.note && <p className="d4-text-muted">{s.note}</p>}
+                  <ProvenancePanel series={s} metadata={sourceMetadataById.get(s.id)} />
+                </div>)}
+              </div>
+              {series.every(s => dataSources.some(source => source.id === s.id)) && <button className="d4-btn d4-btn--sm" disabled={isLoadingAny} onClick={() => {
+                const sources = series.map(s => dataSources.find(source => source.id === s.id)!);
+                void runQuestion({ question: 'Archive comparison', description: '', datasets: sources });
+              }}>Load from cache, peers or origin</button>}
+            </details>
+            {series.length >= 2 && <CorrelationPanel series={series} onHoverPair={(a, b) => setEmphasizedIds(a && b ? new Set([a, b]) : null)} />}
+          </> : <div className="d4-empty-state">
+            <h2>{snapshots === null ? 'Opening captured data…' : 'Choose a comparison'}</h2>
+            <button className="d4-btn d4-btn--primary" disabled={!snapshotAvailable} onClick={surprise}>{snapshots === null ? 'Loading snapshots…' : snapshotAvailable ? 'Explore a snapshot' : 'No bundled snapshots available'}</button>
+          </div>}
+        </section>
+
+        <section ref={querySectionRef} className="d4-card d4-explore-controls" aria-labelledby="query-heading">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--d4-space-6)' }}>
             <div id="query-heading">
               <div className="d4-section-title" style={{ margin: 0 }}>Compare series</div>
@@ -550,7 +488,7 @@ export function MainApp() {
                       key={s.id}
                       type="button"
                       className="d4-btn d4-btn--sm"
-                      onClick={() => fetchSeries(s)}
+                      onClick={() => exploreSource(s)}
                       disabled={isLoadingAny || !s.supported}
                       style={{
                         borderColor: 'var(--d4-color-lime)',
@@ -558,7 +496,7 @@ export function MainApp() {
                         boxShadow: '0 0 0 1px var(--d4-color-lime), 0 0 8px rgba(218, 249, 2, 0.15)',
                       }}
                     >
-                      {s.label}
+                      {s.label}{snapshots?.has(s.id) ? ' · snapshot' : ' · fetch'}
                     </button>
                   ))}
                 <button
@@ -566,7 +504,7 @@ export function MainApp() {
                   className="d4-btn d4-btn--sm d4-btn--primary"
                   disabled={isLoadingAny}
                 >
-                  Fetch all
+                  {dataSources.filter(s => searchMatchIds.has(s.id)).every(s => snapshots?.has(s.id)) ? 'Compare snapshots' : 'Compare selected'}
                 </button>
               </div>
             )}
@@ -579,19 +517,15 @@ export function MainApp() {
           >
             {sortedQuestions.map((q) => (
               <div key={q.question} className="d4-carousel__item">
-                <QuestionCard
-                  question={q}
-                  getQuestionSources={getQuestionSources}
-                  runQuestion={(question) => runQuestion(question)}
-                  runSnapshot={(question) => runQuestion(question, undefined, { autoplay: true })}
-                  previewQuestionSources={previewQuestionSources}
-                  clearPreviewQuestionSources={clearPreviewQuestionSources}
-                  isAnyLoading={isLoadingAny}
-                  loadingIds={loadingIds}
-                  loadedSeriesIds={loadedSeriesIds}
-                  missingKeyProviders={missingKeyProviders}
-                  snapshotAvailable={snapshotAvailable}
-                />
+                <QuestionCard question={q}
+                  available={getQuestionSources(q).every(source => snapshots?.has(source.id))}
+                  selected={getQuestionSources(q).length === series.length && getQuestionSources(q).every(source => loadedSeriesIds.has(source.id))}
+                  loading={snapshots === null}
+                  onExplore={() => {
+                    trackProductEvent('comparison_started', { mode: 'snapshot' });
+                    void runQuestion(q, undefined, { snapshot: true });
+                    chartSectionRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                  }} />
               </div>
             ))}
           </div>
@@ -635,10 +569,10 @@ export function MainApp() {
               const isPreview = !activeSeries && previewSourceIds.has(src.id);
               const isSearchMatch = !activeSeries && searchMatchIds.has(src.id);
               const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
-              const disabled = !src.supported || isLoading || needsKey;
+              const disabled = !src.supported || isLoading;
               const titleParts = [
                 !src.supported ? 'Not supported in client' : null,
-                needsKey ? 'Requires API key — add in $ keys --configure' : null,
+                snapshots?.has(src.id) ? 'Open captured historical snapshot' : needsKey ? 'Tries local cache and peers first. Origin refresh needs a key in System → Settings.' : null,
                 ...(src.limitations ?? []),
               ].filter(Boolean);
               return (
@@ -647,24 +581,24 @@ export function MainApp() {
                   className={`d4-btn d4-btn--sm ${isLoading ? 'd4-chip--loading' : ''}`}
                   onClick={() => {
                     if (disabled) return;
-                    if (isActive) setSeries((prev) => prev.filter((s) => s.id !== src.id));
+                    if (isActive) removeSeries(src.id);
                     else {
                       trackProductEvent('catalog_source_selected', {
                         series_id: src.id,
                         provider: src.provider,
                       });
-                      fetchSeries(src);
+                      void exploreSource(src);
                     }
                   }}
                   disabled={disabled}
                   title={titleParts.join(' | ')}
                   style={{
                     borderColor: isActive ? 'var(--d4-color-success)' : undefined,
-                    color: isActive ? 'var(--d4-color-success)' : needsKey && !isActive ? 'var(--d4-text-dim)' : undefined,
+                    color: isActive ? 'var(--d4-color-success)' : needsKey && !isActive && !snapshots?.has(src.id) ? 'var(--d4-text-dim)' : undefined,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 'var(--d4-space-3)',
-                    opacity: needsKey && !isActive ? 0.45 : undefined,
+                    opacity: needsKey && !isActive && !snapshots?.has(src.id) ? 0.45 : undefined,
                     boxShadow: (isPreview || isSearchMatch) ? '0 0 0 1px var(--d4-color-lime), 0 0 10px rgba(218, 249, 2, 0.15)' : undefined,
                     background: (isPreview || isSearchMatch) ? 'var(--d4-color-lime-glow)' : isHighlighted ? 'rgba(218, 249, 2, 0.08)' : undefined,
                     borderWidth: (isPreview || isSearchMatch) ? '1px' : undefined,
@@ -679,10 +613,11 @@ export function MainApp() {
                   </span>
                   {activeSeries && (
                     <span className={getSourceBadgeClass(activeSeries.source)}>
-                      {activeSeries.source.toUpperCase()}
+                      {activeSeries.source === 'demo' ? 'SNAPSHOT' : activeSeries.source.toUpperCase()}
                     </span>
                   )}
-                  {needsKey && !activeSeries && (
+                  {!activeSeries && snapshots?.has(src.id) && <span className="d4-badge d4-badge--neutral">SNAPSHOT</span>}
+                  {needsKey && !activeSeries && !snapshots?.has(src.id) && (
                     <span className="d4-badge d4-badge--neutral" title="Add API key to unlock real data">
                       ⚿ key
                     </span>
@@ -699,136 +634,7 @@ export function MainApp() {
           </section>
         </section>
 
-        <div className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }}>
-          {/* Always-mounted width probe — ResizeObserver must attach at mount, not after series load */}
-          <div ref={canvasContainerRef} style={{ width: '100%' }} />
-          {series.length > 0 ? (
-            <>
-              <div className="d4-flex d4-justify-between" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-6)' }}>
-                <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)' }}>
-                  {series.map((s) => (
-                    <div key={s.id} className="d4-card d4-card--elevated d4-series-card" style={{ borderLeft: `3px solid ${s.color}`, opacity: emphasizedIds && emphasizedIds.size > 0 && !emphasizedIds.has(s.id) ? 0.3 : 1 }}>
-                      <div className="d4-flex d4-justify-between d4-items-center">
-                        <span style={{ color: s.color, fontWeight: 700 }}>{s.label}</span>
-                        <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={() => setSeries((prev) => prev.filter((x) => x.id !== s.id))} title="Remove">
-                          ✗
-                        </button>
-                      </div>
-                      <div className="d4-flex d4-items-center d4-justify-between" style={{ marginTop: 'var(--d4-space-2)' }}>
-                        <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-                          {s.pointCount.toLocaleString()} pts
-                          {s.source === 'p2p' && s.peerId ? ` | peer ${s.peerId.slice(0, 8)}` : ''}
-                        </span>
-                        <span className={getSourceBadgeClass(s.source)}>
-                          {s.source.toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="d4-text-muted" style={{ marginTop: 'var(--d4-space-2)', fontSize: 'var(--d4-text-sm)' }}>
-                        <span className={s.license.shareable ? 'd4-text-success' : 'd4-text-warning'}>
-                          {s.license.shareable ? '✓ Shareable' : '⚿ Local'}
-                        </span>
-                        {s.license.url ? (
-                          <a style={{ marginLeft: '10px' }} href={s.license.url} target="_blank" rel="noopener">
-                            {s.license.type.replace('_', ' ').toUpperCase()}
-                          </a>
-                        ) : (
-                          <span style={{ marginLeft: '10px' }}>{s.license.type.replace('_', ' ').toUpperCase()}</span>
-                        )}
-                      </div>
-                      {s.note && (
-                        <div className="d4-text-warning" style={{ marginTop: 'var(--d4-space-2)', fontSize: 'var(--d4-text-sm)' }}>
-                          {s.note}
-                        </div>
-                      )}
-                      {s.source === 'demo' && (
-                        <div className="d4-demo-disclosure" role="note">
-                          Example snapshot. It was not retrieved from the origin during this run.
-                        </div>
-                      )}
-                      <ProvenancePanel series={s} metadata={sourceMetadataById.get(s.id)} />
-                    </div>
-                  ))}
-                </div>
 
-                <div className="d4-btn-group d4-btn-group--compact" style={{ alignSelf: 'flex-start' }}>
-                  <button
-                    className={`d4-btn d4-btn--sm ${viewMode === 'chart' ? 'd4-btn--primary' : ''}`}
-                    onClick={() => setViewMode('chart')}
-                    aria-pressed={viewMode === 'chart'}
-                  >
-                    Chart
-                  </button>
-                  <button
-                    className={`d4-btn d4-btn--sm ${viewMode === 'table' ? 'd4-btn--primary' : ''}`}
-                    onClick={() => setViewMode('table')}
-                    aria-pressed={viewMode === 'table'}
-                  >
-                    Table
-                  </button>
-                </div>
-              </div>
-
-              <div className="d4-text-muted" style={{ marginTop: 'var(--d4-space-6)', height: '1.5em', lineHeight: '1.5em' }}>
-                {hoverData ? `☛ ${hoverData.date}` : '\u00A0'}
-              </div>
-
-              <div style={{ marginTop: 'var(--d4-space-8)', width: '100%' }}>
-                {viewMode === 'chart' ? (
-                  <>
-                    <MultiSeriesCanvas width={canvasWidth} height={400} series={series} onHover={setHoverData} transition={transition} emphasizedIds={emphasizedIds} />
-                    {series[0] && (
-                      <div className="d4-flex d4-justify-between d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginTop: 'var(--d4-space-4)', padding: '0 2px' }}>
-                        <span>{formatDate(series[0].timestamps[0]!)}</span>
-                        <span>{formatDate(series[0].timestamps[Math.floor(series[0].timestamps.length / 2)]!)}</span>
-                        <span>{formatDate(series[0].timestamps[series[0].timestamps.length - 1]!)}</span>
-                      </div>
-                    )}
-                    {series[0] && (
-                      <div className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginTop: 'var(--d4-space-4)' }}>
-                        {(() => {
-                          const vals = Array.from(series[0].values);
-                          const min = Math.min(...vals);
-                          const max = Math.max(...vals);
-                          return <span>Range: {formatValue(min)} to {formatValue(max)}</span>;
-                        })()}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <SeriesTable series={series} />
-                )}
-              </div>
-
-              {/* Correlation Panel - shows when 2+ series loaded */}
-              {series.length >= 2 && (
-                <div style={{ marginTop: 'var(--d4-space-10)' }}>
-                  <CorrelationPanel
-                    series={series}
-                    onHoverPair={(a, b) => setEmphasizedIds(a && b ? new Set([a, b]) : null)}
-                  />
-                </div>
-              )}
-            </>
-          ) : isLoadingAny && currentQuery ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--d4-space-8)', padding: 'var(--d4-space-12)' }}>
-              <LoadingFour label={`Fetching ${currentQuery}...`} size={2} />
-            </div>
-          ) : (
-            <div className="d4-empty-state">
-              <h2>No series loaded</h2>
-              <div className="d4-main-hero__actions">
-                <button
-                  type="button"
-                  className="d4-btn d4-btn--primary"
-                  disabled={!snapshotAvailable}
-                  onClick={() => runQuestion(sortedQuestions[0]!, undefined, { autoplay: true })}
-                >
-                  {snapshotAvailable ? 'Load bundled snapshot' : 'Bundled snapshot unavailable'}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
 
       <footer className="d4-main-footer">
