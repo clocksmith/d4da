@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "bench",
-      "revision": "0b43e045e574c27044d0dd152f90f63c513cf78d"
+      "revision": "9acf2aa464f3d1d1abe67f76fb8cb999957dbdbf"
     }
   ],
   "recipe": [
@@ -31,8 +31,8 @@
     {
       "repo": "bench",
       "path": "public/app/a11y/chart-frame.js",
-      "sizeBytes": 5048,
-      "hash": "sha256:38b455f78c89cdcffef567bbcf0116aefbd273368d1dd69bb826d20e1329e50b"
+      "sizeBytes": 5247,
+      "hash": "sha256:d4f72688fd227b5a22844801b9ed8e066f8697a69d8d3ab72e1302516733f73a"
     },
     {
       "repo": "bench",
@@ -79,8 +79,8 @@
     {
       "repo": "bench",
       "path": "public/app/charts/scatter.js",
-      "sizeBytes": 4933,
-      "hash": "sha256:2f717d74f05b61256e5da1bab2c9c30f0a67f890d5922caeb05b722cf63511c6"
+      "sizeBytes": 4966,
+      "hash": "sha256:c30afecd6165a738699da54d57b85f82d13a3a75698c82c84eda0ae1b4b8c90e"
     },
     {
       "repo": "bench",
@@ -139,8 +139,8 @@
     {
       "repo": "bench",
       "path": "public/app/views/explore.js",
-      "sizeBytes": 15394,
-      "hash": "sha256:d310691b324444db4c9e11c352112261b4b3605cab4d7e5bee27a4a6a2dce4cb"
+      "sizeBytes": 16601,
+      "hash": "sha256:5d4195588ceb2a595a707c336a598b6e67e21351b24748605ca388c30fef042a"
     },
     {
       "repo": "bench",
@@ -6390,9 +6390,15 @@
     },
     {
       "repo": "bench",
+      "path": "public/design/workbench.css",
+      "sizeBytes": 7036,
+      "hash": "sha256:af03451de1624bfa68f0cc17a07254c5650d6a66a1afff7e23d3a8fcaf624a58"
+    },
+    {
+      "repo": "bench",
       "path": "public/index.html",
-      "sizeBytes": 1481,
-      "hash": "sha256:ef0fd6e6e9ffbd2b333ac29058c86df7af00831fb0a5321b4cf6f535b6805f24"
+      "sizeBytes": 1533,
+      "hash": "sha256:2bb8687033f10b7873b60f4f3db58da1848a4dc37d733ba27a8f1078bea81289"
     },
     {
       "repo": "bench",
@@ -6415,8 +6421,8 @@
     },
     {
       "path": "app/a11y/chart-frame.js",
-      "sizeBytes": 5048,
-      "hash": "sha256:38b455f78c89cdcffef567bbcf0116aefbd273368d1dd69bb826d20e1329e50b"
+      "sizeBytes": 5247,
+      "hash": "sha256:d4f72688fd227b5a22844801b9ed8e066f8697a69d8d3ab72e1302516733f73a"
     },
     {
       "path": "app/charts/dots.js",
@@ -6455,8 +6461,8 @@
     },
     {
       "path": "app/charts/scatter.js",
-      "sizeBytes": 4933,
-      "hash": "sha256:2f717d74f05b61256e5da1bab2c9c30f0a67f890d5922caeb05b722cf63511c6"
+      "sizeBytes": 4966,
+      "hash": "sha256:c30afecd6165a738699da54d57b85f82d13a3a75698c82c84eda0ae1b4b8c90e"
     },
     {
       "path": "app/charts/timeline.js",
@@ -6505,8 +6511,8 @@
     },
     {
       "path": "app/views/explore.js",
-      "sizeBytes": 15394,
-      "hash": "sha256:d310691b324444db4c9e11c352112261b4b3605cab4d7e5bee27a4a6a2dce4cb"
+      "sizeBytes": 16601,
+      "hash": "sha256:5d4195588ceb2a595a707c336a598b6e67e21351b24748605ca388c30fef042a"
     },
     {
       "path": "app/views/history.js",
@@ -11714,9 +11720,14 @@
       "hash": "sha256:a870c45e86b3cbae5666c91100bec14eb6f581b1eed33f4d55b10800d53610d0"
     },
     {
+      "path": "design/workbench.css",
+      "sizeBytes": 7036,
+      "hash": "sha256:af03451de1624bfa68f0cc17a07254c5650d6a66a1afff7e23d3a8fcaf624a58"
+    },
+    {
       "path": "index.html",
-      "sizeBytes": 1481,
-      "hash": "sha256:ef0fd6e6e9ffbd2b333ac29058c86df7af00831fb0a5321b4cf6f535b6805f24"
+      "sizeBytes": 1533,
+      "hash": "sha256:2bb8687033f10b7873b60f4f3db58da1848a4dc37d733ba27a8f1078bea81289"
     },
     {
       "path": "probe/index.html",
@@ -11729,6 +11740,6 @@
       "hash": "sha256:31c1f1ce2561d21fe7717b651ac0365ac4a12257696a5ac527a97cb1e3aeccca"
     }
   ],
-  "inputHash": "sha256:651b8bbd8d838f4239ebe1235eb4cd3b1aa0d23d87f736485e40bd6dc84771ee",
-  "outputHash": "sha256:ee8d40e59ef0ccf4409614b295e0021fe7ecbe67c3559ad77c89785df92e88f0"
+  "inputHash": "sha256:b20ba45e42dde13733b45b85043b01a2b98a647db4ee1bb91ce783e81affc18f",
+  "outputHash": "sha256:4d292b655003c38671423da70c38ec91925192933f03b28bb70214f0cccad991"
 }

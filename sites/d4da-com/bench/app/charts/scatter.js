@@ -7,9 +7,9 @@ import { linear, log10, extent, formatTick } from './scales.js';
 import { mark, axisBottom, axisLeft, gridLines, reticle } from './marks-svg.js';
 import { formatNumber, formatRatio, validityTone, text } from '../format.js';
 
-const MARGIN = { top: 12, right: 16, bottom: 48, left: 64 };
 
-export function scatterChart({ id, rows, metric, width = 640, height = 360, onActivate, onSelect }) {
+export function scatterChart({ id, rows, metric, width = 640, height = 360, bottomPadding = 48, onActivate, onSelect }) {
+  const MARGIN = { top: 12, right: 16, bottom: bottomPadding, left: 64 };
   const points = rows.flatMap(row => {
     const m = row.metrics.find(x => x.name === metric.name);
     return m && m.value !== null && m.comparatorValue !== null ? [{ row, m }] : [];

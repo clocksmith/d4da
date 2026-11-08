@@ -18,7 +18,7 @@ export function chartFrame({ id, title, question, summary, render, table, onActi
     h('div', { class: 'card-body' },
       plot,
       tableWrap,
-      h('details', { class: 'bx-chart-info' }, h('summary', null, 'About this chart'),
+      h('details', { class: 'bx-chart-info' }, h('summary', { 'aria-label': 'About this chart' }, 'Info'),
         question ? h('p', { class: 'bx-chart-question' }, question) : null,
         h('p', { id: summaryId, class: 'bx-chart-summary' }, summary),
         note ? h('p', { class: 'bx-chart-note' }, note) : null)));
@@ -76,7 +76,7 @@ export function chartFrame({ id, title, question, summary, render, table, onActi
     tableWrap.hidden = !open;
     toggle.setAttribute('aria-pressed', String(open));
     toggle.textContent = open ? 'Hide data' : 'Data';
-    if (open && !tableWrap.childElementCount) tableWrap.append(dataTable(table()));
+    if (open && !tableWrap.childElementCount) tableWrap.append(h('button', { type: 'button', class: 'btn bx-btn-small bx-data-close', onclick: () => { toggle.click(); plot.querySelector('.bx-mark[tabindex="0"]')?.focus(); } }, 'Close data'), dataTable(table()));
   });
 
   return Object.assign(frame, { focusIndex, marks, result });

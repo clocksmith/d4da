@@ -1,0 +1,67 @@
+/* The graph owns the viewport. Controls and optional detail sit above it. */
+body:has(.bx-workbench) { height: 100dvh; overflow: hidden; }
+body:has(.bx-workbench) .bx-header { height: 48px; min-height: 48px; padding: 2px 12px; flex-wrap: nowrap; }
+body:has(.bx-workbench) .bx-main { width: 100%; max-width: none; height: calc(100dvh - 48px); min-height: 0; padding: 0; }
+body:has(.bx-workbench) .bx-footer { display: none; }
+.bx-workbench { --plot-top: clamp(72px, 10dvh, 90px); position: relative; width: 100%; height: 100%; }
+.bx-workbench .bx-charts { position: absolute; inset: 0; }
+.bx-workbench .bx-chart { position: absolute; inset: 0; border: 0; border-radius: 0; margin: 0; background: var(--bg); }
+.bx-workbench .bx-chart > .card-body { position: absolute; inset: 0; padding: 0; overflow: visible; }
+.bx-workbench .bx-plot { position: absolute; inset: var(--plot-top) 0 0; max-width: none; overflow: auto; }
+.bx-workbench #chart-scatter .bx-plot > svg { width: 100%; height: 100%; display: block; }
+.bx-workbench .bx-quick-filters { position: absolute; top: 8px; left: 12px; width: min(560px, calc(100% - 24px)); z-index: 5; gap: 8px; }
+.bx-workbench .bx-quick-filters .bx-field > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.bx-workbench .bx-quick-filters select { margin: 0; background: var(--bg); min-height: 44px; font-size: 12px; }
+.bx-workbench .bx-summary { position: absolute; top: 56px; left: 14px; margin: 0; z-index: 4; font-size: 11px; max-width: calc(100% - 130px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bx-workbench .bx-chart-picker { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; z-index: 5; background: var(--bg); padding: 4px; border: 1px solid var(--bx-line); border-radius: 12px; box-shadow: 0 4px 24px rgb(0 0 0 / 12%); }
+.bx-workbench .bx-chart-choice { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 7px; }
+.bx-workbench .bx-chart-choice span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.bx-workbench .bx-chart > .bx-chart-header { position: absolute; top: 52px; right: 8px; padding: 0; z-index: 7; background: transparent; }
+.bx-workbench .bx-chart-header h3 { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.bx-workbench .bx-chart-header button { background: var(--bg); }
+.bx-workbench .bx-chart-legend { position: absolute; top: calc(var(--plot-top) + 8px); right: 16px; z-index: 2; padding: 4px 8px; background: var(--bg); border-radius: 4px; pointer-events: none; }
+.bx-workbench .bx-more-filters, .bx-workbench .bx-result-details { position: absolute; bottom: 16px; z-index: 6; margin: 0; border: 0; }
+.bx-workbench .bx-more-filters { right: 12px; }
+.bx-workbench .bx-result-details { left: 12px; }
+.bx-workbench .bx-more-filters > summary, .bx-workbench .bx-result-details > summary,
+.bx-workbench .bx-chart > .card-body > .bx-chart-info > summary { padding: 0 12px; border: 1px solid var(--bx-line); border-radius: 8px; background: var(--bg); color: var(--fg); min-height: 44px; font-size: 12px; }
+.bx-workbench .bx-chart > .card-body > .bx-chart-info { position: absolute; top: 52px; right: 76px; z-index: 7; margin: 0; border: 0; }
+.bx-workbench .bx-more-filters[open], .bx-workbench .bx-result-details[open],
+.bx-workbench .bx-chart > .card-body > .bx-chart-info[open], .bx-workbench .bx-chart-table:not([hidden]) { position: fixed; inset: 56px 8px 8px auto; z-index: 30; width: min(620px, calc(100vw - 16px)); padding: 12px; margin: 0; border: 1px solid var(--bx-line); border-radius: 12px; background: var(--bg); box-shadow: 0 6px 40px rgb(0 0 0 / 25%); overflow: auto; }
+.bx-workbench details[open] > summary { position: sticky; top: 0; z-index: 1; margin-bottom: 12px; }
+.bx-workbench .bx-chart-table:not([hidden]) { z-index: 6; }
+.bx-workbench .bx-filters { padding-top: 12px; }
+@media (max-width: 760px) {
+  body:has(.bx-workbench) .bx-header { display: flex; gap: 4px; }
+  body:has(.bx-workbench) .bx-brand { display: none; }
+  body:has(.bx-workbench) .bx-nav { width: auto; min-width: 0; }
+  body:has(.bx-workbench) .bx-nav a { padding: 0 7px; font-size: 12px; }
+  body:has(.bx-workbench) .bx-theme-toggle { font-size: 11px; padding: 0 8px; }
+  .bx-workbench .bx-chart-picker { bottom: 72px; }
+  .bx-workbench .bx-chart-legend { left: 68px; right: 8px; top: calc(var(--plot-top) + 2px); gap: 8px; font-size: 9px; }
+  .bx-workbench .bx-result-details > summary, .bx-workbench .bx-more-filters > summary { font-size: 11px; }
+}
+/* One menu owns all text and row surfaces. The canvas never moves for them. */
+.bx-workbench .bx-quick-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; width: min(612px, calc(100% - 24px)); }
+.bx-canvas-tools { position: relative; }
+.bx-canvas-tools > summary { display: flex; align-items: center; justify-content: center; height: 44px; cursor: pointer; border: 1px solid var(--bx-line); border-radius: 6px; background: var(--bg); font-size: 16px; }
+.bx-canvas-menu { position: absolute; top: 50px; right: 0; width: 230px; padding: 8px; border: 1px solid var(--bx-line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 30px rgb(0 0 0 / 25%); }
+.bx-canvas-menu > button, .bx-canvas-menu > details > summary { display: flex; width: 100%; min-height: 44px; align-items: center; padding: 0 12px; margin: 0; font: inherit; font-size: 13px; color: var(--fg); background: none; border: 0; text-align: left; cursor: pointer; }
+.bx-workbench .bx-canvas-menu > details:not([open]) { position: static; margin: 0; }
+.bx-workbench .bx-canvas-menu > details:not([open]) > summary { border: 0; border-radius: 0; }
+.bx-workbench .bx-chart > .bx-chart-header { display: none; }
+.bx-workbench .bx-chart > .card-body > .bx-chart-info:not([open]) { display: none; }
+.bx-workbench .bx-chart-table:not([hidden]) { z-index: 30; }
+.bx-data-close { position: sticky; top: 0; background: var(--bg); margin-bottom: 10px; }
+@media (max-width: 760px) {
+  .bx-workbench .bx-chart-picker { bottom: 14px; }
+  .bx-workbench .bx-summary { max-width: calc(100% - 28px); }
+  .bx-workbench .bx-chart-legend { font-size: 11px; }
+}
+.bx-workbench #chart-compat .bx-matrix { height: 100%; table-layout: fixed; }
+.bx-workbench #chart-compat .bx-matrix td { text-align: center; vertical-align: middle; white-space: normal; }
+.bx-workbench #chart-compat .bx-matrix th { vertical-align: middle; overflow-wrap: anywhere; }
+.bx-workbench #chart-compat .bx-matrix td:has(.bx-tone-ok) { background: color-mix(in srgb, var(--bx-ok) 15%, transparent); }
+.bx-workbench #chart-compat .bx-matrix td:has(.bx-tone-bad) { background: color-mix(in srgb, var(--bx-bad) 15%, transparent); }
+.bx-workbench #chart-compat .bx-matrix td:has(.bx-tone-muted) { background: color-mix(in srgb, var(--bx-muted) 7%, transparent); }
+.bx-workbench #chart-status .bx-status-bars { min-height: 100%; align-content: space-evenly; padding-bottom: 100px; }

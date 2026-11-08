@@ -23,7 +23,7 @@ export function renderExplore(container, index, { navigate }) {
   let shown = PAGE;
 
   const quickFilters = h('div', { class: 'bx-quick-filters' });
-  const moreFilters = h('details', { class: 'bx-more-filters' }, h('summary', null, 'More filters'));
+  const moreFilters = h('details', { class: 'bx-more-filters' }, h('summary', null, 'Filters'));
   const filterForm = h('form', { class: 'bx-filters', 'aria-label': 'Filters', onsubmit: e => e.preventDefault() });
   const selects = {};
   for (const [key, label] of Object.entries(FILTER_LABELS)) {
@@ -48,26 +48,38 @@ export function renderExplore(container, index, { navigate }) {
   const summary = h('p', { class: 'bx-summary', role: 'status' });
   const tableWrap = h('div', { class: 'bx-results' });
   const charts = h('div', { class: 'bx-charts' });
-  const results = h('details', { class: 'bx-result-details' }, h('summary', null, 'All results'), tableWrap);
+  const results = h('details', { class: 'bx-result-details' }, h('summary', null, 'Results'), tableWrap);
   const chartTypes = [
-    ['scatter', 'Compare'], ['dumbbell', 'Paired dots'], ['dots', 'Measurements'],
-    ['compat', 'Platforms'], ['status', 'Status'], ['timeline', 'Timeline'],
+    ['scatter', 'Scatter'], ['dumbbell', 'Dumbbell'], ['dots', 'Dots'],
+    ['compat', 'Heatmap'], ['status', 'Status'], ['timeline', 'Timeline'],
   ];
   const chartPicker = h('div', { class: 'bx-chart-picker', role: 'group', 'aria-label': 'Chart type' });
   const chartButtons = new Map(chartTypes.map(([key, label]) => {
     const button = h('button', { type: 'button', class: 'bx-chart-choice', 'data-chart': key,
-      'aria-pressed': String(state.chart === key), 'aria-controls': `chart-${key}`,
+      title: label, 'aria-label': label, 'aria-pressed': String(state.chart === key), 'aria-controls': `chart-${key}`,
       onclick: () => { update({ chart: key }); showChart(); } }, chartIcon(key), h('span', null, label));
     chartPicker.append(button);
     return [key, button];
   }));
 
-  mount(container,
-    h('header', { class: 'bx-explore-heading' },
-      h('div', null, h('h1', { class: 'bx-h1', id: 'view-title' }, 'Performance'),
-        h('p', { class: 'bx-explore-subtitle' }, 'Select a point to inspect a test.')),
-      h('a', { href: '#/models', class: 'bx-catalog-link' }, 'Browse models →')),
-    quickFilters, moreFilters, chartPicker, summary, charts, results);
+  const tools = h('details', { class: 'bx-canvas-tools' }, h('summary', { 'aria-label': 'Chart controls', title: 'Chart controls' }, '•••'));
+  const action = (label, run) => h('button', { type: 'button', onclick: () => { tools.open = false; run(); } }, label);
+  tools.append(h('div', { class: 'bx-canvas-menu' },
+    action('Chart data', () => { charts.querySelector('.bx-chart:not([hidden]) .bx-chart-header button')?.click(); charts.querySelector('.bx-chart:not([hidden]) .bx-data-close')?.focus(); }),
+    action('About this chart', () => { const info = charts.querySelector('.bx-chart:not([hidden]) .card-body > .bx-chart-info'); if (info) { info.open = true; info.querySelector('summary')?.focus(); } }),
+    moreFilters, results));
+  quickFilters.append(tools);
+  const workbench = h('div', { class: 'bx-workbench' },
+    h('h1', { class: 'bx-visually-hidden', id: 'view-title' }, 'Performance'),
+    charts, quickFilters, summary, chartPicker);
+  mount(container, workbench);
+  workbench.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const details = event.target.closest('details[open]');
+    if (details) { details.open = false; tools.open = false; tools.querySelector('summary')?.focus(); }
+    const data = charts.querySelector('.bx-chart:not([hidden]) .bx-chart-table:not([hidden])');
+    if (data) { charts.querySelector('.bx-chart:not([hidden]) .bx-chart-header button')?.click(); tools.querySelector('summary')?.focus(); }
+  });
 
   function showChart() {
     const rows = applyFilters(all, state.filters);
@@ -98,8 +110,8 @@ export function renderExplore(container, index, { navigate }) {
     const metricSelect = quickFilters.querySelector('#f-metric');
     if (availableMetrics.length && !availableMetrics.some(m => m.name === state.metric)) update({ metric: ['decodeTokensPerSec', 'complete', 'cold_first_job_ms', 'compileNs'].find(name => availableMetrics.some(m => m.name === name)) ?? availableMetrics[0].name });
     mount(metricSelect, availableMetrics.map(m => h('option', { value: m.name, selected: m.name === state.metric }, `${m.label}${m.unit ? ` · ${m.unit}` : ''}`)));
-    results.querySelector('summary').textContent = `All results (${rows.length.toLocaleString()})`;
-    moreFilters.querySelector('summary').textContent = `More filters${Object.entries(state.filters).some(([key, value]) => !['ledger', 'q'].includes(key) && value) ? ' · active' : ''}`;
+    results.querySelector('summary').textContent = `Results (${rows.length.toLocaleString()})`;
+    moreFilters.querySelector('summary').textContent = `Filters${Object.entries(state.filters).some(([key, value]) => !['ledger', 'q'].includes(key) && value) ? ' · active' : ''}`;
     history.replaceState(null, '', `#/explore?${filtersToQuery()}`);
     renderTable(rows);
     renderCharts(rows);
@@ -147,11 +159,12 @@ export function renderExplore(container, index, { navigate }) {
   function renderCharts(rows) {
     const metric = catalog.find(m => m.name === state.metric) ?? catalog[0];
     const available = charts.clientWidth || container.clientWidth || 720;
-    const width = Math.max(260, Math.min(1120, available - 32));
+    const width = Math.max(260, available);
+    const height = Math.max(240, charts.clientHeight - Math.min(90, Math.max(72, innerHeight * 0.1)));
     const onActivate = m => { if (m.row) navigate(`#/row/${encodeURIComponent(m.row.id)}`); else if (m.event?.url) window.open(m.event.url, '_blank', 'noopener'); };
     const onSelect = m => { if (m.row) { setSelected(m.row.id); highlight(m.row.id); } };
     mount(charts, 
-      metric ? scatterChart({ id: "chart-scatter", rows, metric, width, height: Math.max(300, Math.min(430, Math.round(width * 0.62))), onActivate, onSelect }) : null,
+      metric ? scatterChart({ id: "chart-scatter", rows, metric, width, height, bottomPadding: 112, onActivate, onSelect }) : null,
       metric ? dumbbellChart({ id: "chart-dumbbell", rows, metric, width, onActivate, onSelect }) : null,
       metric ? dotsChart({ id: "chart-dots", rows, metric, width, onActivate, onSelect }) : null,
       compatibilityMatrix({ id: 'chart-compat', rows }),
@@ -170,11 +183,11 @@ export function renderExplore(container, index, { navigate }) {
   }
 
   rerender();
-  let chartWidth = charts.clientWidth;
+  let chartSize = `${charts.clientWidth}:${charts.clientHeight}`;
   const observer = new ResizeObserver(() => {
     if (!charts.isConnected) { observer.disconnect(); return; }
-    const width = charts.clientWidth;
-    if (width && width !== chartWidth) { chartWidth = width; renderCharts(applyFilters(all, state.filters)); showChart(); }
+    const size = `${charts.clientWidth}:${charts.clientHeight}`;
+    if (charts.clientWidth && size !== chartSize) { chartSize = size; renderCharts(applyFilters(all, state.filters)); showChart(); }
   });
   observer.observe(charts);
   announce(summary.textContent);
