@@ -78,8 +78,10 @@ export interface EmulationContext {
 
 export function createNodeFileShardStorageContext(
   baseUrl: string | null | undefined,
-  manifest: Manifest
+  manifest: Manifest,
+  options?: { verifyHashes?: boolean; verificationBufferBytes?: number }
 ): PipelineStorageContext | null;
+
 
 /**
  * External contexts that can be injected into the pipeline.
@@ -252,6 +254,7 @@ export interface WeightLoadResult {
   lmHead: GPUBuffer | WeightBuffer | CpuWeightBuffer | Float32Array | null;
   lmHeadBias: Float32Array | null;
   finalNorm: GPUBuffer | Float32Array | null;
+  hyperConnectionMixer: import('./hyper-connection/decoder-layer.js').GatedResidualWeights | null;
   finalNormBias: Float32Array | null;
   embeddingPostprocessor: LoadedEmbeddingPostprocessor | null;
   diffusionGemmaSelfConditioning: DiffusionGemmaSelfConditioningWeights | null;

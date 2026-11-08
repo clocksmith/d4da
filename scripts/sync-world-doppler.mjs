@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const dopplerRoot = path.resolve(repoRoot, '../doppler');
+const dopplerRoot = path.resolve(process.env.DOPPLER_WORLD_SOURCE || path.resolve(repoRoot, '../doppler'));
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
 

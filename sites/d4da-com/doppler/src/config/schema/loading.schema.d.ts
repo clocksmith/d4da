@@ -170,7 +170,34 @@ export interface ExpertCacheConfigSchema {
     enabled: boolean;
     maxResidentLayers: number;
   };
+  /** Explicit bounded Qwen packed-bank paging; requires immediate on-demand execution. */
+  qwen35Pager: Qwen35PagerConfig;
+  /** Selected packed ranges, with unchanged logical expert addresses and bounded residency. */
+  qwen35Routed: Qwen35RoutedConfig;
 }
+
+export interface Qwen35RoutedConfig {
+  enabled: boolean;
+  cacheBytes: number;
+  /** Bounded assembled expert payloads in host memory; zero disables. Separate from the GPU budget. */
+  hostCacheBytes: number;
+  /** Retain all requested payloads, or admit only after a second source read. */
+  hostCacheAdmission: 'all' | 'repeat-read';
+  /** Total payload plus assembled-range capacity across concurrent readers. Backend/driver caches are separate. */
+  stagingBytes: number;
+  readConcurrency: number;
+  routeChunkTokens: number;
+  /** This process's accounted GPU allocations; not a claim about system-wide VRAM. */
+  gpuBudgetBytes: number;
+  reserveBytes: number;
+}
+export declare function validateQwen35RoutedConfig(config: unknown): Qwen35RoutedConfig;
+
+export interface Qwen35PagerConfig {
+  enabled: boolean;
+  maxResidentLayers: number;
+}
+export declare function validateQwen35PagerConfig(config: unknown): Qwen35PagerConfig;
 
 /** Default expert cache configuration */
 export declare const DEFAULT_EXPERT_CACHE_CONFIG: ExpertCacheConfigSchema;

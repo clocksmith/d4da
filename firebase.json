@@ -92,6 +92,10 @@
           "destination": "/apps/dash/index.html"
         },
         {
+          "source": "/bench",
+          "destination": "/apps/bench/index.html"
+        },
+        {
           "source": "/bench/**",
           "destination": "/apps/bench/index.html"
         },

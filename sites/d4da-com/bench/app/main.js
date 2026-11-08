@@ -8,6 +8,7 @@ import { renderHistory, historyController } from './views/history.js';
 import { renderDevice } from './views/device.js';
 import { renderJudge } from './views/judge.js';
 import { renderAbout } from './views/about.js';
+import { renderModels } from './views/models.js';
 import { announce, liveRegion } from './a11y/announce.js';
 
 const THEMES = ['auto', 'light', 'dark'];
@@ -41,6 +42,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { 
 
 const ROUTES = [
   { name: 'explore', href: '#/explore', label: 'Explore' },
+  { name: 'models', href: '#/models', label: 'Models' },
   { name: 'history', href: '#/history', label: 'History' },
   { name: 'device', href: '#/device', label: 'Test my device' },
   { name: 'judge', href: '#/judge', label: 'Judge' },
@@ -89,6 +91,7 @@ async function route() {
     case 'device': renderDevice(main, indexData); break;
     case 'judge': renderJudge(main); break;
     case 'about': await renderAbout(main, indexData); break;
+    case 'models': await renderModels(main, indexData, { navigate }); break;
     default: renderExplore(main, indexData, { navigate });
   }
   const title = main.querySelector("#view-title");

@@ -473,3 +473,19 @@ the canonical editable source.
   not part of the normal D4DA deploy path.
 - The workspace root `deco/` must not contain a second Firebase Hosting config
   or duplicate world-site content for these surfaces.
+
+### Publish a committed Doppler snapshot with another editor active
+
+`DOPPLER_WORLD_SOURCE=/path/to/clean/doppler node scripts/sync-world-doppler.mjs --doppler-only`
+accepts an explicit clean Git checkout. The same dirty-source and runtime-identity
+checks apply; use the same variable for `scripts/check-world-doppler.mjs`. This
+lets a publication use committed bytes while the ordinary sibling checkout has
+unfinished edits. The Model Atlas is generated separately by Doppler's
+`tools/build-model-atlas.js --output <atlas/index.html>`; its retained inspection
+inputs are labeled and its `--check` rejects drift.
+
+The app's `/bench` and `/bench/` both resolve to Phase 0 Exit Gates. This page
+links to the public `/bench/` Explorer on d4da.com and loads no analytics.
+The 2026-11-08 scoped hosting receipt records a single-file app publication that
+retained all 130 other live files and the existing service rewrite. Normal app
+builds retain this change from `apps/bench/index.html` and `firebase.json`.

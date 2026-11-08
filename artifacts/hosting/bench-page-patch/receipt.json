@@ -1,0 +1,14 @@
+{
+  "schema": "d4da.scoped-hosting-patch/v1",
+  "previousVersion": "projects/240347047289/sites/binesc/versions/1a7eb9eba9dcef9c",
+  "version": "projects/240347047289/sites/binesc/versions/17ca72d8ed0187ea",
+  "release": "projects/240347047289/sites/binesc/channels/live/releases/1794106171902000",
+  "retainedFiles": 130,
+  "changedPaths": [
+    "/apps/bench/index.html"
+  ],
+  "htmlSha256": "bc52412747361667dcecc8e7afedcd59c5df4643de63668b184bbf459bdee29e",
+  "gzipSha256": "98f74e2e510f656bec7ca590af989f05f113801c29aa0b418226ddb5340d815a",
+  "configChange": "Add exact /bench rewrite before /bench/**",
+  "completedAt": "2026-11-08T02:49:32.555Z"
+}

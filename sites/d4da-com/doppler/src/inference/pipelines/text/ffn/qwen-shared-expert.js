@@ -1,5 +1,6 @@
 import { isWeightBuffer } from '../../../../gpu/weight-buffer.js';
 import { isNativeGpuBuffer } from '../../../../gpu/buffer-identity.js';
+import { createTensor } from '../../../../gpu/tensor.js';
 import { runMatmul, recordMatmul } from '../../../../gpu/kernels/matmul.js';
 import { runSiLU, recordSiLU } from '../../../../gpu/kernels/silu.js';
 import { runRepeatChannels, recordRepeatChannels } from '../../../../gpu/kernels/repeat_channels.js';
@@ -63,8 +64,11 @@ export function resolveDeclaredTopK(options) {
     .filter(step => step.op === 'moe_topk');
   if (steps.length === 0) return null;
   const config = steps.length === 1 ? getKernelPathStepConfig('topk', steps[0], options.phase) : null;
-  if (!config || (steps[0].constants && Object.keys(steps[0].constants).length)) {
-    throw new Error('[MoE] Top-k requires one registered moe_topk step with model-bound geometry.');
+  const supplied = steps[0]?.constants ?? {};
+  const registered = config?.wgslOverrides ?? {};
+  if (!config || Object.keys(supplied).length !== Object.keys(registered).length
+    || Object.keys(supplied).some(key => supplied[key] !== registered[key])) {
+    throw new Error('[MoE] Top-k requires one registered moe_topk step with its exact registered specialization.');
   }
   return config.variant;
 }
@@ -200,7 +204,8 @@ export async function runQwenSharedExpert(input, routed, weights, options) {
       { inChannels: numTokens, height: 1, width: 1, repeats: hiddenSize, outputBuffer: output('expanded', hiddenSize) }));
     const gated = keep(await activate(down, { size: numTokens * hiddenSize,
       gate: expandedGate, inputActivation: 'identity', gateActivation: 'sigmoid', swigluLimit, outputBuffer: output('gated', hiddenSize) }));
-    return await add(routed, gated, numTokens * hiddenSize, { outputBuffer: output('output', hiddenSize) });
+    const combined = await add(routed, gated, numTokens * hiddenSize, { outputBuffer: output('output', hiddenSize) });
+    return createTensor(combined.buffer, combined.dtype, [numTokens, hiddenSize], 'qwen_shared_expert_output');
   } finally {
     for (const buffer of owned) releaseOrTrack(recorder, buffer);
   }

@@ -54,6 +54,7 @@ import {
 } from './experts/expert-loader.js';
 import { assembleShardData } from './tensors/tensor-reader.js';
 import { hasSourceTransform } from './tensors/source-transform.js';
+import { prepareExpertLayer, prepareRoutedExperts, disposeRoutedExperts, createExpertLoaderContext } from './experts/loader-bindings.js';
 import {
   load as loadImpl,
   _loadTensor as _loadTensorImpl,
@@ -129,7 +130,7 @@ export class DopplerLoader {
   finalNormBias = null;
   
   finalNorm = null;
-
+  hyperConnectionMixer = null;
   embeddingPostprocessor = null;
 
   diffusionGemmaSelfConditioning = null;
@@ -145,6 +146,7 @@ export class DopplerLoader {
   // Expert cache for MoE models (LRU eviction)
   
   expertCache = null;
+  routedExpertCache = null;
 
   // Loading state
   
@@ -181,7 +183,6 @@ export class DopplerLoader {
   weightRepresentationPlan = null;
   // Internal tracking
   
-  _normOffsetLogged = false;
   
   _normOffsetDebugLogged = false;
   
@@ -541,11 +542,7 @@ export class DopplerLoader {
   }
 
   _needsNormWeightOffset() {
-    const result = needsNormWeightOffset(this.manifest);
-    if (result && !this._normOffsetLogged) {
-      this._normOffsetLogged = true;
-    }
-    return result;
+    return needsNormWeightOffset(this.manifest);
   }
 
   async _loadEmbeddings(_onProgress) {
@@ -572,20 +569,19 @@ export class DopplerLoader {
     return loadExpertFromModule(this._getExpertLoaderContext(), layerIdx, expertIdx);
   }
 
-  _getExpertLoaderContext() {
-    const loadShard = this._getLoadShard();
-    return {
-      manifest: this.manifest,
-      tensorLocations: this.tensorLocations,
-      loadTensor: (name, toGPU, silent) => this._loadTensor(name, toGPU, silent),
-      loadShard,
-      shardCache: this.shardCache,
-      expertCache: this.expertCache,
-      experts: this.experts,
-      gpuBuffers: this.gpuBuffers,
-      keepF32Weights: this.keepF32Weights,
-    };
+  async prepareExpertLayer(layerIdx, consumerExperts, recorder = null, signal, activeSelection) {
+    return prepareExpertLayer(this, this._loadingConfig.expertCache, layerIdx, consumerExperts, recorder, signal, activeSelection);
   }
+
+  getRoutedExpertPolicy() { return this._loadingConfig.expertCache.qwen35Routed; }
+
+  async prepareRoutedExperts(layer, expertIds, signal) {
+    return prepareRoutedExperts(this, layer, expertIds, signal);
+  }
+
+  getRoutedExpertCacheStats() { return this.routedExpertCache?.getStats() ?? null; }
+
+  _getExpertLoaderContext() { return createExpertLoaderContext(this); }
 
   async _loadFinalWeights(_onProgress) {
     return _loadFinalWeightsImpl.call(this, _onProgress);
@@ -635,6 +631,7 @@ export class DopplerLoader {
 
   async unload() {
     debugTrace.loader(' Unloading model...');
+    const routedCleanupErrors = await disposeRoutedExperts(this);
 
     if (this._memoryMonitor) {
       this._stopMemoryLogging('complete');
@@ -700,6 +697,7 @@ export class DopplerLoader {
     this.lmHeadBias = null;
     this.finalNormBias = null;
     this.finalNorm = null;
+    this.hyperConnectionMixer = null;
     this.embeddingPostprocessor = null;
     this.perLayerInputWeights = null;
     if (getManifest() === this.manifest) clearManifest();
@@ -712,9 +710,9 @@ export class DopplerLoader {
     this.weightRepresentationPlan = null;
     this._layerShardMap.clear();
     this.shardCache.clear();
-    this._normOffsetLogged = false;
 
     debugTrace.loader(' Model unloaded');
+    if (routedCleanupErrors.length) throw new AggregateError(routedCleanupErrors, 'Routed expert resources remain owned after unload failure.');
   }
 }
 

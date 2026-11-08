@@ -47,9 +47,20 @@
       "qualification": {
         "unqualified": "No independently bound qualification receipt exists. Every current cube row carries this status."
       },
-      "acceptance": { "passed": "Acceptance criteria met.", "failed": "Acceptance criteria not met.", "unknown": "No acceptance evidence." },
-      "correctness": { "passed": "Correctness check passed.", "failed": "Correctness check failed.", "unknown": "No correctness evidence." },
-      "fallback": { "provider-observed": "A provider fallback was observed and recorded.", "unknown": "No fallback evidence." },
+      "acceptance": {
+        "passed": "Acceptance criteria met.",
+        "failed": "Acceptance criteria not met.",
+        "unknown": "No acceptance evidence."
+      },
+      "correctness": {
+        "passed": "Correctness check passed.",
+        "failed": "Correctness check failed.",
+        "unknown": "No correctness evidence."
+      },
+      "fallback": {
+        "provider-observed": "A provider fallback was observed and recorded.",
+        "unknown": "No fallback evidence."
+      },
       "outcome": {
         "win": "Implementation beat the comparator under the recorded policy.",
         "loss": "Implementation lost to the comparator under the recorded policy.",
@@ -91,6 +102,48 @@
       "defined_in": "doppler/reports/flash-next-qualification-20261107/README.md",
       "lifecycle": "Named short interactions through the loopback operator passed. This establishes lifecycle behavior, not answer quality and not the numerical gate.",
       "gate": "The unchanged numerical policy doppler.boundary-tolerance/quantized-v1 over all 248,320 last-position logits. Short input passes; long input fails."
+    },
+    "doppler-models": {
+      "defined_in": "doppler/models/catalog.json (lifecycle), doppler/benchmarks/vendors/model-support-inventory.json and benchmarks/vendors/support-rollout-policy.json (inventory status), doppler/models/CATSCAN.md",
+      "lifecycle_runtime": {
+        "active": "The catalog marks the runtime lane active.",
+        "experimental": "The catalog marks the runtime lane experimental; no support claim is made."
+      },
+      "lifecycle_tested": {
+        "verified": "The catalog lists a passing test suite for the lane (lifecycle.tested.suite names it).",
+        "failed": "The catalog lists a failing test result for the lane.",
+        "none": "The catalog lists no test for the lane."
+      },
+      "lifecycle_conversion": {
+        "ready": "The conversion config converts to this manifest."
+      },
+      "lifecycle_result": {
+        "pass": "The listed test suite passed when last verified (lifecycle.tested.lastVerifiedAt).",
+        "fail": "The listed test suite failed when last verified.",
+        "none": "No result recorded."
+      },
+      "inventory_status": {
+        "benchmark-comparison-needed": "Verbatim from the support inventory: the lane has runtime evidence but no benchmark comparison.",
+        "benchmark-receipts-incomplete": "Verbatim from the support inventory: a benchmark comparison exists but its receipts are incomplete.",
+        "benchmark-selected": "Verbatim from the support inventory: the lane is the selected benchmark architecture for its source checkpoint.",
+        "verification-needed": "Verbatim from the support inventory: the lane still needs runtime verification.",
+        "conversion-ready": "Verbatim from the support inventory: a conversion config exists; no catalog entry, artifact or verification.",
+        "runtime-verification-needed": "Verbatim inventory status: runtime verification is still required.",
+        "verification-failed": "Verbatim inventory status: the recorded verification failed."
+      },
+      "conversion_only_status": {
+        "conversion-ready": "Verbatim from the support inventory: a conversion config exists with no catalog entry, artifact or verification."
+      },
+      "pipeline_state": {
+        "configOnly": "A conversion config exists and nothing else (conversion-only entries).",
+        "artifactExists": "The inventory marks the artifact complete and it is published on Hugging Face or present as a local manifest.",
+        "loaderAccepts": "No load-only receipt exists in Doppler; shown as yes only when a scoreboard row for the mode reached a result (implied).",
+        "executionSucceeds": "A scoreboard row whose workload exercises the mode recorded metrics or a passing correctness gate; no when the claim is failed or correctness failed; unknown otherwise.",
+        "correctnessPasses": "A scoreboard row for the mode records correctness pass, exact or semantic-pass.",
+        "yes": "The named source field supports the state.",
+        "no": "The named source field contradicts the state.",
+        "unknown": "No source field decides the state; unknown stays unknown."
+      }
     }
   }
 }

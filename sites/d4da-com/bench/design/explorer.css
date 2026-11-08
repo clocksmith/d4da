@@ -217,3 +217,13 @@ body { font-family: var(--font); line-height: var(--font-read-leading); min-heig
 .bx-row-link, .bx-matrix th a, .bx-audit a, .bx-evidence a, .bx-back, .bx-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .bx-evidence li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .bx-section ul, .bx-section ol, .bx-state-panel ul, .bx-state-panel ol { padding-left: 1.25em; margin: var(--space-xs) 0; }
+
+/* Models page */
+.bx-models-table details, .bx-details { margin-top: var(--space-xs); }
+.bx-models-table summary, .bx-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: var(--font-size-sm); }
+.bx-unmeasured { color: var(--bx-muted); font-style: italic; }
+.bx-findings { list-style: none; padding: 0; margin: 0; }
+.bx-finding { padding: var(--space-sm) 0; border-top: var(--border-sm) solid var(--bx-line); }
+.bx-finding p { margin: 4px 0; max-width: 90ch; }
+.bx-pipeline-state { display: inline-block; }
+.bx-pipeline-state:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

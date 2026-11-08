@@ -16,6 +16,12 @@ export async function loadDetail(entry) {
   return detailCache.get(entry.id);
 }
 
+let modelsPromise = null;
+export async function loadModels() {
+  modelsPromise ??= fetch('data/models.json').then(r => { if (!r.ok) throw new Error(`models ${r.status}`); return r.json(); });
+  return modelsPromise;
+}
+
 export async function loadHistory() {
   historyPromise ??= fetch('data/history.json').then(r => { if (!r.ok) throw new Error(`history ${r.status}`); return r.json(); }).then(decodeHistory);
   return historyPromise;

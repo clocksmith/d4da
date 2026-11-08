@@ -11,6 +11,7 @@ import { bootstrapNodeWebGPU } from './node-webgpu.js';
 import { buildManifestIntegrityFromModelDir } from './rdrr-integrity-refresh.js';
 import { readSourceRotaryFrequencies } from '../converter/source-rotary-frequencies.js';
 import { applySourceTensorRules } from '../converter/source-tensor-rules.js';
+import { authenticateQwen4ExpSourceBuffers } from '../converter/qwen4-exp-source.js';
 import {
   buildSourceTokenizerJson,
   validateSourceTokenizerPolicy,
@@ -634,6 +635,7 @@ export async function convertSafetensorsDirectory(options) {
       converterConfig.inference = { ...converterConfig.inference,
         rope: { ...converterConfig.inference?.rope, ropeInverseFrequencies: sourceFrequencies } };
     }
+    await authenticateQwen4ExpSourceBuffers(tensors, converterConfig, (t) => fileRangeReader.readRange(t.sourcePath, t.offset, t.size));
     tensors = applySourceTensorRules(tensors, converterConfig.sourceTensors);
     architecture = converterConfig.architecture ?? extractArchitecture(config, null);
     const tokenizerJsonPath = path.join(inputDir, 'tokenizer.json');
@@ -731,14 +733,12 @@ export async function convertSafetensorsDirectory(options) {
     name: path.basename(inputDir),
     modelId,
     tensors: tensors.map((tensor) => ({
-      name: tensor.name,
-      shape: tensor.shape,
-      dtype: tensor.dtype,
-      size: tensor.size,
-      offset: tensor.offset,
+      name: tensor.name, shape: tensor.shape, dtype: tensor.dtype,
+      size: tensor.size, offset: tensor.offset,
       sourcePath: tensor.sourcePath,
       role: tensor.role,
       group: tensor.group ?? null,
+      ...(tensor.retainedSource ? { retainedSource: tensor.retainedSource } : {}),
     })),
     config,
     architecture: architectureHint || 'unknown',
@@ -759,6 +759,7 @@ export async function convertSafetensorsDirectory(options) {
     hashAlgorithm: converterConfig.manifest.hashAlgorithm,
     computeHash,
     readRange: fileRangeReader.readRange,
+    retainedSourceFiles: executionPlan.retainedSourceFiles,
   });
   const deferredManifestState = {
     manifest: null,

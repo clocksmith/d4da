@@ -1,3 +1,5 @@
+import { createHyperConnectionSession } from './hyper-connection/session.js';
+import { assertHyperConnectionLoad } from './hyper-connection/sequence-transaction.js';
 export { _initRoPE } from './init-rope.js';
 import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/device.js';
 import { getUniformCacheStats } from '../../../gpu/uniform-cache.js';
@@ -61,8 +63,9 @@ import {
   timedPipelineLoadPhase,
 } from './pipeline-load-timing.js';
 import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
+import { resolveVisionCapability, describeVisionUnavailable } from '../vision/support.js';
+import { resolveKVCacheAllocation } from './load-policy.js';
 import { runWarmGeneration } from './warm-generation.js';
-
 export async function initialize(contexts = {}) {
     this.modelPartition = contexts.partition == null ? null : structuredClone(contexts.partition);
     const { runtimeConfig, sharedDebug } = applyPipelineContexts(this, contexts, {
@@ -86,7 +89,6 @@ export async function initialize(contexts = {}) {
         : JSON.parse(JSON.stringify(contexts.runtimeConfig)));
     applyPipelineDebugConfig(sharedDebug?.pipeline);
     configurePerfGuards(sharedDebug?.perfGuards);
-
     if (!this.gpuContext?.device && typeof globalThis.navigator !== 'undefined' && globalThis.navigator?.gpu) {
       const device = await initDevice();
       if (!device || typeof device !== 'object' || typeof device.createBuffer !== 'function' || !device.queue) {
@@ -98,13 +100,10 @@ export async function initialize(contexts = {}) {
       this.gpuContext = { device };
       this.useGPU = true;
     }
-
     this.emulation = await initEmulation(this.runtimeConfig);
-
     this.debug = sharedDebug?.pipeline?.enabled === true;
     log.debug('Pipeline', 'Initialized', { useGPU: this.useGPU, debug: this.debug });
   }
-
 export async function loadModel(manifest, options = {}) {
     const { signal } = options;
     signal?.throwIfAborted();
@@ -119,11 +118,12 @@ export async function loadModel(manifest, options = {}) {
       this.sampleReadbackBuffer.destroy();
       this.sampleReadbackBuffer = null;
     }
+    await this.hyperConnectionSession?.destroy();
+    this.hyperConnectionSession = null;
     this.linearAttentionRuntime = resetLinearAttentionRuntime(this.linearAttentionRuntime);
     destroyMoERouter(this.moeRouter);
     this.moeRouter = null;
     finishPipelineLoadTimingPhase(pipelineLoadTiming, 'reset', resetStart);
-
     // ========================================================================
     // Config Resolution Passes
     //
@@ -153,10 +153,8 @@ export async function loadModel(manifest, options = {}) {
     //          executionV1State.runtimeInferencePatch.pipeline
     //   Mutates: this.layerPipelinePlan (does not mutate runtimeConfig)
     // ========================================================================
-
     let configResolutionPhase = 0;
     const configResolutionStart = performance.now();
-
     // Phase 1: execution-v1 runtime config
     configResolutionPhase = 1;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: applyExecutionV1RuntimeConfig`);
@@ -223,23 +221,11 @@ export async function loadModel(manifest, options = {}) {
     this.embeddingVocabSize = this.modelConfig.embeddingVocabSize;
     this.embeddingTranspose = this.modelConfig.embeddingTranspose;
 
-    // Vision capability detection — gated by manifest fields
-    const imageTokenId = manifest.image_token_id;
-    const hasVisionQuant = manifest.quantizationInfo?.vision != null;
-    if (Number.isInteger(imageTokenId) && imageTokenId > 0 && hasVisionQuant) {
-      this.visionCapable = true;
-      this.imageTokenId = imageTokenId;
-      this.visionConfig = this.modelConfig.visionConfig;
-      if (!this.visionConfig) {
-        throw new Error(
-          `Manifest declares image_token_id=${imageTokenId} and quantizationInfo.vision ` +
-          'but no vision_config was resolved. Check conversion config.'
-        );
-      }
-      log.info('Pipeline', `Vision capable: imageTokenId=${imageTokenId}`);
-    } else {
-      this.visionCapable = false;
-    }
+    // Vision capability means the runtime can execute the declared tower.
+    const vision = resolveVisionCapability(manifest, this.modelConfig);
+    Object.assign(this, vision.state);
+    if (vision.warning) log.warn('Pipeline', vision.warning);
+    else if (vision.info) log.info('Pipeline', vision.info);
 
     // Audio capability detection — gated by manifest fields
     const audioTokenId = manifest.audio_token_id;
@@ -288,6 +274,7 @@ export async function loadModel(manifest, options = {}) {
     configResolutionPhase = 4;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: _resolveLayerPipeline`);
     this._resolveLayerPipeline();
+    assertHyperConnectionLoad(this);
     log.debug('Pipeline', `Config resolution complete (${configResolutionPhase} phases)`);
 
     const cfg = this.modelConfig;
@@ -321,6 +308,7 @@ export async function loadModel(manifest, options = {}) {
     assertManifestComputeLaneBinding({ manifest, runtimeConfig: this.runtimeConfig });
 
     // Initialize KV cache
+    const kvCacheAllocation = resolveKVCacheAllocation(manifest, this.runtimeConfig);
     if (this.modelConfig.decodeStrategy === 'replay_prefill') {
       this.kvCache = null;
       log.warn(
@@ -328,6 +316,9 @@ export async function loadModel(manifest, options = {}) {
         'Replay-prefill decode enabled for this model. Incremental KV-cache decode is disabled ' +
         'because the model config did not resolve explicit layerTypes for mixed-geometry/shared-KV decode.'
       );
+    } else if (!kvCacheAllocation.allocate) {
+      this.kvCache = null;
+      log.info('Pipeline', `KV cache not allocated: ${kvCacheAllocation.reason}.`);
     } else {
       const partition = resolveLayerPartition(manifest, this.modelPartition);
       this.kvCache = createKVCache(this.modelConfig, this.useGPU, this.debug,
@@ -410,6 +401,7 @@ export async function loadModel(manifest, options = {}) {
       () => this._initRoPE()
     );
 
+    if (this.modelConfig.hyperConnections) this.hyperConnectionSession = await createHyperConnectionSession(this.modelConfig, this.dopplerLoader, this.kvCache.maxSeqLen);
     // Initialize conv layer states for gated short conv layers (LFM2)
     await timedPipelineLoadPhase(
       pipelineLoadTiming,
@@ -497,6 +489,7 @@ export async function _loadWeights(options = {}) {
       this.disableFusedDecode = true;
     }
     this.weights.set('final_norm', result.finalNorm);
+    this.weights.set('hyper_connection_mixer', result.hyperConnectionMixer);
     this.weights.set('final_norm_bias', result.finalNormBias);
     if (result.finalNormBias) {
       this.disableRecordedLogits = true;
@@ -616,9 +609,7 @@ export async function _loadVisionWeights() {
 
 export async function _ensureVisionWeightsLoaded() {
     if (!this.visionCapable) {
-      throw new Error(
-        'Pipeline does not support vision weights (no image_token_id in manifest).'
-      );
+      throw new Error(describeVisionUnavailable(this, 'vision weights'));
     }
     if (this.visionWeights) {
       return;

@@ -3,6 +3,7 @@ import { readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { formatChatMessages } from './chat-format.js';
 
 import { assertNotAborted } from './abort-contract.js';
+import { describeVisionUnavailable } from '../vision/support.js';
 import { executeEmbeddingBatch } from './embedding-batch.js';
 import {
   buildConservativeMultimodalGenerationOptions,
@@ -38,9 +39,7 @@ export {
 export async function transcribeVideo({ frames, prompt, maxTokens, maxFrames, perFrameSoftTokenBudget, signal }) {
     assertNotAborted(signal);
     if (!this.visionCapable) {
-      throw new Error(
-        'Pipeline does not support video transcription (no image_token_id in manifest for vision encoder).'
-      );
+      throw new Error(describeVisionUnavailable(this, 'video transcription'));
     }
     await this._ensureVisionWeightsLoaded();
 
@@ -58,57 +57,64 @@ export async function transcribeVideo({ frames, prompt, maxTokens, maxFrames, pe
       perFrameSoftTokenBudget,
     });
 
-    // Step 2: Build the multimodal prompt with <|video|> placeholder
-    const requestedPrompt = prompt ?? 'Describe the video in one short sentence.';
-    const videoTokenId = this.tokenizer?.model?.tokenToId?.('<|video_token|>')
-      ?? this.tokenizer?.encode?.('<|video|>')?.find?.((id) => id !== undefined)
-      ?? null;
-    // Fall back to image token ID for video placeholder expansion
-    const placeholderTokenId = videoTokenId ?? this.visionConfig?.imageTokenId ?? this.imageTokenId;
-    if (placeholderTokenId == null) {
-      throw new Error(
-        'Pipeline missing video/image token ID for video placeholder expansion.'
-      );
-    }
-
-    const templateType = this.modelConfig?.chatTemplateType ?? 'gemma4';
-    const chatOptions = this.modelConfig?.chatTemplateThinking === true ? { thinking: true } : undefined;
-    const multimodalPrompt = formatChatMessages([
-      {
-        role: 'user',
-        content: [
-          { type: 'video' },
-          { type: 'text', text: requestedPrompt },
-        ],
-      },
-    ], templateType, chatOptions);
-    const promptTokenIds = this.tokenizer.encode(multimodalPrompt);
-    const videoTokenSpanLength = encodeResult.numTokens;
-
-    // Resolve BOV/EOV tokens (reuse image BOI/EOI if video-specific ones don't exist)
-    const bovTokenId = resolveSingleSpecialTokenId(this.tokenizer, '<|video|>', 'Gemma 4 BOV token');
-    const eovTokenId = resolveSingleSpecialTokenId(this.tokenizer, '<video|>', 'Gemma 4 EOV token');
-
-    const { inputIds: fullTokenIds, imageStartOffset: videoStartOffset } = expandImagePlaceholderTokenIds(
-      promptTokenIds,
-      placeholderTokenId,
-      videoTokenSpanLength,
-      { boiTokenId: bovTokenId, eoiTokenId: eovTokenId }
-    );
-
-    const padTokenId = this.tokenizer?.getSpecialTokens?.()?.pad;
-    if (!Number.isFinite(padTokenId) || Math.floor(padTokenId) !== padTokenId || padTokenId < 0) {
-      throw new Error(
-        `[Pipeline] transcribeVideo: Gemma 4 multimodal prefill requires a tokenizer pad token ID, got ${padTokenId}.`
-      );
-    }
-
-    // Step 3: Generate with embedding override at the video token offset
     const tokens = [];
-    const maxGen = resolveMultimodalMaxTokens(this.runtimeConfig, maxTokens);
-    const stopTokenIds = this.modelConfig.stopTokenIds;
-
     try {
+      if (encodeResult.featureSize !== this.modelConfig.hiddenSize) {
+        throw new Error(
+          `[Pipeline] transcribeVideo: vision features are ${encodeResult.featureSize} values per token, ` +
+          `but the text model hidden size is ${this.modelConfig.hiddenSize}.`
+        );
+      }
+
+      // Step 2: Build the multimodal prompt with <|video|> placeholder
+      const requestedPrompt = prompt ?? 'Describe the video in one short sentence.';
+      const videoTokenId = this.tokenizer?.model?.tokenToId?.('<|video_token|>')
+        ?? this.tokenizer?.encode?.('<|video|>')?.find?.((id) => id !== undefined)
+        ?? null;
+      // Fall back to image token ID for video placeholder expansion
+      const placeholderTokenId = videoTokenId ?? this.visionConfig?.imageTokenId ?? this.imageTokenId;
+      if (placeholderTokenId == null) {
+        throw new Error(
+          'Pipeline missing video/image token ID for video placeholder expansion.'
+        );
+      }
+
+      const templateType = this.modelConfig?.chatTemplateType ?? 'gemma4';
+      const chatOptions = this.modelConfig?.chatTemplateThinking === true ? { thinking: true } : undefined;
+      const multimodalPrompt = formatChatMessages([
+        {
+          role: 'user',
+          content: [
+            { type: 'video' },
+            { type: 'text', text: requestedPrompt },
+          ],
+        },
+      ], templateType, chatOptions);
+      const promptTokenIds = this.tokenizer.encode(multimodalPrompt);
+      const videoTokenSpanLength = encodeResult.numTokens;
+
+      // Resolve BOV/EOV tokens (reuse image BOI/EOI if video-specific ones don't exist)
+      const bovTokenId = resolveSingleSpecialTokenId(this.tokenizer, '<|video|>', 'Gemma 4 BOV token');
+      const eovTokenId = resolveSingleSpecialTokenId(this.tokenizer, '<video|>', 'Gemma 4 EOV token');
+
+      const { inputIds: fullTokenIds, imageStartOffset: videoStartOffset } = expandImagePlaceholderTokenIds(
+        promptTokenIds,
+        placeholderTokenId,
+        videoTokenSpanLength,
+        { boiTokenId: bovTokenId, eoiTokenId: eovTokenId }
+      );
+
+      const padTokenId = this.tokenizer?.getSpecialTokens?.()?.pad;
+      if (!Number.isFinite(padTokenId) || Math.floor(padTokenId) !== padTokenId || padTokenId < 0) {
+        throw new Error(
+          `[Pipeline] transcribeVideo: Gemma 4 multimodal prefill requires a tokenizer pad token ID, got ${padTokenId}.`
+        );
+      }
+
+      // Step 3: Generate with embedding override at the video token offset
+      const maxGen = resolveMultimodalMaxTokens(this.runtimeConfig, maxTokens);
+      const stopTokenIds = this.modelConfig.stopTokenIds;
+
       const generation = await this.generator.generateTokenIds('', buildConservativeMultimodalGenerationOptions({
         inputIds: fullTokenIds,
         embeddingOverrides: {
@@ -168,7 +174,14 @@ export async function transcribeAudio({ audio, prompt, maxTokens, signal }) {
       });
     } else {
       const { extractLogMelSpectrogram } = await import('../audio/mel.js');
-      const { features: melFeatures, numFrames, nMels } = extractLogMelSpectrogram(audio);
+      const featureExtractor = this.audioConfig.featureExtractor;
+      if (!featureExtractor) {
+        throw new Error(
+          'Manifest audio_config has no feature_extractor block, so the log-mel front end the encoder was trained on ' +
+          'is unknown. Re-convert the model with audio_config.feature_extractor set from its preprocessor_config.json.'
+        );
+      }
+      const { features: melFeatures, numFrames, nMels } = extractLogMelSpectrogram(audio, featureExtractor);
       encodeResult = await encodeAudio({
         melFeatures,
         numFrames,
@@ -339,9 +352,7 @@ export async function encodeSequence(sequence, options = {}) {
 export async function embedImage({ pixels, width, height, softTokenBudget, signal } = {}) {
     assertNotAborted(signal);
     if (!this.visionCapable) {
-      throw new Error(
-        'Pipeline does not support image embedding (no image_token_id in manifest).'
-      );
+      throw new Error(describeVisionUnavailable(this, 'image embedding'));
     }
     if (pixels == null) {
       throw new Error('[Pipeline] embedImage: pixels are required.');
@@ -410,7 +421,14 @@ export async function embedAudio({ audio, signal } = {}) {
       });
     } else {
       const { extractLogMelSpectrogram } = await import('../audio/mel.js');
-      const { features: melFeatures, numFrames, nMels } = extractLogMelSpectrogram(audio);
+      const featureExtractor = this.audioConfig.featureExtractor;
+      if (!featureExtractor) {
+        throw new Error(
+          'Manifest audio_config has no feature_extractor block, so the log-mel front end the encoder was trained on ' +
+          'is unknown. Re-convert the model with audio_config.feature_extractor set from its preprocessor_config.json.'
+        );
+      }
+      const { features: melFeatures, numFrames, nMels } = extractLogMelSpectrogram(audio, featureExtractor);
       encodeResult = await encodeAudio({
         melFeatures,
         numFrames,

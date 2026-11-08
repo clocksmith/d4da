@@ -151,6 +151,7 @@ export async function runDecodeLayers(state, tokenId, opts, helpers) {
 
   const context = helpers.buildLayerContext(undefined, true, opts.debugLayers, opts.executionPlan);
   context.currentTokenIds = [tokenId];
+  context.signal = opts.signal;
 
   state.decodeBuffers.resetPingPong();
 
@@ -348,6 +349,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
     }
     const context = helpers.buildLayerContext(recorder, true, opts.debugLayers, executionPlan);
     context.currentTokenIds = [lastToken];
+    context.signal = opts.signal;
     const decodeSession = state.resolvedRuntimeSession?.runtime?.session ?? state.runtimeConfig.inference.session;
     attachPreparedDecodeWorkspace(decodeSession.usePreparedDecodeWorkspace, recorder, context, device);
     const layerSubmitInterval = dryRun ? null : resolveDecodeLayerSubmitInterval(decodeSession.decodeLoop, recorder);
@@ -747,6 +749,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
         if (opts.presencePenalty) {
           applyPresencePenalty(sampledLogits, currentIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
         }
+        const observedLogits = typeof opts.onLogits === 'function' ? sampledLogits.slice() : sampledLogits;
         const nextToken = sample(sampledLogits, {
           temperature: opts.temperature,
           topP: opts.topP,
@@ -754,7 +757,7 @@ async function decodeStepBody(state, currentIds, opts, helpers, makeRecorder, dr
           padTokenId,
           seed: opts.seed,
         });
-        emitObservedLogits(opts.onLogits, sampledLogits, nextToken, currentIds);
+        emitObservedLogits(opts.onLogits, observedLogits, nextToken, currentIds);
         resources.release(hiddenStates);
         state.currentSeqLen++;
         const nfStepWallMs = performance.now() - stepWallStart;

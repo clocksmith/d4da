@@ -16,6 +16,7 @@ export class PipelineState {
     };
 
     this.convLayerStates = new Map();
+    this.hyperConnectionSession = null;
 
     this.moeRouter = null;
 
@@ -207,6 +208,9 @@ export class PipelineState {
     // Vision state (manifest-gated)
 
     this.visionCapable = false;
+
+    // Set when the manifest declares a vision tower the runtime cannot execute.
+    this.visionUnsupportedReason = null;
 
     this.imageTokenId = null;
 

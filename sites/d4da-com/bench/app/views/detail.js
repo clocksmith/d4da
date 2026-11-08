@@ -41,7 +41,9 @@ export async function renderDetail(container, index, id, { navigate }) {
       ['Device', deviceLabel(row)], ['Device identity', row.device.id ? `${row.device.id}${row.device.isolated ? ' (isolated: never merged with another machine)' : ''}` : 'unknown'],
       ['Comparator', row.comparator ? [row.comparator.name, row.comparator.model, row.comparator.dtype, row.comparator.binaryHash ? `binary ${row.comparator.binaryHash.slice(0, 12)}` : null].filter(Boolean).join(' · ') : 'none recorded'],
       ['Artifact', row.artifact ? [row.artifact.format, row.artifact.sizeLabel, row.artifact.hf?.published ? `published ${row.artifact.hf.repoId}` : 'not published'].filter(Boolean).join(' · ') : 'not recorded'],
+      ['Precision (recorded)', row.artifact?.precision ? `${['weights', 'embeddings', 'lmHead', 'compute'].map(k => `${String(row.artifact.precision[k] ?? 'unknown').toUpperCase()} ${k === 'lmHead' ? 'LM head' : k}`).join(' · ')} — ${row.artifact.precision.source}` : 'not recorded'],
     ] })),
+    row.artifact?.atlasUrl ? h('p', null, h('a', { href: row.artifact.atlasUrl }, 'Model formats and pipeline in the Doppler Atlas')) : null,
     section('Correctness', h('p', null, h('strong', null, text(row.status.correctness.status)), row.status.correctness.detail ? h('span', { class: 'bx-muted' }, ` — ${row.status.correctness.detail}`) : null)),
     section(`Measurements (${row.metrics.length})`, row.metrics.length ? dataTable({
       caption: 'Every recorded metric with its provenance',
