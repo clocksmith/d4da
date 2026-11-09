@@ -1,0 +1,32 @@
+{
+  "schema": "doppler.demo-run-coherence-live/v1",
+  "checkedAt": "2026-11-09T11:49:04.820Z",
+  "url": "https://d4da.com/doppler/",
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "7e174eab5f346c9dba7698704143cdda5a4f2d4c",
+    "demoSourceCommit": "7e174eab5f346c9dba7698704143cdda5a4f2d4c",
+    "runtime": {
+      "sourceCommit": "ca685808ed0c208583a8cf1780c74ed4ae8bf501",
+      "version": "0.6.33",
+      "inventorySha256": "dfcf2b15ee5ebf89edcc743193fcbfab9917526e84c3face259453c1783bc04b"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "initial": {
+    "prompt": "Explain why the sky is blue in one sentence.",
+    "answer": "",
+    "activity": false,
+    "sampleRequests": 0
+  },
+  "recorded": {
+    "prompt": "Say hello in one word.",
+    "answer": "Hello!",
+    "source": "Recorded example · qwen-3-5-0-8b-q4k-ehaf16",
+    "note": "Recorded run · qwen-3-5-0-8b-q4k-ehaf16",
+    "view": "difference"
+  },
+  "errors": [],
+  "modelExecuted": false
+}
