@@ -1,0 +1,70 @@
+{
+  "schema": "d4da.evidence-inventory/v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4713,
+      "sha256": "a99b1785ebbce01a30184086e34853dc8c53c311f6b2ccfe5c061c68951d3d64"
+    },
+    {
+      "path": "activity-320.png",
+      "bytes": 128748,
+      "sha256": "c966cc9e8e224b692e3d3ff38ce0f698562902fe617d1d5fd71ed63343c03cf0"
+    },
+    {
+      "path": "activity-390.png",
+      "bytes": 142433,
+      "sha256": "c3fef81da80f7f900ca028115164e87161b1c5ad177e063b1f460c7c76add2d7"
+    },
+    {
+      "path": "activity-desktop.png",
+      "bytes": 145896,
+      "sha256": "57960f02a669ba1772ce89299682ee7e59de7c0ce8e690d1f65330996ec8809d"
+    },
+    {
+      "path": "candidate-controls.json",
+      "bytes": 453,
+      "sha256": "140eb6279f6a18fb08ee2525017763179c8b91b7e67b1989a2b4e64e49f68e4d"
+    },
+    {
+      "path": "candidate-physical.json",
+      "bytes": 11273,
+      "sha256": "07b2575668c26319d9d15d490415bbf9dd4e2331891bdf1afde1df58e43b2437"
+    },
+    {
+      "path": "deployment.json",
+      "bytes": 455,
+      "sha256": "c8f15dc80fa0f0d3ca4a68ab6bdb56c9f3e2e96735359442824dd850671296e9"
+    },
+    {
+      "path": "harness-selector-failure.json",
+      "bytes": 7478,
+      "sha256": "33e7fba0838b5216eadc2b8788fa196fb015d6fc4d9b9180b74418dbe263c992"
+    },
+    {
+      "path": "live-bytes.json",
+      "bytes": 16390,
+      "sha256": "6b01b68b9cb271441f8ad1fd91f1b70b6d34a805e18b87b83ec3881fd2746661"
+    },
+    {
+      "path": "live-controls.json",
+      "bytes": 453,
+      "sha256": "4d5f5cd9bc991edeeeee81c9a38f8253ff3d3bbfb9eccfb461a68e5a048a8a97"
+    },
+    {
+      "path": "live-physical.json",
+      "bytes": 11268,
+      "sha256": "315723daf129f149c0b717f9ab9aff86eda923c3fdef300e32baa84cf00af1d0"
+    },
+    {
+      "path": "release.json",
+      "bytes": 503,
+      "sha256": "fd57882b6c254b2fb8124a87e1d3a28bd9ac5e90e9159b7ca981b70c7eb5ef51"
+    },
+    {
+      "path": "shell-budget.json",
+      "bytes": 321,
+      "sha256": "a23c64063703a76bb34370926b7d7d8ad542ad4c24e3108ac47baf94479af38a"
+    }
+  ]
+}

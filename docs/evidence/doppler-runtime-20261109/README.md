@@ -57,3 +57,19 @@ Intent: preserved.
 Acceptance evidence: commands and scoped receipts above; live verification is
 recorded separately after publication.
 Boundary effects: D4DA serves the pinned Doppler runtime snapshot.
+
+## Production verification
+
+Published D4DA `2f34abb` to the existing world target, Hosting version
+`637771e2fa002e5e`. `deployment.json` retains the live-channel identity.
+`live-bytes.json` verifies all 56 changed served files byte-for-byte against that
+commit. The production release binds both runtime and demo to Doppler `5054ea23`.
+
+`live-controls.json` records the same hosted UI contract against
+`https://d4da.com/doppler/`, including worker startup, with mocked execution.
+`live-physical.json` separately repeats the two actual shader regressions, fresh
+Qwen acquisition and generation, 240 layer frames, viewport checks and offline
+standalone replay against production. Generated token IDs match the candidate.
+These bounded Chrome / Apple Metal checks add no other model, device, answer
+quality or performance qualification. The source-level backward race and the
+historical NaN evidence retain the limits stated above.

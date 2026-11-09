@@ -1,0 +1,436 @@
+{
+  "origin": "https://d4da.com",
+  "scope": "Focused hosted-runtime smoke on Chrome / Apple Metal; not full-model qualification",
+  "browser": "157.0.8103.38",
+  "steps": [
+    {
+      "name": "physical-kernel-regressions",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "rmsnorm": [
+        {
+          "size": 64,
+          "rows": 58,
+          "iterationsPerMode": 8,
+          "modes": [
+            "immediate",
+            "recorded"
+          ],
+          "maxAbs": 0.0014857053756713867,
+          "bitStable": true
+        },
+        {
+          "size": 128,
+          "rows": 58,
+          "iterationsPerMode": 8,
+          "modes": [
+            "immediate",
+            "recorded"
+          ],
+          "maxAbs": 0.0014046430587768555,
+          "bitStable": true
+        },
+        {
+          "size": 256,
+          "rows": 58,
+          "iterationsPerMode": 8,
+          "modes": [
+            "immediate",
+            "recorded"
+          ],
+          "maxAbs": 0.0012383460998535156,
+          "bitStable": true
+        }
+      ],
+      "softmax": [
+        {
+          "seqLen": 33,
+          "numHeads": 4,
+          "numKVHeads": 2,
+          "headDim": 8,
+          "causal": true,
+          "iterations": 8,
+          "bitStable": true,
+          "maxAbs": 4.470348358154297e-7,
+          "gradientErrors": {
+            "query": 5.587935447692871e-8,
+            "key": 2.384185791015625e-7,
+            "value": 3.2782554626464844e-7
+          }
+        },
+        {
+          "seqLen": 33,
+          "numHeads": 4,
+          "numKVHeads": 2,
+          "headDim": 8,
+          "causal": false,
+          "iterations": 8,
+          "bitStable": true,
+          "maxAbs": 5.066394805908203e-7,
+          "gradientErrors": {
+            "query": 3.5390257835388184e-8,
+            "key": 3.650784492492676e-7,
+            "value": 3.203749656677246e-7
+          }
+        },
+        {
+          "seqLen": 58,
+          "numHeads": 4,
+          "numKVHeads": 2,
+          "headDim": 8,
+          "causal": true,
+          "iterations": 8,
+          "bitStable": true,
+          "maxAbs": 4.470348358154297e-7,
+          "gradientErrors": {
+            "query": 5.774199962615967e-8,
+            "key": 2.3096799850463867e-7,
+            "value": 2.775341272354126e-7
+          }
+        },
+        {
+          "seqLen": 58,
+          "numHeads": 4,
+          "numKVHeads": 2,
+          "headDim": 8,
+          "causal": false,
+          "iterations": 8,
+          "bitStable": true,
+          "maxAbs": 3.725290298461914e-7,
+          "gradientErrors": {
+            "query": 5.774199962615967e-8,
+            "key": 2.682209014892578e-7,
+            "value": 2.2351741790771484e-7
+          }
+        },
+        {
+          "seqLen": 129,
+          "numHeads": 4,
+          "numKVHeads": 2,
+          "headDim": 8,
+          "causal": true,
+          "iterations": 8,
+          "bitStable": true,
+          "maxAbs": 4.470348358154297e-7,
+          "gradientErrors": {
+            "query": 5.797483026981354e-8,
+            "key": 3.2782554626464844e-7,
+            "value": 3.5762786865234375e-7
+          }
+        },
+        {
+          "seqLen": 129,
+          "numHeads": 4,
+          "numKVHeads": 2,
+          "headDim": 8,
+          "causal": false,
+          "iterations": 8,
+          "bitStable": true,
+          "maxAbs": 1.6391277313232422e-7,
+          "gradientErrors": {
+            "query": 7.031485438346863e-8,
+            "key": 2.682209014892578e-7,
+            "value": 1.4901161193847656e-7
+          }
+        }
+      ]
+    },
+    {
+      "name": "recorded-layer-map",
+      "geometry": [
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        },
+        {
+          "width": 32,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "name": "model-loaded",
+      "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+      "status": ""
+    },
+    {
+      "name": "fresh-generation",
+      "prompt": "Count from one to five, separated by commas. No explanation.",
+      "output": "1,2,3,4,5",
+      "tokenIds": [
+        16,
+        11,
+        17,
+        11,
+        18,
+        11,
+        19,
+        11,
+        20,
+        248046
+      ],
+      "identity": {
+        "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+        "logicalModelId": "qwen-3-5-0-8b-q4k-ehaf16",
+        "manifestHash": "c5fcf38e945f1c048faca9ccda8991f1494563317f46a6dd79e0714ad001c569",
+        "runtimeVersion": "0.6.33",
+        "adapters": []
+      },
+      "frames": 240,
+      "phases": [
+        "prefill",
+        "decode"
+      ],
+      "liveCaptions": [
+        "",
+        "Prefill · token 24",
+        "Decode · token 25",
+        "Decode · token 26",
+        "Decode · token 27",
+        "Decode · token 28",
+        "Decode · token 29",
+        "Decode · token 30",
+        "Decode · token 31",
+        "Decode · token 32",
+        "Decode · token 33"
+      ],
+      "activityBudget": null,
+      "recordingSha256": "49f10ba289c178043616b863219ed82736bbf73de0e244da0a89a94ec74e6a72",
+      "fingerprint": {
+        "schema": "doppler.comparison-fingerprint/v1",
+        "identity": {
+          "artifact": {
+            "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+            "manifestHash": "sha256:c5fcf38e945f1c048faca9ccda8991f1494563317f46a6dd79e0714ad001c569"
+          },
+          "tokenizer": {
+            "contract": {
+              "type": "bundled",
+              "vocabSize": 248044,
+              "file": "tokenizer.json",
+              "addBosToken": false
+            },
+            "digest": "sha256:7dc87d171ff9c123d3fcf3e3037a403febb2e74fa7b6b94c67eea4d565fe78da"
+          },
+          "promptTokenIds": [
+            248045,
+            846,
+            198,
+            2427,
+            494,
+            799,
+            310,
+            4097,
+            11,
+            18101,
+            539,
+            73982,
+            13,
+            2233,
+            15673,
+            13,
+            248046,
+            198,
+            248045,
+            74455,
+            198,
+            248068,
+            271,
+            248069,
+            271
+          ],
+          "sampling": {
+            "temperature": 0,
+            "topP": 1,
+            "topK": 1,
+            "repetitionPenalty": 1.1,
+            "repetitionPenaltyWindow": 100,
+            "presencePenalty": 0,
+            "suppressTokenIds": [],
+            "greedyThreshold": 0.01,
+            "suppressSpecialTokens": false,
+            "suppressSpecialLikeTokens": false,
+            "maxTokens": 128,
+            "stopSequences": [],
+            "useChatTemplate": true,
+            "useSpeculative": null,
+            "speculation": null,
+            "seed": null
+          },
+          "observationPolicy": {
+            "id": "demo/model-activity",
+            "modifiesExecution": true,
+            "performanceRepresentative": false,
+            "requiredCaptures": [
+              "artifact-identity",
+              "prompt-token-ids",
+              "generated-token-ids",
+              "selected-token-probabilities",
+              "top-candidates",
+              "word-quality",
+              "layer-activations"
+            ],
+            "allowedClaimTypes": [
+              "diagnostic"
+            ]
+          },
+          "perplexity": {
+            "wordSegmentation": "doppler.word-segmentation/unicode-whitespace-v1",
+            "aggregation": "doppler.perplexity/summed-word-surprisal-v1",
+            "rollingWindow": {
+              "unit": "words",
+              "size": 8
+            }
+          },
+          "execution": {
+            "backend": "webgpu",
+            "executionPlanId": "primary",
+            "kernelPathId": "qwen-3-5-0-8b-q4k-ehaf16-execution-inline",
+            "kernelPathSource": "execution-v1",
+            "activationDtype": "f32",
+            "hasF16": true,
+            "hasSubgroups": true
+          },
+          "browser": {
+            "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+            "platform": "MacIntel",
+            "language": "en-US"
+          },
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "unknown",
+            "description": null
+          }
+        },
+        "fullDigest": "sha256:091e9679f53746790956480626ddaa2618435b02d76490be928071cc21c4d9b3",
+        "qualityDigest": "sha256:c7978afc274eac85457010ac2f7dfb6edf1c2bc8c90067495b340c20469d3958",
+        "performanceDigest": "sha256:97cfcc30578b1a9d0bb8df14fbd6b2d91f25f6f2dafb599e7b5ff80dd58b0144"
+      }
+    },
+    {
+      "name": "offline-playback",
+      "modelLoaded": false,
+      "tiles": 24,
+      "answer": "1,2,3,4,5"
+    }
+  ],
+  "errors": [],
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "5054ea2346270a7559d218defddb50aa95c38b64",
+    "demoSourceCommit": "5054ea2346270a7559d218defddb50aa95c38b64",
+    "runtime": {
+      "sourceCommit": "5054ea2346270a7559d218defddb50aa95c38b64",
+      "version": "0.6.33",
+      "inventorySha256": "3c10cd6829d806f6242ca923cb127f2c8972d455ceaf44e12f6220f34eab018d"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "shell": {
+    "schema": "doppler.demo-shell-budget-receipt/v1",
+    "shellManifestDigest": "sha256:a9cfd0034cabbea2cd9b4bb98196735394d81c5e6f9fe782a35f2db8265a2400",
+    "fileCount": 902,
+    "moduleCount": 838,
+    "totalBytes": 9990332,
+    "budgets": {
+      "maximumModules": 838,
+      "maximumTotalBytes": 10000000
+    },
+    "passed": true
+  },
+  "passed": true
+}

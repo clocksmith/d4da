@@ -1,0 +1,11 @@
+{
+  "target": "world",
+  "project": "d4da-21169",
+  "url": "https://d4da.com/doppler/",
+  "publishedCommit": "2f34abb",
+  "release": "projects/d4da-21169/sites/d4da-21169/channels/live/releases/1794236464435000",
+  "version": "projects/d4da-21169/sites/d4da-21169/versions/637771e2fa002e5e",
+  "status": "FINALIZED",
+  "releaseTime": "2026-11-09T15:01:04.435Z",
+  "command": "firebase deploy --only hosting:world --project d4da-21169 --non-interactive"
+}

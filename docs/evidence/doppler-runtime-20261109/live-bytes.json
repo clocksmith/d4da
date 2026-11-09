@@ -1,0 +1,400 @@
+{
+  "createdAt": "2026-11-09T15:01:53.466Z",
+  "publishedCommit": "2f34abb",
+  "scope": "All changed Doppler served files compared byte-for-byte with the published commit",
+  "passed": true,
+  "results": [
+    {
+      "path": "doppler/benchmarks/vendors/model-competition-scoreboard.json",
+      "status": 200,
+      "expected": "985728d766c27342ceda08c2f3a242e68eb21a5b94ea286fd3a3df72f4fef1ab",
+      "actual": "985728d766c27342ceda08c2f3a242e68eb21a5b94ea286fd3a3df72f4fef1ab",
+      "passed": true
+    },
+    {
+      "path": "doppler/benchmarks/vendors/model-support-inventory.json",
+      "status": 200,
+      "expected": "7734944a0ef768089ea3ca3703463f6a159890dc8753a503962590471074481f",
+      "actual": "7734944a0ef768089ea3ca3703463f6a159890dc8753a503962590471074481f",
+      "passed": true
+    },
+    {
+      "path": "doppler/demo/generated-shell-budget.json",
+      "status": 200,
+      "expected": "a23c64063703a76bb34370926b7d7d8ad542ad4c24e3108ac47baf94479af38a",
+      "actual": "a23c64063703a76bb34370926b7d7d8ad542ad4c24e3108ac47baf94479af38a",
+      "passed": true
+    },
+    {
+      "path": "doppler/demo/generated-shell-manifest.js",
+      "status": 200,
+      "expected": "17ec6007efd22f806cc4311c933e4441c36ee2cd07d37bc5cb23e4d5c7e847c0",
+      "actual": "17ec6007efd22f806cc4311c933e4441c36ee2cd07d37bc5cb23e4d5c7e847c0",
+      "passed": true
+    },
+    {
+      "path": "doppler/demo/sw.js",
+      "status": 200,
+      "expected": "a6c4a1a02e5712f202a264f5a038f6e8be66f47a301b56be280643e4590a8c17",
+      "actual": "a6c4a1a02e5712f202a264f5a038f6e8be66f47a301b56be280643e4590a8c17",
+      "passed": true
+    },
+    {
+      "path": "doppler/models/catalog.json",
+      "status": 200,
+      "expected": "eeb4853d71cb31036974af73f14c158ccc6f84f93f941e482fc607fdfdad703e",
+      "actual": "eeb4853d71cb31036974af73f14c158ccc6f84f93f941e482fc607fdfdad703e",
+      "passed": true
+    },
+    {
+      "path": "doppler/release.json",
+      "status": 200,
+      "expected": "fd57882b6c254b2fb8124a87e1d3a28bd9ac5e90e9159b7ca981b70c7eb5ef51",
+      "actual": "fd57882b6c254b2fb8124a87e1d3a28bd9ac5e90e9159b7ca981b70c7eb5ef51",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/config/conversion/gemma4/gemma-4-12b-it-text-q4k-ehf16-hq4k-af16.json",
+      "status": 200,
+      "expected": "2d88d1542f0daafea36d1d969da3c7e83f92fc5409ad6efdde6883287f3f14e2",
+      "actual": "2d88d1542f0daafea36d1d969da3c7e83f92fc5409ad6efdde6883287f3f14e2",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/config/conversion/lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32.json",
+      "status": 200,
+      "expected": "ab82491a4868d6dfbb1c63f828cf5129bee1de138312e04cf2f479cf89480d28",
+      "actual": "ab82491a4868d6dfbb1c63f828cf5129bee1de138312e04cf2f479cf89480d28",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/config/conversion/minicpm/minicpm4-0-5b-f16-af32.json",
+      "status": 200,
+      "expected": "7cda1e7a051646dd4d4baff3e2f2119953d2c00f36bfc38c2e3607cc92bd2731",
+      "actual": "7cda1e7a051646dd4d4baff3e2f2119953d2c00f36bfc38c2e3607cc92bd2731",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/config/kernels/kernel-ref-digests.js",
+      "status": 200,
+      "expected": "e103fe3d40ab57e3aa464ba9cc8745329f843a0568cc72e554209f9c3cd9195c",
+      "actual": "e103fe3d40ab57e3aa464ba9cc8745329f843a0568cc72e554209f9c3cd9195c",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/config/kernels/registry.json",
+      "status": 200,
+      "expected": "ea9a8a7eedd5b718cf0961e9dcd25997cb2e6132ca2f293ed2604d2cf8574aaa",
+      "actual": "ea9a8a7eedd5b718cf0961e9dcd25997cb2e6132ca2f293ed2604d2cf8574aaa",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/converter/artifact-identity.js",
+      "status": 200,
+      "expected": "30ab7f0226a933fba5b0e5b721556fee6eb2b68888547a4565de6a678744eee9",
+      "actual": "30ab7f0226a933fba5b0e5b721556fee6eb2b68888547a4565de6a678744eee9",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/formats/litert/types.js",
+      "status": 200,
+      "expected": "3d25550bff75947ce145ad6d10cb10cb821bb7f3e0a0f3a3041ac1cd40a6b1e0",
+      "actual": "3d25550bff75947ce145ad6d10cb10cb821bb7f3e0a0f3a3041ac1cd40a6b1e0",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/formats/paged-source-reader.d.ts",
+      "status": 200,
+      "expected": "74919263b3fc5b81980f0ae4af5f98d47e7c21ad6b932bf437dc27e70696c3df",
+      "actual": "74919263b3fc5b81980f0ae4af5f98d47e7c21ad6b932bf437dc27e70696c3df",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/formats/paged-source-reader.js",
+      "status": 200,
+      "expected": "63f38cd49d7f2f95bf1468cec0233cc84ed7be3b4faadc9bae26fddd2ea17ae9",
+      "actual": "63f38cd49d7f2f95bf1468cec0233cc84ed7be3b4faadc9bae26fddd2ea17ae9",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/formats/tflite/types.js",
+      "status": 200,
+      "expected": "ac133eda9113167cfe5b6f48c5c93181d82b1d86f539734045922e3f3c510584",
+      "actual": "ac133eda9113167cfe5b6f48c5c93181d82b1d86f539734045922e3f3c510584",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/backward/qwen_gqa_softmax_recompute.wgsl",
+      "status": 200,
+      "expected": "631bb01c42c410ca62541465248ddf8c4e3a8ddc8a802fcbd521bb94f4fb3735",
+      "actual": "631bb01c42c410ca62541465248ddf8c4e3a8ddc8a802fcbd521bb94f4fb3735",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/codegen/patches/rmsnorm_f16.from.rmsnorm.diff",
+      "status": 200,
+      "expected": "dde1b124f9b66a60d649c413602cbe55c140f8c47cf480a2aeca6bd0b6302f1b",
+      "actual": "dde1b124f9b66a60d649c413602cbe55c140f8c47cf480a2aeca6bd0b6302f1b",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/diffusion-gemma-sampling.js",
+      "status": 200,
+      "expected": "24c096d290aa2c56c2379d9a0888a65b481f8cd1378bfbe7d5401eb1a1613027",
+      "actual": "24c096d290aa2c56c2379d9a0888a65b481f8cd1378bfbe7d5401eb1a1613027",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/fused_ffn.js",
+      "status": 200,
+      "expected": "8f2da85dcd3f741f1ac5a191f3d85684e6eaa3485eb485a56c12fb26855eca7a",
+      "actual": "8f2da85dcd3f741f1ac5a191f3d85684e6eaa3485eb485a56c12fb26855eca7a",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/fused_matmul_rmsnorm.js",
+      "status": 200,
+      "expected": "71761bc9dc97598a30ec869509bfa144affe80303bf137e449f3ebe1099392d0",
+      "actual": "71761bc9dc97598a30ec869509bfa144affe80303bf137e449f3ebe1099392d0",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/gemma4-route-expert.js",
+      "status": 200,
+      "expected": "15c139ad7eb53b5b7ceb2611f1c88c44a34a4c5f1e3e4215eb86d7bc6a650ef4",
+      "actual": "15c139ad7eb53b5b7ceb2611f1c88c44a34a4c5f1e3e4215eb86d7bc6a650ef4",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/kernel-execution.d.ts",
+      "status": 200,
+      "expected": "3556cde706772196bca080acc922ad620de7b2f87101d257024e2dbb29cd34f5",
+      "actual": "3556cde706772196bca080acc922ad620de7b2f87101d257024e2dbb29cd34f5",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/kernel-execution.js",
+      "status": 200,
+      "expected": "b4cbef5ab0c81adc5efae01aad28925f6a78ff8431f73a847d8f2e4febc17f24",
+      "actual": "b4cbef5ab0c81adc5efae01aad28925f6a78ff8431f73a847d8f2e4febc17f24",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/kernel-geometry.d.ts",
+      "status": 200,
+      "expected": "5f1d4bf65b208871f03ffc9d731da2c6a0e2da8805dbd72b5a4112dd69735ca7",
+      "actual": "5f1d4bf65b208871f03ffc9d731da2c6a0e2da8805dbd72b5a4112dd69735ca7",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/kernel-geometry.js",
+      "status": 200,
+      "expected": "694815f8f3f1f76797350fcc51cd061cb275a06f20490fce37b5cb48e9f9f40b",
+      "actual": "694815f8f3f1f76797350fcc51cd061cb275a06f20490fce37b5cb48e9f9f40b",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/kv-cache-write.js",
+      "status": 200,
+      "expected": "8a3ba173a8ed6459971f00b66caaa37fbff700c9e50ce5c6f1d20c3ae418c239",
+      "actual": "8a3ba173a8ed6459971f00b66caaa37fbff700c9e50ce5c6f1d20c3ae418c239",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/qwen_attention_split_q_gate.js",
+      "status": 200,
+      "expected": "a5110aa68b66167254d57b760a0e9eec8122ff101ddb17b4062a939e7cec1e4d",
+      "actual": "a5110aa68b66167254d57b760a0e9eec8122ff101ddb17b4062a939e7cec1e4d",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/qwen_linear_attention_prepare.js",
+      "status": 200,
+      "expected": "cd248533906f5a9c2593ab6bc878a1538ff461a0a554810cfb1df96f7632f3ea",
+      "actual": "cd248533906f5a9c2593ab6bc878a1538ff461a0a554810cfb1df96f7632f3ea",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/rmsnorm-qk.js",
+      "status": 200,
+      "expected": "7b0c96f71021c6c536154e499a2f9f785da6833a6a7df1d25299d78f3607ac57",
+      "actual": "7b0c96f71021c6c536154e499a2f9f785da6833a6a7df1d25299d78f3607ac57",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/rmsnorm_f16.wgsl",
+      "status": 200,
+      "expected": "890c824948b50c9ddaeef8460ee7a96ec7ab15611526e537a77d499f94eb18f2",
+      "actual": "890c824948b50c9ddaeef8460ee7a96ec7ab15611526e537a77d499f94eb18f2",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/rope-qk.js",
+      "status": 200,
+      "expected": "6a8d2cf2d357ec51ee7a53dcb80136f53d68d068fd915c6804616a49457b9250",
+      "actual": "6a8d2cf2d357ec51ee7a53dcb80136f53d68d068fd915c6804616a49457b9250",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/split-qkv-rmsnorm-qk.js",
+      "status": 200,
+      "expected": "2b4f581c4c5afc3c1104b88ab7ad2ab4f9937a443c969829e319ca76cab21cd8",
+      "actual": "2b4f581c4c5afc3c1104b88ab7ad2ab4f9937a443c969829e319ca76cab21cd8",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/split-qkv-rmsnorm-rope-qk.js",
+      "status": 200,
+      "expected": "f0c5afdce283ccf86d96d8abed115772c34499dafacbee9a4e33665095ea2c27",
+      "actual": "f0c5afdce283ccf86d96d8abed115772c34499dafacbee9a4e33665095ea2c27",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/vision-average-pool.js",
+      "status": 200,
+      "expected": "9a31e4d3b9c1babcf08f47b2a6d4f731143c8cf72cc16b27d8d297df446642ea",
+      "actual": "9a31e4d3b9c1babcf08f47b2a6d4f731143c8cf72cc16b27d8d297df446642ea",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/vision-patch-embed.js",
+      "status": 200,
+      "expected": "d677fafc5334014a14fe2119780efd6c0e6ce95bf7576a9ba6beec20291fb2da",
+      "actual": "d677fafc5334014a14fe2119780efd6c0e6ce95bf7576a9ba6beec20291fb2da",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/vision-position-embedding.js",
+      "status": 200,
+      "expected": "dae6196776e860ee88cdb8a0337d6f49b20b5704f47264ce0ccbb9db036919ab",
+      "actual": "dae6196776e860ee88cdb8a0337d6f49b20b5704f47264ce0ccbb9db036919ab",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/vision-rope-2d.js",
+      "status": 200,
+      "expected": "530562bf8613580c6b218c3a068620c1ca0b9199b65a6fdbac78ddd24b451ee7",
+      "actual": "530562bf8613580c6b218c3a068620c1ca0b9199b65a6fdbac78ddd24b451ee7",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/gpu/kernels/vision-spatial-merge.js",
+      "status": 200,
+      "expected": "92a5314222623e2d00d7828ef30844307ceac6462253d9d8537de99b0be038f2",
+      "actual": "92a5314222623e2d00d7828ef30844307ceac6462253d9d8537de99b0be038f2",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/inference/kv-cache/sliding-window.js",
+      "status": 200,
+      "expected": "acb3cfd1fbba90a78bce2f1cbfdb36a4cf2d1ec31a447efafefd40d8e3877ddd",
+      "actual": "acb3cfd1fbba90a78bce2f1cbfdb36a4cf2d1ec31a447efafefd40d8e3877ddd",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/inference/kv-cache/update.js",
+      "status": 200,
+      "expected": "11a1fe31895fa170f3edb7c649c456836cf70f07322c401a3a88b46c7d0f877a",
+      "actual": "11a1fe31895fa170f3edb7c649c456836cf70f07322c401a3a88b46c7d0f877a",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/inference/pipelines/text/ffn/dense-executor.js",
+      "status": 200,
+      "expected": "1588dffc0d91ca2dd50d8eb28893f35e6e8003d5921a6e080eee5f64a6c48e97",
+      "actual": "1588dffc0d91ca2dd50d8eb28893f35e6e8003d5921a6e080eee5f64a6c48e97",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/inference/tokenizers/bundled.js",
+      "status": 200,
+      "expected": "bfcd5c5878cde0671bef1295c4664b1132157b191c3c325eec8d99ebafed8ab3",
+      "actual": "bfcd5c5878cde0671bef1295c4664b1132157b191c3c325eec8d99ebafed8ab3",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/inference/tokenizers/bundled/normalizer.d.ts",
+      "status": 200,
+      "expected": "a09a47d1e4710faee34567f5447ba0307810ed625779b580632e5023cb40fed6",
+      "actual": "a09a47d1e4710faee34567f5447ba0307810ed625779b580632e5023cb40fed6",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/inference/tokenizers/bundled/normalizer.js",
+      "status": 200,
+      "expected": "0a933770d2e728bd6754afd71759151d1480ce7f34c72b5fdb2de9bc78626f4d",
+      "actual": "0a933770d2e728bd6754afd71759151d1480ce7f34c72b5fdb2de9bc78626f4d",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/loader/layer-loader.js",
+      "status": 200,
+      "expected": "70bf257ffc4501c284cca8c87db62a0631df6b1355cab269a5861a0587fcee8e",
+      "actual": "70bf257ffc4501c284cca8c87db62a0631df6b1355cab269a5861a0587fcee8e",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/loader/per-layer-input-loader.js",
+      "status": 200,
+      "expected": "0a5991615d1ac12f886403ae8b2953816a2f4bcf5d4c4c7f4541a75201c536d0",
+      "actual": "0a5991615d1ac12f886403ae8b2953816a2f4bcf5d4c4c7f4541a75201c536d0",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/loader/q4k-reference-weight.d.ts",
+      "status": 200,
+      "expected": "c2d02fe89a15867a31cffd11a8b202b9f22db21be3e99fb0fbc134d566778112",
+      "actual": "c2d02fe89a15867a31cffd11a8b202b9f22db21be3e99fb0fbc134d566778112",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/loader/q4k-reference-weight.js",
+      "status": 200,
+      "expected": "bd20357b43b6859fabbeeb8763acbb1e390b207dbaf2dc33fab415933676adf4",
+      "actual": "bd20357b43b6859fabbeeb8763acbb1e390b207dbaf2dc33fab415933676adf4",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/loader/tensors/load-executor.js",
+      "status": 200,
+      "expected": "d7845967c51720906c283021ecb208c8dea9e990df7de4e95e99885cc3a32ba1",
+      "actual": "d7845967c51720906c283021ecb208c8dea9e990df7de4e95e99885cc3a32ba1",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/rules/generated/rule-bundle.json",
+      "status": 200,
+      "expected": "2246739019fe0f3f286f5deff836b2b8d631d2f38160e1280efbe417525c5f53",
+      "actual": "2246739019fe0f3f286f5deff836b2b8d631d2f38160e1280efbe417525c5f53",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/rules/loader/weights.rules.json",
+      "status": 200,
+      "expected": "b1f9abb0897d19102a993fd565ca4b62a3ff7339a669efa2810e24b61f877719",
+      "actual": "b1f9abb0897d19102a993fd565ca4b62a3ff7339a669efa2810e24b61f877719",
+      "passed": true
+    },
+    {
+      "path": "doppler/src/tooling/reference-verify.js",
+      "status": 200,
+      "expected": "031e172f06803ec1da4648d91b06cf9091bf66d3854e12b22798dcd69e4592fd",
+      "actual": "031e172f06803ec1da4648d91b06cf9091bf66d3854e12b22798dcd69e4592fd",
+      "passed": true
+    },
+    {
+      "path": "doppler/tests/kernels/qwen-gqa-softmax-race.js",
+      "status": 200,
+      "expected": "025d7c1810a1922fe72b4d3ba88e527ac24ffd41dc603374238d7f5e30e8551e",
+      "actual": "025d7c1810a1922fe72b4d3ba88e527ac24ffd41dc603374238d7f5e30e8551e",
+      "passed": true
+    },
+    {
+      "path": "doppler/tests/kernels/rmsnorm-f16-small-race.js",
+      "status": 200,
+      "expected": "0e16fb97aa95b48c54df40882ea8b9a184870d1c1e83ba93664e1f0c3a9faba3",
+      "actual": "0e16fb97aa95b48c54df40882ea8b9a184870d1c1e83ba93664e1f0c3a9faba3",
+      "passed": true
+    }
+  ]
+}
