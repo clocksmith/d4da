@@ -1,0 +1,55 @@
+{
+  "component": "doppler.demo hosting",
+  "executionClass": "live deployed browser; recorded replay; no inference",
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "9d4e65c7e56ee9825d0246b03103c443ff56cae2",
+    "demoSourceCommit": "9d4e65c7e56ee9825d0246b03103c443ff56cae2",
+    "runtime": {
+      "sourceCommit": "ca685808ed0c208583a8cf1780c74ed4ae8bf501",
+      "version": "0.6.33",
+      "inventorySha256": "dfcf2b15ee5ebf89edcc743193fcbfab9917526e84c3face259453c1783bc04b"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "bytes": [
+    {
+      "file": "index.html",
+      "sha256": "4562beee8f56a3e081cd402aaf9076aa0b673695bf92cf0e5844938e0605ae38"
+    },
+    {
+      "file": "demo/core.js",
+      "sha256": "0587af7c8e839d8f58337b87a08cba13c7029afec3b5f4cefe5d88eab5925fab"
+    },
+    {
+      "file": "demo/demo.js",
+      "sha256": "3d1004e3fabdecaa70ed1d1a20c7e5753fd27a7e8dc5324ed81de0687298e3f4"
+    },
+    {
+      "file": "demo/ui/activation-grid/index.js",
+      "sha256": "540cb893210932830e2c13f0425c98f7a5ab89e7da44cbab6ee2c3082ebcd276"
+    },
+    {
+      "file": "demo/data/sample-inspection.js",
+      "sha256": "a05940388e2795932797e7fe1e9fe37c86147a0e4df7f0a4ebdcfdc85aefd6f2"
+    }
+  ],
+  "state": {
+    "modelLoaded": false,
+    "generated": false,
+    "prompt": "Say hello in one word.",
+    "output": "Hello!",
+    "fingerprint": "sha256:88590bd1f8054282d365840a6ddc886a8fac918b2f4bdb7b9ed86e217cd15d27"
+  },
+  "checks": [
+    "first chat automatically replays",
+    "fresh selector matches Qwen recording",
+    "no sample button or correction warning",
+    "no model loaded",
+    "answer/grid scrub together",
+    "desktop/mobile no overflow",
+    "no page errors"
+  ],
+  "errors": []
+}
