@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:a95a76e497cffbfff0805663dbcda231afa74c618dc67fcf249523ebffbc41ec';
-export const CACHE_NAME = 'doppler-world-shell-a95a76e497cffbff';
+export const SHELL_MANIFEST_DIGEST = 'sha256:a9cfd0034cabbea2cd9b4bb98196735394d81c5e6f9fe782a35f2db8265a2400';
+export const CACHE_NAME = 'doppler-world-shell-a9cfd0034cabbea2';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/activity-preview-attention-prefill.png",
   "/doppler/demo/assets/activity-preview-contributions.png",
@@ -385,6 +385,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/kernel-cache-lifecycle.js",
   "/doppler/src/gpu/kernels/kernel-configs.js",
   "/doppler/src/gpu/kernels/kernel-execution.js",
+  "/doppler/src/gpu/kernels/kernel-geometry.js",
   "/doppler/src/gpu/kernels/kernel-prewarm.js",
   "/doppler/src/gpu/kernels/kv-cache-write.js",
   "/doppler/src/gpu/kernels/kv-quantize.js",
@@ -721,6 +722,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/tokenizers/bundled.js",
   "/doppler/src/inference/tokenizers/bundled/decoders.js",
   "/doppler/src/inference/tokenizers/bundled/incremental-decoder.js",
+  "/doppler/src/inference/tokenizers/bundled/normalizer.js",
   "/doppler/src/inference/tokenizers/bundled/registry.js",
   "/doppler/src/inference/tokenizers/sentencepiece.js",
   "/doppler/src/loader/doppler-loader.js",
@@ -749,6 +751,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/loader/model-load.js",
   "/doppler/src/loader/ngram-table-bindings.js",
   "/doppler/src/loader/per-layer-input-loader.js",
+  "/doppler/src/loader/q4k-reference-weight.js",
   "/doppler/src/loader/shard-cache.js",
   "/doppler/src/loader/shard-resolver.js",
   "/doppler/src/loader/tensor-load-error.js",
