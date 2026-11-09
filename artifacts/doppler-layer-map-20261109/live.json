@@ -1,0 +1,43 @@
+{
+  "origin": "https://d4da.com/doppler/",
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "5054ea2346270a7559d218defddb50aa95c38b64",
+    "demoSourceCommit": "5054ea2346270a7559d218defddb50aa95c38b64",
+    "runtime": {
+      "sourceCommit": "ca685808ed0c208583a8cf1780c74ed4ae8bf501",
+      "version": "0.6.33",
+      "inventorySha256": "dfcf2b15ee5ebf89edcc743193fcbfab9917526e84c3face259453c1783bc04b"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "bytes": [
+    {
+      "file": "index.html",
+      "sha256": "6c51cb10d4b97a92c13366448c9839b5d33a76730cc28c1cceb64acc197009f2"
+    },
+    {
+      "file": "demo/ui/activation-grid/data.js",
+      "sha256": "a52fc8ec012df15fc5aea9d3b79c474cc1e74b2bd90e2b6f32f433524a2f7824"
+    },
+    {
+      "file": "demo/ui/activation-grid/paths.js",
+      "sha256": "64edb2dddbc18fca329fadc6d02bc3a6a29fa2aa49d924eaba95506b63ef280b"
+    },
+    {
+      "file": "demo/ui/activation-grid/styles.css",
+      "sha256": "1835a273fa54a4ba8bead3ac75601b365a7861e75cdc061c02d5474c880b5c8a"
+    }
+  ],
+  "checks": [
+    "24 stable 32x32 layer tiles",
+    "default activation differences",
+    "history/answer synchronized",
+    "captured branch selection",
+    "opaque theme-adaptive color",
+    "1280/390/320 no overflow"
+  ],
+  "errors": [],
+  "scope": "Existing recorded inference replay; no new model qualification"
+}
