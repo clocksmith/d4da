@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:d4cfaa3b4fb26614e4bd03b202d7c6332d416e9d30a8283d39b64b565fd10db3';
-export const CACHE_NAME = 'doppler-world-shell-d4cfaa3b4fb26614';
+export const SHELL_MANIFEST_DIGEST = 'sha256:0b3d1cba16354c7e0348fb76e6d48c5bb322a84de6bf8bdf80825ff5e2ec24f5';
+export const CACHE_NAME = 'doppler-world-shell-0b3d1cba16354c7e';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/activity-preview-attention-prefill.png",
   "/doppler/demo/assets/activity-preview-contributions.png",
