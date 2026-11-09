@@ -1,0 +1,26 @@
+{
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "fa7210d1f7bc4035d6f0dd51888b7248cd45456c",
+    "demoSourceCommit": "fa7210d1f7bc4035d6f0dd51888b7248cd45456c",
+    "runtime": {
+      "sourceCommit": "ca685808ed0c208583a8cf1780c74ed4ae8bf501",
+      "version": "0.6.33",
+      "inventorySha256": "dfcf2b15ee5ebf89edcc743193fcbfab9917526e84c3face259453c1783bc04b"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "viewports": [
+    1280,
+    390,
+    320
+  ],
+  "secondaryControlsCollapsed": true,
+  "contextualFollow": true,
+  "snapshotControlsHidden": true,
+  "recordedPlayback": true,
+  "opaque": true,
+  "errors": [],
+  "modelExecution": false
+}
