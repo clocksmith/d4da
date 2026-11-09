@@ -1,0 +1,5 @@
+
+> d4da-app@0.1.0 check:world:doppler
+> node scripts/check-world-doppler.mjs
+
+Doppler world hosting contract passed: 5 reported modules checked; runtime 0.6.33 (ca685808); demo 5054ea23

@@ -1,0 +1,12 @@
+
+> d4da-app@0.1.0 sync:world:doppler
+> node scripts/sync-world-doppler.mjs --demo-only
+
+synced demo -> sites/d4da-com/doppler/demo (111 versioned files)
+synced demo/index.html -> sites/d4da-com/doppler/index.html (rewritten)
+synced demo/index.html -> sites/d4da-com/doppler/demo/index.html (rewritten)
+synced demo/pwa.js -> sites/d4da-com/doppler/demo/pwa.js (rewritten)
+synced demo/sw.js -> sites/d4da-com/doppler/demo/sw.js (rewritten)
+synced demo/pwa-manifest.json -> sites/d4da-com/doppler/demo/pwa-manifest.json (rewritten)
+publication hygiene sanitized 0 private path(s)
+demo shell manifest: 899 files, 835 modules, 9987642 bytes (sha256:a95a76e497cffbfff0805663dbcda231afa74c618dc67fcf249523ebffbc41ec)
