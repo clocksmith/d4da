@@ -1,0 +1,71 @@
+{
+  "checkedAt": "2026-11-09T12:59:34.090Z",
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "589f6ee9807871c8337e3bbaa9c192ac7e3307e3",
+    "demoSourceCommit": "589f6ee9807871c8337e3bbaa9c192ac7e3307e3",
+    "runtime": {
+      "sourceCommit": "ca685808ed0c208583a8cf1780c74ed4ae8bf501",
+      "version": "0.6.33",
+      "inventorySha256": "dfcf2b15ee5ebf89edcc743193fcbfab9917526e84c3face259453c1783bc04b"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "hashes": [
+    {
+      "path": "index.html",
+      "sha256": "77e6310580ec9a9de6993aaf9125b88cb9085c9f1d9081a4d016fca95c7e79f0"
+    },
+    {
+      "path": "demo/core.js",
+      "sha256": "1304f14cd3a993206060bc9dbbb841605435573e10c0d4aab3a2ce25a8667f2c"
+    },
+    {
+      "path": "demo/models.js",
+      "sha256": "aefb9337690b6ce9c10574d0e85619e8cd18ff75cb37da6ab8290418cbef6f9c"
+    },
+    {
+      "path": "demo/output.js",
+      "sha256": "fd0354787b609667a6dd3662476d8b2c69c5d2d868aec43809a1d1f013584295"
+    },
+    {
+      "path": "demo/ui/activation-grid/index.js",
+      "sha256": "22ecc9ac66670b6fc6c8c562b33013fc1f33cf15d36c5f55c649e767d97b5123"
+    },
+    {
+      "path": "demo/ui/styles/demo-components.css",
+      "sha256": "4521949dd06ca1290bd5f013264db53cc34b0d49ebb81d2de68ff3edb31707e2"
+    }
+  ],
+  "layouts": [
+    {
+      "width": 1280,
+      "overflow": 0,
+      "prompt": "Explain why the sky is blue in one sentence.",
+      "headings": [
+        "inset(50%)",
+        "inset(50%)",
+        "inset(50%)"
+      ],
+      "indicators": 1,
+      "oldStatus": 0,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "overflow": 0,
+      "prompt": "Explain why the sky is blue in one sentence.",
+      "headings": [
+        "inset(50%)",
+        "inset(50%)",
+        "inset(50%)"
+      ],
+      "indicators": 1,
+      "oldStatus": 0,
+      "errors": []
+    }
+  ],
+  "reploidRestoredBundle": "sha256:0f63bb741aaede6f676debb5de1505ce588049d9f466d90b0bd21a008f8fbdd9",
+  "scope": "Live boot and byte identity; separate public-API tests use controlled execution fixtures, not a new inference run."
+}

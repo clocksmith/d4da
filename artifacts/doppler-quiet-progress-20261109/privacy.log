@@ -1,0 +1,5 @@
+
+> d4da-app@0.1.0 privacy:check:world
+> node scripts/check-publication-hygiene.mjs sites/d4da-com
+
+publication hygiene passed: 6912 text/binary files inspected
