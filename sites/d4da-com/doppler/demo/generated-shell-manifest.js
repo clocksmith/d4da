@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:51280a9193741b11eebcfd6e805cba2d250488eb132b4face6d36147aa2488a6';
-export const CACHE_NAME = 'doppler-world-shell-51280a9193741b11';
+export const SHELL_MANIFEST_DIGEST = 'sha256:00e5cf8fe56119788f9fa4528c37bf9e25be190104ac7d0b5ea0339025d0c891';
+export const CACHE_NAME = 'doppler-world-shell-00e5cf8fe5611978';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/activity-preview-attention-prefill.png",
   "/doppler/demo/assets/activity-preview-contributions.png",
@@ -41,6 +41,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/demo/ui/activation-grid/data.js",
   "/doppler/demo/ui/activation-grid/index.js",
   "/doppler/demo/ui/activation-grid/modes.json",
+  "/doppler/demo/ui/activation-grid/paths.js",
   "/doppler/demo/ui/activation-grid/previews.json",
   "/doppler/demo/ui/activation-grid/recording-codec.js",
   "/doppler/demo/ui/activation-grid/styles.css",
