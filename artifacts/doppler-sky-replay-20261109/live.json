@@ -1,0 +1,65 @@
+{
+  "component": "doppler.demo hosting",
+  "release": {
+    "application": "doppler-demo",
+    "canonicalUrl": "https://d4da.com/doppler/",
+    "sourceCommit": "4e6ce98e6dd96d13d8a9f9bc86e8f665204f5060",
+    "demoSourceCommit": "4e6ce98e6dd96d13d8a9f9bc86e8f665204f5060",
+    "runtime": {
+      "sourceCommit": "ca685808ed0c208583a8cf1780c74ed4ae8bf501",
+      "version": "0.6.33",
+      "inventorySha256": "dfcf2b15ee5ebf89edcc743193fcbfab9917526e84c3face259453c1783bc04b"
+    },
+    "hostingRecipeSha256": "7ec02801ab3ea086cffab15d904bc2b94edeafdb4a8d378b916c97b9f9332c19"
+  },
+  "checked": [
+    {
+      "file": "index.html",
+      "sha256": "17f3085980862ae6081d1c615f1d431a7732ecba7d5180ee3657d44bc909fe9b"
+    },
+    {
+      "file": "demo/core.js",
+      "sha256": "dacce70d984199b35505388380caddd2a8999faeb7af82796f2a4db30762c4e4"
+    },
+    {
+      "file": "demo/demo.js",
+      "sha256": "e10d274e0d8396e9afa9b474a574f4cd0d4d9bce48b41868e9d9d7c1624c3cae"
+    },
+    {
+      "file": "demo/data/sample-inspection.js",
+      "sha256": "76c6128c382874ee129dec3c37f2d97706d283bb4a260ea3dbb0848ff278e541"
+    },
+    {
+      "file": "demo/ui/activation-grid/data.js",
+      "sha256": "7eacd50eba2df5dabc120bba6c9692046fd3af09c3746c3878fa3428f85f5775"
+    },
+    {
+      "file": "demo/ui/activation-grid/config.json",
+      "sha256": "790273f7f6ed4de6c48c7193184c3e8f3d99f8de2c288711de8823f8ed7a3977"
+    },
+    {
+      "file": "demo/assets/activity-example.json",
+      "sha256": "2b57a340200d9ff17b496f133786b26b8105ae7aed53bac32638c77fc2865155"
+    }
+  ],
+  "sample": {
+    "modelLoaded": false,
+    "prompt": "Explain why the sky is blue in one sentence.",
+    "answer": "The sky appears blue because Rayleigh scattering causes shorter-wavelength light (blue and violet) to scatter more strongly than longer wavelengths, making them dominate our view of the sky.",
+    "firstPosition": 22,
+    "firstToken": "The",
+    "fingerprint": "sha256:51d3b8455288a2f5851fd485e9a7589b5b0a5de3d089abd2fe2fb12d4f0854e8"
+  },
+  "execution": "Real deployed browser; recorded replay, no inference",
+  "checks": [
+    "sky prompt only once",
+    "empty composer after replay",
+    "matching recorded answer and activity scrub",
+    "no model load for playback",
+    "light/dark desktop/mobile",
+    "legend and pixels share dark palette",
+    "fixed numerical scale and fully opaque pixels",
+    "no page errors"
+  ],
+  "errors": []
+}
