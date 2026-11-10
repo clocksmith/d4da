@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:f06b1b1cec09512b75abfa0f9ae69bf5b80eb4972e0f0110fc5577ab09646759';
-const CACHE_NAME = 'doppler-world-shell-f06b1b1cec09512b';
+const SHELL_MANIFEST_DIGEST = 'sha256:9667aaff327edaf365f2f0f5fe26c5e4e8690d1b6dc5d261b487cf6a10d2f265';
+const CACHE_NAME = 'doppler-world-shell-9667aaff327edaf3';
 const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/activity-preview-attention-prefill.png",
   "/doppler/demo/assets/activity-preview-contributions.png",
@@ -869,44 +869,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/tooling/runtime-optimization.js",
   "/doppler/src/tooling/runtime-optimization/candidates.js",
   "/doppler/src/tooling/test-harness.js",
-  "/doppler/src/version.js",
-  "/doppler/tests/fixtures/linear-core-activation-accuracy.json",
-  "/doppler/tests/fixtures/linear-core-refined-accuracy.json",
-  "/doppler/tests/fixtures/q4k-ordered-accumulation.json",
-  "/doppler/tests/fixtures/rmsnorm-inverse-root.json",
-  "/doppler/tests/kernels/browser/kernel-suite.js",
-  "/doppler/tests/kernels/browser/test-page.js",
-  "/doppler/tests/kernels/harness/benchmark.js",
-  "/doppler/tests/kernels/harness/buffer-utils.js",
-  "/doppler/tests/kernels/harness/tolerance.js",
-  "/doppler/tests/kernels/reference/adam.js",
-  "/doppler/tests/kernels/reference/attention.js",
-  "/doppler/tests/kernels/reference/backward.js",
-  "/doppler/tests/kernels/reference/bias-add.js",
-  "/doppler/tests/kernels/reference/conv2d.js",
-  "/doppler/tests/kernels/reference/cross-entropy.js",
-  "/doppler/tests/kernels/reference/dequant.js",
-  "/doppler/tests/kernels/reference/embed.js",
-  "/doppler/tests/kernels/reference/gather.js",
-  "/doppler/tests/kernels/reference/gelu.js",
-  "/doppler/tests/kernels/reference/groupnorm.js",
-  "/doppler/tests/kernels/reference/index.js",
-  "/doppler/tests/kernels/reference/layernorm.js",
-  "/doppler/tests/kernels/reference/matmul.js",
-  "/doppler/tests/kernels/reference/modulate.js",
-  "/doppler/tests/kernels/reference/moe-gather.js",
-  "/doppler/tests/kernels/reference/pixel-shuffle.js",
-  "/doppler/tests/kernels/reference/residual.js",
-  "/doppler/tests/kernels/reference/rmsnorm.js",
-  "/doppler/tests/kernels/reference/rope.js",
-  "/doppler/tests/kernels/reference/sample.js",
-  "/doppler/tests/kernels/reference/scatter-add.js",
-  "/doppler/tests/kernels/reference/silu.js",
-  "/doppler/tests/kernels/reference/softmax.js",
-  "/doppler/tests/kernels/reference/split-qkv.js",
-  "/doppler/tests/kernels/reference/topk.js",
-  "/doppler/tests/kernels/reference/upsample2d.js",
-  "/doppler/tests/kernels/reference/vision.js"
+  "/doppler/src/version.js"
 ]);
 // END GENERATED DEMO SHELL
 

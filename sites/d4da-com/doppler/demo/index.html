@@ -243,6 +243,7 @@
             <button id="model-select-remove" class="btn btn-ghost" type="button" hidden>Remove</button>
           </div>
           <p id="model-select-detail" class="demo-note model-select-detail"></p>
+          <button id="webgpu-retry" class="btn btn-ghost btn-small" type="button" hidden>Check again</button>
 
         </div>
 
@@ -291,6 +292,7 @@
             <button id="run-btn" class="btn btn-primary run-btn" type="button" disabled title="Send this message to the model">Send</button>
             <button id="stop-btn" class="btn" type="button" hidden>Stop</button>
           </div>
+          <p id="send-hint" class="demo-note" role="status" hidden></p>
         </section>
 
         <details id="advanced-settings" class="demo-disclosure advanced-settings">
@@ -402,6 +404,7 @@
           <p id="activity-source" class="demo-note" role="status" hidden></p>
           <p id="activation-caption" class="demo-note activation-caption" aria-live="polite" hidden></p>
           <p id="activity-availability" class="demo-note" role="status"></p>
+          <button id="activity-go" class="btn btn-ghost btn-small" type="button" hidden></button>
 
           <div id="activation-player" class="activation-player" hidden>
             <div class="activity-view-toolbar">
@@ -413,6 +416,11 @@
               <button id="activation-play" class="btn" type="button" disabled>Play</button>
               <label class="sr-only" for="activation-scrub">Capture</label>
               <input id="activation-scrub" type="range" min="0" max="0" value="0" disabled>
+            </div>
+            <p id="activity-hint" class="demo-note" hidden>Paused at the word the model was least sure of. Play shows the answer from the start.</p>
+            <div id="activity-unsure" class="demo-controls" hidden>
+              <button id="activity-unsure-prev" class="btn btn-ghost btn-small" type="button">Previous unsure word</button>
+              <button id="activity-unsure-next" class="btn btn-ghost btn-small" type="button">Next unsure word</button>
             </div>
             <div id="activity-maps" class="activity-maps">
               <figure class="activity-map">
@@ -436,6 +444,7 @@
             <span id="activity-measurement-note" class="demo-note">Adds measurement overhead.</span>
             <span id="activity-method" class="activity-method"></span>
             <p id="activity-coverage" class="demo-note"></p>
+            <p id="activity-unlisted" class="demo-note" hidden></p>
             <p class="run-measurements"><span id="output-toks" class="output-toks"></span></p>
             <p id="activity-update" class="demo-note"></p>
             <p id="activity-explanation" class="demo-note"></p>

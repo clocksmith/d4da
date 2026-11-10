@@ -5,7 +5,7 @@ import { SHELL_MANIFEST_DIGEST } from '../../generated-shell-manifest.js';
 import { validateRecording, colorGrid, initialColorScale, heatmapColor, heatmapColors, layerHistory, layerShape } from './data.js';
 import { modelPathView, renderModelPaths, renderLayerMap } from './paths.js';
 import { encodeRecording } from './recording-codec.js';
-import { activityView, activityModes, playbackPoints, assertMatchedRuns } from './views.js';
+import { activityView, activityModes, playbackPoints, assertMatchedRuns, missingReason } from './views.js';
 
 /** @template {keyof import('./index.js').GridElements} K
  * @param {K} id @returns {import('./index.js').GridElements[K]} */
@@ -33,6 +33,12 @@ let source = 'Saved recording';
 let currentPrompt = '';
 /** @type {((recording: import('./data.js').ActivationRecording, options?: { preserveDraft?: boolean }) => void) | null} */
 let onOpenRecording = null;
+/** @type {(() => { position: number; probability: number }[]) | null} */
+let unsureWords = null;
+/** @type {((position: number) => void) | null} */
+let onUnsureWord = null;
+// True while a first-visit example sits paused where it opened.
+let openingHint = false;
 /** @type {((recording: import('./data.js').ActivationRecording, point: import('./views.js').PlaybackPoint) => void) | null} */
 let onPlayback = null;
 
@@ -48,9 +54,79 @@ function scaleKey() { return `${$('activity-mode').value}:${$('activity-detail')
 
 function points() { return recording ? playbackPoints(recording, $('activity-playback').value, $('activity-mode').value) : []; }
 
+// A change needs an earlier token: without a saved run, play starts at the second.
+function firstPlayable() {
+  return $('activity-mode').value === 'difference' && !baseline && $('activity-playback').value === 'tokens' && points().length > 1 ? 1 : 0;
+}
+
+/** @param {{ position: number }[]} timeline @param {number} position */
+function nearestIndex(timeline, position) {
+  let best = 0;
+  for (let i = 1; i < timeline.length; i++) {
+    if (Math.abs(timeline[i].position - position) < Math.abs(timeline[best].position - position)) best = i;
+  }
+  return best;
+}
+
+// With a recording open: only views it can draw, "Start here" first; the rest under Details.
+/** @param {ReturnType<typeof activityModes>} availability */
+function syncViewList(availability) {
+  const select = $('activity-mode'), open = Boolean(recording?.trace.frames.length);
+  const listed = availability.filter(m => !open || !m.reason);
+  const signature = listed.map(m => m.id).join(',');
+  if (select.dataset.signature !== signature) {
+    const previous = select.value || config.defaultMode;
+    const common = config.commonModes.map(id => listed.find(m => m.id === id)).filter(m => m !== undefined);
+    const groups = [{ name: 'Start here', items: common }, ...[...new Set(listed.map(m => m.group))]
+      .map(name => ({ name, items: listed.filter(m => m.group === name && !common.includes(m)) }))];
+    select.replaceChildren();
+    for (const { name, items } of groups) {
+      if (!items.length) continue;
+      const group = document.createElement('optgroup'); group.label = name;
+      for (const mode of items) group.append(new Option(mode.label, mode.id));
+      select.append(group);
+    }
+    select.dataset.signature = signature;
+    const kept = listed.find(m => m.id === previous) ?? listed.find(m => m.id === config.defaultMode) ?? listed[0];
+    select.value = kept?.id ?? '';
+    // A view that left the list hands over to one with its own clock.
+    if (kept && kept.id !== previous) $('activity-playback').value = kept.clock === 'boundary' ? 'captures' : 'tokens';
+  }
+  for (const option of select.options) {
+    const mode = availability.find(m => m.id === option.value);
+    option.disabled = Boolean(mode?.reason);
+    option.title = mode?.reason ?? mode?.label ?? option.value;
+    option.textContent = `${mode?.label}${mode?.reason ? ' · unavailable' : ''}`;
+  }
+  const unlisted = open ? availability.filter(m => m.reason) : [];
+  $('activity-unlisted').hidden = !unlisted.length;
+  $('activity-unlisted').textContent = unlisted.length
+    ? `Not in this recording: ${unlisted.map(m => `${m.label} (${m.reason})`).join('; ')}` : '';
+}
+
+/** Timeline indexes of the words the model gave less than even odds. */
+function unsureIndexes(/** @type {{ position: number }[]} */ timeline) {
+  const unsure = new Set((unsureWords?.() ?? []).map(word => word.position));
+  return timeline.flatMap((point, index) => unsure.has(point.position) ? [index] : []);
+}
+
+/** @param {1 | -1} direction */
+function jumpToUnsure(direction) {
+  const timeline = points(), indexes = unsureIndexes(timeline);
+  const target = direction > 0 ? indexes.find(i => i > cursor) : [...indexes].reverse().find(i => i < cursor);
+  if (target === undefined) return;
+  stopPlayback(); follow = false; openingHint = false; cursor = target;
+  $('activation-position').value = String(timeline[cursor].position);
+  // Painting brings the answer to this word; then its alternatives can be shown.
+  paint();
+  onUnsureWord?.(timeline[cursor].position);
+}
+
 function paint() {
   scheduled = null;
   const dark = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+  const availability = activityModes(recording);
+  syncViewList(availability);
   const trace = recording?.trace, timeline = points();
   $('activation-live').setAttribute('aria-pressed', String(active && follow));
   $('activation-live').disabled = !active;
@@ -65,23 +141,14 @@ function paint() {
   $('activation-caption').hidden = !timeline.length;
   $('activity-source').hidden = !exampleLoading && (!timeline.length || source === 'Current run' || source === 'Recorded replay');
   if (!exampleLoading && recording) $('activity-source').textContent = source;
-  const select = $('activity-mode'), availability = activityModes(recording);
-  if (!select.options.length) {
-    for (const name of [...new Set(availability.map(m => m.group))]) {
-      const group = document.createElement('optgroup'); group.label = name;
-      for (const mode of availability.filter(m => m.group === name)) group.append(new Option(mode.label, mode.id));
-      select.append(group);
-    }
-    select.value = config.defaultMode;
-  }
-  for (const option of select.options) {
-    const mode = availability.find(m => m.id === option.value);
-    option.disabled = Boolean(mode?.reason);
-    option.title = mode?.reason ?? mode?.label ?? option.value;
-    option.textContent = `${mode?.label}${mode?.reason ? ' · unavailable' : ''}`;
-  }
+  const select = $('activity-mode');
   const chosen = availability.find(m => m.id === select.value), snapshot = chosen?.clock === 'snapshot';
   $('activation-timeline').hidden = snapshot;
+  const unsure = snapshot || active ? [] : unsureIndexes(timeline);
+  $('activity-unsure').hidden = !unsure.length;
+  $('activity-unsure-prev').disabled = !unsure.some(i => i < cursor);
+  $('activity-unsure-next').disabled = !unsure.some(i => i > cursor);
+  $('activity-hint').hidden = !openingHint || !timeline.length;
   for (const id of ['activity-playback', 'activation-speed', 'activation-position']) {
     const element = $(/** @type {'activity-playback'} */ (id));
     const field = element.closest('label') ?? element.closest('.demo-range-field');
@@ -105,6 +172,7 @@ function paint() {
   $('activation-player').hidden = !timeline.length;
   $('activation-detail-controls').hidden = !timeline.length;
   if (!timeline.length || !recording || !trace) {
+    $('activity-go').hidden = true;
     $('activation-canvas').width = 1; $('activation-canvas').height = 1;
     $('activation-layout').textContent = ''; $('activation-status').textContent = '';
     $('activation-caption').textContent = '';
@@ -188,12 +256,25 @@ function paint() {
     }
   }
   const present = view.values.filter(v => v !== undefined).length;
+  // Why values are missing, read from the recording, with the nearest token that has them.
+  const why = graph || chosen?.reason ? null : missingReason(recording, select.value, position, $('activity-detail').value);
+  const firstPosition = Math.min(...trace.frames.map(f => f.tokenStart));
+  let missingText = '';
   if (!present && !chosen?.reason) {
-    $('activity-availability').hidden = false;
-    $('activity-availability').textContent = select.value === 'difference' && !baseline && position === 0
-      ? 'Changes need two token positions.'
-      : 'No values captured at this position and layer. Select an earlier prompt position or another layer; fused-away stages and uncaptured windows are unavailable.';
+    missingText = select.value === 'difference' && !baseline && position === firstPosition
+      ? 'A change needs an earlier token to compare with, and this is the first one.'
+      : why?.text || (layerSelect.value !== '-1'
+        ? `Nothing was saved for layer ${Number(layerSelect.value) + 1} in this view at token ${position}. Choose All captured layers to see which layers have values.`
+        : `Nothing was saved for this view at token ${position}.`);
+  } else if (why && (why.kind === 'dropped' || why.kind === 'failed') && present < view.values.length) {
+    missingText = `Part of this picture is missing. ${why.text}`;
   }
+  const goTo = !present && select.value === 'difference' && !baseline && position === firstPosition ? firstPosition + 1
+    : !present && why && why.nearest !== null && why.nearest !== position ? why.nearest : null;
+  if (missingText) { $('activity-availability').hidden = false; $('activity-availability').textContent = missingText; }
+  $('activity-go').hidden = goTo === null;
+  $('activity-go').textContent = goTo === null ? '' : `Go to token ${goTo}`;
+  $('activity-go').dataset.position = goTo === null ? '' : String(goTo);
   const playMeaning = snapshot ? 'Snapshot: no token playback.' : $('activity-playback').value === 'tokens'
     ? 'Play selects token positions; prefill positions were computed together.'
     : $('activity-playback').value === 'time' ? 'Play follows recorded capture timestamps, including diagnostic overhead.'
@@ -222,7 +303,10 @@ function paint() {
     const label = document.createElement('span'); label.textContent = text; labels.append(label);
   }
   const keyNote = document.createElement('p'); keyNote.className = 'demo-note';
-  keyNote.textContent = `${view.quantity} · fixed scale`;
+  const derivation = graph ? '' : view.representation === 'reconstructed'
+    ? (['attention-query', 'attention-prefill', 'linear-gates'].includes(select.value) ? ' · recomputed from saved values, not a causal explanation' : ' · recomputed from saved values') : '';
+  const darkMeaning = view.range === 'unit' ? ' · dark is a real value near zero; missing is checkered' : '';
+  keyNote.textContent = `${view.quantity}${derivation} · fixed scale${darkMeaning}`;
   const markers = document.createElement('div'); markers.className = 'activity-color-markers';
   const markerKinds = graph ? [['Not captured', config.colors.missing[0]], ['Invalid', config.colors.invalid]]
     : [['Missing', config.colors.missing[1]], ['Invalid', config.colors.invalid], ['Padding', config.colors.padding]];
@@ -357,6 +441,8 @@ export function getActivationRecording() { return recording; }
 export function initActivationGrid(options = {}) {
   onOpenRecording = options.onOpenRecording ?? null;
   onPlayback = options.onPlayback ?? null;
+  unsureWords = options.unsureWords ?? null;
+  onUnsureWord = options.onUnsureWord ?? null;
   $('activity-playback').value = config.defaultPlayback;
   for (const [id, key, enabled] of [
     ['activation-record', config.recordPreferenceKey, config.recordByDefault],
@@ -369,7 +455,7 @@ export function initActivationGrid(options = {}) {
 
   $('activation-scale').value = String(config.scale);
   $('activation-scrub').addEventListener('input', () => {
-    stopPlayback(); follow = false; cursor = Number($('activation-scrub').value); $('activation-position').value = String(points()[cursor]?.position ?? 0); queuePaint();
+    stopPlayback(); follow = false; openingHint = false; cursor = Number($('activation-scrub').value); $('activation-position').value = String(points()[cursor]?.position ?? 0); queuePaint();
   });
   $('activation-position').addEventListener('input', () => {
     stopPlayback(); follow = false;
@@ -387,8 +473,8 @@ export function initActivationGrid(options = {}) {
   $('activation-play').addEventListener('click', () => {
     if (!recording) return;
     if (timer !== null) { stopPlayback(); return; }
-    follow = false;
-    if (cursor >= points().length - 1) cursor = 0;
+    follow = false; openingHint = false;
+    if (cursor >= points().length - 1) cursor = firstPlayable();
     $('activation-play').textContent = 'Pause';
     const step = () => {
       if (!recording) return;
@@ -406,22 +492,29 @@ export function initActivationGrid(options = {}) {
     const link = document.createElement('a'); link.href = url; link.download = 'doppler-activation-trace.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   });
-  $('activity-playback').addEventListener('change', () => {
-    stopPlayback();
+  // Keep the token being looked at; a view without values there moves to its nearest drawable token.
+  function keepPosition() {
     const position = Number($('activation-position').value), timeline = points();
-    cursor = 0;
-    for (let i = 0; i < timeline.length; i++) if (timeline[i].position === position) cursor = i;
-    queuePaint();
-  });
+    cursor = nearestIndex(timeline, position);
+    if (timeline.length) $('activation-position').value = String(timeline[cursor].position);
+  }
+  $('activity-playback').addEventListener('change', () => { stopPlayback(); keepPosition(); queuePaint(); });
   function selectMode() {
-    stopPlayback();
+    stopPlayback(); openingHint = false;
     const mode = activityModes(recording).find(m => m.id === $('activity-mode').value);
     $('activity-playback').value = mode?.clock === 'boundary' ? 'captures' : 'tokens';
-    const timeline = points(), position = Number($('activation-position').value);
-    cursor = 0;
-    for (let i = 0; i < timeline.length; i++) if (timeline[i].position === position) cursor = i;
+    keepPosition();
     $('activity-page').value = '0'; queuePaint();
   }
+  $('activity-go').addEventListener('click', () => {
+    const position = Number($('activity-go').dataset.position);
+    if (!Number.isFinite(position) || $('activity-go').dataset.position === '') return;
+    stopPlayback(); follow = false; openingHint = false;
+    $('activation-position').value = String(position);
+    keepPosition(); queuePaint();
+  });
+  $('activity-unsure-prev').addEventListener('click', () => jumpToUnsure(-1));
+  $('activity-unsure-next').addEventListener('click', () => jumpToUnsure(1));
   $('activity-mode').addEventListener('change', () => {
     if ($('activity-mode').value === 'model-paths') $('activity-layer').value = '-1';
     selectMode();
@@ -477,7 +570,7 @@ export function initActivationGrid(options = {}) {
 }
 
 /** @type {typeof import('./index.js').loadActivityExample} */
-export async function loadActivityExample(mode = config.defaultMode, { autoplay = false } = {}) {
+export async function loadActivityExample(mode = config.defaultMode, { opening = false } = {}) {
   if (exampleLoading || active) return;
   const expectedRevision = revision;
   const request = new AbortController(); exampleRequest = request;
@@ -504,15 +597,21 @@ export async function loadActivityExample(mode = config.defaultMode, { autoplay 
     $('activity-detail').value = 'overview';
     $('activity-weight').value = '';
     $('activity-page').value = '0';
-    $('activity-mode').value = mode;
-    openActivationRecording({ ...JSON.parse(text), prompt: metadata.prompt }, text.length, { preserveDraft: autoplay });
+    openActivationRecording({ ...JSON.parse(text), prompt: metadata.prompt }, text.length, { preserveDraft: opening });
+    // The list now holds this recording's views; only then can the requested one be chosen.
+    syncViewList(activityModes(recording));
+    if ([...$('activity-mode').options].some(option => option.value === mode && !option.disabled)) $('activity-mode').value = mode;
     source = 'Recorded replay';
     cursor = 0; const examplePoints = points();
-    if (!autoplay) for (let i = 0; i < examplePoints.length; i++) if (examplePoints[i].position === metadata.promptPosition) cursor = i;
+    // A first visit opens paused on the word the model was least sure of, so the
+    // picture is of a moment worth looking at. Play shows the answer from the start.
+    const leastSure = opening ? [...(unsureWords?.() ?? [])].sort((a, b) => a.probability - b.probability)
+      .map(word => examplePoints.findIndex(point => point.position === word.position)).find(index => index >= 0) : undefined;
+    if (leastSure !== undefined) { cursor = leastSure; openingHint = true; }
+    else for (let i = 0; i < examplePoints.length; i++) if (examplePoints[i].position === metadata.promptPosition) cursor = i;
     $('activation-position').value = String(examplePoints[cursor]?.position ?? 0);
     paint();
-    if (autoplay) $('activation-play').click();
-
+    if (leastSure !== undefined) onUnsureWord?.(examplePoints[cursor].position);
   } catch (error) {
     if (!request.signal.aborted) { exampleError = String(error); queuePaint(); }
   }
