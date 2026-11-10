@@ -18,4 +18,4 @@ deploys run that sync automatically before Firebase uploads the `d4da.com`
 surface.
 
 The same sync also refreshes the hosted `doe/` HTML demo surface from the
-canonical `../doe/browser/chromium/resources/` files.
+canonical `../fawn/browser/chromium/resources/` files.

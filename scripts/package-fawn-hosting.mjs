@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = path.resolve(root, '../doe/browser/chromium/resources');
+const source = path.resolve(root, '../fawn/browser/chromium/resources');
 const output = path.join(root, '.fawn-hosting');
 const files = [
   'fawn-cycle.js',
@@ -64,8 +64,8 @@ self.addEventListener('activate', event => {
 });
 `);
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-const demoSourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: path.join(root, '../doe'), encoding: 'utf8' }).trim();
+const demoSourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: path.join(root, '../fawn'), encoding: 'utf8' }).trim();
 writeFileSync(path.join(output, 'release.json'), JSON.stringify({
   sourceCommit, demoSourceCommit, application: 'fawn-demo', canonicalUrl: 'https://canvascontext.com/',
 }, null, 2) + '\n');
-console.log(`Packaged Fawn demo from Doe ${demoSourceCommit}: ${output}`);
+console.log(`Packaged Fawn demo from Fawn ${demoSourceCommit}: ${output}`);

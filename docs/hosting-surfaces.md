@@ -348,16 +348,16 @@ The old Doe routes redirect to CanvasContext.
 D4DA owns the unified CanvasContext artwork at https://canvascontext.com/ through
 `firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must
 not deploy to that site. `npm run build:fawn` packages the demo source allowlist
-from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
+from `../fawn/browser/chromium/resources/` into ignored `.fawn-hosting/` and
 serves the unified Flow → Wave → Particles cycle (`fawn-cycle.html`) at the root.
 The cycle imports canonical readable shader modules directly. Legacy demo URLs
 rewrite to the one packaged index page; no duplicate HTML or generated shader
 bundle is maintained. Active standalone workload fixtures live only under
-`../doe/bench/browser/fixtures/fawn/` and are excluded from hosting. The shared parcels preserve positions and material across effect
+`../fawn/bench/browser/fixtures/fawn/` and are excluded from hosting. The shared parcels preserve positions and material across effect
 changes; logo formation moves parcels rather than shrinking a textured sheet.
 No model assets are copied.
 `/release.json` identifies the D4DA and Fawn source commits. The source checkout
-may retain the local directory name `doe`; its canonical repository is
+is `../fawn/`; its canonical repository is
 `https://github.com/clocksmith/fawn`. These artwork pages are separate from the
 Fawn workspace service and do not establish Doe GPU ownership or qualification.
 
