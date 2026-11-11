@@ -9,7 +9,8 @@
 // loaded once, by the demo, and everything here describes what the demo ran.
 
 import { state as demo } from '/doppler/demo/ui/state.js';
-import { getActivationRecording } from '/doppler/demo/ui/activation-grid/index.js';
+import { getActivationRecording, openActivationRecording } from '/doppler/demo/ui/activation-grid/index.js';
+import { encodeRecording } from '/doppler/demo/ui/activation-grid/recording-codec.js';
 import { getTokenInspectorSelection, selectToken } from '/doppler/demo/ui/token-inspector/index.js';
 import { loadFlags } from './flags.js';
 import { describeRuntime, validateRuntimes } from './runtimes.js';
@@ -24,8 +25,9 @@ import { cardTable, modeBadge, modeOf, mountNav, pageHref } from './site.js';
 // The selection this site's views share. The first of the two compared runs is
 // the selected run; the demo's own token inspector follows and leads the
 // selected token when the selected run is the answer the demo is showing.
+const KEPT_RECORDINGS = 3;
 const selection = createSelection();
-const site = { runs: [], selection, currentId: null, demoToken: -1, runtime: null, flags: null, search: globalThis.location?.search ?? '', seen: new WeakSet(), problems: [] };
+const site = { runs: [], selection, currentId: null, demoToken: -1, demoPosition: null, runtime: null, flags: null, search: globalThis.location?.search ?? '', seen: new WeakSet(), problems: [] };
 Object.defineProperties(site, {
   firstId: { get: () => selection.get().runId, set: (id) => { selection.select({ runId: id }); } },
   secondId: { get: () => selection.get().compareRunId, set: (id) => { selection.select({ compareRunId: id }); } },
@@ -87,6 +89,17 @@ async function adopt(receipt) {
   const draft = await createRun({ receipt, prompt, environment, kind: recorded ? 'recorded-example' : 'answer' });
   const parent = findParent(draft, site.runs);
   const run = parent ? await createRun({ receipt, prompt, environment, parent, createdAt: draft.createdAt }) : draft;
+  // The activity values live in the demo's recording, not in the receipt. When
+  // that recording is this answer, the run carries it, so a saved run can bring
+  // the grids back. A recording that could not be packed is left out, and said so.
+  if (sameAnswer) {
+    try { run.activityRecording = encodeRecording(open); }
+    catch (error) { site.problems.push(`Run ${short(run)} could not keep its activity recording: ${error.message}`); }
+    // A recording is tens of megabytes. Only the most recent answers made here keep
+    // theirs; an older one says it was let go. Save a run to keep its grids for good.
+    const holding = site.runs.filter((item) => item.activityRecording && !item.opened);
+    for (const old of holding.slice(0, Math.max(0, holding.length - (KEPT_RECORDINGS - 1)))) { old.activityRecording = null; old.recordingReleased = true; }
+  }
   site.runs.push(run);
   // The demo is showing this answer now, so its token inspector speaks for this run.
   site.currentId = run.id;
@@ -99,6 +112,19 @@ async function adopt(receipt) {
     site.secondId = site.runs.findLast(same)?.id ?? null;
   }
   render();
+}
+
+function gridPosition() {
+  const control = document.getElementById('activation-position');
+  return control && Number(control.max) > 0 ? Number(control.value) : null;
+}
+
+// Whether the recording open in the demo's grids is this run's answer.
+function gridsShow(runId) {
+  const run = site.runs.find((item) => item.id === runId);
+  const open = getActivationRecording();
+  return Boolean(run && Array.isArray(open?.generatedTokenIds) && open.generatedTokenIds.length === run.tokens.length
+    && open.generatedTokenIds.every((id, i) => id === run.tokens[i].tokenId));
 }
 
 // The demo publishes each completed answer, branch and opened recording as its
@@ -118,6 +144,15 @@ function watchDemo() {
     const run = site.runs.find((item) => item.id === site.currentId);
     if (run && picked >= 0 && selection.get().runId === run.id) selection.select({ position: sequencePosition(run, picked) });
   }, 300);
+  // The demo's activity grids have their own position control. When the grids
+  // show the selected run, moving it moves the selection, except while an answer
+  // is being generated and the grids are following it.
+  setInterval(() => {
+    const at = gridPosition();
+    if (at === site.demoPosition) return;
+    site.demoPosition = at;
+    if (at !== null && !demo.generating && gridsShow(selection.get().runId)) selection.select({ position: at });
+  }, 300);
   // And a position picked in this site's views moves the demo's inspector to that token.
   selection.subscribe((state, changed) => {
     if (changed.includes('position') && state.runId === site.currentId && state.position !== null) {
@@ -125,11 +160,35 @@ function watchDemo() {
       const index = run ? answerIndex(run, state.position) : null;
       if (index !== null && index !== getTokenInspectorSelection()) { site.demoToken = index; try { selectToken(index); } catch { /* the inspector is not open */ } }
     }
+    // The grids follow the selected position when they show the selected run.
+    if (changed.includes('position') && state.position !== null && !demo.generating && gridsShow(state.runId)) {
+      const control = document.getElementById('activation-position');
+      if (control && Number(control.value) !== state.position && state.position <= Number(control.max)) {
+        site.demoPosition = state.position;
+        control.value = String(state.position);
+        control.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
     render();
   });
 }
 
 // ------------------------------------------------------------------ views
+
+// Brings a run's grids back: hands its recording to the demo, which shows the
+// answer and its activity as a recorded run. Nothing is run on this device.
+function showGrids(run) {
+  try {
+    openActivationRecording(run.activityRecording, serializeRun(run).length);
+    site.currentId = run.id;
+    site.demoToken = -1;
+    site.firstId = run.id;
+    document.getElementById('inspection-workspace')?.scrollIntoView({ block: 'start' });
+  } catch (error) {
+    site.problems.push(`Run ${short(run)}: its grids could not be shown: ${error.message}`);
+  }
+  render();
+}
 
 function save(run) {
   const link = h('a', { href: URL.createObjectURL(new Blob([serializeRun(run)], { type: 'application/json' })), download: `doppler-${run.id}.json` });
@@ -142,6 +201,7 @@ async function openFiles(files) {
   for (const file of files) {
     try {
       const run = validateRun(JSON.parse(await file.text()));
+      run.opened = true; // Opened from a file: its recording is the visitor's, and stays.
       if (!site.runs.some((existing) => existing.id === run.id)) site.runs.push(run);
       if (!site.secondId && site.firstId && site.firstId !== run.id) site.secondId = run.id;
       else if (!site.firstId) site.firstId = run.id;
@@ -176,7 +236,10 @@ function renderRuns() {
       h('td', {}, h('code', {}, short(run)), h('div', { className: 'demo-note' }, origin)),
       h('td', {}, run.outputText ? `${run.outputText.slice(0, 90)}${run.outputText.length > 90 ? '…' : ''}` : '(no text)', h('div', { className: 'demo-note' }, `${run.tokens.length} tokens · ${run.model.modelId ?? 'model not recorded'}`)),
       h('td', {}, modeBadge(modeOf(run)), h('div', {}, where), h('div', { className: 'demo-note' }, `${run.observation.policyId ?? 'tier not recorded'} · ${measured}`)),
-      h('td', {}, describeCaptures(run).map((line) => h('div', { className: 'demo-note' }, line))),
+      h('td', {}, describeCaptures(run).map((line) => h('div', { className: 'demo-note' }, line)),
+        run.activityRecording
+          ? [h('div', { className: 'demo-note' }, 'Activity grids: kept with this run.'), run.id === site.currentId ? null : h('button', { className: 'btn btn-small', type: 'button', data: { action: 'grids' }, on: { click: () => showGrids(run) } }, 'Show its grids')]
+          : h('div', { className: 'demo-note' }, run.recordingReleased ? `Activity grids: let go. Only the ${KEPT_RECORDINGS} most recent answers keep theirs; save a run to keep its grids.` : 'Activity grids: not kept with this run.')),
       h('td', {}, h('button', { className: 'btn btn-small', type: 'button', on: { click: () => save(run) } }, 'Save')),
     );
   }));

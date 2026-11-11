@@ -211,7 +211,7 @@ function renderRuns() {
   $('runs').hidden = state.runs.length === 0;
   $('runs-scroll').hidden = state.runs.length === 0;
   $('runs').tBodies[0].replaceChildren(...state.runs.map((run) => {
-    const has = [run.tokens.some((t) => t.candidates) ? 'alternatives' : null, run.layerOutputs ? 'layer outputs' : null, run.timing.gpu ? 'GPU timing' : null].filter(Boolean).join(', ') || 'answer only';
+    const has = [run.tokens.some((t) => t.candidates) ? 'alternatives' : null, run.layerOutputs ? 'layer outputs' : null, run.timing.gpu ? 'GPU timing' : null, run.activityRecording ? 'activity grids (shown on the front page)' : null].filter(Boolean).join(', ') || 'answer only';
     const parent = run.parent ? state.runs.find((candidate) => candidate.id === run.parent.runId) : null;
     const origin = run.parent ? `branch of ${parent ? parent.id.slice(4, 10) : 'a run that is not open'} at token ${run.parent.index + 1}` : 'recorded';
     const chosen = selection.get();

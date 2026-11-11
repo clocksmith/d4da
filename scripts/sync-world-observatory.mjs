@@ -53,6 +53,7 @@ const FILES = {
   'compare-page.js': 'public/compare-page.js',
   'merged.js': 'public/merged.js',
   'sw.js': 'public/sw.js',
+  'app-manifest.json': 'public/app-manifest.json',
   'selection.js': 'public/selection.js',
   'viz/provenance.js': 'public/viz/provenance.js',
   'viz/scale.js': 'public/viz/scale.js',

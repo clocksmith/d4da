@@ -305,6 +305,13 @@ export function validateRun(run) {
     const values = saved.positions.length * saved.layers * saved.width;
     if (values > MAX_LAYER_VALUES || Math.ceil(values * 4 / 3) * 4 !== saved.data.length) fail('its layer outputs do not match their declared size');
   }
+  // The demo's own activity recording, carried so a reopened run can restore
+  // its grids. Its contents are checked by the demo when it is opened.
+  const recording = run.activityRecording;
+  if (recording !== undefined && recording !== null
+    && (typeof recording !== 'object' || typeof recording.schema !== 'string' || !recording.schema.startsWith('doppler.activation-recording/') || !recording.trace)) {
+    fail('its activity recording is malformed');
+  }
   const gpu = run.timing.gpu;
   if (gpu !== null && (!Array.isArray(gpu?.steps) || gpu.steps.length > MAX_RUN_TOKENS || gpu.steps.some((s) => !Number.isFinite(s?.totalMs) || !s.kernels || typeof s.kernels !== 'object'))) {
     fail('its GPU timing is malformed');
@@ -314,7 +321,8 @@ export function validateRun(run) {
 
 // A run as a file: the decoded copy of the layer outputs is working state, not content.
 export function serializeRun(run) {
-  return JSON.stringify(run, (key, value) => (key === 'decoded' ? undefined : value));
+  // `decoded`, `opened` and `recordingReleased` are this page's working state, not the run.
+  return JSON.stringify(run, (key, value) => (['decoded', 'opened', 'recordingReleased'].includes(key) ? undefined : value));
 }
 
 // What the model could have said at one answer token: the listed candidates,
