@@ -281,4 +281,6 @@
 #app .site-inspector .panel-header { display: flex; align-items: center; gap: var(--demo-space-1); padding: 12px var(--demo-space-2); border: 0; border-bottom: 1px solid var(--doppler-line); font: 600 14px/1.4 var(--font-sans); letter-spacing: normal; text-transform: none; }
 #app .site-inspector .panel-header .btn { margin-left: auto; }
 #app .site-inspector .panel-body { display: grid; gap: var(--demo-space-1); padding: var(--demo-space-2); }
-#app .site-inspector .site-facts { grid-template-columns: minmax(80px, 30%) minmax(0, 1fr); }
+#app .site-inspector .site-facts { display: grid; grid-template-columns: minmax(80px, 30%) minmax(0, 1fr); gap: 6px var(--demo-space-2); margin: 0; font: 400 14px/1.55 var(--font-sans); }
+#app .site-inspector .site-facts dt { color: var(--doppler-muted); }
+#app .site-inspector .site-facts dd { min-width: 0; overflow-wrap: anywhere; }

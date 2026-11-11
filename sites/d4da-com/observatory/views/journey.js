@@ -1,19 +1,51 @@
 // Layer Journey: how the selected token's representation moved through the
-// layers. What is drawn is measured activity: how far each layer's output is
-// from the one before. It is not a cause, and it is not what the model "would
-// have said" at that layer. That second question needs each layer's output
-// projected onto the vocabulary, which no Doppler runtime offers yet, so it is
-// shown as a gap and not guessed.
+// layers, and what each layer leaned toward. The first is measured activity:
+// how far each layer's output is from the one before. It is not a cause. The
+// second is a projection the runtime computes on request, where it can; it is
+// labelled projected and never shown as words the model produced at a layer.
 
-import { answerIndex, layerChanges } from '../shared-run.js';
-import { $, h, visible, where } from '../viz/dom.js';
+import { answerIndex, choiceVectors, layerChanges } from '../shared-run.js';
+import { $, h, percent, visible, where } from '../viz/dom.js';
 import { gap } from '../viz/gap.js';
 import { openInspector } from '../viz/inspect.js';
 import { provenanceMark } from '../viz/provenance.js';
 import { magnitudeShare } from '../viz/scale.js';
 import { track } from '../viz/track.js';
 
-export function renderJourney({ run, selection }) {
+// What each layer leaned toward when the model chose the selected token: every
+// layer's output at the choosing position, passed through the model's own final
+// normalization and output weights by the runtime. A projection, never a
+// generated word. `projection` is { state, rows, reason } from the page.
+function leaning(run, index, projection, actions) {
+  if (index === null) return h('p', { className: 'demo-note' }, 'Projections are shown for answer tokens.');
+  const token = run.tokens[index];
+  if (projection?.rows) {
+    const last = projection.rows.at(-1).candidates[0];
+    return [
+      h('p', {}, provenanceMark('projected', 'Each layer\'s output passed through the final normalization and output weights.'),
+        ` What each layer leaned toward when the model chose "${visible(token.text)}". These are projections: earlier layers were not trained to be read this way, and none of these words was generated at a layer.`),
+      h('div', { className: 'site-scroll' }, h('table', { id: 'journey-projection' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Layer'), h('th', {}, 'Leaned toward'), h('th', { className: 'site-num' }, 'Probability'), h('th', {}, 'Next two'))),
+        h('tbody', {}, ...projection.rows.map((row, layer) => h('tr', {},
+          h('td', {}, String(layer + 1)),
+          h('td', {}, h('code', {}, visible(row.candidates[0].text)), row.candidates[0].tokenId === token.tokenId ? ' = the token chosen' : ''),
+          h('td', { className: 'site-num' }, percent(row.candidates[0].probability)),
+          h('td', { className: 'demo-note' }, row.candidates.slice(1, 3).map((candidate) => `${visible(candidate.text)} ${percent(candidate.probability)}`).join(' · ')),
+        ))))),
+      h('p', { className: 'demo-note' }, last.tokenId === token.tokenId
+        ? `Check: the last layer's projection is the token the model chose (${percent(last.probability)} here; the run recorded ${percent(token.probability)}).`
+        : `The last layer's projection ("${visible(last.text)}") is not the token the run recorded. Sampling, or a different runtime than the one that recorded the run, can cause that.`),
+    ];
+  }
+  if (!choiceVectors(run, index)) return gap({ what: 'This run did not record every layer at the position where this token was chosen, so there is nothing complete to project.' });
+  return gap({
+    kind: 'unrun',
+    what: projection?.state === 'running' ? 'Projecting…' : (projection?.reason ?? 'Which words each layer leaned toward has not been computed for this token.'),
+    action: { label: 'Project the layers', unavailable: actions.projectUnavailable(run), run: () => actions.project(run, index) },
+  });
+}
+
+export function renderJourney({ run, selection, projections = null, actions = null }) {
   const { position, layer: chosen } = selection.get();
   const root = $('journey');
   if (position === null) { root.replaceChildren(h('p', { className: 'demo-note' }, 'Select a token in the answer to follow it through the layers.')); return; }
@@ -50,6 +82,8 @@ export function renderJourney({ run, selection }) {
       onSelect: inspect,
     }),
     h('p', { className: 'demo-note' }, 'Layer 1 is hatched: there is no recorded layer before it to measure from.'),
-    gap({ what: 'Which words each layer leaned toward is not shown. That needs every layer\'s output projected through the model\'s final normalization and output weights; no Doppler runtime does that yet, and this page does not estimate it.' }),
+    ...[actions?.project
+      ? leaning(run, index, projections?.get(`${run.id}:${index}`) ?? null, actions)
+      : gap({ what: 'Which words each layer leaned toward is not shown here: projecting needs the model loaded, which the Explore page does.' })].flat(),
   );
 }

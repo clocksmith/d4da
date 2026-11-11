@@ -127,6 +127,23 @@ function captureAccount(receipt) {
   };
 }
 
+// The recorded layer outputs at the position where the model chose an answer
+// token: one before the token itself, since a position's last layer predicts
+// the next token. Null when any layer there was not recorded; a projection of
+// a partial stack would look complete and not be.
+export function choiceVectors(run, index) {
+  const position = sequencePosition(run, index) - 1;
+  const saved = run.layerOutputs;
+  if (!saved || position < 0 || !saved.positions.includes(position)) return null;
+  const vectors = [];
+  for (let layer = 0; layer < saved.layers; layer++) {
+    const vector = layerVector(run, position, layer);
+    if (!vector) return null;
+    vectors.push(vector);
+  }
+  return { position, vectors };
+}
+
 // How much each layer changed the selected position's representation: the size
 // of the layer's output and its distance from the layer before, relative to
 // its own size. Measured outputs, a derived number. It says where the
@@ -471,14 +488,16 @@ export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
     + `${tokens.firstDifference === null ? '' : ', up to the last position where both runs were given the same tokens'}`
     + `${layers.unrecorded ? `; ${layers.unrecorded} cells were not recorded in one of the runs and are hatched` : ''}.`;
   view.grid = {
-    columns: layers.positions.map((position) => ({ label: position < promptLength ? `i${position + 1}` : `a${position - promptLength + 1}`, title: place(position) })),
+    columns: layers.positions.map((position) => ({ label: position < promptLength ? `i${position + 1}` : `a${position - promptLength + 1}`, title: place(position), position })),
     rows: Array.from({ length: layers.layerCount }, (_, layer) => ({
       label: `layer ${layer + 1}`,
+      layer,
       cells: layers.positions.map((position, p) => {
         const value = layers.relative[p][layer];
         if (value === null) return { recorded: false, title: `${place(position)}, layer ${layer + 1}: not recorded` };
         return {
           recorded: true,
+          value,
           first: Boolean(first && first.position === position && first.layer === layer),
           // Log scale from 1e-7 (faint) to 1 (solid): differences span many orders of magnitude.
           strength: differenceStrength(value),

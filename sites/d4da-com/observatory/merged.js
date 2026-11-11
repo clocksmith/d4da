@@ -10,13 +10,26 @@
 
 import { state as demo } from '/doppler/demo/ui/state.js';
 import { getActivationRecording } from '/doppler/demo/ui/activation-grid/index.js';
+import { getTokenInspectorSelection, selectToken } from '/doppler/demo/ui/token-inspector/index.js';
 import { loadFlags } from './flags.js';
 import { describeRuntime, validateRuntimes } from './runtimes.js';
-import { createRun, describeCaptures, describeComparison, findParent, serializeRun, validateRun } from './shared-run.js';
+import { answerIndex, sequencePosition, createRun, describeCaptures, describeComparison, findParent, serializeRun, validateRun } from './shared-run.js';
 import { give } from './handoff.js';
+import { createSelection } from './selection.js';
+import { renderJourney } from './views/journey.js';
+import { openInspector } from './viz/inspect.js';
+import { where as whereRan } from './viz/dom.js';
 import { cardTable, modeBadge, modeOf, mountNav, pageHref } from './site.js';
 
-const site = { runs: [], firstId: null, secondId: null, runtime: null, flags: null, search: globalThis.location?.search ?? '', seen: new WeakSet(), problems: [] };
+// The selection this site's views share. The first of the two compared runs is
+// the selected run; the demo's own token inspector follows and leads the
+// selected token when the selected run is the answer the demo is showing.
+const selection = createSelection();
+const site = { runs: [], selection, currentId: null, demoToken: -1, runtime: null, flags: null, search: globalThis.location?.search ?? '', seen: new WeakSet(), problems: [] };
+Object.defineProperties(site, {
+  firstId: { get: () => selection.get().runId, set: (id) => { selection.select({ runId: id }); } },
+  secondId: { get: () => selection.get().compareRunId, set: (id) => { selection.select({ compareRunId: id }); } },
+});
 globalThis.__DOPPLER_SITE__ = site;
 
 function h(tag, props = {}, ...children) {
@@ -75,6 +88,9 @@ async function adopt(receipt) {
   const parent = findParent(draft, site.runs);
   const run = parent ? await createRun({ receipt, prompt, environment, parent, createdAt: draft.createdAt }) : draft;
   site.runs.push(run);
+  // The demo is showing this answer now, so its token inspector speaks for this run.
+  site.currentId = run.id;
+  site.demoToken = -1;
   if (!site.firstId || !recorded) {
     site.firstId = run.id;
     // Offer the most recent earlier run that asked exactly the same question, if there is one.
@@ -94,6 +110,23 @@ function watchDemo() {
     site.seen.add(receipt);
     adopt(receipt).catch((error) => { site.problems.push(String(error.message)); render(); });
   }, 300);
+  // A token picked in the demo's inspector becomes the selected position here.
+  setInterval(() => {
+    const picked = getTokenInspectorSelection();
+    if (picked === site.demoToken) return;
+    site.demoToken = picked;
+    const run = site.runs.find((item) => item.id === site.currentId);
+    if (run && picked >= 0 && selection.get().runId === run.id) selection.select({ position: sequencePosition(run, picked) });
+  }, 300);
+  // And a position picked in this site's views moves the demo's inspector to that token.
+  selection.subscribe((state, changed) => {
+    if (changed.includes('position') && state.runId === site.currentId && state.position !== null) {
+      const run = site.runs.find((item) => item.id === state.runId);
+      const index = run ? answerIndex(run, state.position) : null;
+      if (index !== null && index !== getTokenInspectorSelection()) { site.demoToken = index; try { selectToken(index); } catch { /* the inspector is not open */ } }
+    }
+    render();
+  });
 }
 
 // ------------------------------------------------------------------ views
@@ -179,10 +212,24 @@ function renderComparison() {
   $('site-compare-note').textContent = view.note;
   $('site-compare-grid-wrap').hidden = !view.grid;
   if (!view.grid) { $('site-compare-grid').replaceChildren(); return; }
+  const chosen = selection.get();
+  const inspect = (column, row, cell) => {
+    selection.select({ position: column.position, layer: row.layer });
+    openInspector({
+      title: `Layer ${row.layer + 1} at ${column.title}`,
+      value: cell.value === 0 ? 'identical' : `${cell.value.toExponential(3)} relative difference`,
+      provenance: 'derived',
+      rows: [['Rule', 'distance between the two runs\' layer outputs, divided by the larger of their sizes']],
+      source: `layer outputs recorded by ${a.observation.policyId ?? 'an unrecorded tier'} and ${b.observation.policyId ?? 'an unrecorded tier'}`,
+      precision: [a.environment.activationDtype, b.environment.activationDtype].map((dtype) => dtype ?? 'not recorded').join(' and '),
+      device: `${whereRan(a)} and ${whereRan(b)}`,
+    });
+  };
   $('site-compare-grid').replaceChildren(
-    h('tr', {}, h('th', {}, ''), ...view.grid.columns.map((column) => h('th', { title: column.title }, column.label))),
-    ...view.grid.rows.map((row) => h('tr', {}, h('th', {}, row.label), ...row.cells.map((cell) => (cell.recorded
-      ? h('td', { className: cell.first ? 'site-first-difference' : '', title: cell.title, style: `--site-strength: ${cell.strength.toFixed(2)}` })
+    h('tr', {}, h('th', {}, ''), ...view.grid.columns.map((column) => h('th', { title: column.title, attrs: column.position === chosen.position ? { 'aria-current': 'true' } : {} }, column.label))),
+    ...view.grid.rows.map((row) => h('tr', { attrs: row.layer === chosen.layer ? { 'aria-current': 'true' } : {} }, h('th', {}, row.label), ...row.cells.map((cell, c) => (cell.recorded
+      ? h('td', { className: cell.first ? 'site-first-difference' : '', title: `${cell.title}. Select for the exact value.`, style: `--site-strength: ${cell.strength.toFixed(2)}`,
+        attrs: view.grid.columns[c].position === chosen.position && row.layer === chosen.layer ? { 'aria-selected': 'true' } : {}, on: { click: () => inspect(view.grid.columns[c], row, cell) } })
       : h('td', { className: 'site-not-recorded', title: cell.title }))))),
   );
 }
@@ -191,6 +238,9 @@ function render() {
   if (!$('site-runs')) return;
   renderRuns();
   renderComparison();
+  const selected = site.runs.find((run) => run.id === site.firstId);
+  $('site-journey-box').hidden = !selected;
+  if (selected) renderJourney({ run: selected, selection });
   $('site-problems').textContent = site.problems.join(' ');
 }
 
@@ -220,6 +270,9 @@ function mount() {
           h('button', { id: 'site-open-button', className: 'btn', type: 'button', on: { click: () => $('site-open').click() } }, 'Open saved runs'),
           h('input', { id: 'site-open', type: 'file', accept: 'application/json,.json', multiple: true, hidden: true, on: { change: (event) => openFiles([...event.target.files]) } }),
           h('span', { id: 'site-open-status', className: 'demo-note', attrs: { role: 'status' } })),
+        h('details', { id: 'site-journey-box', className: 'demo-disclosure', hidden: true },
+          h('summary', {}, 'Layer journey of the selected token'),
+          h('div', { id: 'journey', className: 'demo-disclosure-body' })),
         h('p', { id: 'site-problems', className: 'demo-note', attrs: { role: 'status' } }),
         h('div', { id: 'site-compare', hidden: true },
           h('h3', { id: 'site-compare-title', className: 'type-label' }),

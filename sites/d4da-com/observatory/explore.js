@@ -7,7 +7,7 @@ import { describeDevice } from './run.js';
 import { take } from './handoff.js';
 import { MODES, cardTable, modeBadge, modeOf, mountNav } from './site.js';
 import { describeRuntime, loadRuntimeChoice, runtimeSwitch } from './runtimes.js';
-import { answerIndex, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
+import { answerIndex, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
 import { $, h, ms, percent, visible, where } from './viz/dom.js';
 import { renderForest } from './views/forest.js';
@@ -22,6 +22,7 @@ const selection = createSelection();
 const state = {
   runs: [],
   selection,
+  projections: new Map(), // `${run id}:${answer index}` -> { state, rows, reason }
   device: null,
   choice: null, // which of this site's runtimes this visit uses
   runtime: null, // { dr, version, commit, channel, selection } once loaded
@@ -113,6 +114,35 @@ function record() {
   if (!prompt) { $('record-status').textContent = 'Write a prompt first.'; return; }
   if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { $('record-status').textContent = 'Answer length must be between 2 and 256 tokens.'; return; }
   return recordWith($('model').value, prompt, maxTokens, { layers: $('with-layers').checked, timing: $('with-timing').checked });
+}
+
+// Asks the runtime to project every layer's output, at the position where an
+// answer token was chosen, through the model's own final normalization and
+// output weights. Only the model files that recorded the run can do that.
+function projectUnavailable(run) {
+  if (state.busy) return 'A run is in progress.';
+  if (!state.runtime) return state.device?.webgpu === 'available' ? 'The Doppler runtime did not load.' : 'Projecting needs the model on a GPU, which this browser does not provide.';
+  if (!run.model.modelId) return 'This run did not keep which model produced it.';
+  return '';
+}
+
+async function project(run, index) {
+  const key = `${run.id}:${index}`;
+  const chosen = choiceVectors(run, index);
+  if (!chosen) return;
+  state.projections.set(key, { state: 'running' });
+  setBusy(true, 'Loading the model to project the layers…');
+  try {
+    const handle = await ensureModel(run.model.modelId);
+    if (typeof handle.inspect.projectLayerOutputs !== 'function') throw new Error('this Doppler runtime cannot project layer outputs; a newer one can');
+    const result = await handle.inspect.projectLayerOutputs({ vectors: chosen.vectors.map((vector) => Float32Array.from(vector)), topK: 3 });
+    if (result.projection?.kind !== 'projected' || result.rows.length !== chosen.vectors.length) throw new Error('the runtime returned something other than one projection per layer');
+    state.projections.set(key, { state: 'done', rows: result.rows });
+    setBusy(false, 'Projected the layers.');
+  } catch (error) {
+    state.projections.set(key, { state: 'failed', reason: `Could not project: ${error.message}.` });
+    setBusy(false, '');
+  }
 }
 
 // A gap offers this: the same prompt and model again, keeping what the run
@@ -245,7 +275,7 @@ function renderRun() {
   // The views of this run. Each composes shared pieces and reads the selection.
   const canRun = Boolean(state.runtime) && !state.busy;
   const why = state.runtime ? '' : (state.device?.webgpu === 'available' ? 'The Doppler runtime did not load, so nothing can be run here.' : 'Running the model needs a GPU, which this browser does not provide. Saved runs and branches still open.');
-  const context = { run, other: other(), runs: state.runs, selection, canRun, why, actions: { showRun, branch, recordAgain } };
+  const context = { run, other: other(), runs: state.runs, selection, canRun, why, projections: state.projections, actions: { showRun, branch, recordAgain, project, projectUnavailable } };
   renderForest(context);
   renderJourney(context);
   renderConcertina(context);

@@ -23,12 +23,14 @@ export function captureRequest({ roles = null, layers = null, tokens = null } = 
 }
 
 // `action` is { label, run, unavailable }: `unavailable` is the reason it cannot run here.
-export function gap({ what, action = null }) {
+// `kind` is the provenance of the hole: `missing` (the run did not record it) or
+// `unrun` (it could be computed and has not been).
+export function gap({ what, action = null, kind = 'missing' }) {
   const box = document.createElement('div');
   box.className = 'site-gap';
   const text = document.createElement('span');
   text.textContent = what;
-  box.append(provenanceMark('missing'), text);
+  box.append(provenanceMark(kind), text);
   if (action) {
     const button = document.createElement('button');
     button.type = 'button';
