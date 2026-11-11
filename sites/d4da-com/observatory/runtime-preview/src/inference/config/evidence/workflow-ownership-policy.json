@@ -1,0 +1,116 @@
+{
+  "schema": "doppler.evidence-workflow-ownership-policy/v1",
+  "jobs": [
+    {
+      "job": "source-model-intake",
+      "canonicalOwner": "src/tooling/source-intake.js",
+      "canonicalCommand": "doppler onboard inspect",
+      "adapters": []
+    },
+    {
+      "job": "model-correctness",
+      "canonicalOwner": "src/tooling/boundary-evidence.js",
+      "canonicalCommand": "doppler boundary compare",
+      "adapters": [
+        "doppler boundary source-capsule",
+        "doppler boundary token-evidence"
+      ]
+    },
+    {
+      "job": "execution-observation",
+      "canonicalOwner": "src/gpu/command-recorder.js",
+      "canonicalCommand": "doppler bench",
+      "adapters": [
+        "shared.benchmark.run.executionObserver",
+        "shared.debug.profiler"
+      ]
+    },
+    {
+      "job": "registered-variant-calibration",
+      "canonicalOwner": "src/tooling/registered-variant-calibration-job.js",
+      "canonicalCommand": "npm run calibrate:registered",
+      "adapters": [
+        "src/tooling/registered-variant-calibration.js",
+        "tools/calibrate-registered-variants.js"
+      ]
+    },
+    {
+      "job": "optimization-promotion",
+      "canonicalOwner": "src/tooling/runtime-optimization.js",
+      "canonicalCommand": null,
+      "adapters": [
+        "src/tooling/runtime-optimization-index.js"
+      ]
+    },
+    {
+      "job": "portable-program-export",
+      "canonicalOwner": "src/tooling/program-bundle.js",
+      "canonicalCommand": "doppler program-bundle",
+      "adapters": [
+        "src/tooling/program-bundle-parity.js"
+      ]
+    },
+    {
+      "job": "product-integration-qualification",
+      "canonicalOwner": "tools/record-product-integration-evaluation.js",
+      "canonicalCommand": "npm run product:integrations:record",
+      "adapters": [
+        "tools/check-product-integration-qualification.js"
+      ]
+    },
+    {
+      "job": "provider-conformance-qualification",
+      "canonicalOwner": "tools/record-provider-conformance.js",
+      "canonicalCommand": "npm run provider:conformance:record",
+      "adapters": [
+        "tools/check-provider-conformance.js"
+      ]
+    },
+    {
+      "job": "runtime-ownership-qualification",
+      "canonicalOwner": "tools/record-runtime-ownership-evaluation.js",
+      "canonicalCommand": "npm run runtime:ownership:record",
+      "adapters": [
+        "tools/check-runtime-ownership-decisions.js"
+      ]
+    },
+    {
+      "job": "bun-product-qualification",
+      "canonicalOwner": "tools/record-bun-product-qualification.js",
+      "canonicalCommand": "npm run bun:qualification:record",
+      "adapters": [
+        "tools/check-bun-product-qualification.js"
+      ]
+    },
+    {
+      "job": "post-promotion-monitoring",
+      "canonicalOwner": "tools/record-runtime-promotion-monitoring.js",
+      "canonicalCommand": "npm run promotion:monitoring:record",
+      "adapters": [
+        "tools/check-runtime-promotion-monitoring.js"
+      ]
+    },
+    {
+      "job": "signed-revocation-authority-qualification",
+      "canonicalOwner": "tools/record-signed-revocation-authority-evaluation.js",
+      "canonicalCommand": "npm run revocations:authority:record",
+      "adapters": [
+        "tools/check-signed-revocation-authority-qualification.js"
+      ]
+    }
+  ],
+  "forbiddenPaths": [
+    "src/gpu/kernel-tuner.js",
+    "src/gpu/kernel-tuner",
+    "src/gpu/kernels/kernel-tuning.js",
+    "src/gpu/profiler.js",
+    "src/config/schema/tuner.schema.js"
+  ],
+  "forbiddenActiveSymbols": [
+    "REFERENCE_RECEIPT_SCHEMA_ID",
+    "writeReferenceReceipt",
+    "exportReferenceReceipt",
+    "shouldAutoTuneKernels",
+    "autoTuneKernels"
+  ]
+}

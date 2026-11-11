@@ -1,0 +1,326 @@
+{
+  "schema": "doppler.lineage-lowering-forge/v1",
+  "modelId": "qwen3.8-27b-text-f16-af32",
+  "modelIRReceipt": "reports/model-ir-v2/qwen3.8-27b.model-ir-receipt.json",
+  "template": "src/config/conversion/qwen3/qwen-3-6-27b-q4k-ehaf16.json",
+  "output": "src/config/conversion/qwen3/qwen3.8-27b-text-f16-af32.json",
+  "receiptOutput": "reports/model-ir-v2/qwen3.8-27b.lineage-lowering-receipt.json",
+  "author": {
+    "kind": "ai",
+    "actor": "openai-codex",
+    "proposalId": "qwen3.8-lineage-full-f16-gemv-sha256-v6"
+  },
+  "compatibilityRequirements": [
+    { "factId": "text.modelType", "equals": "qwen3_5_text" },
+    { "factId": "text.layerTypes", "includes": ["linear_attention", "full_attention"] },
+    { "factId": "linear.recurrentUpdate", "equals": "gated-delta" },
+    { "factId": "linear.stateDtype", "equals": "float32" },
+    { "factId": "linear.qkL2Norm", "equals": true },
+    { "factId": "full.outputGate", "equals": true },
+    { "factId": "text.decoderNormWeightOffset", "equals": true },
+    { "factId": "linear.normWeightOffset", "equals": false }
+  ],
+  "factBindings": [
+    { "factId": "text.eosTokenIds", "targetPointer": "/manifest/eosTokenId" },
+    { "factId": "full.headDim", "targetPointer": "/inference/attention/queryPreAttnScalar" },
+    { "factId": "text.attentionBias", "targetPointer": "/inference/attention/attentionBias" },
+    { "factId": "text.attentionCausal", "targetPointer": "/inference/attention/causal" },
+    { "factId": "full.queryKeyNorm", "targetPointer": "/inference/attention/queryKeyNorm" },
+    { "factId": "full.outputGate", "targetPointer": "/inference/attention/attentionOutputGate" },
+    { "factId": "full.outputGateType", "targetPointer": "/inference/attention/outputGateType" },
+    { "factId": "text.rmsNormEps", "targetPointer": "/inference/normalization/rmsNormEps" },
+    { "factId": "text.decoderNormWeightOffset", "targetPointer": "/inference/normalization/rmsNormWeightOffset" },
+    { "factId": "text.postAttentionNorm", "targetPointer": "/inference/normalization/postAttentionNorm" },
+    { "factId": "text.hiddenActivation", "targetPointer": "/inference/ffn/activation" },
+    { "factId": "text.gatedMlp", "targetPointer": "/inference/ffn/gatedActivation" },
+    { "factId": "full.rope", "valuePointer": "/rope_theta", "targetPointer": "/inference/rope/ropeTheta" },
+    { "factId": "full.rope", "valuePointer": "/mrope_interleaved", "targetPointer": "/inference/rope/mropeInterleaved" },
+    { "factId": "full.rope", "valuePointer": "/mrope_section", "targetPointer": "/inference/rope/mropeSection" },
+    { "factId": "full.rope", "valuePointer": "/partial_rotary_factor", "targetPointer": "/inference/rope/partialRotaryFactor" },
+    { "factId": "text.tieWordEmbeddings", "targetPointer": "/inference/output/tieWordEmbeddings" },
+    { "factId": "text.layerTypes", "targetPointer": "/inference/layerPattern/layerTypes" }
+  ],
+  "templateAssertions": [
+    { "factId": "full.headDim", "targetPointer": "/inference/attention/queryPreAttnScalar" },
+    { "factId": "text.rmsNormEps", "targetPointer": "/inference/normalization/rmsNormEps" },
+    { "factId": "text.hiddenActivation", "targetPointer": "/inference/ffn/activation" }
+  ],
+  "policyOverrides": [
+    {
+      "targetPointer": "/output/textOnly",
+      "value": true,
+      "lifecycle": "capsule-scope",
+      "rationale": "The complete multimodal source topology remains in ModelIR while this candidate lowers only text.generate."
+    },
+    {
+      "targetPointer": "/output/modelBaseId",
+      "value": "qwen3.8-27b-text-f16-af32",
+      "lifecycle": "forge",
+      "rationale": "The candidate identity must truthfully describe full-f16 weights rather than retain the rejected Q4 product identity."
+    },
+    {
+      "targetPointer": "/manifest/hashAlgorithm",
+      "value": "sha256",
+      "lifecycle": "forge",
+      "rationale": "Signed Capsule artifact closure requires SHA-256 weight-shard identities and must reject rather than relabel a BLAKE3 source manifest."
+    },
+    {
+      "targetPointer": "/session/kvcache/maxSeqLen",
+      "value": 8192,
+      "lifecycle": "qualification",
+      "rationale": "The first signed text target is qualified within an explicit bounded sequence envelope."
+    },
+    {
+      "targetPointer": "/session/speculation/mode",
+      "value": "none",
+      "lifecycle": "capsule-scope",
+      "rationale": "The source MTP drafter is represented but remains unlowered and cannot affect text.generate qualification."
+    },
+    {
+      "targetPointer": "/execution/kernels/gated_delta_conv",
+      "value": {
+        "kernel": "gated_delta_conv.wgsl",
+        "entry": "main"
+      },
+      "lifecycle": "forge",
+      "rationale": "The accepted linear-attention block class requires a content-addressed causal convolution mechanism."
+    },
+    {
+      "targetPointer": "/execution/kernels/gated_delta_recurrent",
+      "value": {
+        "kernel": "gated_delta_recurrent.wgsl",
+        "entry": "main"
+      },
+      "lifecycle": "forge",
+      "rationale": "The accepted gated-delta state contract requires a content-addressed recurrent update mechanism."
+    },
+    {
+      "targetPointer": "/execution/kernels/gated_delta_fused_decode",
+      "value": {
+        "kernel": "gated_delta_fused_decode.wgsl",
+        "entry": "main"
+      },
+      "lifecycle": "forge",
+      "rationale": "The signed decode candidate must close over the optional single-token fused implementation selected by resolved policy."
+    },
+    {
+      "targetPointer": "/execution/mechanismKernels",
+      "value": [
+        "gated_delta_conv",
+        "gated_delta_recurrent",
+        "gated_delta_fused_decode"
+      ],
+      "lifecycle": "forge",
+      "rationale": "The heterogeneous block executor loads this complete recurrent mechanism closure outside the homogeneous layer-step sequence."
+    },
+    {
+      "targetPointer": "/execution/kernels/gemv",
+      "value": {
+        "kernel": "matmul_gemv_subgroup.wgsl",
+        "entry": "main_vec4"
+      },
+      "lifecycle": "forge",
+      "rationale": "Reuse the content-addressed subgroup f16 GEMV mechanism already qualified by Doppler's established Qwen f16 lineage."
+    },
+    {
+      "targetPointer": "/session/useLinearAttentionABProjectionFusion",
+      "value": false,
+      "lifecycle": "qualification",
+      "rationale": "The first qualification candidate uses separately declared A and B projections."
+    },
+    {
+      "targetPointer": "/session/useLinearAttentionQKVZProjectionFusion",
+      "value": false,
+      "lifecycle": "qualification",
+      "rationale": "The first qualification candidate uses separately declared QKV and output-gate projections."
+    },
+    {
+      "targetPointer": "/session/useLinearAttentionFusedDecodeCore",
+      "value": false,
+      "lifecycle": "qualification",
+      "rationale": "The first qualification candidate dispatches the separately content-addressed convolution and recurrent kernels."
+    },
+    {
+      "targetPointer": "/quantization/weights",
+      "value": "f16",
+      "lifecycle": "forge",
+      "rationale": "Two physical recurrent-f16 replays reproduced a first divergence at token 81, so the next conservative candidate removes remaining Q4 body quantization without adding model-specific Runtime policy."
+    },
+    {
+      "targetPointer": "/quantization/lmHead",
+      "value": "f16",
+      "lifecycle": "forge",
+      "rationale": "Physical Q4-head qualification first diverged after 97 source tokens; every subsequent conservative candidate retains the reusable higher-fidelity output-head lane."
+    },
+    {
+      "targetPointer": "/quantization/modulesToNotConvert",
+      "value": [],
+      "lifecycle": "forge",
+      "rationale": "The full-f16 weight policy now covers recurrent, full-attention, and FFN tensors uniformly; no model-specific exclusion is required."
+    },
+    {
+      "targetPointer": "/execution/decode/1/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 q projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/decode/2/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 k projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/decode/3/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 v projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/decode/7/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 attention output projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/decode/10/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 FFN gate projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/decode/11/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 FFN up projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/decode/13/1",
+      "value": "gemv",
+      "lifecycle": "forge",
+      "rationale": "The f16 FFN down projection reuses the established generic subgroup GEMV decode mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/1/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 q projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/2/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 k projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/3/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 v projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/7/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 attention output projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/10/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 FFN gate projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/11/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 FFN up projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/prefill/13/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "Prefill must use the same generic f16 FFN down projection mechanism."
+    },
+    {
+      "targetPointer": "/execution/postLayer/1/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "The f16 output-head candidate must dispatch the manifest-declared f16 matmul mechanism for decode."
+    },
+    {
+      "targetPointer": "/execution/postLayer/2/1",
+      "value": "tiled",
+      "lifecycle": "forge",
+      "rationale": "The f16 output-head candidate must dispatch the same manifest-declared f16 matmul mechanism for prefill."
+    }
+  ],
+  "removePointers": [
+    "/manifest/artifactIdentity/shardSetHash",
+    "/manifest/artifactIdentity/weightCapsuleId",
+    "/manifest/artifactIdentity/manifestVariantId"
+  ],
+  "candidateAudit": {
+    "generated": 8,
+    "rejected": [
+      {
+        "candidateId": "flat-homogeneous",
+        "reason": "Rejected because it omits recurrent and convolutional state."
+      },
+      {
+        "candidateId": "multimodal-all-entrypoints",
+        "reason": "Rejected because vision.encode and speculative.generate are not lowered or qualified."
+      },
+      {
+        "candidateId": "q4-output-head",
+        "reason": "Rejected after physical Node WebGPU matched 97 source tokens and first selected Poland instead of Denmark at a 0.2323169708251953-logit margin.",
+        "evidence": {
+          "path": "reports/model-ir-v2/qwen3.8-27b.q4-head.node-webgpu-negative.json",
+          "sha256": "bec28bbee6a3e90ad60cdf2234c249fa8d1249cbbd8cfdaf23d25e3f4290e0bd",
+          "manifestSha256": "2bc4c15504ec3b89c440d6c7009a9e320f8a7d927da5f37cc0e8c947f1075f59",
+          "conversionConfigDigest": "sha256:6c8f0e935ce9da61a9bd7451381cee1d99dc1b154673b5c8391e5aa6207846f4"
+        }
+      },
+      {
+        "candidateId": "f16-output-head",
+        "reason": "Rejected after two physical Node WebGPU processes produced the same 128-token stream and first selected Poland instead of Denmark at generation index 97. The preserved replay selected Poland by a 0.3783988952636719-logit margin with an identical logits digest, graph hash, and initial execution identity.",
+        "evidence": {
+          "path": "reports/model-ir-v2/qwen3.8-27b.f16-head.node-webgpu-negative.json",
+          "sha256": "63c68760831e6a1f9e6d3237b03b4b8c8fa5deccc7160bea678481cfbc0b03ac",
+          "manifestSha256": "a3b624a354649993260090553726dd8c04819862d86b2f3622ff98beb3d690f7",
+          "conversionConfigSha256": "6e703c46137a0f885164e982a360196f0e49ed5b84bd73fdba5905f06e750c99",
+          "conversionConfigDigest": "sha256:87fe980b90ac22bbb3a3ab90f47216eff4285ed99634383ba646cda3da54d660",
+          "generatedTokenIdsHash": "sha256:85765aab392cbf5ce0823153173522b33feb2c90646e26430b1bf4d7529205b5",
+          "mismatchLogitsDigest": "sha256:e86f9708796ed38f6b65db768026499256a9f3f0a75a10f73ffe5dcad0845c20",
+          "executionGraphHash": "sha256:8640729b40ca4051e063fa146d685e1ba97ed2f52f6976934b021e44d9415e92",
+          "initialExecutionIdentityDigest": "sha256:9050981c41fad606bd6c0f0003e6a22cc82be281a5693349ee75e6d5bb222308"
+        }
+      },
+      {
+        "candidateId": "f16-recurrent-blake3-closure",
+        "reason": "Rejected during Capsule closure preflight because the inherited BLAKE3 shard hashes cannot enter the SHA-256 Capsule artifact contract. Conversion was canceled before completion and no qualification claim was produced."
+      },
+      {
+        "candidateId": "f16-recurrent-q4-body-sha256",
+        "reason": "Rejected after two physical Node WebGPU processes produced the same 128-token stream and first selected Luxembourg instead of Switzerland at generation index 81. Luxembourg led by 0.02722930908203125 logits with identical mismatch logits, graph, execution-plan, and initial-execution-identity digests.",
+        "evidence": {
+          "path": "reports/model-ir-v2/qwen3.8-27b.recurrent-f16.node-webgpu-negative.json",
+          "sha256": "5ea9b1dddffbe1632337cefe4b5f51d59a4feaf4a7403635acfc51e0deec43d1",
+          "manifestSha256": "4e8a6d04a2bb253ac2b2abd2bf8b125b525e7ca558a20dd4128eac883e782c9b",
+          "conversionConfigSha256": "5263a53a288d2e0d73f01190a7d92055086d66ab6e1a92fb30ed0e22e51fdd67",
+          "conversionConfigDigest": "sha256:d3639ac5260efdc894afdb3cda739f75d3dcb540ce3a4ad9b34cd54c7d7dc486",
+          "generatedTokenIdsHash": "sha256:17aa892a16ad59de93bdfa32c8b882f12d3dad54f6679d664f8c44fa2929784e",
+          "mismatchLogitsDigest": "sha256:8646b0db46beea7940b2e7eab475715382ed6b3184c33467a85fe3b4967d8dbf",
+          "executionGraphHash": "sha256:8640729b40ca4051e063fa146d685e1ba97ed2f52f6976934b021e44d9415e92",
+          "executionPlanDigest": "sha256:921fee36a78ffc806d0404a7f65d0e809f3eb1264905ba4eaaddf378ca5aeff6",
+          "initialExecutionIdentityDigest": "sha256:9050981c41fad606bd6c0f0003e6a22cc82be281a5693349ee75e6d5bb222308"
+        }
+      },
+      {
+        "candidateId": "full-f16-tiled-decode",
+        "reason": "Rejected during lineage review before complete materialization because Doppler's established Qwen f16 lineage already supplies a generic content-addressed subgroup GEMV decode mechanism. Conversion was canceled and no qualification claim was produced."
+      }
+    ],
+    "acceptedCandidateId": "qwen3.8-lineage-full-f16-gemv-sha256-v6"
+  }
+}

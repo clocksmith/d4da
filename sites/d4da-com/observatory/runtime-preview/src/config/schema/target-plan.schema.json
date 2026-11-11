@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:doppler:target-plan-schema:v1",
+  "title": "Doppler TargetPlan v1",
+  "description": "Immutable, prequalified implementation of one exact ModelIR and Program Bundle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "schemaVersion", "targetId", "modelId", "modelIRHash", "executionGraphHash",
+    "programBundleHash", "capabilityPredicate", "dtypes", "fusions", "kernelClosure",
+    "memoryLayout", "phases", "qualification"
+  ],
+  "properties": {
+    "schema": { "const": "doppler.target-plan/v1" },
+    "schemaVersion": { "const": 1 },
+    "targetId": { "type": "string", "minLength": 1 },
+    "modelId": { "type": "string", "minLength": 1 },
+    "modelIRHash": { "$ref": "#/$defs/digest" },
+    "executionGraphHash": { "$ref": "#/$defs/digest" },
+    "programBundleHash": { "$ref": "#/$defs/digest" },
+    "capabilityPredicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requiresF16", "requiresSubgroups", "minBufferSize"],
+      "properties": {
+        "requiresF16": { "type": "boolean" },
+        "requiresSubgroups": { "type": "boolean" },
+        "minBufferSize": { "type": "integer", "minimum": 0 },
+        "supportedVendors": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "dtypes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activation", "kv", "weight"],
+      "properties": {
+        "activation": { "type": "string", "minLength": 1 },
+        "kv": { "type": "string", "minLength": 1 },
+        "weight": { "type": "string", "minLength": 1 }
+      }
+    },
+    "fusions": { "type": "array", "items": { "type": "string" } },
+    "kernelClosure": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["moduleId", "digest", "sourceHash"],
+        "properties": {
+          "moduleId": { "type": "string", "minLength": 1 },
+          "digest": { "$ref": "#/$defs/digest" },
+          "sourceHash": { "$ref": "#/$defs/digest" }
+        }
+      }
+    },
+    "memoryLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kvCacheLayout", "bufferSlots"],
+      "properties": {
+        "kvCacheLayout": { "type": "string", "minLength": 1 },
+        "bufferSlots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slotId", "role", "scope", "owner", "size"],
+            "properties": {
+              "slotId": { "type": "string", "minLength": 1 },
+              "role": { "type": "string", "minLength": 1 },
+              "scope": { "enum": ["static", "layer-recycled", "transient", "session"] },
+              "owner": { "enum": ["runtime", "program"] },
+              "usage": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              "usageBits": { "type": "integer", "minimum": 1 },
+              "size": { "$ref": "#/$defs/memoryExpression" }
+            }
+          }
+        }
+      }
+    },
+    "phases": {
+      "type": "object",
+      "required": ["prefill", "decode"],
+      "properties": {
+        "prefill": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+        "decode": { "type": "array", "minItems": 1, "items": { "type": "object" } }
+      }
+    },
+    "qualification": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["surface", "status", "evidenceArtifactId", "evidenceHash"],
+        "properties": {
+          "surface": { "type": "string", "minLength": 1 },
+          "status": { "const": "passed" },
+          "evidenceArtifactId": { "type": "string", "minLength": 1 },
+          "evidenceHash": { "$ref": "#/$defs/digest" },
+          "transcriptHash": { "$ref": "#/$defs/digest" },
+          "generatedTokens": { "type": "integer", "minimum": 1 },
+          "scoredChoices": { "type": "integer", "minimum": 2 }
+        },
+        "allOf": [{
+          "if": { "properties": { "operation": { "const": "scoreChoices" } }, "required": ["operation"] },
+          "then": { "required": ["scoredChoices", "transcriptHash"], "properties": { "generatedTokens": false } },
+          "else": { "required": ["generatedTokens"], "properties": { "scoredChoices": false } }
+        }]
+      }
+    }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "memoryExpression": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "bytes"],
+          "properties": { "op": { "const": "constant" }, "bytes": { "type": "integer", "minimum": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "constantBytes", "terms", "alignment", "minimumBytes"],
+          "properties": {
+            "op": { "const": "affine" },
+            "constantBytes": { "type": "integer", "minimum": 0 },
+            "terms": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "alignment": { "type": "integer", "minimum": 1 },
+            "minimumBytes": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

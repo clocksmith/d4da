@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doppler · Compare</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./site.css">
+  <meta name="robots" content="noindex">
+  <style>
+    #results td, #results th { white-space: nowrap; }
+    #results td.wrap { white-space: normal; min-width: 220px; }
+    #results tr[data-comparable="false"] td.num { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Put results side by side</h1>
+    <p class="muted">Open benchmark results saved on this or other devices. Each one is judged again here against the current protocol; what a file says about itself is ignored. Only results that pass are measured against each other. This is a comparison of the results you opened, not a ranking.</p>
+
+    <section aria-labelledby="open-title">
+      <h2 id="open-title">Results</h2>
+      <div class="actions" style="margin-bottom: 10px">
+        <label>Open result files <input id="open" type="file" accept="application/json,.json" multiple></label>
+        <button id="clear" class="secondary small" hidden>Clear</button>
+        <span id="open-status" class="muted" role="status"></span>
+      </div>
+      <p id="empty" class="muted">No results yet. Run the benchmark on a device, download its result, and open it here.</p>
+      <p id="summary"></p>
+      <div class="scroll"><table id="results" hidden>
+        <thead><tr>
+          <th>Device and browser</th><th>Runtime</th><th>Verdict</th>
+          <th class="num">Decoding</th><th class="num">Against the first passing result</th>
+          <th class="num">First token</th><th class="num">Whole run</th><th class="num">First run after loading</th><th class="num">Model load</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p id="thin" class="muted" style="margin-top: 10px"></p>
+    </section>
+
+    <section id="reasons-section" aria-labelledby="reasons-title" hidden>
+      <h2 id="reasons-title">Why a result is not compared</h2>
+      <ul id="reasons"></ul>
+    </section>
+  </main>
+  <script type="module" src="./compare-page.js"></script>
+</body>
+</html>

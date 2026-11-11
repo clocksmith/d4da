@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "source": "doppler",
+  "updatedAtUtc": "2026-08-22T00:00:00.000Z",
+  "subsystems": [
+    {
+      "id": "api.root-facade",
+      "label": "Root app-facing facade",
+      "scope": "api",
+      "tier": "tier1",
+      "owner": "client-surface",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": true,
+      "claimVisibility": "primary",
+      "packageExport": ".",
+      "command": null,
+      "docs": [
+        "README.md",
+        "docs/api/root.md"
+      ],
+      "entrypoints": [
+        "src/capsule-runtime.js",
+        "src/client/runtime/composition-root.js"
+      ],
+      "notes": "Preferred Capsule-native application surface with explicit trust and injected execution ports."
+    },
+    {
+      "id": "api.compat-facade",
+      "label": "Legacy manifest-loading compatibility facade",
+      "scope": "api",
+      "tier": "experimental",
+      "owner": "client-surface",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": true,
+      "claimVisibility": "secondary",
+      "packageExport": "./compat",
+      "command": null,
+      "docs": [
+        "docs/api/compat.md"
+      ],
+      "entrypoints": [
+        "src/index.js",
+        "src/client/doppler-api.js"
+      ],
+      "notes": "Explicit compatibility surface for legacy manifest loading and provider-oriented application APIs."
+    },
+    {
+      "id": "cli.quickstart",
+      "label": "Quickstart CLI",
+      "scope": "cli",
+      "tier": "tier1",
+      "owner": "client-surface",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "primary",
+      "packageExport": null,
+      "command": "doppler-gpu",
+      "docs": [
+        "README.md",
+        "docs/getting-started.md"
+      ],
+      "entrypoints": [
+        "src/cli/doppler-quickstart.js"
+      ],
+      "notes": "Canonical zero-install proof path for local text inference from the terminal."
+    },
+    {
+      "id": "cli.openai-compatible-server",
+      "label": "OpenAI-compatible localhost server",
+      "scope": "cli",
+      "tier": "tier1",
+      "owner": "tooling",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "primary",
+      "packageExport": null,
+      "command": "doppler-serve",
+      "docs": [
+        "README.md",
+        "docs/cli.md"
+      ],
+      "entrypoints": [
+        "src/cli/doppler-serve.js"
+      ],
+      "notes": "Compatibility bridge for existing OpenAI-style apps and eval workflows."
+    },
+    {
+      "id": "demo.browser-workspace",
+      "label": "Hosted browser demo workspace",
+      "scope": "demo",
+      "tier": "tier1",
+      "owner": "demo",
+      "userFacing": true,
+      "demoDefault": true,
+      "exported": false,
+      "claimVisibility": "primary",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "README.md",
+        "docs/getting-started.md"
+      ],
+      "entrypoints": [
+        "demo/index.html",
+        "demo/boot.js"
+      ],
+      "notes": "Canonical hosted proof surface for browser-native local text inference."
+    },
+    {
+      "id": "runtime.text-inference",
+      "label": "Text inference runtime",
+      "scope": "runtime",
+      "tier": "tier1",
+      "owner": "core-runtime",
+      "userFacing": true,
+      "demoDefault": true,
+      "exported": false,
+      "claimVisibility": "primary",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "README.md",
+        "docs/architecture.md",
+        "docs/pipeline-contract.md"
+      ],
+      "entrypoints": [
+        "src/inference/pipelines/text.js",
+        "src/inference/pipelines/text/model-load.js"
+      ],
+      "notes": "Mainline runtime contract for verified browser and Node text generation workloads."
+    },
+    {
+      "id": "runtime.bun-webgpu",
+      "label": "Bun WebGPU host runtime",
+      "scope": "runtime",
+      "tier": "experimental",
+      "owner": "core-runtime",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "secondary",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "GOALS.md",
+        "docs/bun-product-qualification.md",
+        "docs/release-matrix.md",
+        "docs/status/bun-product-support-candidate-audit-2026-08-15.json"
+      ],
+      "entrypoints": [
+        "src/cli/doppler-cli.js",
+        "src/gpu/device.js"
+      ],
+      "notes": "Bun can execute the Node command surface with native WebGPU, but it remains experimental until the three-workload qualification policy has current semantic receipts, explicit human promotion, and synchronized support and release projections."
+    },
+    {
+      "id": "format.rdrr-runtime",
+      "label": "RDRR artifact runtime",
+      "scope": "format",
+      "tier": "tier1",
+      "owner": "model-io",
+      "userFacing": true,
+      "demoDefault": true,
+      "exported": false,
+      "claimVisibility": "secondary",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/rdrr-format.md",
+        "docs/architecture.md"
+      ],
+      "entrypoints": [
+        "src/formats/rdrr/manifest.js",
+        "src/storage/artifact-storage-context.js"
+      ],
+      "notes": "Primary artifact format for the verified quickstart and hosted model path."
+    },
+    {
+      "id": "format.direct-source-runtime",
+      "label": "Direct-source runtime inputs",
+      "scope": "format",
+      "tier": "experimental",
+      "owner": "model-io",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "secondary",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/rdrr-format.md",
+        "docs/architecture.md"
+      ],
+      "entrypoints": [
+        "src/tooling/source-artifact-adapter.js",
+        "src/client/model-host/source-loading.js",
+        "src/tooling/litert-package-runtime.js"
+      ],
+      "notes": "Available direct-source path for safetensors, gguf, .tflite, .task, and .litertlm inputs, but not part of the quickstart or canonical demo proof."
+    },
+    {
+      "id": "api.tooling-subpath",
+      "label": "Tooling subpath",
+      "scope": "api",
+      "tier": "tier1",
+      "owner": "tooling",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": true,
+      "claimVisibility": "secondary",
+      "packageExport": "./tooling",
+      "command": null,
+      "docs": [
+        "docs/api/tooling.md",
+        "docs/api/advanced-root-exports.md"
+      ],
+      "entrypoints": [
+        "src/tooling-exports.js",
+        "src/tooling/command-api.js"
+      ],
+      "notes": "Supported advanced surface for the tier1 command contract, diagnostics, storage, and registry tooling. Some helper groups exported on the same subpath remain experimental and are classified separately below."
+    },
+    {
+      "id": "api.tooling-operator-commands",
+      "label": "Tooling operator commands",
+      "scope": "api",
+      "tier": "experimental",
+      "owner": "research-runtime",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": true,
+      "claimVisibility": "none",
+      "packageExport": "./tooling",
+      "command": null,
+      "docs": [
+        "docs/api/tooling.md"
+      ],
+      "entrypoints": [
+        "src/tooling/node-command-runner.js",
+        "src/experimental/training/index.js"
+      ],
+      "notes": "Node-only `diagnose`, `lora`, and `distill` operator flows share the tooling contract surface, but they are still experimental research/operator lanes rather than tier1 product behavior."
+    },
+    {
+      "id": "api.generation-subpath",
+      "label": "Generation subpath",
+      "scope": "api",
+      "tier": "tier1",
+      "owner": "core-runtime",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": true,
+      "claimVisibility": "secondary",
+      "packageExport": "./generation",
+      "command": null,
+      "docs": [
+        "docs/api/generation.md",
+        "docs/api/advanced-root-exports.md"
+      ],
+      "entrypoints": [
+        "src/generation/index.js",
+        "src/inference/pipelines/text.js"
+      ],
+      "notes": "Supported advanced surface for direct text-pipeline construction."
+    },
+    {
+      "id": "runtime.lora-hot-swap",
+      "label": "LoRA hot-swap",
+      "scope": "runtime",
+      "tier": "experimental",
+      "owner": "client-surface",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "primary",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "README.md",
+        "docs/api/root.md"
+      ],
+      "entrypoints": [
+        "src/experimental/adapters/lora-loader.js",
+        "src/experimental/adapters/adapter-manager.js"
+      ],
+      "notes": "User-visible adapter swap capability that remains outside the canonical quickstart and demo-default proof path."
+    },
+    {
+      "id": "runtime.hotswap-bundles",
+      "label": "Runtime hotswap bundle system",
+      "scope": "runtime",
+      "tier": "experimental",
+      "owner": "runtime-policy",
+      "userFacing": false,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "none",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/architecture.md"
+      ],
+      "entrypoints": [
+        "src/experimental/hotswap/runtime.js",
+        "src/experimental/hotswap/model-swap.js"
+      ],
+      "notes": "Checked-in experimental runtime machinery, not part of the public package contract."
+    },
+    {
+      "id": "runtime.distribution-p2p",
+      "label": "P2P and shard distribution runtime",
+      "scope": "runtime",
+      "tier": "experimental",
+      "owner": "distribution",
+      "userFacing": false,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "none",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/architecture.md"
+      ],
+      "entrypoints": [
+        "src/experimental/distribution/shard-delivery.js",
+        "src/experimental/distribution/p2p-control-plane.js"
+      ],
+      "notes": "Strategic distribution lane that exists in the repo but is not part of the public tier1 runtime claim set."
+    },
+    {
+      "id": "api.training-subpath",
+      "label": "Training API subpath",
+      "scope": "api",
+      "tier": "experimental",
+      "owner": "research-runtime",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": true,
+      "claimVisibility": "none",
+      "packageExport": "./training",
+      "command": null,
+      "docs": [
+        "docs/api/training.md",
+        "docs/training-handbook.md"
+      ],
+      "entrypoints": [
+        "src/training.js"
+      ],
+      "notes": "Public experimental SFT/LoRA library; native full-graph support is capability-gated and packed Q4K bases require an external trainer."
+    },
+    {
+      "id": "runtime.training-and-distillation",
+      "label": "Training and distillation surfaces",
+      "scope": "runtime",
+      "tier": "experimental",
+      "owner": "research-runtime",
+      "userFacing": true,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "none",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/training-handbook.md",
+        "src/experimental/training/GUIDE.md"
+      ],
+      "entrypoints": [
+        "src/experimental/training/index.js",
+        "src/experimental/training/distillation/index.js"
+      ],
+      "notes": "Repo-supported research and operator lane, including distillation workflows that are not exported by the SFT/LoRA training subpath."
+    },
+    {
+      "id": "integration.bridge-layer",
+      "label": "Bridge and extension integration layer",
+      "scope": "integration",
+      "tier": "internal-only",
+      "owner": "integration",
+      "userFacing": false,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "none",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/architecture.md"
+      ],
+      "entrypoints": [
+        "src/experimental/bridge/index.js",
+        "src/experimental/bridge/extension-client.js"
+      ],
+      "notes": "Repo integration machinery, not part of the public package or hosted demo contract."
+    },
+    {
+      "id": "browser.import-helpers",
+      "label": "Browser import and conversion helpers",
+      "scope": "browser",
+      "tier": "internal-only",
+      "owner": "model-io",
+      "userFacing": false,
+      "demoDefault": false,
+      "exported": false,
+      "claimVisibility": "none",
+      "packageExport": null,
+      "command": null,
+      "docs": [
+        "docs/architecture.md"
+      ],
+      "entrypoints": [
+        "src/experimental/browser/browser-converter.js",
+        "src/experimental/browser/tensor-source-http.js"
+      ],
+      "notes": "Repo-internal browser import plumbing that supports the demo and tooling flows."
+    }
+  ]
+}

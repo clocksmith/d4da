@@ -1,0 +1,126 @@
+--- a
++++ b
+@@ -21,6 +21,18 @@
+ // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ // SOFTWARE.
++override WORKGROUP_SIZE: u32 = 128u;
++override COLS_PER_WG: u32 = 4u;
++override THREADS_PER_COL_GEMV: u32 = 32u;
++override TILE_SIZE: u32 = 16u;
++struct Uniforms {
++    M: u32, N: u32, K: u32, alpha: f32,
++    blocks: u32, a_offset: u32, b_row: u32, c_offset: u32,
++}
++@group(0) @binding(0) var<uniform> u: Uniforms;
++@group(0) @binding(1) var<storage, read> input: array<f32>;
++@group(0) @binding(2) var<storage, read> weights: array<u32>;
++@group(0) @binding(3) var<storage, read_write> output: array<f32>;
+ override BLOCK_VALUES: u32 = 32u;
+ override BLOCK_BYTES: u32 = 18u;
+ override QUANT_FORMAT: u32 = 0u;
+@@ -59,6 +71,61 @@
+     let value = (packed >> shift) & 15u;
+     if (QUANT_FORMAT == 1u) { return scale * f32(value) + packed_half(offset + 2u); }
+     return scale * f32(i32(value) - 8);
++}
++var<workgroup> partial: array<f32, WORKGROUP_SIZE>;
++var<workgroup> tile_a: array<f32, TILE_SIZE * TILE_SIZE>;
++var<workgroup> tile_b: array<f32, TILE_SIZE * TILE_SIZE>;
++
++@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
++fn gemv(@builtin(workgroup_id) group: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>,
++        @builtin(local_invocation_index) lane: u32) {
++    let tiles_n = (u.N + COLS_PER_WG - 1u) / COLS_PER_WG;
++    let tile = group.x + group.y * grid.x;
++    let m = tile / tiles_n;
++    if (m >= u.M) { return; }
++    let column = lane / THREADS_PER_COL_GEMV;
++    let thread = lane % THREADS_PER_COL_GEMV;
++    let n = (tile % tiles_n) * COLS_PER_WG + column;
++    var sum = 0.0f;
++    if (n < u.N) {
++        for (var k = thread; k < u.K; k += THREADS_PER_COL_GEMV) {
++            sum = fma(input[u.a_offset + m * u.K + k], q40_value(u.b_row + n, k, u.blocks), sum);
++        }
++    }
++    partial[lane] = sum;
++    workgroupBarrier();
++    for (var stride = THREADS_PER_COL_GEMV / 2u; stride > 0u; stride /= 2u) {
++        if (thread < stride) { partial[lane] += partial[lane + stride]; }
++        workgroupBarrier();
++    }
++    if (thread == 0u && n < u.N) { output[u.c_offset + m * u.N + n] = partial[lane] * u.alpha; }
++}
++
++@compute @workgroup_size(TILE_SIZE, TILE_SIZE, 1)
++fn prefill(@builtin(workgroup_id) group: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>,
++           @builtin(local_invocation_id) lane: vec3<u32>) {
++    let tiles_n = (u.N + TILE_SIZE - 1u) / TILE_SIZE;
++    let tile = group.x + group.y * grid.x;
++    let tiles_m = (u.M + TILE_SIZE - 1u) / TILE_SIZE;
++    if (tile >= tiles_m * tiles_n) { return; }
++    let m = (tile / tiles_n) * TILE_SIZE + lane.y;
++    let n = (tile % tiles_n) * TILE_SIZE + lane.x;
++    let index = lane.y * TILE_SIZE + lane.x;
++    var sum = 0.0f;
++    for (var base = 0u; base < u.K; base += TILE_SIZE) {
++        var a = 0.0f;
++        var b = 0.0f;
++        if (m < u.M && base + lane.x < u.K) { a = input[u.a_offset + m * u.K + base + lane.x]; }
++        if (n < u.N && base + lane.y < u.K) { b = q40_value(u.b_row + n, base + lane.y, u.blocks); }
++        tile_a[index] = a;
++        tile_b[index] = b;
++        workgroupBarrier();
++        for (var k = 0u; k < TILE_SIZE; k++) {
++            sum = fma(tile_a[lane.y * TILE_SIZE + k], tile_b[k * TILE_SIZE + lane.x], sum);
++        }
++        workgroupBarrier();
++    }
++    if (m < u.M && n < u.N) { output[u.c_offset + m * u.N + n] = sum * u.alpha; }
+ }
+
+ // Eight original values per invocation. Q6_K's segment is a logical 32-value
+@@ -124,3 +191,42 @@
+     return scale * (dot(vec4<f32>(lo) - vec4<f32>(8.0), xa)
+         + dot(vec4<f32>(hi) - vec4<f32>(8.0), xb));
+ }
++
++fn cooperative_term(row: u32, slice: u32, quarter: u32, xa: vec4<f32>, xb: vec4<f32>) -> f32 {
++    if (row >= u.b_row + u.N) { return 0.0; }
++    let slices_per_block = BLOCK_VALUES / 32u;
++    let base = (row * u.blocks + slice / slices_per_block) * BLOCK_BYTES;
++    return packed_quarter_term(base, QUANT_FORMAT, slice % slices_per_block, quarter, xa, xb);
++}
++var<workgroup> cooperative_partial: array<vec4<f32>, WORKGROUP_SIZE>;
++
++@compute @workgroup_size(WORKGROUP_SIZE, 1, 1)
++fn cooperative(@builtin(workgroup_id) group: vec3<u32>, @builtin(num_workgroups) grid: vec3<u32>,
++               @builtin(local_invocation_index) lane: u32) {
++    let tiles_n = (u.N + COLS_PER_WG - 1u) / COLS_PER_WG;
++    let tile = group.x + group.y * grid.x;
++    let m = tile / tiles_n;
++    if (m >= u.M) { return; }
++    let row = u.b_row + (tile % tiles_n) * COLS_PER_WG;
++    let quarter = lane % 4u;
++    var sums = vec4<f32>(0.0);
++    for (var b = lane / 4u; b < u.K / 32u; b += WORKGROUP_SIZE / 4u) {
++        let first = select(quarter * 4u, quarter * 8u, QUANT_FORMAT == 2u);
++        let second = select(first + 16u, first + 4u, QUANT_FORMAT == 2u);
++        let x = u.a_offset + m * u.K + b * 32u;
++        let xa = vec4<f32>(input[x+first], input[x+first+1u], input[x+first+2u], input[x+first+3u]);
++        let xb = vec4<f32>(input[x+second], input[x+second+1u], input[x+second+2u], input[x+second+3u]);
++        sums += vec4<f32>(cooperative_term(row, b, quarter, xa, xb),
++            cooperative_term(row+1u, b, quarter, xa, xb), cooperative_term(row+2u, b, quarter, xa, xb),
++            cooperative_term(row+3u, b, quarter, xa, xb));
++    }
++    cooperative_partial[lane] = sums;
++    workgroupBarrier();
++    for (var stride = WORKGROUP_SIZE / 2u; stride > 0u; stride /= 2u) {
++        if (lane < stride) { cooperative_partial[lane] += cooperative_partial[lane + stride]; }
++        workgroupBarrier();
++    }
++    if (lane < COLS_PER_WG && row + lane < u.b_row + u.N) {
++        output[u.c_offset + m * u.N + row - u.b_row + lane] = cooperative_partial[0][lane] * u.alpha;
++    }
++}

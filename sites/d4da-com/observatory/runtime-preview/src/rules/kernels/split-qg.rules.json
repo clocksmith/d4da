@@ -1,0 +1,20 @@
+{
+  "variant": [
+    {
+      "match": {
+        "precision": "two-f32"
+      },
+      "value": "paired"
+    },
+    {
+      "match": {
+        "outputDtype": "f16"
+      },
+      "value": "f16"
+    },
+    {
+      "match": {},
+      "value": "default"
+    }
+  ]
+}

@@ -251,6 +251,13 @@ Primary URL map:
   evidence. Its assets and data use relative URLs, so it needs the trailing slash.
   Firebase adds it for directory indexes; an explicit `/bench` -> `/bench/`
   redirect loops, because redirect matching ignores the trailing slash.
+- `/observatory` -> `observatory/index.html` (Firebase adds the trailing slash), the
+  Doppler Observatory prototype: Run (a device benchmark), Explore and Compare. It is a
+  temporary testing route, approved by the owner on 2026-11-10 while a domain is chosen.
+  Its pages ask search engines not to index them, load no analytics and upload nothing.
+  `/observatory/runtime-preview/*` is a preview copy of the Doppler runtime that the
+  pages load only when a visitor turns its switch on and picks it. It is not the
+  runtime behind `/doppler/`, which this route leaves untouched.
 - `/dream` -> `dream/index.html`
 - `/grid` -> `grid/index.html` (legacy Grid compatibility surface)
 - `/reploid` -> `reploid/index.html`
@@ -315,6 +322,20 @@ Owned by `sites/d4da-com/`:
   republishes the committed copy. The sync refuses machine names, tailnet
   addresses and home paths. The d4da analytics script is not loaded on
   `/bench/` or `/doppler/atlas/`.
+- the hosted `observatory/` static surface: the Doppler Observatory prototype copied
+  from `../hatch/doppler-observatory/` by `npm run sync:world:observatory` (pinned in
+  `scripts/hosting-pins/observatory.json`; `npm run check:world:observatory` verifies the
+  hosted copy). The script's copy of record is
+  `hatch/doppler-observatory/hosting/sync-world-observatory.mjs`. It publishes an
+  explicit list of page and config files. Under `observatory/runtime-preview/` it
+  publishes the committed `src/`, `models/catalog.json`, `LICENSE` and `NOTICE` of the
+  sibling Doppler checkout, with a `release.json` that says `preview` and
+  `qualified: false` and names the commit. It is not part of `deploy:world`, because
+  hatch is a private sibling checkout; `deploy:world` republishes the committed copy.
+  The pin records both source revisions, so the check fails once either checkout moves
+  on; publishing a newer state is a deliberate re-run with `--update-pin`. The sync
+  refuses machine names, tailnet addresses and home paths in the pages, and an
+  uncommitted Doppler source. The d4da analytics script is not loaded on `/observatory/`.
 - the hosted `dream/` static surface, including:
   - `dream/index.html`
   - `dream/app/*`

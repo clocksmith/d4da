@@ -37,6 +37,8 @@
     "sync:world:grid": "node scripts/sync-world-grid.mjs",
     "sync:world:bench": "node scripts/sync-world-bench.mjs",
     "check:world:bench": "node scripts/sync-world-bench.mjs --check",
+    "sync:world:observatory": "node scripts/sync-world-observatory.mjs",
+    "check:world:observatory": "node scripts/sync-world-observatory.mjs --check",
     "privacy:fix:world": "node scripts/check-publication-hygiene.mjs --write sites/d4da-com",
     "privacy:check": "node scripts/check-publication-hygiene.mjs",
     "privacy:check:world": "node scripts/check-publication-hygiene.mjs sites/d4da-com",

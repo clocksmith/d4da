@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doppler · Explore</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./site.css">
+  <meta name="robots" content="noindex">
+  <style>
+    dl { grid-template-columns: minmax(120px, 28%) 1fr; }
+    label { display: block; margin: 0 0 8px; }
+    label.inline { display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+    textarea { width: 100%; min-height: 64px; }
+    .answer { line-height: 2; }
+    .token { font: inherit; color: var(--ink); border: 1px solid transparent; border-radius: 4px; padding: 1px 2px; margin: 0; background: transparent; white-space: pre-wrap; cursor: pointer; }
+    .token[data-sure="sure"] { background: var(--sure); }
+    .token[data-sure="likely"] { background: var(--likely); }
+    .token[data-sure="unsure"] { background: var(--unsure); }
+    .token[aria-pressed="true"] { border-color: var(--accent); }
+    ul.forest { list-style: none; margin: 0; padding-left: 0; }
+    ul.forest ul.forest { padding-left: 22px; border-left: 2px solid var(--line); margin-left: 6px; }
+    ul.forest li { padding: 3px 0; }
+    .heat td { padding: 0; width: 22px; height: 18px; border: 1px solid var(--panel); text-align: center; font-size: .7rem; }
+    .heat td.none { background: repeating-linear-gradient(45deg, var(--line) 0 3px, transparent 3px 6px); }
+    .heat td.first { outline: 2px solid var(--bad); outline-offset: -2px; }
+    .heat th { font-weight: 400; font-size: .75rem; padding: 2px 4px; border: 0; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Look inside a run <span class="tag">experimental</span></h1>
+    <p class="muted">Record a run, see what else the model could have said at each word, continue from a different word, and compare saved runs. Runs are files: nothing is kept or sent anywhere. Opening and comparing saved runs works on any device; recording and continuing need a GPU.</p>
+    <p id="gate" class="muted" hidden></p>
+
+    <div id="app" hidden>
+      <section aria-labelledby="record-title">
+        <h2 id="record-title">Record a run</h2>
+        <p id="record-unavailable" class="muted" hidden></p>
+        <p id="runtime-notice" class="notice" role="status" hidden></p>
+        <div id="record-form">
+          <p><span class="muted">Runtime:</span> <span id="runtime-name">checking…</span> <span id="runtime-choice" class="muted"></span></p>
+          <label>Model <select id="model"></select></label>
+          <label>Prompt <textarea id="prompt">Explain in one short paragraph why the sky is blue.</textarea></label>
+          <div class="actions">
+            <label class="inline">Answer length <input id="max-tokens" type="number" min="2" max="256" value="24" style="width: 5em"> tokens</label>
+            <label class="inline"><input id="with-layers" type="checkbox" checked> Layer outputs</label>
+            <label class="inline"><input id="with-timing" type="checkbox"> GPU step timing</label>
+          </div>
+          <div class="actions" style="margin-top: 8px">
+            <button id="record">Record</button>
+            <span id="record-status" class="muted" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="runs-title">
+        <h2 id="runs-title">Runs</h2>
+        <div class="actions" style="margin-bottom: 10px">
+          <label class="inline">Open saved runs <input id="open" type="file" accept="application/json,.json" multiple></label>
+          <span id="open-status" class="muted" role="status"></span>
+        </div>
+        <p id="runs-empty" class="muted">No runs yet. Record one, or open a saved run file.</p>
+        <div class="scroll"><table id="runs" hidden>
+          <thead><tr><th>Show</th><th>Compare with</th><th>Run</th><th>Where</th><th>Has</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </section>
+
+      <section id="run-view" aria-labelledby="run-title" hidden>
+        <h2 id="run-title">Run</h2>
+        <dl id="run-facts"></dl>
+        <h3>Answer</h3>
+        <p class="muted" id="answer-key"></p>
+        <div id="answer" class="answer"></div>
+        <div id="token-panel" hidden>
+          <h3 id="token-title"></h3>
+          <div class="scroll"><table id="candidates"><thead><tr><th>Token</th><th class="num">Probability</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+          <p id="token-note" class="muted"></p>
+        </div>
+        <h3>Branches</h3>
+        <p id="forest-note" class="muted"></p>
+        <ul id="forest" class="forest"></ul>
+        <h3>GPU time per step</h3>
+        <p id="timing-note" class="muted"></p>
+        <div class="scroll"><table id="timing" hidden><thead><tr><th>Step</th><th>Produced</th><th class="num">GPU time</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="scroll"><table id="kernels" hidden><thead><tr><th>Kernel, summed over steps and layers</th><th class="num">GPU time</th><th class="num">Share</th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <section id="compare-view" aria-labelledby="compare-title" hidden>
+        <h2 id="compare-title">Compare two runs</h2>
+        <div id="compare-verdict" class="verdict"></div>
+        <ul id="compare-blockers"></ul>
+        <div class="scroll"><table id="circumstances" hidden><thead><tr><th>What differs between the runs</th><th>Shown run</th><th>Other run</th></tr></thead><tbody></tbody></table></div>
+        <p id="compare-tokens"></p>
+        <div id="compare-layers" hidden>
+          <label class="inline">Call it a difference above <input id="tolerance" type="number" min="0" step="any" value="0.001" style="width: 7em"> relative</label>
+          <p id="compare-first"></p>
+          <p class="muted">Each cell is one layer at one token position: how far apart the two runs' layer outputs are, relative to their size. The outlined cell is the first observed difference. It shows where the runs first part, not why.</p>
+          <div class="scroll"><table id="heat" class="heat"><tbody></tbody></table></div>
+        </div>
+        <p id="compare-layers-note" class="muted"></p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./explore.js"></script>
+</body>
+</html>
