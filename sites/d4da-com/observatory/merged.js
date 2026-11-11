@@ -20,7 +20,7 @@ import { createSelection } from './selection.js';
 import { renderJourney } from './views/journey.js';
 import { openInspector } from './viz/inspect.js';
 import { where as whereRan } from './viz/dom.js';
-import { cardTable, modeBadge, modeOf, mountNav, pageHref } from './site.js';
+import { cardTable, modeBadge, modeOf, mountNav, offerDownload, pageHref, readSavedText } from './site.js';
 
 // The selection this site's views share. The first of the two compared runs is
 // the selected run; the demo's own token inspector follows and leads the
@@ -190,17 +190,24 @@ function showGrids(run) {
   render();
 }
 
-function save(run) {
-  const link = h('a', { href: URL.createObjectURL(new Blob([serializeRun(run)], { type: 'application/json' })), download: `doppler-${run.id}.json` });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+// Two files. The plain one is the run: answer, settings, hardware, layer outputs.
+// The one with grids adds the demo's activity recording and is compressed,
+// because that recording is tens of megabytes.
+async function save(run, { grids = false } = {}) {
+  try {
+    const text = serializeRun(grids ? run : { ...run, activityRecording: null });
+    const saved = await offerDownload(text, `doppler-${run.id}${grids ? '-with-grids' : ''}.json`, { compress: grids });
+    $('site-open-status').textContent = `Saved ${saved.name}, ${(saved.bytes / 2 ** 20).toFixed(1)} MB${grids ? ', with its activity grids' : run.activityRecording ? ', without its activity grids' : ''}.`;
+  } catch (error) {
+    $('site-open-status').textContent = `Could not save: ${error.message}`;
+  }
 }
 
 async function openFiles(files) {
   const notes = [];
   for (const file of files) {
     try {
-      const run = validateRun(JSON.parse(await file.text()));
+      const run = validateRun(JSON.parse(await readSavedText(file)));
       run.opened = true; // Opened from a file: its recording is the visitor's, and stays.
       if (!site.runs.some((existing) => existing.id === run.id)) site.runs.push(run);
       if (!site.secondId && site.firstId && site.firstId !== run.id) site.secondId = run.id;
@@ -238,9 +245,10 @@ function renderRuns() {
       h('td', {}, modeBadge(modeOf(run)), h('div', {}, where), h('div', { className: 'demo-note' }, `${run.observation.policyId ?? 'tier not recorded'} · ${measured}`)),
       h('td', {}, describeCaptures(run).map((line) => h('div', { className: 'demo-note' }, line)),
         run.activityRecording
-          ? [h('div', { className: 'demo-note' }, 'Activity grids: kept with this run.'), run.id === site.currentId ? null : h('button', { className: 'btn btn-small', type: 'button', data: { action: 'grids' }, on: { click: () => showGrids(run) } }, 'Show its grids')]
+          ? [h('div', { className: 'demo-note' }, 'Activity grids: held for this run. "Save with grids" keeps them in the file.'), run.id === site.currentId ? null : h('button', { className: 'btn btn-small', type: 'button', data: { action: 'grids' }, on: { click: () => showGrids(run) } }, 'Show its grids')]
           : h('div', { className: 'demo-note' }, run.recordingReleased ? `Activity grids: let go. Only the ${KEPT_RECORDINGS} most recent answers keep theirs; save a run to keep its grids.` : 'Activity grids: not kept with this run.')),
-      h('td', {}, h('button', { className: 'btn btn-small', type: 'button', on: { click: () => save(run) } }, 'Save')),
+      h('td', {}, h('button', { className: 'btn btn-small', type: 'button', data: { action: 'save' }, on: { click: () => save(run) } }, 'Save'),
+        run.activityRecording ? h('button', { className: 'btn btn-small', type: 'button', data: { action: 'save-grids' }, title: 'Larger: adds what the activity grids need, compressed', on: { click: () => save(run, { grids: true }) } }, 'Save with grids') : null),
     );
   }));
   cardTable($('site-runs-table'));
@@ -331,7 +339,7 @@ function mount() {
         // The file input is hidden; its button opens it, as the demo's file buttons do.
         h('div', { className: 'demo-controls' },
           h('button', { id: 'site-open-button', className: 'btn', type: 'button', on: { click: () => $('site-open').click() } }, 'Open saved runs'),
-          h('input', { id: 'site-open', type: 'file', accept: 'application/json,.json', multiple: true, hidden: true, on: { change: (event) => openFiles([...event.target.files]) } }),
+          h('input', { id: 'site-open', type: 'file', accept: 'application/json,.json,application/gzip,.gz', multiple: true, hidden: true, on: { change: (event) => openFiles([...event.target.files]) } }),
           h('span', { id: 'site-open-status', className: 'demo-note', attrs: { role: 'status' } })),
         h('details', { id: 'site-journey-box', className: 'demo-disclosure', hidden: true },
           h('summary', {}, 'Layer journey of the selected token'),

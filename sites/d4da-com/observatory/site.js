@@ -106,3 +106,40 @@ export function bar(share) {
   track.append(fill);
   return track;
 }
+
+// A saved run may be compressed (the kind that carries its grids is tens of
+// megabytes otherwise). Reads either kind as text, by the file's first bytes.
+export async function readSavedText(file) {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return file.text();
+  if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot open a compressed run file.');
+  return new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+// Compresses text in pieces. The whole text is never handed to the browser as
+// one stream: that failed intermittently for files of tens of megabytes.
+async function gzip(text) {
+  const stream = new CompressionStream('gzip');
+  const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
+  const parts = [];
+  const collected = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return; parts.push(value); } })();
+  const encoder = new TextEncoder();
+  const PIECE = 1 << 20;
+  for (let start = 0; start < text.length; start += PIECE) await writer.write(encoder.encode(text.slice(start, start + PIECE)));
+  await writer.close();
+  await collected;
+  return new Blob(parts, { type: 'application/gzip' });
+}
+
+// Offers text to the visitor as a file, compressed when asked and the browser can.
+export async function offerDownload(text, name, { compress = false } = {}) {
+  const squeeze = compress && typeof CompressionStream === 'function';
+  const blob = squeeze ? await gzip(text) : new Blob([text], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = squeeze ? `${name}.gz` : name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return { bytes: blob.size, name: link.download };
+}

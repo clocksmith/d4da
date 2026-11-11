@@ -5,7 +5,7 @@
 import { loadFlags } from './flags.js';
 import { describeDevice } from './run.js';
 import { take } from './handoff.js';
-import { MODES, cardTable, modeBadge, modeOf, mountNav } from './site.js';
+import { MODES, cardTable, modeBadge, modeOf, mountNav, readSavedText } from './site.js';
 import { describeRuntime, loadRuntimeChoice, runtimeSwitch } from './runtimes.js';
 import { answerIndex, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
@@ -193,7 +193,7 @@ async function openFiles(files) {
   let opened = 0;
   for (const file of files) {
     try {
-      const run = validateRun(JSON.parse(await file.text()));
+      const run = validateRun(JSON.parse(await readSavedText(file)));
       addRun(run, { show: opened === 0 && !selection.get().runId });
       opened++;
     } catch (error) {
