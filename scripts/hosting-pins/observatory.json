@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "fef5aafd04a2e0d45b675a8eb80b40d164908402"
+      "revision": "19c1b84aa2cea1b46e4615768240cf7070a702f5"
     },
     {
       "repo": "doppler",
-      "revision": "f20ef780290b0a494f4f04712eb10b1b5ae8d61f"
+      "revision": "ceb844fdf51852beac14c4866d632bb0326a51b3"
     }
   ],
   "recipe": [
@@ -161,8 +161,8 @@
     {
       "repo": "doppler",
       "path": "src/cli/doppler-cli.js",
-      "sizeBytes": 24321,
-      "hash": "sha256:bed399ada9b8769d9d0ed500b40412d7ca7d7120d6e204d80fe3e97cb7a10c9b"
+      "sizeBytes": 24458,
+      "hash": "sha256:d30354c4baf0da5a8279cb718302cd20da88973a932231822646412d642028c7"
     },
     {
       "repo": "doppler",
@@ -185,8 +185,8 @@
     {
       "repo": "doppler",
       "path": "src/cli/doppler-serve.js",
-      "sizeBytes": 17519,
-      "hash": "sha256:1c610c9263d8f303a60369b4993f4038c69008369e53956e363c241356f65b16"
+      "sizeBytes": 17656,
+      "hash": "sha256:9c1a9514a536e090e6908ed9f1af28ec8202b1a9521aae38dd4de9113ade7151"
     },
     {
       "repo": "doppler",
@@ -21852,7 +21852,7 @@
       "repo": "doppler",
       "path": "src/version.js",
       "sizeBytes": 97,
-      "hash": "sha256:2d373eef959bbeff47ce85d484c04e3ba4f24bbc4e49c128e57996fd6190ce8f"
+      "hash": "sha256:14bd279198b279689a6da9ba3dbf56eb955b3eccfd80f7af2cb9ba5c55a16077"
     },
     {
       "repo": "observatory",
@@ -22185,7 +22185,7 @@
     {
       "path": "runtime-preview/release.json",
       "sizeBytes": 406,
-      "hash": "sha256:bbfe58895c3934819ac6e5529bcd7c924ee82e37d414408307a2cc288009db0d"
+      "hash": "sha256:c60e15e379a5e00fd23dfc4ddf5444eee63ac6dc55af9d7acc8a7ef49ba9524a"
     },
     {
       "path": "runtime-preview/src/CATSCAN.md",
@@ -22284,8 +22284,8 @@
     },
     {
       "path": "runtime-preview/src/cli/doppler-cli.js",
-      "sizeBytes": 24321,
-      "hash": "sha256:bed399ada9b8769d9d0ed500b40412d7ca7d7120d6e204d80fe3e97cb7a10c9b"
+      "sizeBytes": 24458,
+      "hash": "sha256:d30354c4baf0da5a8279cb718302cd20da88973a932231822646412d642028c7"
     },
     {
       "path": "runtime-preview/src/cli/doppler-quickstart.d.ts",
@@ -22304,8 +22304,8 @@
     },
     {
       "path": "runtime-preview/src/cli/doppler-serve.js",
-      "sizeBytes": 17519,
-      "hash": "sha256:1c610c9263d8f303a60369b4993f4038c69008369e53956e363c241356f65b16"
+      "sizeBytes": 17656,
+      "hash": "sha256:9c1a9514a536e090e6908ed9f1af28ec8202b1a9521aae38dd4de9113ade7151"
     },
     {
       "path": "runtime-preview/src/cli/output/manifest.d.ts",
@@ -40360,7 +40360,7 @@
     {
       "path": "runtime-preview/src/version.js",
       "sizeBytes": 97,
-      "hash": "sha256:2d373eef959bbeff47ce85d484c04e3ba4f24bbc4e49c128e57996fd6190ce8f"
+      "hash": "sha256:14bd279198b279689a6da9ba3dbf56eb955b3eccfd80f7af2cb9ba5c55a16077"
     },
     {
       "path": "runtimes.js",
@@ -40453,6 +40453,6 @@
       "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
     }
   ],
-  "inputHash": "sha256:8509bbb58e941616b95acb2c7df80e6197750e7c80957ff1c0da90e47e24d925",
-  "outputHash": "sha256:ce7cead748d0b274097d6016fddde5adfde45c7c5df30b407c3ed389d2ca6856"
+  "inputHash": "sha256:9a1ad7e98bf804a7beaa1ae58af3cd8ff7e36accb00a8c346bc3c3fc3c0cb004",
+  "outputHash": "sha256:272d74a0b1205e7ae34dea056af48e1e00f4d2ad0fae98f9886d6f67f950b1fa"
 }
