@@ -199,7 +199,7 @@ async function boot() {
       : 'This browser has WebGPU but returned no graphics adapter, so the benchmark cannot run here.';
     return;
   }
-  note.textContent = 'The first run downloads the model (about 420 MB) and saves it in this browser.';
+  note.textContent = 'The first run downloads the model (about 420 MB) and saves it in this browser, for this address only.';
   button.disabled = false;
 
   let latest = null;

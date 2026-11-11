@@ -1,9 +1,11 @@
 // The navigation shared by the pages of this site, and the links between them.
 
 const PAGES = [
-  { id: 'run', label: 'Run', href: './', what: 'Benchmark this device' },
-  { id: 'explore', label: 'Explore', href: './explore.html', what: 'Look inside a run', flag: 'views.experimental' },
-  { id: 'compare', label: 'Compare', href: './compare.html', what: 'Put results side by side' },
+  // The front page: the demo's conversation and inspection, with run identity.
+  { id: 'ask', label: 'Ask', href: './', previewHref: './index-preview.html', what: 'Ask a model and look inside the answer' },
+  { id: 'run', label: 'Benchmark', href: './benchmark.html', what: 'Benchmark this device with one fixed workload' },
+  { id: 'explore', label: 'Explore', href: './explore.html', what: 'Open and compare saved runs', flag: 'views.experimental' },
+  { id: 'compare', label: 'Compare', href: './compare.html', what: 'Put benchmark results side by side' },
 ];
 
 // A link to another page that keeps a visitor's preview choices, and adds the
@@ -18,7 +20,9 @@ export function pageHref(id, flags, search = globalThis.location?.search ?? '') 
   const runtime = new URLSearchParams(search).get('runtime');
   if (runtime && /^[a-z-]+$/.test(runtime)) query.set('runtime', runtime);
   const text = query.toString().replace(/%2C/g, ',');
-  return text ? `${page.href}?${text}` : page.href;
+  // The front page comes in two builds, one per runtime; the visitor's choice picks the build.
+  const href = runtime === 'preview' && page.previewHref ? page.previewHref : page.href;
+  return text ? `${href}?${text}` : href;
 }
 
 export function mountNav(current, flags) {

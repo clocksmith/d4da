@@ -6,7 +6,10 @@
 // Two things are copied:
 //
 // 1. The Run, Explore and Compare pages and their config files, from an explicit
-//    list, so nothing else in that folder can be published by accident.
+//    list, so nothing else in that folder can be published by accident. The
+//    front page (index.html, and index-preview.html on the preview runtime) is composed here from the demo
+//    page d4da hosts at /doppler/demo/, so its markup always matches the demo
+//    modules it loads; the composer is the one in the hatch folder.
 // 2. A preview copy of the Doppler runtime under observatory/runtime-preview/,
 //    from the committed files of the sibling Doppler checkout. It is a newer
 //    build than the runtime d4da hosts at /doppler/ and is not qualified. The
@@ -17,7 +20,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { rmSync } from 'node:fs';
 import { hostedSync } from './hosted-sync.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +36,7 @@ dopplerRoot = sync.sourceRoots.doppler;
 // Published path -> source path. The server-side gate, the parked
 // infrastructure ledger, tests and scripts are deliberately absent.
 const FILES = {
-  'index.html': 'public/index.html',
+  'benchmark.html': 'public/benchmark.html',
   'explore.html': 'public/explore.html',
   'compare.html': 'public/compare.html',
   'site.css': 'public/site.css',
@@ -47,6 +51,8 @@ const FILES = {
   'benchmark.js': 'public/benchmark.js',
   'explore.js': 'public/explore.js',
   'compare-page.js': 'public/compare-page.js',
+  'merged.js': 'public/merged.js',
+  'merged.css': 'public/merged.css',
   'config/flags.json': 'config/flags.json',
   'config/runtimes.json': 'config/runtimes.json',
   'config/protocols/device-benchmark.json': 'config/protocols/device-benchmark.json',
@@ -93,6 +99,23 @@ function copyPages() {
   if (findings.length) throw new Error(`Observatory output contains private identifiers:\n${findings.slice(0, 10).join('\n')}`);
 }
 
+// The merged page: the hosted demo's own page with this site's layer added.
+async function composeMergedPages() {
+  // The composer is an input like any other: recorded with the copy, then
+  // taken out of what is published.
+  const staged = path.join(sync.staging, '.compose-app.mjs');
+  sync.copy(path.resolve(sourceRoot, 'scripts/compose-app.js'), staged);
+  const { composeApp } = await import(pathToFileURL(staged).href);
+  rmSync(staged);
+  const hosted = path.join(repoRoot, 'sites/d4da-com/doppler');
+  const demoHtml = readFileSync(path.join(hosted, 'demo/index.html'), 'utf8');
+  const identity = JSON.parse(readFileSync(path.join(hosted, 'release.json'), 'utf8')).demoSourceCommit ?? null;
+  // index.html is what the route opens on.
+  for (const [name, runtime] of [['index.html', 'hosted'], ['index-preview.html', 'preview']]) {
+    writeFileSync(path.join(sync.staging, name), composeApp(demoHtml, { runtime, identity }));
+  }
+}
+
 function copyPreviewRuntime() {
   // The preview is named by its commit, so it is built from a Git checkout and
   // from committed files only.
@@ -123,5 +146,5 @@ function copyPreviewRuntime() {
   }, null, 2)}\n`);
 }
 
-try { copyPages(); copyPreviewRuntime(); sync.finish(); }
+try { copyPages(); await composeMergedPages(); copyPreviewRuntime(); sync.finish(); }
 catch (error) { sync.fail(error); throw error; }

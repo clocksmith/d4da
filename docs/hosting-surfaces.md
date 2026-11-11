@@ -252,9 +252,15 @@ Primary URL map:
   Firebase adds it for directory indexes; an explicit `/bench` -> `/bench/`
   redirect loops, because redirect matching ignores the trailing slash.
 - `/observatory` -> `observatory/index.html` (Firebase adds the trailing slash), the
-  Doppler Observatory prototype: Run (a device benchmark), Explore and Compare. It is a
-  temporary testing route, approved by the owner on 2026-11-10 while a domain is chosen.
-  Its pages ask search engines not to index them, load no analytics and upload nothing.
+  Doppler Observatory prototype. Its front page is the Doppler demo's own page, composed
+  from `doppler/demo/index.html` and loading the demo's modules from `/doppler/demo/`,
+  with the Observatory's run identity added; the owner chose on 2026-11-10 to make that
+  the front page. Beside it are `benchmark.html`, `explore.html` and `compare.html`. It
+  is a temporary testing route while a domain is chosen. Its pages ask search engines
+  not to index them, load no analytics, install no offline worker and upload nothing.
+  Its pages, scripts, styles and config files are served `no-cache` (revalidated on
+  every request), because they change together and an hour-old script beside a new
+  page breaks the page; the runtime preview's files keep the default caching.
   `/observatory/runtime-preview/*` is a preview copy of the Doppler runtime that the
   pages load only when a visitor turns its switch on and picks it. It is not the
   runtime behind `/doppler/`, which this route leaves untouched.
@@ -327,7 +333,9 @@ Owned by `sites/d4da-com/`:
   `scripts/hosting-pins/observatory.json`; `npm run check:world:observatory` verifies the
   hosted copy). The script's copy of record is
   `hatch/doppler-observatory/hosting/sync-world-observatory.mjs`. It publishes an
-  explicit list of page and config files. Under `observatory/runtime-preview/` it
+  explicit list of page and config files, and composes `index.html` and
+  `index-preview.html` from the hosted `doppler/demo/index.html`, so a Doppler demo
+  sync must be followed by this sync or its check fails. Under `observatory/runtime-preview/` it
   publishes the committed `src/`, `models/catalog.json`, `LICENSE` and `NOTICE` of the
   sibling Doppler checkout, with a `release.json` that says `preview` and
   `qualified: false` and names the commit. It is not part of `deploy:world`, because

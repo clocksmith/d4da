@@ -1,0 +1,16 @@
+/* The site layer on the merged page. Everything here is scoped to the layer's
+   own section, so the demo's styles are left exactly as they are. */
+#site-runs table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#site-runs th, #site-runs td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+#site-runs th { font-weight: 600; font-size: .85em; opacity: .75; }
+#site-runs .site-scroll { overflow-x: auto; }
+#site-runs #site-pick select { max-width: 100%; }
+#site-runs .site-verdict { font-weight: 600; }
+#site-runs .site-notice { border-left: 4px solid currentColor; padding-left: 10px; }
+#site-runs .site-grid { width: auto; }
+#site-runs .site-grid td { padding: 0; width: 20px; height: 16px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+#site-runs .site-grid th { font-weight: 400; font-size: .72em; padding: 1px 4px; border: 0; white-space: nowrap; }
+#site-runs .site-grid td.site-not-recorded { background: repeating-linear-gradient(45deg, color-mix(in srgb, currentColor 35%, transparent) 0 3px, transparent 3px 6px); }
+#site-runs .site-grid td.site-first-difference { outline: 2px solid #b3261e; outline-offset: -2px; }
+#site-runs #site-tolerance { width: 7em; }
+#site-runs code { font-size: .95em; }

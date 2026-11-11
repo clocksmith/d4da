@@ -90,8 +90,82 @@ function gpuTiming(policy, stats) {
   return { decodeMs: finite(stats?.gpuTimeDecodeMs), prefillMs: finite(stats?.gpuTimePrefillMs), steps };
 }
 
+// What a run recorded besides its answer, and what it left out. The activity
+// values themselves stay in the demo's recording file; a run keeps the account.
+function captureAccount(receipt) {
+  const trace = receipt.activationTrace ?? null;
+  const activity = trace?.activity ?? null;
+  const count = (frames, status) => (frames ?? []).filter((frame) => frame.status === status).length;
+  return {
+    layerOutputs: trace ? { captured: count(trace.frames, 'captured'), dropped: count(trace.frames, 'dropped'), failed: count(trace.frames, 'failed'), stoppedReason: trace.stoppedReason ?? null } : null,
+    activity: activity ? {
+      recordedBytes: activity.recordedBytes ?? null,
+      maxBytes: activity.limits?.activityMaxBytes ?? trace.capturePolicy?.activityMaxBytes ?? null,
+      captured: count(activity.frames, 'captured'),
+      dropped: count(activity.frames, 'dropped'),
+      failed: count(activity.frames, 'failed'),
+      // Present when the runtime can record a chosen part of a run.
+      selection: clone(activity.selection ?? null),
+      coverage: clone(activity.coverage ?? null),
+      unavailable: Object.keys(activity.unavailable ?? {}),
+    } : null,
+  };
+}
+
+// What a run recorded and left out, in sentences. Missing data is named, never smoothed over.
+export function describeCaptures(run) {
+  const account = run.captures;
+  if (!account || (!account.layerOutputs && !account.activity)) return ['No internals were recorded: this run has its answer, settings and timing only.'];
+  const lines = [];
+  const saved = run.layerOutputs;
+  if (saved) lines.push(`Layer outputs for ${saved.positions.length} token positions × ${saved.layers} layers${saved.missing.length ? `; ${saved.missing.length} position and layer pairs were not saved` : ''}.`);
+  else if (account.layerOutputs) lines.push('Layer outputs were requested but none were saved.');
+  if (account.layerOutputs?.dropped) lines.push(`${account.layerOutputs.dropped} layer captures were dropped${account.layerOutputs.stoppedReason ? `: ${account.layerOutputs.stoppedReason}` : ''}.`);
+  const activity = account.activity;
+  if (activity) {
+    const mib = (bytes) => (Number.isFinite(bytes) ? `${(bytes / 2 ** 20).toFixed(1)} MiB` : 'an unreported amount');
+    lines.push(`Activity: ${activity.captured} captures, ${mib(activity.recordedBytes)} of a ${mib(activity.maxBytes)} budget.`);
+    const kept = activity.selection;
+    if (kept?.roles) lines.push(kept.roles.length ? `Recorded by choice: only ${kept.roles.join(', ')}.` : 'Recorded by choice: no activity kinds, layer outputs only.');
+    if (kept?.layers) lines.push(`Recorded by choice: only layer${kept.layers.length === 1 ? '' : 's'} ${kept.layers.map((layer) => layer + 1).join(', ')}.`);
+    if (kept?.tokens) lines.push(`Recorded by choice: only tokens ${kept.tokens.from}${kept.tokens.to === null ? ' onward' : `–${kept.tokens.to - 1}`}.`);
+    const out = Object.entries(activity.coverage ?? {}).filter(([, c]) => c.dropped > 0);
+    if (out.length) {
+      const from = out.map(([, c]) => c.firstDroppedToken);
+      const span = Math.min(...from) === Math.max(...from) ? `from token ${from[0]}` : `starting between tokens ${Math.min(...from)} and ${Math.max(...from)}`;
+      lines.push(`Ran out of budget ${span}: ${out.map(([role]) => role).join(', ')}.`);
+    }
+    else if (activity.dropped) lines.push(`${activity.dropped} activity captures did not fit the budget and are missing.`);
+    if (activity.failed) lines.push(`${activity.failed} activity captures failed.`);
+  }
+  return lines;
+}
+
+// The run a new run branched from, found by exact token IDs: a branch's input is
+// its trunk's input, the trunk's answer up to the fork, and one different token.
+export function findParent(run, runs) {
+  const input = run.inputTokenIds;
+  if (!input) return null;
+  let best = null;
+  for (const candidate of runs) {
+    if (candidate.id === run.id || !candidate.inputTokenIds || candidate.model.manifestHash !== run.model.manifestHash) continue;
+    const base = candidate.inputTokenIds;
+    const index = input.length - base.length - 1;
+    if (index < 0 || index >= candidate.tokens.length || !base.every((id, i) => input[i] === id)) continue;
+    if (!candidate.tokens.slice(0, index).every((token, i) => input[base.length + i] === token.tokenId)) continue;
+    const tokenId = input.at(-1);
+    if (tokenId === candidate.tokens[index].tokenId) continue;
+    // The longest matching trunk is the direct parent; shorter ones are ancestors.
+    if (!best || base.length > best.inputLength) {
+      const listed = candidate.tokens[index].candidates?.find((c) => c.tokenId === tokenId) ?? null;
+      best = { inputLength: base.length, parent: { runId: candidate.id, index, replacedTokenId: candidate.tokens[index].tokenId, tokenId, tokenText: listed?.text ?? null, probability: listed?.probability ?? null } };
+    }
+  }
+  return best?.parent ?? null;
+}
+
 // Builds a run from a Doppler inspection receipt.
-export async function createRun({ receipt, prompt, environment = {}, parent = null, createdAt = new Date().toISOString() }) {
+export async function createRun({ receipt, prompt, environment = {}, parent = null, kind = null, createdAt = new Date().toISOString() }) {
   const identity = receipt.fingerprint?.identity ?? {};
   const evidence = receipt.generationEvidence ?? {};
   const stats = evidence.stats ?? {};
@@ -100,6 +174,8 @@ export async function createRun({ receipt, prompt, environment = {}, parent = nu
     schema: RUN_SCHEMA,
     id: null,
     createdAt,
+    // 'answer', 'branch', 'benchmark' or 'recorded-example'.
+    kind: parent ? 'branch' : (kind ?? 'answer'),
     prompt: String(prompt ?? ''),
     parent: parent ? clone(parent) : null,
     model: { modelId: identity.artifact?.modelId ?? null, manifestHash: identity.artifact?.manifestHash ?? null, tokenizerDigest: identity.tokenizer?.digest ?? null },
@@ -143,6 +219,7 @@ export async function createRun({ receipt, prompt, environment = {}, parent = nu
       gpu: gpuTiming(receipt.policy, stats),
     },
     layerOutputs: packLayerOutputs(receipt.activationTrace),
+    captures: captureAccount(receipt),
   };
   run.id = `run-${(await digest({ ...run, layerOutputs: run.layerOutputs?.data ?? null })).slice(0, 16)}`;
   return run;
@@ -316,6 +393,64 @@ export function compareRuns(a, b, { tolerance = 1e-3 } = {}) {
     layers = { positions, layerCount: la.layers, relative, tolerance, firstAboveTolerance: first, firstNonzero: firstAny, unrecorded };
   }
   return { comparable: true, blockers, circumstances, tokens, layers, layersUnavailable };
+}
+
+// A comparison ready to show: sentences and a grid, the same on every page.
+export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
+  const result = compareRuns(a, b, { tolerance });
+  const text = (value) => (value === null || value === undefined ? 'not recorded' : typeof value === 'object' ? Object.values(value).filter(Boolean).join(' ') : String(value));
+  const quote = (token) => (token?.text === null || token?.text === undefined ? '(text not recorded)' : token.text.replace(/\n/g, '⏎'));
+  const share = (value) => (Number.isFinite(value) ? `${(value * 100).toFixed(value >= 0.1 ? 0 : 1)}%` : 'probability not recorded');
+  const view = {
+    comparable: result.comparable,
+    blockers: result.blockers,
+    circumstances: result.circumstances.map((row) => ({ field: row.field, a: text(row.a), b: text(row.b) })),
+    verdict: 'These two runs are not the same question, so they cannot be compared.',
+    // Random sampling without a fixed seed makes different answers expected, not a finding.
+    sampling: Number(a.sampling?.temperature) > 0 && (a.sampling?.seed === null || a.sampling?.seed === undefined)
+      ? `Both runs sampled at random (temperature ${a.sampling.temperature}, no fixed seed), so their answers can differ by chance. Where they do, the layer outputs before that token still show whether the model was in the same state.`
+      : '',
+    tokens: '',
+    first: '',
+    note: '',
+    grid: null,
+  };
+  if (!result.comparable) return view;
+  const { tokens, layers } = result;
+  view.verdict = tokens.firstDifference === null && !layers?.firstAboveTolerance ? 'No difference observed.' : 'The runs differ.';
+  view.tokens = tokens.firstDifference === null
+    ? `Both runs produced the same ${tokens.lengths[0]} tokens.`
+    : `The answers first differ at token ${tokens.firstDifference + 1}: "${quote(tokens.a)}" (${share(tokens.a?.probability)}) in the first run, "${quote(tokens.b)}" (${share(tokens.b?.probability)}) in the second.`;
+  if (!layers) { view.note = result.layersUnavailable; return view; }
+  const promptLength = a.inputTokenIds.length;
+  const place = (position) => (position < promptLength ? `input token ${position + 1}` : `answer token ${position - promptLength + 1}`);
+  const first = layers.firstAboveTolerance;
+  view.first = first
+    ? `First observed difference: layer ${first.layer + 1} at ${place(first.position)}, ${first.relative.toExponential(1)} relative.`
+    : layers.firstNonzero
+      ? `Nothing above ${layers.tolerance}. The first difference of any size is at layer ${layers.firstNonzero.layer + 1}, ${place(layers.firstNonzero.position)}: ${layers.firstNonzero.relative.toExponential(1)} relative.`
+      : 'Every compared layer output is identical.';
+  view.note = `${layers.positions.length} token positions × ${layers.layerCount} layers compared`
+    + `${tokens.firstDifference === null ? '' : ', up to the last position where both runs were given the same tokens'}`
+    + `${layers.unrecorded ? `; ${layers.unrecorded} cells were not recorded in one of the runs and are hatched` : ''}.`;
+  view.grid = {
+    columns: layers.positions.map((position) => ({ label: position < promptLength ? `i${position + 1}` : `a${position - promptLength + 1}`, title: place(position) })),
+    rows: Array.from({ length: layers.layerCount }, (_, layer) => ({
+      label: `layer ${layer + 1}`,
+      cells: layers.positions.map((position, p) => {
+        const value = layers.relative[p][layer];
+        if (value === null) return { recorded: false, title: `${place(position)}, layer ${layer + 1}: not recorded` };
+        return {
+          recorded: true,
+          first: Boolean(first && first.position === position && first.layer === layer),
+          // Log scale from 1e-7 (faint) to 1 (solid): differences span many orders of magnitude.
+          strength: value <= 0 ? 0 : Math.min(1, Math.max(0.06, (Math.log10(value) + 7) / 7)),
+          title: `${place(position)}, layer ${layer + 1}: ${value === 0 ? 'identical' : `${value.toExponential(1)} relative`}`,
+        };
+      }),
+    })),
+  };
+  return view;
 }
 
 // Per-step GPU time for a run, or why there is none. Decode step s produces

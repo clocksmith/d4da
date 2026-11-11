@@ -1,0 +1,245 @@
+// The site layer on the merged page. The page itself is the Doppler demo,
+// unchanged: conversation, streaming, cancelling, the token inspector and its
+// branches, activity grids, recordings and precision tools all run from the
+// demo's own modules. This layer adds what the demo does not have: one identity
+// per run, linking an answer to its branches, its settings and hardware, what
+// was recorded and left out, and comparison between runs.
+//
+// It reads the demo's state and never drives the model itself, so the model is
+// loaded once, by the demo, and everything here describes what the demo ran.
+
+import { state as demo } from '/doppler/demo/ui/state.js';
+import { getActivationRecording } from '/doppler/demo/ui/activation-grid/index.js';
+import { loadFlags } from './flags.js';
+import { describeRuntime, validateRuntimes } from './runtimes.js';
+import { createRun, describeCaptures, describeComparison, findParent, serializeRun, validateRun } from './shared-run.js';
+import { give } from './handoff.js';
+import { pageHref } from './site.js';
+
+const site = { runs: [], firstId: null, secondId: null, runtime: null, flags: null, search: globalThis.location?.search ?? '', seen: new WeakSet(), problems: [] };
+globalThis.__DOPPLER_SITE__ = site;
+
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'on') for (const [event, handler] of Object.entries(value)) node.addEventListener(event, handler);
+    else if (key === 'data') Object.assign(node.dataset, value);
+    else if (key === 'attrs') for (const [name, text] of Object.entries(value)) node.setAttribute(name, text);
+    else if (value !== null && value !== undefined && value !== false) node[key] = value;
+  }
+  node.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
+  return node;
+}
+
+const $ = (id) => document.getElementById(id);
+const short = (run) => run.id.slice(4, 10);
+const KINDS = { answer: 'Answer', branch: 'Branch', benchmark: 'Benchmark answer', 'recorded-example': 'Recorded example', file: 'Opened file' };
+
+// ------------------------------------------------------------ run identity
+
+// Which runtime this page loads: fixed by the page itself, not by the visitor.
+async function pageRuntime() {
+  const id = document.querySelector('meta[name="doppler-site-runtime"]')?.content ?? 'hosted';
+  const response = await fetch(new URL('./config/runtimes.json', import.meta.url), { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Runtimes file unavailable (HTTP ${response.status}).`);
+  const config = validateRuntimes(await response.json());
+  const entry = config.runtimes[id];
+  if (!entry) throw new Error(`This page names a runtime, "${id}", that the site does not list.`);
+  // The preview page is only for a visitor who turned the preview on.
+  if (entry.flag && site.flags?.[entry.flag]?.enabled !== true) { location.replace(pageHref('ask', site.flags, '')); return null; }
+  site.search = id === 'hosted' ? location.search : `${location.search}${location.search ? '&' : '?'}runtime=${id}`;
+  const runtime = { id, ...entry, release: null, version: null };
+  try {
+    const release = await fetch(new URL(entry.release, new URL('./', import.meta.url)), { cache: 'no-store' });
+    if (release.ok) { const body = await release.json(); runtime.release = { sourceCommit: body.runtime?.sourceCommit ?? null, version: body.runtime?.version ?? null, label: body.runtime?.label ?? null }; }
+  } catch { /* the runtime then reports only its own version */ }
+  try { runtime.version = (await import('doppler-gpu/compat')).DOPPLER_VERSION ?? null; } catch { /* a recorded example can still be shown */ }
+  return runtime;
+}
+
+async function adopt(receipt) {
+  // A replay of the demo's saved example was not run here: its hardware and
+  // runtime are whatever the recording says, and this page's are not claimed for it.
+  const recorded = Boolean(receipt.recording);
+  const environment = recorded
+    ? { runtimeVersion: receipt.fingerprint?.identity?.runtime?.version ?? null, runtimeCommit: null, runtimeChannel: 'recording', userAgent: receipt.fingerprint?.identity?.browser?.userAgent ?? null }
+    : { runtimeVersion: site.runtime?.version ?? null, runtimeCommit: site.runtime?.release?.sourceCommit ?? null, runtimeChannel: site.runtime?.id ?? null, userAgent: navigator.userAgent };
+  const prompt = recorded ? (receipt.recording?.prompt ?? demo.lastRun?.prompt ?? '') : (demo.lastRun?.prompt ?? demo.branchPrompt ?? '');
+  // A replayed recording keeps its captures in the demo's activity view, not in
+  // the receipt. When that recording is this very answer, its captures are the run's.
+  const open = getActivationRecording();
+  const sameAnswer = open?.trace && Array.isArray(open.generatedTokenIds) && open.generatedTokenIds.length === receipt.generatedTokenIds.length
+    && open.generatedTokenIds.every((id, i) => id === receipt.generatedTokenIds[i]);
+  if (!receipt.activationTrace && sameAnswer) receipt = { ...receipt, activationTrace: open.trace };
+  const draft = await createRun({ receipt, prompt, environment, kind: recorded ? 'recorded-example' : 'answer' });
+  const parent = findParent(draft, site.runs);
+  const run = parent ? await createRun({ receipt, prompt, environment, parent, createdAt: draft.createdAt }) : draft;
+  site.runs.push(run);
+  if (!site.firstId || !recorded) {
+    site.firstId = run.id;
+    // Offer the most recent earlier run that asked exactly the same question, if there is one.
+    const same = (other) => other.id !== run.id && other.model.manifestHash === run.model.manifestHash && other.inputTokenIds && run.inputTokenIds
+      && other.inputTokenIds.length === run.inputTokenIds.length && other.inputTokenIds.every((id, i) => id === run.inputTokenIds[i]);
+    site.secondId = site.runs.findLast(same)?.id ?? null;
+  }
+  render();
+}
+
+// The demo publishes each completed answer, branch and opened recording as its
+// last inspection. Watching that one field is the whole coupling to the demo.
+function watchDemo() {
+  setInterval(() => {
+    const receipt = demo.lastInspection;
+    if (!receipt || site.seen.has(receipt) || demo.generating) return;
+    site.seen.add(receipt);
+    adopt(receipt).catch((error) => { site.problems.push(String(error.message)); render(); });
+  }, 300);
+}
+
+// ------------------------------------------------------------------ views
+
+function save(run) {
+  const link = h('a', { href: URL.createObjectURL(new Blob([serializeRun(run)], { type: 'application/json' })), download: `doppler-${run.id}.json` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function openFiles(files) {
+  const notes = [];
+  for (const file of files) {
+    try {
+      const run = validateRun(JSON.parse(await file.text()));
+      if (!site.runs.some((existing) => existing.id === run.id)) site.runs.push(run);
+      if (!site.secondId && site.firstId && site.firstId !== run.id) site.secondId = run.id;
+      else if (!site.firstId) site.firstId = run.id;
+    } catch (error) {
+      notes.push(`${file.name}: ${error instanceof SyntaxError ? 'This file is not JSON.' : error.message}`);
+    }
+  }
+  $('site-open-status').textContent = notes.join(' ');
+  $('site-open').value = '';
+  render();
+}
+
+function describeRun(run) {
+  const parent = run.parent ? site.runs.find((candidate) => candidate.id === run.parent.runId) : null;
+  const origin = run.parent
+    ? `Branch of ${parent ? short(parent) : 'a run that is not open'} at answer token ${run.parent.index + 1}${run.parent.tokenText !== null ? `, with "${run.parent.tokenText}" put there` : ''}`
+    : (KINDS[run.kind] ?? 'Run');
+  const where = [[run.environment.adapter?.vendor, run.environment.adapter?.architecture].filter(Boolean).join(' '),
+    run.environment.runtimeVersion ? `Doppler ${run.environment.runtimeVersion}${run.environment.runtimeCommit ? ` (${run.environment.runtimeCommit.slice(0, 8)})` : ''}` : null,
+    run.environment.runtimeChannel === 'preview' ? 'preview runtime' : run.environment.runtimeChannel === 'recording' ? 'as recorded elsewhere' : null].filter(Boolean).join(' · ');
+  return { origin, where: where || 'hardware and runtime not recorded' };
+}
+
+function renderRuns() {
+  $('site-runs-empty').hidden = site.runs.length > 0;
+  $('site-runs-table').hidden = site.runs.length === 0;
+  $('site-runs-table').tBodies[0].replaceChildren(...site.runs.map((run) => {
+    const { origin, where } = describeRun(run);
+    // Every tier this page records with adds measurement work; only the benchmark tier does not.
+    const measured = run.timing.representative ? 'Speed measurement' : 'Instrumented: its timings are diagnostic, not speed measurements';
+    return h('tr', { data: { run: run.id, kind: run.kind } },
+      h('td', {}, h('code', {}, short(run)), h('div', { className: 'demo-note' }, origin)),
+      h('td', {}, run.outputText ? `${run.outputText.slice(0, 90)}${run.outputText.length > 90 ? '…' : ''}` : '(no text)', h('div', { className: 'demo-note' }, `${run.tokens.length} tokens · ${run.model.modelId ?? 'model not recorded'}`)),
+      h('td', {}, where, h('div', { className: 'demo-note' }, `${run.observation.policyId ?? 'tier not recorded'} · ${measured}`)),
+      h('td', {}, describeCaptures(run).map((line) => h('div', { className: 'demo-note' }, line))),
+      h('td', {}, h('button', { className: 'btn btn-ghost', type: 'button', on: { click: () => save(run) } }, 'Save')),
+    );
+  }));
+  // Which two runs to compare.
+  const label = (run) => `${short(run)} · ${describeRun(run).origin.slice(0, 44)} · ${run.tokens.length} tokens`;
+  const fill = (select, chosen, exclude) => {
+    select.replaceChildren(h('option', { value: '' }, 'none'), ...site.runs.filter((run) => run.id !== exclude).map((run) => h('option', { value: run.id, selected: run.id === chosen }, label(run))));
+    select.value = chosen && chosen !== exclude ? chosen : '';
+  };
+  $('site-pick').hidden = site.runs.length < 2;
+  fill($('site-first'), site.firstId, null);
+  fill($('site-second'), site.secondId, site.firstId);
+}
+
+function renderComparison() {
+  const a = site.runs.find((run) => run.id === site.firstId);
+  const b = site.runs.find((run) => run.id === site.secondId);
+  const box = $('site-compare');
+  box.hidden = !a || !b;
+  if (!a || !b) return;
+  const tolerance = Number($('site-tolerance').value);
+  const view = describeComparison(a, b, { tolerance: Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 1e-3 });
+  $('site-compare-title').textContent = `Run ${short(a)} compared with run ${short(b)}`;
+  $('site-compare-verdict').textContent = view.verdict;
+  $('site-compare-blockers').replaceChildren(...view.blockers.map((text) => h('li', {}, text)));
+  $('site-compare-circumstances').replaceChildren(...view.circumstances.map((row) => h('li', {}, `${row.field}: ${row.a} in the first, ${row.b} in the second.`)));
+  $('site-compare-sampling').textContent = view.sampling;
+  $('site-compare-tokens').textContent = view.tokens;
+  $('site-compare-first').textContent = view.first;
+  $('site-compare-note').textContent = view.note;
+  $('site-compare-grid-wrap').hidden = !view.grid;
+  if (!view.grid) { $('site-compare-grid').replaceChildren(); return; }
+  $('site-compare-grid').replaceChildren(
+    h('tr', {}, h('th', {}, ''), ...view.grid.columns.map((column) => h('th', { title: column.title }, column.label))),
+    ...view.grid.rows.map((row) => h('tr', {}, h('th', {}, row.label), ...row.cells.map((cell) => (cell.recorded
+      ? h('td', { className: cell.first ? 'site-first-difference' : '', title: cell.title, style: `background: color-mix(in srgb, currentColor ${Math.round(cell.strength * 100)}%, transparent)` })
+      : h('td', { className: 'site-not-recorded', title: cell.title }))))),
+  );
+}
+
+function render() {
+  if (!$('site-runs')) return;
+  renderRuns();
+  renderComparison();
+  $('site-problems').textContent = site.problems.join(' ');
+}
+
+function mount() {
+  // Links to the site's other sections, beside the demo's own.
+  const links = document.querySelector('.app-links');
+  links?.prepend(
+    h('a', { href: pageHref('run', site.flags, site.search), title: 'Run the fixed benchmark workload, without inspection' }, 'Benchmark'),
+    h('a', { href: pageHref('compare', site.flags, site.search), title: 'Put benchmark results side by side' }, 'Compare results'),
+  );
+  const runtime = site.runtime;
+  document.querySelector('main.demo-sections')?.append(h('section', { id: 'site-runs', className: 'demo-section', attrs: { 'aria-labelledby': 'site-runs-heading' } },
+    h('header', { className: 'demo-section-head sr-only' }, h('h2', { id: 'site-runs-heading' }, 'Runs')),
+    h('details', { className: 'demo-disclosure', open: true },
+      h('summary', {}, 'Runs'),
+      h('div', { className: 'demo-disclosure-body' },
+        h('p', { className: 'demo-note' }, 'Every answer, branch and opened recording on this page is a run with its own id. The id ties an answer to its settings, the hardware and runtime that produced it, what was recorded, and the run it branched from. Runs are files: nothing is stored or sent. A saved run opens on any device and at any address. A model saved by this browser belongs to this address only; at another address it is downloaded again.'),
+        h('p', { id: 'site-mode-note', className: 'demo-note' },
+          `Runtime: ${runtime ? describeRuntime(runtime) : 'not identified'}. Answers on this page are recorded with inspection, which adds measurement work. For a speed measurement use `,
+          h('a', { href: pageHref('run', site.flags, site.search) }, 'Benchmark'), ', which runs one fixed workload without it.'),
+        runtime?.preview ? h('p', { id: 'site-runtime-notice', className: 'demo-note site-notice' }, `Preview runtime. ${runtime.notice}`) : null,
+        h('p', { id: 'site-runs-empty', className: 'demo-note' }, 'No runs yet. Send a message, or open a saved run.'),
+        h('div', { className: 'site-scroll' }, h('table', { id: 'site-runs-table', hidden: true },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Run'), h('th', {}, 'Answer'), h('th', {}, 'Where and how'), h('th', {}, 'Recorded and left out'), h('th', {}, ''))),
+          h('tbody', {}))),
+        h('p', { id: 'site-pick', hidden: true },
+          h('label', { className: 'demo-note' }, 'Compare ', h('select', { id: 'site-first', on: { change: (event) => { site.firstId = event.target.value || null; if (site.secondId === site.firstId) site.secondId = null; render(); } } })),
+          h('label', { className: 'demo-note' }, ' with ', h('select', { id: 'site-second', on: { change: (event) => { site.secondId = event.target.value || null; render(); } } }))),
+        h('p', {}, h('label', { className: 'demo-note' }, 'Open saved runs ', h('input', { id: 'site-open', type: 'file', accept: 'application/json,.json', multiple: true, on: { change: (event) => openFiles([...event.target.files]) } })), ' ', h('span', { id: 'site-open-status', className: 'demo-note', attrs: { role: 'status' } })),
+        h('p', { id: 'site-problems', className: 'demo-note', attrs: { role: 'status' } }),
+        h('div', { id: 'site-compare', hidden: true },
+          h('h3', { id: 'site-compare-title', className: 'type-label' }),
+          h('p', { id: 'site-compare-verdict', className: 'site-verdict' }),
+          h('ul', { id: 'site-compare-blockers' }),
+          h('ul', { id: 'site-compare-circumstances', className: 'demo-note' }),
+          h('p', { id: 'site-compare-sampling', className: 'demo-note' }),
+          h('p', { id: 'site-compare-tokens' }),
+          h('p', { id: 'site-compare-first' }),
+          h('div', { id: 'site-compare-grid-wrap', hidden: true },
+            h('label', { className: 'demo-note' }, 'Call it a difference above ', h('input', { id: 'site-tolerance', type: 'number', min: '0', step: 'any', value: '0.001', on: { input: renderComparison } }), ' relative'),
+            h('p', { className: 'demo-note' }, 'Each cell is one layer at one token position: how far apart the two runs\' layer outputs are, relative to their size. The outlined cell is the first observed difference. It shows where the runs first part, not why.'),
+            h('div', { className: 'site-scroll' }, h('table', { className: 'site-grid' }, h('tbody', { id: 'site-compare-grid' })))),
+          h('p', { id: 'site-compare-note', className: 'demo-note' }),
+          h('p', {}, h('button', { className: 'btn btn-ghost', type: 'button', on: { click: () => { const run = site.runs.find((item) => item.id === site.firstId); if (run) { give('run', JSON.parse(serializeRun(run))); location.href = pageHref('explore', site.flags, site.search); } } } }, 'Open the first run on the Explore page')))))));
+  render();
+}
+
+async function start() {
+  try { site.flags = await loadFlags(); } catch (error) { site.problems.push(`The site's switches could not be read: ${error.message}`); }
+  try { site.runtime = await pageRuntime(); } catch (error) { site.problems.push(error.message); }
+  mount();
+  watchDemo();
+}
+
+start();

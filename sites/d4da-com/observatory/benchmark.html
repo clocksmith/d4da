@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doppler · Benchmark</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./site.css">
+  <meta name="robots" content="noindex">
+  <style>
+    main { max-width: 760px; }
+    ol.stages { list-style: none; margin: 12px 0 0; padding: 0; }
+    ol.stages li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 3px 0; color: var(--muted); }
+    ol.stages li[data-state="running"] { color: var(--ink); font-weight: 600; }
+    ol.stages li[data-state="done"] { color: var(--ink); }
+    ol.stages li[data-state="failed"] { color: var(--bad); }
+    ol.stages .detail { font-weight: 400; color: var(--muted); }
+    table { margin-top: 10px; }
+    #numbers th:not(:first-child), #numbers td:not(:first-child) { text-align: right; }
+    .answer { white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Benchmark this device</h1>
+    <p class="muted">Runs one fixed workload in this browser, on this device's GPU, and reports how fast it ran and whether the answer was the expected one. Nothing leaves this device: the result is a file you can download.</p>
+
+    <p id="runtime-notice" class="notice" role="status" hidden></p>
+
+    <section aria-labelledby="protocol-title">
+      <h2 id="protocol-title">What runs</h2>
+      <dl id="protocol-facts"><dt>Protocol</dt><dd>Loading…</dd></dl>
+      <p style="margin-top: 10px"><span class="muted">Runtime:</span> <span id="runtime-name">checking…</span> <span id="runtime-choice" class="muted"></span></p>
+    </section>
+
+    <section aria-labelledby="device-title">
+      <h2 id="device-title">This device</h2>
+      <dl id="device-facts"><dt>WebGPU</dt><dd>Checking…</dd></dl>
+    </section>
+
+    <section aria-labelledby="run-title">
+      <h2 id="run-title">Run</h2>
+      <div class="actions">
+        <button id="run-button" disabled>Run benchmark</button>
+        <span id="run-note" class="muted"></span>
+      </div>
+      <ol id="stages" class="stages" aria-live="polite"></ol>
+    </section>
+
+    <section id="result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">Result</h2>
+      <div id="verdict" class="verdict"></div>
+      <p id="verdict-scope" class="muted"></p>
+      <ul id="reasons"></ul>
+      <ul id="notes" class="muted"></ul>
+      <table id="numbers" hidden>
+        <thead><tr><th>Run</th><th>Whole run</th><th>First token</th><th>Decoding</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="deviation" class="muted"></p>
+      <div id="answer" class="answer" hidden></div>
+      <div class="actions">
+        <button id="download-button" class="secondary">Download result (JSON)</button>
+        <button id="to-compare" class="secondary">Compare with other results</button>
+        <button id="to-explore" class="secondary" hidden>Open this answer in Explore</button>
+      </div>
+      <p id="identity" class="muted" style="margin-top: 8px"></p>
+    </section>
+
+    <section aria-labelledby="flags-title">
+      <h2 id="flags-title">Switches</h2>
+      <p class="muted">These come from a file. They turn features on or off; they do not change what counts as a valid result.</p>
+      <dl id="flag-facts"></dl>
+    </section>
+  </main>
+  <script type="module" src="./benchmark.js"></script>
+</body>
+</html>
