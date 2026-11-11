@@ -3,76 +3,113 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
   <title>Doppler · Benchmark</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./site.css">
+  <link rel="icon" type="image/svg+xml" href="/doppler/demo/favicon.svg">
   <meta name="robots" content="noindex">
-  <style>
-    main { max-width: 760px; }
-    ol.stages { list-style: none; margin: 12px 0 0; padding: 0; }
-    ol.stages li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 3px 0; color: var(--muted); }
-    ol.stages li[data-state="running"] { color: var(--ink); font-weight: 600; }
-    ol.stages li[data-state="done"] { color: var(--ink); }
-    ol.stages li[data-state="failed"] { color: var(--bad); }
-    ol.stages .detail { font-weight: 400; color: var(--muted); }
-    table { margin-top: 10px; }
-    #numbers th:not(:first-child), #numbers td:not(:first-child) { text-align: right; }
-    .answer { white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
-  </style>
+  <!-- The RD design system and Doppler's demo styles, then this site's layer. -->
+  <link rel="stylesheet" href="/doppler/demo/styles/rd.css">
+  <link rel="stylesheet" href="/doppler/demo/ui/styles/app.css">
+  <link rel="stylesheet" href="/doppler/demo/ui/styles/demo-components.css">
+  <link rel="stylesheet" href="./site.css">
 </head>
 <body>
-  <main>
-    <h1>Benchmark this device</h1>
-    <p class="muted">Runs one fixed workload in this browser, on this device's GPU, and reports how fast it ran and whether the answer was the expected one. Nothing leaves this device: the result is a file you can download.</p>
-
-    <p id="runtime-notice" class="notice" role="status" hidden></p>
-
-    <section aria-labelledby="protocol-title">
-      <h2 id="protocol-title">What runs</h2>
-      <dl id="protocol-facts"><dt>Protocol</dt><dd>Loading…</dd></dl>
-      <p style="margin-top: 10px"><span class="muted">Runtime:</span> <span id="runtime-name">checking…</span> <span id="runtime-choice" class="muted"></span></p>
-    </section>
-
-    <section aria-labelledby="device-title">
-      <h2 id="device-title">This device</h2>
-      <dl id="device-facts"><dt>WebGPU</dt><dd>Checking…</dd></dl>
-    </section>
-
-    <section aria-labelledby="run-title">
-      <h2 id="run-title">Run</h2>
-      <div class="actions">
-        <button id="run-button" disabled>Run benchmark</button>
-        <span id="run-note" class="muted"></span>
+  <div id="app" class="app-shell site-page">
+    <header class="app-header">
+      <div class="app-brand">
+        <div class="app-brand-line">
+          <span class="app-brand-mark" aria-hidden="true">D</span>
+          <h1 class="app-brand-name">Doppler</h1>
+        </div>
       </div>
-      <ol id="stages" class="stages" aria-live="polite"></ol>
-    </section>
-
-    <section id="result" aria-labelledby="result-title" hidden>
-      <h2 id="result-title">Result</h2>
-      <div id="verdict" class="verdict"></div>
-      <p id="verdict-scope" class="muted"></p>
-      <ul id="reasons"></ul>
-      <ul id="notes" class="muted"></ul>
-      <table id="numbers" hidden>
-        <thead><tr><th>Run</th><th>Whole run</th><th>First token</th><th>Decoding</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p id="deviation" class="muted"></p>
-      <div id="answer" class="answer" hidden></div>
-      <div class="actions">
-        <button id="download-button" class="secondary">Download result (JSON)</button>
-        <button id="to-compare" class="secondary">Compare with other results</button>
-        <button id="to-explore" class="secondary" hidden>Open this answer in Explore</button>
+      <div class="app-header-end">
+        <nav class="app-links" aria-label="Sections and project links">
+          <a href="https://github.com/clocksmith/doppler">GitHub</a>
+          <a href="https://www.npmjs.com/package/doppler-gpu">npm</a>
+        </nav>
       </div>
-      <p id="identity" class="muted" style="margin-top: 8px"></p>
-    </section>
+    </header>
 
-    <section aria-labelledby="flags-title">
-      <h2 id="flags-title">Switches</h2>
-      <p class="muted">These come from a file. They turn features on or off; they do not change what counts as a valid result.</p>
-      <dl id="flag-facts"></dl>
-    </section>
-  </main>
+    <main class="demo-sections">
+      <section class="demo-section" aria-labelledby="page-title">
+        <header class="demo-section-head">
+          <h2 id="page-title">Benchmark this device</h2>
+          <p class="site-mode"><span class="badge badge-filled" data-mode="benchmark">Benchmark measurement</span> <span class="demo-note">Run without inspection, so its timings are speed measurements. Recordings made with inspection are labelled <span class="badge" data-mode="instrumented">Instrumented recording</span> and are never offered as speeds.</span></p>
+          <p class="demo-note">Runs one fixed workload in this browser, on this device's GPU, and reports how fast it ran and whether the answer was the expected one. Nothing leaves this device: the result is a file you can download.</p>
+        </header>
+
+        <p id="runtime-notice" class="status-row warn" role="status" hidden></p>
+
+        <div class="demo-controls">
+          <button id="run-button" class="btn btn-primary" type="button" disabled>Run benchmark</button>
+          <span id="run-note" class="demo-note" role="status"></span>
+        </div>
+        <ol id="stages" class="site-stages" aria-live="polite"></ol>
+      </section>
+
+      <section id="result" class="demo-section" aria-labelledby="result-title" hidden>
+        <header class="demo-section-head">
+          <h2 id="result-title">Result</h2>
+        </header>
+        <div id="verdict-row" class="status-row">
+          <div class="status-meta">
+            <span id="verdict" class="status-label"></span>
+            <span id="verdict-scope" class="status-detail"></span>
+          </div>
+        </div>
+        <ul id="reasons" class="site-list"></ul>
+        <ul id="notes" class="site-list demo-note"></ul>
+        <div class="site-scroll">
+          <table id="numbers" hidden>
+            <thead><tr><th>Run</th><th class="site-num">Whole run</th><th class="site-num">First token</th><th class="site-num">Decoding</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="deviation" class="demo-note"></p>
+        <p id="answer" class="site-quote" hidden></p>
+        <div class="demo-controls">
+          <button id="download-button" class="btn" type="button">Download result (JSON)</button>
+          <button id="to-compare" class="btn" type="button">Compare with other results</button>
+          <button id="to-explore" class="btn" type="button" hidden>Open this answer in Explore</button>
+        </div>
+        <p id="identity" class="demo-note"></p>
+      </section>
+
+      <section class="demo-section" aria-labelledby="details-title">
+        <header class="demo-section-head sr-only">
+          <h2 id="details-title">What runs, and where</h2>
+        </header>
+        <details class="demo-disclosure" open>
+          <summary>What runs</summary>
+          <div class="demo-disclosure-body">
+            <dl id="protocol-facts" class="site-facts"><dt>Protocol</dt><dd>Loading…</dd></dl>
+            <div class="demo-controls">
+              <span class="demo-note">Runtime: <strong id="runtime-name">checking…</strong></span>
+              <label id="runtime-choice" class="demo-inline-field"></label>
+            </div>
+          </div>
+        </details>
+        <details class="demo-disclosure" open>
+          <summary>This device</summary>
+          <div class="demo-disclosure-body">
+            <dl id="device-facts" class="site-facts"><dt>WebGPU</dt><dd>Checking…</dd></dl>
+          </div>
+        </details>
+        <details class="demo-disclosure">
+          <summary>Switches</summary>
+          <div class="demo-disclosure-body">
+            <p class="demo-note">These come from a file. They turn features on or off; they do not change what counts as a valid result.</p>
+            <dl id="flag-facts" class="site-facts"></dl>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <p class="demo-note">Prototype. Nothing is uploaded: results and runs are files on this device.</p>
+    </footer>
+  </div>
   <script type="module" src="./benchmark.js"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ import { loadFlags } from './flags.js';
 import { describeRuntime, validateRuntimes } from './runtimes.js';
 import { createRun, describeCaptures, describeComparison, findParent, serializeRun, validateRun } from './shared-run.js';
 import { give } from './handoff.js';
-import { pageHref } from './site.js';
+import { cardTable, modeBadge, modeOf, mountNav, pageHref } from './site.js';
 
 const site = { runs: [], firstId: null, secondId: null, runtime: null, flags: null, search: globalThis.location?.search ?? '', seen: new WeakSet(), problems: [] };
 globalThis.__DOPPLER_SITE__ = site;
@@ -142,11 +142,12 @@ function renderRuns() {
     return h('tr', { data: { run: run.id, kind: run.kind } },
       h('td', {}, h('code', {}, short(run)), h('div', { className: 'demo-note' }, origin)),
       h('td', {}, run.outputText ? `${run.outputText.slice(0, 90)}${run.outputText.length > 90 ? '…' : ''}` : '(no text)', h('div', { className: 'demo-note' }, `${run.tokens.length} tokens · ${run.model.modelId ?? 'model not recorded'}`)),
-      h('td', {}, where, h('div', { className: 'demo-note' }, `${run.observation.policyId ?? 'tier not recorded'} · ${measured}`)),
+      h('td', {}, modeBadge(modeOf(run)), h('div', {}, where), h('div', { className: 'demo-note' }, `${run.observation.policyId ?? 'tier not recorded'} · ${measured}`)),
       h('td', {}, describeCaptures(run).map((line) => h('div', { className: 'demo-note' }, line))),
-      h('td', {}, h('button', { className: 'btn btn-ghost', type: 'button', on: { click: () => save(run) } }, 'Save')),
+      h('td', {}, h('button', { className: 'btn btn-small', type: 'button', on: { click: () => save(run) } }, 'Save')),
     );
   }));
+  cardTable($('site-runs-table'));
   // Which two runs to compare.
   const label = (run) => `${short(run)} · ${describeRun(run).origin.slice(0, 44)} · ${run.tokens.length} tokens`;
   const fill = (select, chosen, exclude) => {
@@ -168,6 +169,8 @@ function renderComparison() {
   const view = describeComparison(a, b, { tolerance: Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 1e-3 });
   $('site-compare-title').textContent = `Run ${short(a)} compared with run ${short(b)}`;
   $('site-compare-verdict').textContent = view.verdict;
+  // RD's status row: dashed when the two runs cannot be compared, solid when nothing differs.
+  $('site-compare-verdict-row').className = !view.comparable ? 'status-row warn' : view.verdict === 'No difference observed.' ? 'status-row ready' : 'status-row';
   $('site-compare-blockers').replaceChildren(...view.blockers.map((text) => h('li', {}, text)));
   $('site-compare-circumstances').replaceChildren(...view.circumstances.map((row) => h('li', {}, `${row.field}: ${row.a} in the first, ${row.b} in the second.`)));
   $('site-compare-sampling').textContent = view.sampling;
@@ -179,7 +182,7 @@ function renderComparison() {
   $('site-compare-grid').replaceChildren(
     h('tr', {}, h('th', {}, ''), ...view.grid.columns.map((column) => h('th', { title: column.title }, column.label))),
     ...view.grid.rows.map((row) => h('tr', {}, h('th', {}, row.label), ...row.cells.map((cell) => (cell.recorded
-      ? h('td', { className: cell.first ? 'site-first-difference' : '', title: cell.title, style: `background: color-mix(in srgb, currentColor ${Math.round(cell.strength * 100)}%, transparent)` })
+      ? h('td', { className: cell.first ? 'site-first-difference' : '', title: cell.title, style: `--site-strength: ${cell.strength.toFixed(2)}` })
       : h('td', { className: 'site-not-recorded', title: cell.title }))))),
   );
 }
@@ -192,12 +195,8 @@ function render() {
 }
 
 function mount() {
-  // Links to the site's other sections, beside the demo's own.
-  const links = document.querySelector('.app-links');
-  links?.prepend(
-    h('a', { href: pageHref('run', site.flags, site.search), title: 'Run the fixed benchmark workload, without inspection' }, 'Benchmark'),
-    h('a', { href: pageHref('compare', site.flags, site.search), title: 'Put benchmark results side by side' }, 'Compare results'),
-  );
+  // The same links every page of this site carries, in front of the demo's own.
+  mountNav('ask', site.flags, site.search);
   const runtime = site.runtime;
   document.querySelector('main.demo-sections')?.append(h('section', { id: 'site-runs', className: 'demo-section', attrs: { 'aria-labelledby': 'site-runs-heading' } },
     h('header', { className: 'demo-section-head sr-only' }, h('h2', { id: 'site-runs-heading' }, 'Runs')),
@@ -208,31 +207,43 @@ function mount() {
         h('p', { id: 'site-mode-note', className: 'demo-note' },
           `Runtime: ${runtime ? describeRuntime(runtime) : 'not identified'}. Answers on this page are recorded with inspection, which adds measurement work. For a speed measurement use `,
           h('a', { href: pageHref('run', site.flags, site.search) }, 'Benchmark'), ', which runs one fixed workload without it.'),
-        runtime?.preview ? h('p', { id: 'site-runtime-notice', className: 'demo-note site-notice' }, `Preview runtime. ${runtime.notice}`) : null,
+        runtime?.preview ? h('p', { id: 'site-runtime-notice', className: 'status-row warn', attrs: { role: 'status' } }, `Preview runtime. ${runtime.notice}`) : null,
         h('p', { id: 'site-runs-empty', className: 'demo-note' }, 'No runs yet. Send a message, or open a saved run.'),
         h('div', { className: 'site-scroll' }, h('table', { id: 'site-runs-table', hidden: true },
-          h('thead', {}, h('tr', {}, h('th', {}, 'Run'), h('th', {}, 'Answer'), h('th', {}, 'Where and how'), h('th', {}, 'Recorded and left out'), h('th', {}, ''))),
+          h('thead', {}, h('tr', {}, h('th', { data: { card: 'title' } }, 'Run'), h('th', {}, 'Answer'), h('th', {}, 'Where and how'), h('th', {}, 'Recorded and left out'), h('th', { data: { card: 'plain' } }, h('span', { className: 'sr-only' }, 'Save')))),
           h('tbody', {}))),
-        h('p', { id: 'site-pick', hidden: true },
-          h('label', { className: 'demo-note' }, 'Compare ', h('select', { id: 'site-first', on: { change: (event) => { site.firstId = event.target.value || null; if (site.secondId === site.firstId) site.secondId = null; render(); } } })),
-          h('label', { className: 'demo-note' }, ' with ', h('select', { id: 'site-second', on: { change: (event) => { site.secondId = event.target.value || null; render(); } } }))),
-        h('p', {}, h('label', { className: 'demo-note' }, 'Open saved runs ', h('input', { id: 'site-open', type: 'file', accept: 'application/json,.json', multiple: true, on: { change: (event) => openFiles([...event.target.files]) } })), ' ', h('span', { id: 'site-open-status', className: 'demo-note', attrs: { role: 'status' } })),
+        h('div', { id: 'site-pick', className: 'demo-controls', hidden: true },
+          h('label', { className: 'demo-inline-field' }, 'Compare ', h('select', { id: 'site-first', on: { change: (event) => { site.firstId = event.target.value || null; if (site.secondId === site.firstId) site.secondId = null; render(); } } })),
+          h('label', { className: 'demo-inline-field' }, ' with ', h('select', { id: 'site-second', on: { change: (event) => { site.secondId = event.target.value || null; render(); } } }))),
+        // The file input is hidden; its button opens it, as the demo's file buttons do.
+        h('div', { className: 'demo-controls' },
+          h('button', { id: 'site-open-button', className: 'btn', type: 'button', on: { click: () => $('site-open').click() } }, 'Open saved runs'),
+          h('input', { id: 'site-open', type: 'file', accept: 'application/json,.json', multiple: true, hidden: true, on: { change: (event) => openFiles([...event.target.files]) } }),
+          h('span', { id: 'site-open-status', className: 'demo-note', attrs: { role: 'status' } })),
         h('p', { id: 'site-problems', className: 'demo-note', attrs: { role: 'status' } }),
         h('div', { id: 'site-compare', hidden: true },
           h('h3', { id: 'site-compare-title', className: 'type-label' }),
-          h('p', { id: 'site-compare-verdict', className: 'site-verdict' }),
-          h('ul', { id: 'site-compare-blockers' }),
-          h('ul', { id: 'site-compare-circumstances', className: 'demo-note' }),
+          h('div', { id: 'site-compare-verdict-row', className: 'status-row' }, h('div', { className: 'status-meta' }, h('span', { id: 'site-compare-verdict', className: 'status-label' }))),
+          h('ul', { id: 'site-compare-blockers', className: 'site-list' }),
+          h('ul', { id: 'site-compare-circumstances', className: 'site-list demo-note' }),
           h('p', { id: 'site-compare-sampling', className: 'demo-note' }),
           h('p', { id: 'site-compare-tokens' }),
           h('p', { id: 'site-compare-first' }),
           h('div', { id: 'site-compare-grid-wrap', hidden: true },
-            h('label', { className: 'demo-note' }, 'Call it a difference above ', h('input', { id: 'site-tolerance', type: 'number', min: '0', step: 'any', value: '0.001', on: { input: renderComparison } }), ' relative'),
+            h('div', { className: 'demo-controls' }, h('label', { className: 'demo-inline-field' }, 'Call it a difference above ', h('input', { id: 'site-tolerance', type: 'number', min: '0', step: 'any', value: '0.001', on: { input: renderComparison } }), ' relative')),
             h('p', { className: 'demo-note' }, 'Each cell is one layer at one token position: how far apart the two runs\' layer outputs are, relative to their size. The outlined cell is the first observed difference. It shows where the runs first part, not why.'),
             h('div', { className: 'site-scroll' }, h('table', { className: 'site-grid' }, h('tbody', { id: 'site-compare-grid' })))),
           h('p', { id: 'site-compare-note', className: 'demo-note' }),
-          h('p', {}, h('button', { className: 'btn btn-ghost', type: 'button', on: { click: () => { const run = site.runs.find((item) => item.id === site.firstId); if (run) { give('run', JSON.parse(serializeRun(run))); location.href = pageHref('explore', site.flags, site.search); } } } }, 'Open the first run on the Explore page')))))));
+          h('p', {}, h('button', { className: 'btn', type: 'button', on: { click: () => { const run = site.runs.find((item) => item.id === site.firstId); if (run) { give('run', JSON.parse(serializeRun(run))); location.href = pageHref('explore', site.flags, site.search); } } } }, 'Open the first run on the Explore page')))))));
   render();
+}
+
+// Keeps the page's files for use without a network. Only on the hosted-runtime
+// page: the preview runtime's files are not among those kept.
+async function installOfflineWorker() {
+  if (!globalThis.isSecureContext || !('serviceWorker' in navigator) || site.runtime?.preview) return;
+  try { await navigator.serviceWorker.register(new URL('./sw.js', import.meta.url), { scope: './' }); }
+  catch (error) { site.problems.push(`Offline use is not available: ${error.message}`); render(); }
 }
 
 async function start() {
@@ -240,6 +251,7 @@ async function start() {
   try { site.runtime = await pageRuntime(); } catch (error) { site.problems.push(error.message); }
   mount();
   watchDemo();
+  installOfflineWorker();
 }
 
 start();

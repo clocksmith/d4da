@@ -52,7 +52,20 @@ const FILES = {
   'explore.js': 'public/explore.js',
   'compare-page.js': 'public/compare-page.js',
   'merged.js': 'public/merged.js',
-  'merged.css': 'public/merged.css',
+  'sw.js': 'public/sw.js',
+  'selection.js': 'public/selection.js',
+  'viz/provenance.js': 'public/viz/provenance.js',
+  'viz/scale.js': 'public/viz/scale.js',
+  'viz/dom.js': 'public/viz/dom.js',
+  'viz/inspect.js': 'public/viz/inspect.js',
+  'viz/gap.js': 'public/viz/gap.js',
+  'viz/ribbon.js': 'public/viz/ribbon.js',
+  'viz/track.js': 'public/viz/track.js',
+  'viz/timeline.js': 'public/viz/timeline.js',
+  'views/forest.js': 'public/views/forest.js',
+  'views/journey.js': 'public/views/journey.js',
+  'views/faultline.js': 'public/views/faultline.js',
+  'views/concertina.js': 'public/views/concertina.js',
   'config/flags.json': 'config/flags.json',
   'config/runtimes.json': 'config/runtimes.json',
   'config/protocols/device-benchmark.json': 'config/protocols/device-benchmark.json',
@@ -95,6 +108,14 @@ function copyPages() {
       if (!FILES[target]) throw new Error(`${published} loads ${specifier}, which is not in the published list.`);
     }
   }
+  // The pages take the RD design system and Doppler's styles from the hosted
+  // demo, so each of those files must be among what d4da hosts under /doppler/.
+  for (const published of Object.keys(FILES).filter((name) => name.endsWith('.html'))) {
+    const text = readFileSync(path.join(sync.staging, published), 'utf8');
+    for (const [, hostedPath] of text.matchAll(/(?:src=|href=)['"]\/doppler\/([^'"?#]+)['"]/g)) {
+      if (!existsSync(path.join(repoRoot, 'sites/d4da-com/doppler', hostedPath))) throw new Error(`${published} loads /doppler/${hostedPath}, which d4da does not host.`);
+    }
+  }
   const findings = privateIdentifierFindings(sync.staging);
   if (findings.length) throw new Error(`Observatory output contains private identifiers:\n${findings.slice(0, 10).join('\n')}`);
 }
@@ -114,6 +135,18 @@ async function composeMergedPages() {
   for (const [name, runtime] of [['index.html', 'hosted'], ['index-preview.html', 'preview']]) {
     writeFileSync(path.join(sync.staging, name), composeApp(demoHtml, { runtime, identity }));
   }
+  // What the offline worker keeps: the hosted demo's own shell list and this
+  // site's files, under a version that changes when any of them does.
+  const stagedShell = path.join(sync.staging, '.offline-shell.mjs');
+  sync.copy(path.resolve(sourceRoot, 'scripts/offline-shell.js'), stagedShell);
+  const { offlineShell, readDemoShell, digestFiles } = await import(pathToFileURL(stagedShell).href);
+  rmSync(stagedShell);
+  const siteFiles = [...Object.keys(FILES).filter((name) => name !== 'sw.js'), 'index.html'];
+  const shell = offlineShell({ ...(await readDemoShell(hosted)), siteFiles, siteDigest: await digestFiles(sync.staging, siteFiles) });
+  for (const file of shell.files.filter((name) => name.startsWith('/doppler/'))) {
+    if (!existsSync(path.join(repoRoot, 'sites/d4da-com', file))) throw new Error(`The offline list names ${file}, which d4da does not host.`);
+  }
+  writeFileSync(path.join(sync.staging, 'offline-shell.json'), JSON.stringify(shell));
 }
 
 function copyPreviewRuntime() {

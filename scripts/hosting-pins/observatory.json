@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "18e65905a286f3471c135880d78a04f035f6cba1"
+      "revision": "f3724566c7d39cd3c48286ac0dc0dbece0997cbf"
     },
     {
       "repo": "doppler",
-      "revision": "4f72da227798f78ca644c8f682305e3c3e856f14"
+      "revision": "c1e4e8c054d8f883276be6278fea00662a42fda5"
     }
   ],
   "recipe": [
@@ -18,7 +18,7 @@
     },
     {
       "path": "scripts/sync-world-observatory.mjs",
-      "hash": "sha256:0c3da835e1e70cdb67de38a44415937f732a5b79610b8aa54159b9ac6c8a9d21"
+      "hash": "sha256:5837ce50e8739c852fc8f6b3b2a7dd64dee8e6883814322f0158180d17bcfabf"
     },
     {
       "path": "scripts/check-publication-hygiene.mjs",
@@ -1788,7 +1788,7 @@
       "repo": "doppler",
       "path": "src/config/kernels/kernel-ref-digests.js",
       "sizeBytes": 52884,
-      "hash": "sha256:a0bddb513d48bd7faf27c145ce43786ac23145c51de2773cc0c7081d553d1759"
+      "hash": "sha256:29660c3c6c54889d08b36b80ba22fa9f605bd3679e1ea92d818839b275506ca6"
     },
     {
       "repo": "doppler",
@@ -1817,8 +1817,8 @@
     {
       "repo": "doppler",
       "path": "src/config/kernels/registry.json",
-      "sizeBytes": 779343,
-      "hash": "sha256:ae1352648ca78b99b7cc50f8f0b085d8cc28c87a51c72ef6d73a58c896183105"
+      "sizeBytes": 779399,
+      "hash": "sha256:3cb95c002fa0c2005fc48e188a7d82650ef7b4832b9d7442a710340be6498556"
     },
     {
       "repo": "doppler",
@@ -2676,13 +2676,13 @@
       "repo": "doppler",
       "path": "src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json",
       "sizeBytes": 183117,
-      "hash": "sha256:abdf1844f7b0f3f377ff141d262aaf0d4c108dcb789506f50d964cdbfb76153c"
+      "hash": "sha256:20ec98d363407b973fa7badab9419086b8a4f0ab0663c2f50a8238f86dcd324b"
     },
     {
       "repo": "doppler",
       "path": "src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic.json",
       "sizeBytes": 180113,
-      "hash": "sha256:c7e90b7abb73528932da6ae01d1d39cdfab276e2971db5b38853bfe03672dea8"
+      "hash": "sha256:de27a1fd23f676039b06111b7abd1085b36dd682dcb7baa49fedfe882decf297"
     },
     {
       "repo": "doppler",
@@ -8705,14 +8705,14 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/codegen/patches/moe_shared_slot_down_f32.from.q4_0_common.diff",
-      "sizeBytes": 9569,
-      "hash": "sha256:5b3897770a5e2bee1ea9c8279e60aad6c835b1ab631b24478dedb17ba81b7a4f"
+      "sizeBytes": 9592,
+      "hash": "sha256:7d8fa3dc0220e45fee47b84a4550d82a77ce5b3f727ec3a5569ade2eb4e58aa8"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/codegen/patches/moe_shared_slot_gu_f32.from.q4_0_common.diff",
-      "sizeBytes": 9603,
-      "hash": "sha256:28a27b9a964746b760c87846c5f20310094fd4b979b391bcd1e6404e7df82e04"
+      "sizeBytes": 9626,
+      "hash": "sha256:b9c6a08b6bbfd405a8862c33d19a533c1c2cac6ae9e32a4aa613300005299d6e"
     },
     {
       "repo": "doppler",
@@ -10733,26 +10733,26 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe_shared_slot_combine_f32.wgsl",
-      "sizeBytes": 3570,
-      "hash": "sha256:b47a9d6980e6449a25cd27e8eb30d942a2799fda20dfab774c002cfa9780cc23"
+      "sizeBytes": 3593,
+      "hash": "sha256:ed8b4d03ff94e09b6e1aa9e1128ee8455c238125cd3fb9d82ba2eba531ad3c5c"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe_shared_slot_down_f32.wgsl",
-      "sizeBytes": 12304,
-      "hash": "sha256:0b03dbb08bffca63c3cc6ee78070ce4c0cb9f7c484ae858fe230c0c60147c2d8"
+      "sizeBytes": 12327,
+      "hash": "sha256:60b50cb38237b03207425cd86df2542538ccb764482be95fc35669e00487cfa1"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe_shared_slot_down_pair_combine_f32.wgsl",
-      "sizeBytes": 11960,
-      "hash": "sha256:ca0e3a512ed7de5664bf732159b019137ba14b5feaebe93038d47d1834d727d6"
+      "sizeBytes": 11983,
+      "hash": "sha256:09c39ef1ec6c0351c3e6106366a62b5d6c93ba28612c93df51463d804fdee4ac"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe_shared_slot_down_pair_combine_residual_f32.wgsl",
-      "sizeBytes": 12531,
-      "hash": "sha256:172c4639dd282b1eff890fbf19c229ce308bcd8e3c593037186e0c7bfd4b7bc9"
+      "sizeBytes": 12554,
+      "hash": "sha256:03c1c0620a6811cfad7fd342cbadab0e6fc4bb4f6d2d73f7b87ae7863536e5af"
     },
     {
       "repo": "doppler",
@@ -10763,14 +10763,14 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe_shared_slot_gu_f32.wgsl",
-      "sizeBytes": 12338,
-      "hash": "sha256:65dcfb0a090260f109003701a19db445a55622fe119d2eca4c1dad0083174de2"
+      "sizeBytes": 12361,
+      "hash": "sha256:056feaae85e29543df1c5bbdad26e5e671b6d52ea33154112a565e5018ac090a"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe_shared_slot_gu_pair_f32.wgsl",
-      "sizeBytes": 12944,
-      "hash": "sha256:efdcedff80961258d66fe38151c8f5d99de46883754dac54fa973dc0bc2e683e"
+      "sizeBytes": 12967,
+      "hash": "sha256:b7ef09046fa75b995b8905373723f59a0cc93a5ce932c8193bedd5b26d9ee44f"
     },
     {
       "repo": "doppler",
@@ -11621,8 +11621,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/sigmoid_gated_add_f32.wgsl",
-      "sizeBytes": 2569,
-      "hash": "sha256:c7c1b0144549f7b6d4eb41789f0cacd15fc391648809c50e719ae46774aa6b2b"
+      "sizeBytes": 2597,
+      "hash": "sha256:235a8975f838775c457823ea944901a529fdf0b2ccd137ed7bb83e15707bd5bf"
     },
     {
       "repo": "doppler",
@@ -13164,7 +13164,7 @@
       "repo": "doppler",
       "path": "src/inference/config/kernels/kernel-ref-digests.js",
       "sizeBytes": 52884,
-      "hash": "sha256:a0bddb513d48bd7faf27c145ce43786ac23145c51de2773cc0c7081d553d1759"
+      "hash": "sha256:29660c3c6c54889d08b36b80ba22fa9f605bd3679e1ea92d818839b275506ca6"
     },
     {
       "repo": "doppler",
@@ -13193,8 +13193,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/config/kernels/registry.json",
-      "sizeBytes": 779343,
-      "hash": "sha256:ae1352648ca78b99b7cc50f8f0b085d8cc28c87a51c72ef6d73a58c896183105"
+      "sizeBytes": 779399,
+      "hash": "sha256:3cb95c002fa0c2005fc48e188a7d82650ef7b4832b9d7442a710340be6498556"
     },
     {
       "repo": "doppler",
@@ -14052,13 +14052,13 @@
       "repo": "doppler",
       "path": "src/inference/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json",
       "sizeBytes": 183117,
-      "hash": "sha256:abdf1844f7b0f3f377ff141d262aaf0d4c108dcb789506f50d964cdbfb76153c"
+      "hash": "sha256:20ec98d363407b973fa7badab9419086b8a4f0ab0663c2f50a8238f86dcd324b"
     },
     {
       "repo": "doppler",
       "path": "src/inference/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic.json",
       "sizeBytes": 180113,
-      "hash": "sha256:c7e90b7abb73528932da6ae01d1d39cdfab276e2971db5b38853bfe03672dea8"
+      "hash": "sha256:de27a1fd23f676039b06111b7abd1085b36dd682dcb7baa49fedfe882decf297"
     },
     {
       "repo": "doppler",
@@ -21839,38 +21839,38 @@
     {
       "repo": "observatory",
       "path": "public/benchmark.html",
-      "sizeBytes": 3478,
-      "hash": "sha256:7817c64929c04b593b93d79548bbfdb3a9e52bd5cf64ae2153e23e9b2815de3d"
+      "sizeBytes": 5524,
+      "hash": "sha256:5bac46d4599c7fc3711e64dcd072e44492bd290122190efdaff5ffe86a3457e7"
     },
     {
       "repo": "observatory",
       "path": "public/benchmark.js",
-      "sizeBytes": 11248,
-      "hash": "sha256:415b7372fd985389f4274113c805d7056ee86ec3f1ea13b316539a0b8f1dba01"
+      "sizeBytes": 11512,
+      "hash": "sha256:ea804f41dd145a0a132de8316fba446d2f5ff5ce2635aaf13eb2d3b146a74ab4"
     },
     {
       "repo": "observatory",
       "path": "public/compare-page.js",
-      "sizeBytes": 6518,
-      "hash": "sha256:f9f1b2c0f7019e477e6a50bf4703db2776c1fd50561744abb6d0e281989e5618"
+      "sizeBytes": 6950,
+      "hash": "sha256:be5359d7188ea09710bf2f5f63e42b722e582e619b1b14ca80a1162581618c9a"
     },
     {
       "repo": "observatory",
       "path": "public/compare.html",
-      "sizeBytes": 2226,
-      "hash": "sha256:4b8a003e18ae62802f89c59ad449403ae42e4aacc4eeed24d2f6e0c5cadc07c0"
+      "sizeBytes": 4127,
+      "hash": "sha256:e1b71d2dcd61387b036dbb3ff3dab6ff29cb3edb4ad8afae5efbace2f8c35354"
     },
     {
       "repo": "observatory",
       "path": "public/explore.html",
-      "sizeBytes": 6361,
-      "hash": "sha256:92ba017ffb59fe4fee7f93dfd7913375a4daee7dcde1ba979072417435675037"
+      "sizeBytes": 9263,
+      "hash": "sha256:f5ca75da8249f28b01add06a2ad22a1a3afb45f29227f7c5dcefd967a0bed60b"
     },
     {
       "repo": "observatory",
       "path": "public/explore.js",
-      "sizeBytes": 24745,
-      "hash": "sha256:94f8b3c18ebd31918640a29ce6ebeda4acd61bdf4456f59073d63217862994f3"
+      "sizeBytes": 17569,
+      "hash": "sha256:7e4ea483c250ac6f9cdb29bd21067f6edc24500e448297d183845486f0a01604"
     },
     {
       "repo": "observatory",
@@ -21886,15 +21886,9 @@
     },
     {
       "repo": "observatory",
-      "path": "public/merged.css",
-      "sizeBytes": 1349,
-      "hash": "sha256:285cad2eea7b2be7023ae8413cf29fd458ca8ff088ff2e6bd0f6ed6bb506a1b2"
-    },
-    {
-      "repo": "observatory",
       "path": "public/merged.js",
-      "sizeBytes": 17153,
-      "hash": "sha256:95bc2454b45dae3a41e64655b3b9f0a4bf023962eba610c54d6b3be279792057"
+      "sizeBytes": 18289,
+      "hash": "sha256:dd3416d6b440a035ace5c4e83ecce30573185bb10de4d08df6a9808dc26f50df"
     },
     {
       "repo": "observatory",
@@ -21922,49 +21916,139 @@
     },
     {
       "repo": "observatory",
+      "path": "public/selection.js",
+      "sizeBytes": 2272,
+      "hash": "sha256:bc66e6be4b0ad9775dfdd53b114c02e7ea6e77aa3074770dde1b7b0eabd24e54"
+    },
+    {
+      "repo": "observatory",
       "path": "public/shared-run.js",
-      "sizeBytes": 28412,
-      "hash": "sha256:08895597cbc717e2eeb08dd844db89b38d147c65e5c1f2bccf569d19c97caf12"
+      "sizeBytes": 30043,
+      "hash": "sha256:e74db88fd947349e8a1fd979a0558b7db90725a0b5b9ce59374941b396ede1d9"
     },
     {
       "repo": "observatory",
       "path": "public/site.css",
-      "sizeBytes": 3612,
-      "hash": "sha256:c6be0b9663d53b7634f6bb7f669d4a6b5a378530115381e07d6838c0c58bd7a1"
+      "sizeBytes": 17600,
+      "hash": "sha256:52bb490e659c6b27ad090f54ce444a94cae95f1f458ba1b99868fa0f5dc6f814"
     },
     {
       "repo": "observatory",
       "path": "public/site.js",
-      "sizeBytes": 2702,
-      "hash": "sha256:b8a6a616ef9bb2a03fc8724c12d62ed1b0de09ba93f038e29218ed1b9318ea16"
+      "sizeBytes": 5546,
+      "hash": "sha256:dc876bcb0cf723a80faf96a3adce10f121225649e3f772285443070072612095"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/sw.js",
+      "sizeBytes": 2133,
+      "hash": "sha256:ace823f4d6d521d2c7da00f27a4b67309aeb52b578e61a9af9f740a6474c862c"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/views/concertina.js",
+      "sizeBytes": 3979,
+      "hash": "sha256:3c31b3c24756192524fc1db05b996cdd94f4e7546fdd877dae6b52561d2c5066"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/views/faultline.js",
+      "sizeBytes": 6800,
+      "hash": "sha256:a5e849226e0889f0b043acfabba95064634a60413e46a4c5438c7665cd124574"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/views/forest.js",
+      "sizeBytes": 4408,
+      "hash": "sha256:b3b66c77de1a6fd3334c1c49a8bc05378b1a7a8f602e0000eb2b175451fe30c3"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/views/journey.js",
+      "sizeBytes": 3384,
+      "hash": "sha256:f56ae2235cf6741685a94cd51b459e94f17404b0607d3d64f35c072732451de0"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/dom.js",
+      "sizeBytes": 1527,
+      "hash": "sha256:b274c8b789512d610e134a382b3c9790b82fc1c3a6002f03061d797febf40c25"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/gap.js",
+      "sizeBytes": 2132,
+      "hash": "sha256:399081698f20a32e623639d9e4d8cf7bbdfc847bb7ddc9fb89a2b6e3f26d37bb"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/inspect.js",
+      "sizeBytes": 2704,
+      "hash": "sha256:c0573b46d25eddc77a0e28fcb8e7a611b142a0a0cbbdaeebbd5ce2cf06dbeffb"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/provenance.js",
+      "sizeBytes": 1808,
+      "hash": "sha256:bdfd7849770fa8e25704448d50c59c6d2ff0b28be13cc619d7fa9642c028cbac"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/ribbon.js",
+      "sizeBytes": 1587,
+      "hash": "sha256:dfb01fc339689e14cec8e6d2e853d9d3068a8a63094b3bd167e361e2f691c24d"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/scale.js",
+      "sizeBytes": 1728,
+      "hash": "sha256:f5babeb6b1ab55db181a14ceedf5f7b6053652bb1512e0d1ad829693ef85bdbc"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/timeline.js",
+      "sizeBytes": 1058,
+      "hash": "sha256:9607e19f3d57ed9bbd32a94343ba7bbc65d6644a836dd0baf3e967d7b31efb1d"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/viz/track.js",
+      "sizeBytes": 1073,
+      "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
     },
     {
       "repo": "observatory",
       "path": "scripts/compose-app.js",
-      "sizeBytes": 4362,
-      "hash": "sha256:ad73e4410af36a98738c23d3694424499128c3f8d2b2e223f64e31e3a2f28590"
+      "sizeBytes": 4696,
+      "hash": "sha256:a46ceecf9c9db0e43e66828b7954ebd6ef99837fe29b2d555d58d6076badb5f8"
+    },
+    {
+      "repo": "observatory",
+      "path": "scripts/offline-shell.js",
+      "sizeBytes": 1949,
+      "hash": "sha256:37f1be846c59fd7c09c93bd01e00ee707a7083d65a6b752d494012c7ac047e78"
     }
   ],
   "outputs": [
     {
       "path": "benchmark.html",
-      "sizeBytes": 3478,
-      "hash": "sha256:7817c64929c04b593b93d79548bbfdb3a9e52bd5cf64ae2153e23e9b2815de3d"
+      "sizeBytes": 5524,
+      "hash": "sha256:5bac46d4599c7fc3711e64dcd072e44492bd290122190efdaff5ffe86a3457e7"
     },
     {
       "path": "benchmark.js",
-      "sizeBytes": 11248,
-      "hash": "sha256:415b7372fd985389f4274113c805d7056ee86ec3f1ea13b316539a0b8f1dba01"
+      "sizeBytes": 11512,
+      "hash": "sha256:ea804f41dd145a0a132de8316fba446d2f5ff5ce2635aaf13eb2d3b146a74ab4"
     },
     {
       "path": "compare-page.js",
-      "sizeBytes": 6518,
-      "hash": "sha256:f9f1b2c0f7019e477e6a50bf4703db2776c1fd50561744abb6d0e281989e5618"
+      "sizeBytes": 6950,
+      "hash": "sha256:be5359d7188ea09710bf2f5f63e42b722e582e619b1b14ca80a1162581618c9a"
     },
     {
       "path": "compare.html",
-      "sizeBytes": 2226,
-      "hash": "sha256:4b8a003e18ae62802f89c59ad449403ae42e4aacc4eeed24d2f6e0c5cadc07c0"
+      "sizeBytes": 4127,
+      "hash": "sha256:e1b71d2dcd61387b036dbb3ff3dab6ff29cb3edb4ad8afae5efbace2f8c35354"
     },
     {
       "path": "config/flags.json",
@@ -21983,13 +22067,13 @@
     },
     {
       "path": "explore.html",
-      "sizeBytes": 6361,
-      "hash": "sha256:92ba017ffb59fe4fee7f93dfd7913375a4daee7dcde1ba979072417435675037"
+      "sizeBytes": 9263,
+      "hash": "sha256:f5ca75da8249f28b01add06a2ad22a1a3afb45f29227f7c5dcefd967a0bed60b"
     },
     {
       "path": "explore.js",
-      "sizeBytes": 24745,
-      "hash": "sha256:94f8b3c18ebd31918640a29ce6ebeda4acd61bdf4456f59073d63217862994f3"
+      "sizeBytes": 17569,
+      "hash": "sha256:7e4ea483c250ac6f9cdb29bd21067f6edc24500e448297d183845486f0a01604"
     },
     {
       "path": "flags.js",
@@ -22003,23 +22087,23 @@
     },
     {
       "path": "index-preview.html",
-      "sizeBytes": 30671,
-      "hash": "sha256:a0cb8e235020860d882828f9dba92eb52e1c1a9af6cf9f5faccd5519dc6a4b04"
+      "sizeBytes": 30831,
+      "hash": "sha256:6835a0345f36d563d6813d4eacc2429b0ae8547dda32d3cbc38f867989c7eddb"
     },
     {
       "path": "index.html",
-      "sizeBytes": 30625,
-      "hash": "sha256:c8add954ef84743be3b301174120f88aeccc68bc256eafb6278a7ca721e83f7d"
-    },
-    {
-      "path": "merged.css",
-      "sizeBytes": 1349,
-      "hash": "sha256:285cad2eea7b2be7023ae8413cf29fd458ca8ff088ff2e6bd0f6ed6bb506a1b2"
+      "sizeBytes": 30785,
+      "hash": "sha256:62efc2f21aeab7ae9e051e7dfc43dc064e89a7e120ed7687e46a145e22fac8cd"
     },
     {
       "path": "merged.js",
-      "sizeBytes": 17153,
-      "hash": "sha256:95bc2454b45dae3a41e64655b3b9f0a4bf023962eba610c54d6b3be279792057"
+      "sizeBytes": 18289,
+      "hash": "sha256:dd3416d6b440a035ace5c4e83ecce30573185bb10de4d08df6a9808dc26f50df"
+    },
+    {
+      "path": "offline-shell.json",
+      "sizeBytes": 44259,
+      "hash": "sha256:744c5c9d345c1e027a1b875c29c32a418b5eb58a7d2254c8abf879fd773c56ff"
     },
     {
       "path": "protocol.js",
@@ -22054,7 +22138,7 @@
     {
       "path": "runtime-preview/release.json",
       "sizeBytes": 422,
-      "hash": "sha256:e19b1ce53a8d0c32fda9df658786eb1eef23cae04f873efde606c3016561b0ac"
+      "hash": "sha256:54fd48f383c2fefcfca19e347b0f87e88fa3c4fdd00653d7c7d1161fcc185ede"
     },
     {
       "path": "runtime-preview/src/CATSCAN.md",
@@ -23509,7 +23593,7 @@
     {
       "path": "runtime-preview/src/config/kernels/kernel-ref-digests.js",
       "sizeBytes": 52884,
-      "hash": "sha256:a0bddb513d48bd7faf27c145ce43786ac23145c51de2773cc0c7081d553d1759"
+      "hash": "sha256:29660c3c6c54889d08b36b80ba22fa9f605bd3679e1ea92d818839b275506ca6"
     },
     {
       "path": "runtime-preview/src/config/kernels/moe/gpt-oss.paths.json",
@@ -23533,8 +23617,8 @@
     },
     {
       "path": "runtime-preview/src/config/kernels/registry.json",
-      "sizeBytes": 779343,
-      "hash": "sha256:ae1352648ca78b99b7cc50f8f0b085d8cc28c87a51c72ef6d73a58c896183105"
+      "sizeBytes": 779399,
+      "hash": "sha256:3cb95c002fa0c2005fc48e188a7d82650ef7b4832b9d7442a710340be6498556"
     },
     {
       "path": "runtime-preview/src/config/layer-partition-plan.d.ts",
@@ -24229,12 +24313,12 @@
     {
       "path": "runtime-preview/src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json",
       "sizeBytes": 183117,
-      "hash": "sha256:abdf1844f7b0f3f377ff141d262aaf0d4c108dcb789506f50d964cdbfb76153c"
+      "hash": "sha256:20ec98d363407b973fa7badab9419086b8a4f0ab0663c2f50a8238f86dcd324b"
     },
     {
       "path": "runtime-preview/src/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic.json",
       "sizeBytes": 180113,
-      "hash": "sha256:c7e90b7abb73528932da6ae01d1d39cdfab276e2971db5b38853bfe03672dea8"
+      "hash": "sha256:de27a1fd23f676039b06111b7abd1085b36dd682dcb7baa49fedfe882decf297"
     },
     {
       "path": "runtime-preview/src/config/runtime/profiles/qwen3-6-35b-a3b-route-f32-candidate.json",
@@ -29278,13 +29362,13 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/codegen/patches/moe_shared_slot_down_f32.from.q4_0_common.diff",
-      "sizeBytes": 9569,
-      "hash": "sha256:5b3897770a5e2bee1ea9c8279e60aad6c835b1ab631b24478dedb17ba81b7a4f"
+      "sizeBytes": 9592,
+      "hash": "sha256:7d8fa3dc0220e45fee47b84a4550d82a77ce5b3f727ec3a5569ade2eb4e58aa8"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/codegen/patches/moe_shared_slot_gu_f32.from.q4_0_common.diff",
-      "sizeBytes": 9603,
-      "hash": "sha256:28a27b9a964746b760c87846c5f20310094fd4b979b391bcd1e6404e7df82e04"
+      "sizeBytes": 9626,
+      "hash": "sha256:b9c6a08b6bbfd405a8862c33d19a533c1c2cac6ae9e32a4aa613300005299d6e"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/codegen/patches/residual_f16.from.residual.diff",
@@ -31013,23 +31097,23 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_combine_f32.wgsl",
-      "sizeBytes": 3570,
-      "hash": "sha256:b47a9d6980e6449a25cd27e8eb30d942a2799fda20dfab774c002cfa9780cc23"
+      "sizeBytes": 3593,
+      "hash": "sha256:ed8b4d03ff94e09b6e1aa9e1128ee8455c238125cd3fb9d82ba2eba531ad3c5c"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_down_f32.wgsl",
-      "sizeBytes": 12304,
-      "hash": "sha256:0b03dbb08bffca63c3cc6ee78070ce4c0cb9f7c484ae858fe230c0c60147c2d8"
+      "sizeBytes": 12327,
+      "hash": "sha256:60b50cb38237b03207425cd86df2542538ccb764482be95fc35669e00487cfa1"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_down_pair_combine_f32.wgsl",
-      "sizeBytes": 11960,
-      "hash": "sha256:ca0e3a512ed7de5664bf732159b019137ba14b5feaebe93038d47d1834d727d6"
+      "sizeBytes": 11983,
+      "hash": "sha256:09c39ef1ec6c0351c3e6106366a62b5d6c93ba28612c93df51463d804fdee4ac"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_down_pair_combine_residual_f32.wgsl",
-      "sizeBytes": 12531,
-      "hash": "sha256:172c4639dd282b1eff890fbf19c229ce308bcd8e3c593037186e0c7bfd4b7bc9"
+      "sizeBytes": 12554,
+      "hash": "sha256:03c1c0620a6811cfad7fd342cbadab0e6fc4bb4f6d2d73f7b87ae7863536e5af"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_down_pair_f32.wgsl",
@@ -31038,13 +31122,13 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_gu_f32.wgsl",
-      "sizeBytes": 12338,
-      "hash": "sha256:65dcfb0a090260f109003701a19db445a55622fe119d2eca4c1dad0083174de2"
+      "sizeBytes": 12361,
+      "hash": "sha256:056feaae85e29543df1c5bbdad26e5e671b6d52ea33154112a565e5018ac090a"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_shared_slot_gu_pair_f32.wgsl",
-      "sizeBytes": 12944,
-      "hash": "sha256:efdcedff80961258d66fe38151c8f5d99de46883754dac54fa973dc0bc2e683e"
+      "sizeBytes": 12967,
+      "hash": "sha256:b7ef09046fa75b995b8905373723f59a0cc93a5ce932c8193bedd5b26d9ee44f"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/paired-activation.d.ts",
@@ -31713,8 +31797,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/sigmoid_gated_add_f32.wgsl",
-      "sizeBytes": 2569,
-      "hash": "sha256:c7c1b0144549f7b6d4eb41789f0cacd15fc391648809c50e719ae46774aa6b2b"
+      "sizeBytes": 2597,
+      "hash": "sha256:235a8975f838775c457823ea944901a529fdf0b2ccd137ed7bb83e15707bd5bf"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/silu.d.ts",
@@ -32994,7 +33078,7 @@
     {
       "path": "runtime-preview/src/inference/config/kernels/kernel-ref-digests.js",
       "sizeBytes": 52884,
-      "hash": "sha256:a0bddb513d48bd7faf27c145ce43786ac23145c51de2773cc0c7081d553d1759"
+      "hash": "sha256:29660c3c6c54889d08b36b80ba22fa9f605bd3679e1ea92d818839b275506ca6"
     },
     {
       "path": "runtime-preview/src/inference/config/kernels/moe/gpt-oss.paths.json",
@@ -33018,8 +33102,8 @@
     },
     {
       "path": "runtime-preview/src/inference/config/kernels/registry.json",
-      "sizeBytes": 779343,
-      "hash": "sha256:ae1352648ca78b99b7cc50f8f0b085d8cc28c87a51c72ef6d73a58c896183105"
+      "sizeBytes": 779399,
+      "hash": "sha256:3cb95c002fa0c2005fc48e188a7d82650ef7b4832b9d7442a710340be6498556"
     },
     {
       "path": "runtime-preview/src/inference/config/layer-partition-plan.d.ts",
@@ -33714,12 +33798,12 @@
     {
       "path": "runtime-preview/src/inference/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-candidate.json",
       "sizeBytes": 183117,
-      "hash": "sha256:abdf1844f7b0f3f377ff141d262aaf0d4c108dcb789506f50d964cdbfb76153c"
+      "hash": "sha256:20ec98d363407b973fa7badab9419086b8a4f0ab0663c2f50a8238f86dcd324b"
     },
     {
       "path": "runtime-preview/src/inference/config/runtime/profiles/qwen3-6-35b-a3b-q4_0-pooled-q8-common-diagnostic.json",
       "sizeBytes": 180113,
-      "hash": "sha256:c7e90b7abb73528932da6ae01d1d39cdfab276e2971db5b38853bfe03672dea8"
+      "hash": "sha256:de27a1fd23f676039b06111b7abd1085b36dd682dcb7baa49fedfe882decf297"
     },
     {
       "path": "runtime-preview/src/inference/config/runtime/profiles/qwen3-6-35b-a3b-route-f32-candidate.json",
@@ -40207,21 +40291,91 @@
       "hash": "sha256:66be3beb34c2c2603d27d558979749d19e93b3e084d80a9106a2b5858ab23479"
     },
     {
+      "path": "selection.js",
+      "sizeBytes": 2272,
+      "hash": "sha256:bc66e6be4b0ad9775dfdd53b114c02e7ea6e77aa3074770dde1b7b0eabd24e54"
+    },
+    {
       "path": "shared-run.js",
-      "sizeBytes": 28412,
-      "hash": "sha256:08895597cbc717e2eeb08dd844db89b38d147c65e5c1f2bccf569d19c97caf12"
+      "sizeBytes": 30043,
+      "hash": "sha256:e74db88fd947349e8a1fd979a0558b7db90725a0b5b9ce59374941b396ede1d9"
     },
     {
       "path": "site.css",
-      "sizeBytes": 3612,
-      "hash": "sha256:c6be0b9663d53b7634f6bb7f669d4a6b5a378530115381e07d6838c0c58bd7a1"
+      "sizeBytes": 17600,
+      "hash": "sha256:52bb490e659c6b27ad090f54ce444a94cae95f1f458ba1b99868fa0f5dc6f814"
     },
     {
       "path": "site.js",
-      "sizeBytes": 2702,
-      "hash": "sha256:b8a6a616ef9bb2a03fc8724c12d62ed1b0de09ba93f038e29218ed1b9318ea16"
+      "sizeBytes": 5546,
+      "hash": "sha256:dc876bcb0cf723a80faf96a3adce10f121225649e3f772285443070072612095"
+    },
+    {
+      "path": "sw.js",
+      "sizeBytes": 2133,
+      "hash": "sha256:ace823f4d6d521d2c7da00f27a4b67309aeb52b578e61a9af9f740a6474c862c"
+    },
+    {
+      "path": "views/concertina.js",
+      "sizeBytes": 3979,
+      "hash": "sha256:3c31b3c24756192524fc1db05b996cdd94f4e7546fdd877dae6b52561d2c5066"
+    },
+    {
+      "path": "views/faultline.js",
+      "sizeBytes": 6800,
+      "hash": "sha256:a5e849226e0889f0b043acfabba95064634a60413e46a4c5438c7665cd124574"
+    },
+    {
+      "path": "views/forest.js",
+      "sizeBytes": 4408,
+      "hash": "sha256:b3b66c77de1a6fd3334c1c49a8bc05378b1a7a8f602e0000eb2b175451fe30c3"
+    },
+    {
+      "path": "views/journey.js",
+      "sizeBytes": 3384,
+      "hash": "sha256:f56ae2235cf6741685a94cd51b459e94f17404b0607d3d64f35c072732451de0"
+    },
+    {
+      "path": "viz/dom.js",
+      "sizeBytes": 1527,
+      "hash": "sha256:b274c8b789512d610e134a382b3c9790b82fc1c3a6002f03061d797febf40c25"
+    },
+    {
+      "path": "viz/gap.js",
+      "sizeBytes": 2132,
+      "hash": "sha256:399081698f20a32e623639d9e4d8cf7bbdfc847bb7ddc9fb89a2b6e3f26d37bb"
+    },
+    {
+      "path": "viz/inspect.js",
+      "sizeBytes": 2704,
+      "hash": "sha256:c0573b46d25eddc77a0e28fcb8e7a611b142a0a0cbbdaeebbd5ce2cf06dbeffb"
+    },
+    {
+      "path": "viz/provenance.js",
+      "sizeBytes": 1808,
+      "hash": "sha256:bdfd7849770fa8e25704448d50c59c6d2ff0b28be13cc619d7fa9642c028cbac"
+    },
+    {
+      "path": "viz/ribbon.js",
+      "sizeBytes": 1587,
+      "hash": "sha256:dfb01fc339689e14cec8e6d2e853d9d3068a8a63094b3bd167e361e2f691c24d"
+    },
+    {
+      "path": "viz/scale.js",
+      "sizeBytes": 1728,
+      "hash": "sha256:f5babeb6b1ab55db181a14ceedf5f7b6053652bb1512e0d1ad829693ef85bdbc"
+    },
+    {
+      "path": "viz/timeline.js",
+      "sizeBytes": 1058,
+      "hash": "sha256:9607e19f3d57ed9bbd32a94343ba7bbc65d6644a836dd0baf3e967d7b31efb1d"
+    },
+    {
+      "path": "viz/track.js",
+      "sizeBytes": 1073,
+      "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
     }
   ],
-  "inputHash": "sha256:e56256a5f21678d91eaf2e9464cafef90418abb83103221cf0c2964c0da4f702",
-  "outputHash": "sha256:33f4dd1ada96857fc468fb87c9bff5abef2bcbbfaf68f3671ca7e8e348803c3a"
+  "inputHash": "sha256:5ed73b3edd11d863135b166412db08a4725367d92b9dac44b9b291eab3c4b659",
+  "outputHash": "sha256:c06d4dcb0253ce3f1ad0decfb8969ff4bda858ad7343f4cdb52b4a30ebe69dfe"
 }

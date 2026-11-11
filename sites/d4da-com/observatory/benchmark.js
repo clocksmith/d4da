@@ -96,7 +96,7 @@ function showStage({ stage, state, detail }) {
   text.textContent = li.dataset.label;
   if (detail) {
     const span = document.createElement('span');
-    span.className = 'detail';
+    span.className = 'site-detail';
     span.textContent = ` — ${detail}`;
     text.append(span);
   }
@@ -113,6 +113,8 @@ function showResult(evidence) {
   const title = { passed: 'Passed', 'not-eligible': 'Completed, but not a comparable result', failed: 'Did not complete' }[verdict.state];
   $('verdict').textContent = title;
   $('verdict').dataset.state = verdict.state;
+  // RD's status row: the border style says passed, not comparable or failed.
+  $('verdict-row').className = `status-row ${{ passed: 'ready', 'not-eligible': 'warn', failed: 'error' }[verdict.state] ?? ''}`;
   $('verdict-scope').textContent = verdict.state === 'passed'
     ? 'This is evidence about this device, browser and workload. It is a prototype protocol: the number is not a published score and is not ranked against other devices.'
     : '';
@@ -133,7 +135,7 @@ function showResult(evidence) {
   if (evidence.streaming) rows.push(['Streamed, one run', seconds(summary.streamingWallMs), millis(evidence.streaming.firstChunkMs), '']);
   table.tBodies[0].replaceChildren(...rows.map((cells) => {
     const tr = document.createElement('tr');
-    tr.append(...cells.map((cell) => { const td = document.createElement('td'); td.textContent = cell; return td; }));
+    tr.append(...cells.map((cell, column) => { const td = document.createElement('td'); td.textContent = cell; if (column > 0) td.className = 'site-num'; return td; }));
     return tr;
   }));
   const lines = [];

@@ -3,6 +3,8 @@
 // a pure function over that object. There is no page, no GPU and no Doppler
 // import, so a saved run can be opened, branched from and compared anywhere.
 
+import { differenceStrength } from './viz/scale.js';
+
 export const RUN_SCHEMA = 'doppler.observatory.run/v1';
 
 // Sampling settings a replay must repeat for its tokens to mean the same thing.
@@ -63,6 +65,19 @@ function packLayerOutputs(trace) {
 }
 
 // The vector one layer produced at one token position, or null when it was not saved.
+// A position counts through everything the model was given and then what it
+// answered, as the recorded layer outputs do. These convert to and from the
+// index of an answer token.
+export function sequencePosition(run, index) {
+  return (run.inputTokenIds?.length ?? 0) + index;
+}
+
+export function answerIndex(run, position) {
+  if (!Number.isInteger(position)) return null;
+  const index = position - (run.inputTokenIds?.length ?? 0);
+  return index >= 0 && index < run.tokens.length ? index : null;
+}
+
 export function layerVector(run, position, layer) {
   const saved = run.layerOutputs;
   if (!saved) return null;
@@ -110,6 +125,28 @@ function captureAccount(receipt) {
       unavailable: Object.keys(activity.unavailable ?? {}),
     } : null,
   };
+}
+
+// How much each layer changed the selected position's representation: the size
+// of the layer's output and its distance from the layer before, relative to
+// its own size. Measured outputs, a derived number. It says where the
+// representation moved most, not which layer produced the answer. A layer whose
+// output, or whose predecessor's, was not recorded has no change: null, not 0.
+export function layerChanges(run, position) {
+  const saved = run.layerOutputs;
+  if (!saved || !saved.positions.includes(position)) return null;
+  const rows = [];
+  let before = null;
+  for (let layer = 0; layer < saved.layers; layer++) {
+    const vector = layerVector(run, position, layer);
+    if (!vector) { rows.push({ layer, size: null, change: null }); before = null; continue; }
+    let size = 0; let moved = 0;
+    for (let i = 0; i < vector.length; i++) { size += vector[i] * vector[i]; if (before) { const d = vector[i] - before[i]; moved += d * d; } }
+    size = Math.sqrt(size);
+    rows.push({ layer, size, change: before && size > 0 ? Math.sqrt(moved) / size : null });
+    before = vector;
+  }
+  return rows;
 }
 
 // What a run recorded and left out, in sentences. Missing data is named, never smoothed over.
@@ -444,7 +481,7 @@ export function describeComparison(a, b, { tolerance = 1e-3 } = {}) {
           recorded: true,
           first: Boolean(first && first.position === position && first.layer === layer),
           // Log scale from 1e-7 (faint) to 1 (solid): differences span many orders of magnitude.
-          strength: value <= 0 ? 0 : Math.min(1, Math.max(0.06, (Math.log10(value) + 7) / 7)),
+          strength: differenceStrength(value),
           title: `${place(position)}, layer ${layer + 1}: ${value === 0 ? 'identical' : `${value.toExponential(1)} relative`}`,
         };
       }),

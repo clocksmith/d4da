@@ -1,4 +1,5 @@
-// The navigation shared by the pages of this site, and the links between them.
+// What the pages of this site share: the links between them, and the two
+// labels that say how a run was made.
 
 const PAGES = [
   // The front page: the demo's conversation and inspection, with run identity.
@@ -25,27 +26,83 @@ export function pageHref(id, flags, search = globalThis.location?.search ?? '') 
   return text ? `${href}?${text}` : href;
 }
 
-export function mountNav(current, flags) {
-  const nav = document.createElement('nav');
-  nav.className = 'site';
-  nav.setAttribute('aria-label', 'Sections');
-  const brand = document.createElement('span');
-  brand.className = 'brand';
-  brand.textContent = 'Doppler';
-  nav.append(brand);
-  for (const page of PAGES) {
+// Puts this site's pages at the front of the header's links (the demo's
+// `.app-links`, which every page has), and marks the current one.
+export function mountNav(current, flags, search) {
+  const nav = document.querySelector('nav.app-links');
+  if (!nav) return;
+  for (const old of nav.querySelectorAll('a[data-site-page]')) old.remove();
+  nav.prepend(...PAGES.map((page) => {
     const link = document.createElement('a');
-    link.href = pageHref(page.id, flags);
+    link.href = pageHref(page.id, flags, search);
+    link.dataset.sitePage = page.id;
     const preview = page.flag && flags?.[page.flag]?.source === 'preview';
     const off = page.flag && flags?.[page.flag] && !flags[page.flag].enabled;
     link.textContent = `${page.label}${preview || off ? ' (preview)' : ''}`;
     link.title = page.what;
     if (page.id === current) link.setAttribute('aria-current', 'page');
-    nav.append(link);
+    return link;
+  }));
+}
+
+// The two ways a run is made here, and the one label each carries on every page.
+// A benchmark measurement ran on the tier that records token IDs and wall time
+// only. An instrumented recording ran with inspection, which adds work.
+export const MODES = {
+  benchmark: { label: 'Benchmark measurement', what: 'Run without inspection: token IDs and wall time only. Its timings are speed measurements.', filled: true },
+  instrumented: { label: 'Instrumented recording', what: 'Recorded with inspection, which adds measurement work. Its timings are diagnostic, not speed measurements.', filled: false },
+};
+
+export function modeOf(run) {
+  return run?.timing?.representative ? 'benchmark' : 'instrumented';
+}
+
+export function modeBadge(mode) {
+  const { label, what, filled } = MODES[mode];
+  const badge = document.createElement('span');
+  badge.className = filled ? 'badge badge-filled' : 'badge';
+  badge.dataset.mode = mode;
+  badge.title = what;
+  badge.textContent = label;
+  return badge;
+}
+
+// Makes a table of records readable on a phone. There, site.css stacks each row
+// of a `.site-cards` table into a card of labelled values, so each cell has to
+// carry its column's heading. The roles keep it a table for assistive
+// technology once the browser no longer lays it out as one. A heading marked
+// data-card="title" leads its card; data-card="plain" is shown without a label.
+export function cardTable(table) {
+  table.classList.add('site-cards');
+  table.setAttribute('role', 'table');
+  for (const group of table.querySelectorAll('thead, tbody')) group.setAttribute('role', 'rowgroup');
+  const heads = [...table.tHead.rows[0].cells];
+  for (const head of heads) head.setAttribute('role', 'columnheader');
+  for (const row of table.rows) {
+    row.setAttribute('role', 'row');
+    if (row.parentNode === table.tHead) continue;
+    [...row.cells].forEach((cell, index) => {
+      cell.setAttribute('role', 'cell');
+      const head = heads[index];
+      if (head?.dataset.card) cell.dataset.card = head.dataset.card;
+      else if (head) cell.dataset.label = head.textContent.trim();
+      // A cell with nothing in it is left out of its card.
+      if (!cell.textContent.trim() && !cell.firstElementChild) { cell.replaceChildren(); return; }
+      if (cell.childNodes.length === 1 && cell.firstElementChild?.classList.contains('site-value')) return;
+      const value = document.createElement('div');
+      value.className = 'site-value';
+      value.append(...cell.childNodes);
+      cell.append(value);
+    });
   }
-  const note = document.createElement('span');
-  note.className = 'note';
-  note.textContent = 'Prototype. Nothing is uploaded.';
-  nav.append(note);
-  document.querySelector('main').prepend(nav);
+}
+
+// A bar for a share between 0 and 1, drawn like the demo's candidate bars.
+export function bar(share) {
+  const track = document.createElement('span');
+  track.className = 'site-bar';
+  const fill = document.createElement('span');
+  fill.style.width = `${Math.max(0, Math.min(1, Number.isFinite(share) ? share : 0)) * 100}%`;
+  track.append(fill);
+  return track;
 }

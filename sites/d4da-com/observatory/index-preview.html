@@ -178,10 +178,10 @@
     }
   </script>
   <meta name="robots" content="noindex">
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register = () => Promise.resolve(null);</script>
+  <script>if ('serviceWorker' in navigator) { const register = navigator.serviceWorker.register.bind(navigator.serviceWorker); navigator.serviceWorker.register = (url, options) => (String(url).endsWith('/demo/sw.js') ? Promise.resolve(null) : register(url, options)); }</script>
   <meta name="doppler-site-runtime" content="preview">
   <meta name="doppler-site-demo" content="4814d1a7ecd46de9a65d11ae4df1cb3a6c673db5">
-  <link rel="stylesheet" href="./merged.css">
+  <link rel="stylesheet" href="./site.css">
 </head>
 
 <body>

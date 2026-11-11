@@ -5,17 +5,23 @@
 import { loadFlags } from './flags.js';
 import { describeDevice } from './run.js';
 import { take } from './handoff.js';
-import { mountNav } from './site.js';
+import { MODES, cardTable, modeBadge, modeOf, mountNav } from './site.js';
 import { describeRuntime, loadRuntimeChoice, runtimeSwitch } from './runtimes.js';
-import { alternatives, compareRuns, createRun, forest, forkRequest, serializeRun, stepTimings, validateRun } from './shared-run.js';
+import { answerIndex, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
+import { createSelection } from './selection.js';
+import { $, h, ms, percent, visible, where } from './viz/dom.js';
+import { renderForest } from './views/forest.js';
+import { renderFaultline } from './views/faultline.js';
+import { renderConcertina } from './views/concertina.js';
+import { renderJourney } from './views/journey.js';
 
-const $ = (id) => document.getElementById(id);
+// Which run, compared run, token position and layer are being looked at. Every
+// view reads this and writes to it; none of them knows about another.
+const selection = createSelection();
 
 const state = {
   runs: [],
-  shownId: null,
-  otherId: null,
-  tokenIndex: null,
+  selection,
   device: null,
   choice: null, // which of this site's runtimes this visit uses
   runtime: null, // { dr, version, commit, channel, selection } once loaded
@@ -23,23 +29,9 @@ const state = {
   busy: false,
 };
 
-function h(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === 'on') for (const [event, handler] of Object.entries(value)) node.addEventListener(event, handler);
-    else if (key === 'data') Object.assign(node.dataset, value);
-    else if (value !== null && value !== undefined && value !== false) node[key] = value;
-  }
-  node.append(...children.filter((child) => child !== null && child !== undefined));
-  return node;
-}
-
-const percent = (value) => (Number.isFinite(value) ? `${(value * 100).toFixed(value >= 0.1 ? 0 : value >= 0.001 ? 1 : 2)}%` : 'not recorded');
-const ms = (value) => (Number.isFinite(value) ? `${value.toFixed(value < 10 ? 2 : 1)} ms` : 'not measured');
-const shown = () => state.runs.find((run) => run.id === state.shownId) ?? null;
-const other = () => state.runs.find((run) => run.id === state.otherId) ?? null;
-const visible = (text) => (text === null ? '(text not recorded)' : text === '' ? '(empty)' : text.replace(/\n/g, '⏎'));
-const where = (run) => [[run.environment.adapter?.vendor, run.environment.adapter?.architecture].filter(Boolean).join(' '), run.environment.runtimeVersion ? `Doppler ${run.environment.runtimeVersion}${run.environment.runtimeChannel === 'preview' ? ' preview' : ''}` : null].filter(Boolean).join(' · ') || 'not recorded';
+const shown = () => state.runs.find((run) => run.id === selection.get().runId) ?? null;
+const other = () => state.runs.find((run) => run.id === selection.get().compareRunId) ?? null;
+const showRun = (runId) => selection.select({ runId });
 
 function setBusy(busy, status = '') {
   state.busy = busy;
@@ -100,15 +92,11 @@ async function inspect(handle, prompt, options, parent = null) {
   });
 }
 
-async function record() {
-  const prompt = $('prompt').value.trim();
-  const maxTokens = Number($('max-tokens').value);
-  if (!prompt) { $('record-status').textContent = 'Write a prompt first.'; return; }
-  if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { $('record-status').textContent = 'Answer length must be between 2 and 256 tokens.'; return; }
+async function recordWith(modelId, prompt, maxTokens, captures) {
   setBusy(true, 'Loading the model…');
   try {
-    const handle = await ensureModel($('model').value);
-    const observation = observationFor({ layers: $('with-layers').checked, timing: $('with-timing').checked });
+    const handle = await ensureModel(modelId);
+    const observation = observationFor(captures);
     $('record-status').textContent = 'Running…';
     // Deterministic, so the same prompt gives the same run and two runs can be compared.
     const run = await inspect(handle, prompt, { ...observation, generation: { temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, presencePenalty: 0, maxTokens, useChatTemplate: true } });
@@ -117,6 +105,21 @@ async function record() {
   } catch (error) {
     setBusy(false, `Could not record: ${error.message}`);
   }
+}
+
+function record() {
+  const prompt = $('prompt').value.trim();
+  const maxTokens = Number($('max-tokens').value);
+  if (!prompt) { $('record-status').textContent = 'Write a prompt first.'; return; }
+  if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { $('record-status').textContent = 'Answer length must be between 2 and 256 tokens.'; return; }
+  return recordWith($('model').value, prompt, maxTokens, { layers: $('with-layers').checked, timing: $('with-timing').checked });
+}
+
+// A gap offers this: the same prompt and model again, keeping what the run
+// already recorded and adding what it lacked. The result is a new run.
+function recordAgain(run, { timing = false, layers = false }) {
+  if (!run.model.modelId || !run.prompt) { $('record-status').textContent = 'This run did not keep its model or prompt, so it cannot be recorded again.'; return; }
+  return recordWith(run.model.modelId, run.prompt, run.sampling?.maxTokens ?? run.tokens.length, { layers: layers || Boolean(run.layerOutputs), timing: timing || Boolean(run.timing.gpu) });
 }
 
 async function branch(run, index, tokenId) {
@@ -145,7 +148,7 @@ async function branch(run, index, tokenId) {
 
 function addRun(run, { show }) {
   if (!state.runs.some((existing) => existing.id === run.id)) state.runs.push(run);
-  if (show || !state.shownId) { state.shownId = run.id; state.tokenIndex = null; }
+  if (show || !selection.get().runId) selection.select({ runId: run.id });
   render();
 }
 
@@ -161,7 +164,7 @@ async function openFiles(files) {
   for (const file of files) {
     try {
       const run = validateRun(JSON.parse(await file.text()));
-      addRun(run, { show: opened === 0 && !state.shownId });
+      addRun(run, { show: opened === 0 && !selection.get().runId });
       opened++;
     } catch (error) {
       problems.push(`${file.name}: ${error instanceof SyntaxError ? 'This file is not JSON.' : error.message}`);
@@ -176,19 +179,24 @@ async function openFiles(files) {
 function renderRuns() {
   $('runs-empty').hidden = state.runs.length > 0;
   $('runs').hidden = state.runs.length === 0;
+  $('runs-scroll').hidden = state.runs.length === 0;
   $('runs').tBodies[0].replaceChildren(...state.runs.map((run) => {
     const has = [run.tokens.some((t) => t.candidates) ? 'alternatives' : null, run.layerOutputs ? 'layer outputs' : null, run.timing.gpu ? 'GPU timing' : null].filter(Boolean).join(', ') || 'answer only';
     const parent = run.parent ? state.runs.find((candidate) => candidate.id === run.parent.runId) : null;
     const origin = run.parent ? `branch of ${parent ? parent.id.slice(4, 10) : 'a run that is not open'} at token ${run.parent.index + 1}` : 'recorded';
-    return h('tr', {},
-      h('td', {}, h('input', { type: 'radio', name: 'shown', checked: run.id === state.shownId, ariaLabel: `Show ${run.id}`, on: { change: () => { state.shownId = run.id; state.tokenIndex = null; if (state.otherId === run.id) state.otherId = null; render(); } } })),
-      h('td', {}, h('input', { type: 'checkbox', checked: run.id === state.otherId, disabled: run.id === state.shownId, ariaLabel: `Compare with ${run.id}`, on: { change: (event) => { state.otherId = event.target.checked ? run.id : null; render(); } } })),
-      h('td', {}, h('code', {}, run.id.slice(4, 10)), ` · ${run.tokens.length} tokens · ${origin}`, h('br'), h('span', { className: 'muted' }, `${run.model.modelId ?? 'model not recorded'} · ${run.createdAt.replace('T', ' ').slice(0, 19)} UTC`)),
-      h('td', {}, where(run)),
+    const chosen = selection.get();
+    const isShown = run.id === chosen.runId;
+    return h('tr', { data: { run: run.id } },
+      h('td', {}, h('button', { className: 'btn btn-small', type: 'button', ariaPressed: String(isShown), ariaLabel: `Show run ${run.id.slice(4, 10)}`, data: { action: 'show' }, on: { click: () => showRun(run.id) } }, isShown ? 'Shown' : 'Show')),
+      h('td', {}, h('input', { type: 'checkbox', checked: run.id === chosen.compareRunId, disabled: isShown, ariaLabel: `Compare with run ${run.id.slice(4, 10)}`, on: { change: (event) => selection.select({ compareRunId: event.target.checked ? run.id : null }) } })),
+      h('td', {}, h('code', {}, run.id.slice(4, 10)), ` · ${run.tokens.length} tokens · ${origin}`, h('span', { className: 'demo-note' }, `${run.model.modelId ?? 'model not recorded'} · ${run.createdAt.replace('T', ' ').slice(0, 19)} UTC`)),
+      // How the run was made is on every row: a speed measurement or an instrumented recording.
+      h('td', {}, modeBadge(modeOf(run)), h('span', { className: 'demo-note' }, where(run))),
       h('td', {}, has),
-      h('td', {}, h('button', { className: 'secondary small', on: { click: () => save(run) } }, 'Save')),
+      h('td', {}, h('button', { className: 'btn btn-small', type: 'button', on: { click: () => save(run) } }, 'Save')),
     );
   }));
+  cardTable($('runs'));
 }
 
 function renderRun() {
@@ -197,6 +205,8 @@ function renderRun() {
   if (!run) return;
   const sampling = run.sampling ?? {};
   $('run-title').textContent = `Run ${run.id.slice(4, 10)}`;
+  const mode = modeOf(run);
+  $('run-mode').replaceChildren(modeBadge(mode), h('span', { className: 'demo-note' }, MODES[mode].what));
   const facts = [
     ['Prompt', run.prompt || 'not recorded'],
     ['Model', `${run.model.modelId ?? 'not recorded'}${run.model.manifestHash ? ` · files ${run.model.manifestHash.slice(7, 19)}…` : ''}`],
@@ -210,153 +220,44 @@ function renderRun() {
 
   const hasProbabilities = run.tokens.some((token) => token.probability !== null);
   $('answer-key').textContent = hasProbabilities
-    ? 'Shading shows how sure the model was of each token: green for 90% or more, yellow for 50–90%, red below 50%. Select a token to see what else it could have said.'
+    ? 'The line under each token shows how sure the model was of it: blue where it was sure, shading to red where it was not. Select a token to see what else it could have said.'
     : 'This run recorded the answer only, without probabilities or alternatives.';
-  $('answer').replaceChildren(...run.tokens.map((token) => h('button', {
-    className: 'token',
-    type: 'button',
-    ariaPressed: String(token.index === state.tokenIndex),
-    title: token.probability === null ? `Token ${token.index + 1}` : `Token ${token.index + 1} · ${percent(token.probability)}`,
-    data: { sure: token.probability === null ? 'unknown' : token.probability >= 0.9 ? 'sure' : token.probability >= 0.5 ? 'likely' : 'unsure', index: token.index },
-    on: { click: () => { state.tokenIndex = token.index; render(); } },
-  }, token.text ?? `[${token.tokenId}]`)));
-  if (!run.tokens.some((token) => token.text !== null)) $('answer').append(h('p', { className: 'muted' }, run.outputText));
+  // The demo's own token chips: the same underline, from the same numbers.
+  const picked = answerIndex(run, selection.get().position);
+  const known = (token) => (token && token.probability !== null ? token.probability : null);
+  $('answer').replaceChildren(...run.tokens.map((token, position) => {
+    const probability = known(token);
+    const near = (offset) => known(run.tokens[position + offset]) ?? probability ?? 0.5;
+    const text = token.text ?? `[${token.tokenId}]`;
+    const space = !text.trim();
+    return h('button', {
+      className: ['token-chip', space ? 'token-chip--space' : '', probability === null ? 'token-chip--unavailable' : '', token.index === picked ? 'is-selected' : ''].filter(Boolean).join(' '),
+      type: 'button',
+      ariaPressed: String(token.index === picked),
+      title: probability === null ? `Token ${token.index + 1}` : `Token ${token.index + 1} · ${percent(probability)}`,
+      style: `--token-surprisal: ${probability === null ? 0.5 : 1 - probability}; --token-gradient-start: ${1 - (near(-1) + (probability ?? 0.5)) / 2}; --token-gradient-end: ${1 - (near(1) + (probability ?? 0.5)) / 2}`,
+      data: { index: token.index },
+      on: { click: () => selection.select({ position: sequencePosition(run, token.index) }) },
+    }, space && text.includes('\n') ? `↵${text}` : text);
+  }));
+  if (!run.tokens.some((token) => token.text !== null)) $('answer').append(h('p', { className: 'demo-note' }, run.outputText));
 
-  renderTokenPanel(run);
-  renderForest(run);
-  renderTiming(run);
-}
-
-function renderTokenPanel(run) {
-  const index = state.tokenIndex;
-  const view = index === null ? null : alternatives(run, index, state.runs);
-  $('token-panel').hidden = index === null;
-  if (index === null) return;
-  const token = run.tokens[index];
-  $('token-title').textContent = `At answer token ${index + 1}: "${visible(token.text)}"`;
-  $('token-note').textContent = '';
-  const body = $('candidates').tBodies[0];
-  if (!view) { body.replaceChildren(); $('token-note').textContent = 'This run did not record alternatives for its tokens.'; return; }
+  // The views of this run. Each composes shared pieces and reads the selection.
   const canRun = Boolean(state.runtime) && !state.busy;
-  const why = state.runtime ? '' : (state.device?.webgpu === 'available' ? 'The Doppler runtime did not load, so a branch cannot be run here.' : 'Continuing from a different token needs a GPU, which this browser does not provide. Saved branches still open.');
-  body.replaceChildren(...view.candidates.map((candidate) => h('tr', {},
-    h('td', {}, h('code', {}, visible(candidate.text))),
-    h('td', { className: 'num' }, percent(candidate.probability)),
-    h('td', {}, h('span', { className: 'bar', style: `width: ${Math.max(1, Math.round(candidate.probability * 160))}px` })),
-    h('td', {}, candidate.state === 'taken' ? 'taken by this run'
-      : candidate.state === 'run' ? h('button', { className: 'secondary small', on: { click: () => { state.shownId = candidate.branchRunId; state.tokenIndex = null; render(); } } }, 'Show this branch')
-        : h('button', { className: 'small', disabled: !canRun, title: why, on: { click: () => branch(run, index, candidate.tokenId) } }, 'Continue from here')),
-  )), h('tr', {},
-    h('td', { className: 'muted' }, `every other token (${view.candidates.length} are listed)`),
-    h('td', { className: 'num muted' }, percent(view.unlistedProbability)),
-    h('td', {}, h('span', { className: 'bar', style: `width: ${Math.max(1, Math.round(view.unlistedProbability * 160))}px` })),
-    h('td', { className: 'muted' }, 'not listed, so not available to continue from'),
-  ));
-  const notRun = view.candidates.filter((candidate) => candidate.state === 'not-run').length;
-  $('token-note').textContent = [notRun ? `${notRun} listed alternative${notRun === 1 ? ' has' : 's have'} not been run: what would follow is unknown until it is.` : '', why].filter(Boolean).join(' ');
-}
-
-function renderForest(run) {
-  // Show the whole tree this run belongs to, from its root.
-  let root = run;
-  for (let parent; root.parent && (parent = state.runs.find((candidate) => candidate.id === root.parent.runId)); root = parent);
-  const draw = (node) => h('li', {},
-    node.run.parent ? h('span', { className: 'muted' }, `at token ${node.run.parent.index + 1}, "${visible(node.run.parent.tokenText)}"${Number.isFinite(node.run.parent.probability) ? ` (${percent(node.run.parent.probability)})` : ''} instead: `) : null,
-    node.run.id === run.id ? h('strong', {}, node.run.outputText || '(no text)') : h('a', { href: '#', on: { click: (event) => { event.preventDefault(); state.shownId = node.run.id; state.tokenIndex = null; render(); } } }, node.run.outputText || '(no text)'),
-    node.branches.length ? h('ul', { className: 'forest' }, ...node.branches.map(draw)) : null,
-  );
-  const tree = forest(root, state.runs);
-  $('forest').replaceChildren(draw(tree));
-  $('forest-note').textContent = root.parent
-    ? 'This run continues a run that is not open here, so the tree starts at this branch.'
-    : tree.branches.length ? 'Each branch replays the exact tokens before its fork, puts a different token there, and lets the model continue.'
-      : 'No branches yet. Select a token in the answer and continue from one of its alternatives.';
-}
-
-function renderTiming(run) {
-  const timing = stepTimings(run);
-  $('timing').hidden = !timing.available;
-  $('kernels').hidden = !timing.available;
-  if (!timing.available) { $('timing-note').textContent = timing.reason; return; }
-  const total = timing.steps.reduce((sum, step) => sum + step.totalMs, 0);
-  const longest = Math.max(...timing.steps.map((step) => step.totalMs));
-  $('timing-note').textContent = `GPU time measured for ${timing.steps.length} decode steps: ${ms(total)} in all`
-    + `${Number.isFinite(timing.decodeWallMs) ? `, inside ${ms(timing.decodeWallMs)} of wall time for decoding` : ''}. `
-    + `Reading the prompt: ${timing.prefillGpuMs === null ? 'not measured on the GPU by this runtime' : ms(timing.prefillGpuMs)}. Timing itself adds work, so these are not benchmark numbers.`;
-  $('timing').tBodies[0].replaceChildren(...timing.steps.map((step) => h('tr', {},
-    h('td', {}, String(step.step)),
-    h('td', {}, h('code', {}, visible(step.tokenText))),
-    h('td', { className: 'num' }, ms(step.totalMs)),
-    h('td', {}, h('span', { className: 'bar', style: `width: ${Math.max(1, Math.round(step.totalMs / longest * 220))}px` })),
-  )));
-  $('kernels').tBodies[0].replaceChildren(...timing.kernels.slice(0, 12).map((kernel) => h('tr', {},
-    h('td', {}, h('code', {}, kernel.name)),
-    h('td', { className: 'num' }, ms(kernel.ms)),
-    h('td', { className: 'num' }, percent(kernel.ms / total)),
-  )));
-}
-
-function renderCompare() {
-  const a = shown();
-  const b = other();
-  $('compare-view').hidden = !a || !b;
-  if (!a || !b) return;
-  const tolerance = Number($('tolerance').value);
-  const result = compareRuns(a, b, { tolerance: Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 1e-3 });
-  $('compare-title').textContent = `Compare run ${a.id.slice(4, 10)} with run ${b.id.slice(4, 10)}`;
-  $('compare-blockers').replaceChildren(...result.blockers.map((text) => h('li', {}, text)));
-  $('circumstances').hidden = result.circumstances.length === 0;
-  const text = (value) => (value === null ? 'not recorded' : typeof value === 'object' ? Object.values(value).filter(Boolean).join(' ') : String(value));
-  $('circumstances').tBodies[0].replaceChildren(...result.circumstances.map((row) => h('tr', {}, h('td', {}, row.field), h('td', {}, text(row.a)), h('td', {}, text(row.b)))));
-  $('compare-layers').hidden = true;
-  $('compare-layers-note').textContent = '';
-  $('compare-tokens').textContent = '';
-  if (!result.comparable) {
-    $('compare-verdict').textContent = 'These two runs are not the same question, so they cannot be compared.';
-    return;
-  }
-  const { tokens, layers } = result;
-  $('compare-verdict').textContent = tokens.firstDifference === null && !layers?.firstAboveTolerance
-    ? 'No difference observed.'
-    : 'The runs differ.';
-  $('compare-tokens').textContent = tokens.firstDifference === null
-    ? `Both runs produced the same ${tokens.lengths[0]} tokens.`
-    : `The answers first differ at token ${tokens.firstDifference + 1}: "${visible(tokens.a?.text ?? null)}" (${percent(tokens.a?.probability ?? null)}) in the shown run, "${visible(tokens.b?.text ?? null)}" (${percent(tokens.b?.probability ?? null)}) in the other.`;
-  if (!layers) { $('compare-layers-note').textContent = result.layersUnavailable; return; }
-  $('compare-layers').hidden = false;
-  const first = layers.firstAboveTolerance;
-  const promptLength = a.inputTokenIds.length;
-  const place = (position) => (position < promptLength ? `input token ${position + 1}` : `answer token ${position - promptLength + 1}`);
-  $('compare-first').textContent = first
-    ? `First observed difference: layer ${first.layer + 1} at ${place(first.position)}, ${first.relative.toExponential(1)} relative.`
-    : layers.firstNonzero
-      ? `Nothing above ${layers.tolerance}. The first difference of any size is at layer ${layers.firstNonzero.layer + 1}, ${place(layers.firstNonzero.position)}: ${layers.firstNonzero.relative.toExponential(1)} relative.`
-      : 'Every compared layer output is identical.';
-  $('compare-layers-note').textContent = `${layers.positions.length} token positions × ${layers.layerCount} layers compared`
-    + `${tokens.firstDifference === null ? '' : ', up to the last position where both runs were given the same tokens'}`
-    + `${layers.unrecorded ? `; ${layers.unrecorded} cells were not recorded in one of the runs and are hatched` : ''}.`;
-  const heatRows = [h('tr', {}, h('th', {}, ''), ...layers.positions.map((position) => h('th', { title: place(position) }, position < promptLength ? `i${position + 1}` : `a${position - promptLength + 1}`)))];
-  for (let layer = 0; layer < layers.layerCount; layer++) {
-    heatRows.push(h('tr', {}, h('th', {}, `layer ${layer + 1}`), ...layers.positions.map((position, p) => {
-      const value = layers.relative[p][layer];
-      if (value === null) return h('td', { className: 'none', title: `${place(position)}, layer ${layer + 1}: not recorded` });
-      // Log scale from 1e-7 (faint) to 1 (solid): differences span many orders of magnitude.
-      const strength = value <= 0 ? 0 : Math.min(1, Math.max(0.06, (Math.log10(value) + 7) / 7));
-      return h('td', {
-        className: first && first.position === position && first.layer === layer ? 'first' : '',
-        style: `background: rgba(var(--heat), ${strength.toFixed(2)})`,
-        title: `${place(position)}, layer ${layer + 1}: ${value === 0 ? 'identical' : `${value.toExponential(1)} relative`}`,
-      });
-    })));
-  }
-  $('heat').tBodies[0].replaceChildren(...heatRows);
+  const why = state.runtime ? '' : (state.device?.webgpu === 'available' ? 'The Doppler runtime did not load, so nothing can be run here.' : 'Running the model needs a GPU, which this browser does not provide. Saved runs and branches still open.');
+  const context = { run, other: other(), runs: state.runs, selection, canRun, why, actions: { showRun, branch, recordAgain } };
+  renderForest(context);
+  renderJourney(context);
+  renderConcertina(context);
 }
 
 function render() {
   renderRuns();
   renderRun();
-  renderCompare();
+  renderFaultline({ run: shown(), other: other(), selection });
 }
+
+selection.subscribe(render);
 
 // --------------------------------------------------------------------- boot
 
@@ -369,9 +270,11 @@ async function boot() {
     $('gate').textContent = 'Experimental views are switched off. To preview this one, add ?preview=views.experimental to the address.';
     return;
   }
-  $('app').hidden = false;
+  for (const section of document.querySelectorAll('[data-gated]')) section.hidden = false;
+  // The file input is hidden; its button opens it, as the demo's file buttons do.
+  $('open-button').addEventListener('click', () => $('open').click());
   $('open').addEventListener('change', (event) => openFiles([...event.target.files]));
-  $('tolerance').addEventListener('input', renderCompare);
+  $('tolerance').addEventListener('input', render);
   $('record').addEventListener('click', record);
   globalThis.__DOPPLER_EXPLORER__ = state;
   // A benchmark answer opened from the Run page arrives as a run, like any saved one.

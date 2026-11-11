@@ -4,7 +4,7 @@ import { loadFlags } from './flags.js';
 import { validateProtocol } from './protocol.js';
 import { compareResults, readResult } from './results.js';
 import { give, take } from './handoff.js';
-import { mountNav, pageHref } from './site.js';
+import { bar, cardTable, mountNav, pageHref } from './site.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { protocol: null, flags: null, results: [] };
@@ -24,6 +24,8 @@ const rate = (value) => (Number.isFinite(value) ? `${value.toFixed(1)} tokens/s`
 const seconds = (value) => (Number.isFinite(value) ? `${(value / 1000).toFixed(2)} s` : 'not measured');
 const millis = (value) => (Number.isFinite(value) ? `${value.toFixed(0)} ms` : 'not measured');
 const VERDICTS = { passed: 'Passed', 'not-eligible': 'Not comparable', failed: 'Did not complete', 'other-protocol': 'Other protocol version' };
+// RD's status badge: the border style says passed, a warning, or failed.
+const VERDICT_STYLE = { passed: 'ready', 'not-eligible': 'warn', failed: 'error', 'other-protocol': 'warn' };
 
 function add(value) {
   const result = readResult(value);
@@ -49,6 +51,7 @@ function render() {
   const any = view.rows.length > 0;
   $('empty').hidden = any;
   $('results').hidden = !any;
+  $('results-scroll').hidden = !any;
   $('clear').hidden = !any;
   $('summary').textContent = any ? `${view.rows.length} result${view.rows.length === 1 ? '' : 's'} opened, ${view.eligible} passing ${state.protocol.id} ${state.protocol.version}.` : '';
   const longest = Math.max(1, ...view.rows.map((row) => row.relativeDecodeRate ?? 0));
@@ -56,18 +59,19 @@ function render() {
     const s = row.summary;
     const relative = row.relativeDecodeRate;
     return h('tr', { data: { comparable: String(row.comparable), state: row.state } },
-      h('td', { className: 'wrap', title: row.userAgent ?? '' }, h('strong', {}, row.adapter), h('br'), row.browser, h('br'), h('span', { className: 'muted' }, `${row.startedAt.replace('T', ' ').slice(0, 16)} UTC${row.runId ? ` · run ${row.runId.slice(4, 10)}` : ''}`)),
-      h('td', {}, row.runtime, row.previewRuntime ? [' ', h('span', { className: 'tag', title: 'An unqualified preview build' }, 'preview')] : null, h('br'), h('span', { className: 'muted' }, row.protocol)),
-      h('td', {}, h('span', { className: 'verdict', data: { state: row.state }, style: 'font-size: 1rem' }, VERDICTS[row.state])),
-      h('td', { className: 'num' }, s ? rate(s.warmDecodeTokensPerSecond) : ''),
-      h('td', { className: 'num' }, relative === null ? '' : [index === view.basisIndex ? 'the basis ' : `${relative.toFixed(2)}× `, h('span', { className: 'bar', style: `width: ${Math.max(2, Math.round(relative / longest * 90))}px` })]),
-      h('td', { className: 'num' }, s ? millis(s.warmTimeToFirstTokenMs) : ''),
-      h('td', { className: 'num' }, s ? seconds(s.warmWallMs) : ''),
-      h('td', { className: 'num' }, s ? seconds(s.coldWallMs) : ''),
-      h('td', { className: 'num' }, Number.isFinite(row.loadMs) ? `${seconds(row.loadMs)}${row.modelWasSaved === false ? ' with download' : ''}` : ''),
-      h('td', {}, state.results[index].run ? h('button', { className: 'secondary small', on: { click: () => { give('run', state.results[index].run); location.href = pageHref('explore', state.flags); } } }, 'Explore') : null),
+      h('td', { className: 'site-wrap', title: row.userAgent ?? '' }, h('strong', {}, row.adapter), h('div', {}, row.browser), h('span', { className: 'demo-note' }, `${row.startedAt.replace('T', ' ').slice(0, 16)} UTC${row.runId ? ` · run ${row.runId.slice(4, 10)}` : ''}`)),
+      h('td', {}, row.runtime, row.previewRuntime ? [' ', h('span', { className: 'tag', title: 'An unqualified preview build' }, 'preview')] : null, h('span', { className: 'demo-note' }, row.protocol)),
+      h('td', {}, h('span', { className: `status-badge ${VERDICT_STYLE[row.state] ?? ''}`, data: { state: row.state } }, VERDICTS[row.state])),
+      h('td', { className: 'site-num' }, s ? rate(s.warmDecodeTokensPerSecond) : ''),
+      h('td', { className: 'site-num' }, relative === null ? '' : [index === view.basisIndex ? 'the basis ' : `${relative.toFixed(2)}× `, bar(relative / longest)]),
+      h('td', { className: 'site-num' }, s ? millis(s.warmTimeToFirstTokenMs) : ''),
+      h('td', { className: 'site-num' }, s ? seconds(s.warmWallMs) : ''),
+      h('td', { className: 'site-num' }, s ? seconds(s.coldWallMs) : ''),
+      h('td', { className: 'site-num' }, Number.isFinite(row.loadMs) ? [seconds(row.loadMs), row.modelWasSaved === false ? h('span', { className: 'demo-note' }, 'with download') : null] : ''),
+      h('td', {}, state.results[index].run ? h('button', { className: 'btn btn-small', type: 'button', on: { click: () => { give('run', state.results[index].run); location.href = pageHref('explore', state.flags); } } }, 'Explore') : null),
     );
   }));
+  cardTable($('results'));
   const excluded = view.rows.filter((row) => !row.comparable);
   $('reasons-section').hidden = excluded.length === 0;
   $('reasons').replaceChildren(...excluded.map((row) => h('li', {}, h('strong', {}, `${row.adapter}, ${row.browser}: `), row.reasons.join(' '))));
@@ -91,6 +95,8 @@ async function boot() {
     return;
   }
   mountNav('compare', state.flags);
+  // The file input is hidden; its button opens it, as the demo's file buttons do.
+  $('open-button').addEventListener('click', () => $('open').click());
   $('open').addEventListener('change', (event) => openFiles([...event.target.files]));
   $('clear').addEventListener('click', () => { state.results = []; $('open-status').textContent = ''; render(); });
   const handed = take('result');
