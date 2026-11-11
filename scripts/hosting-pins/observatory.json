@@ -22087,13 +22087,13 @@
     },
     {
       "path": "index-preview.html",
-      "sizeBytes": 30831,
-      "hash": "sha256:6835a0345f36d563d6813d4eacc2429b0ae8547dda32d3cbc38f867989c7eddb"
+      "sizeBytes": 31388,
+      "hash": "sha256:64eb25e17eaadde95ccb3c9721798f432b2ea64c700d6d40991eefe7732fe843"
     },
     {
       "path": "index.html",
-      "sizeBytes": 30785,
-      "hash": "sha256:62efc2f21aeab7ae9e051e7dfc43dc064e89a7e120ed7687e46a145e22fac8cd"
+      "sizeBytes": 31342,
+      "hash": "sha256:2b557b3a507618cdd154d8366d7fee41f6863f53573ede70b43b314768ab24b0"
     },
     {
       "path": "merged.js",
@@ -22103,7 +22103,7 @@
     {
       "path": "offline-shell.json",
       "sizeBytes": 44259,
-      "hash": "sha256:744c5c9d345c1e027a1b875c29c32a418b5eb58a7d2254c8abf879fd773c56ff"
+      "hash": "sha256:4b9475675e1067c04fbac7e6740b7bb7f42392872920bb3048c529fbcbdab28a"
     },
     {
       "path": "protocol.js",
@@ -40377,5 +40377,5 @@
     }
   ],
   "inputHash": "sha256:5ed73b3edd11d863135b166412db08a4725367d92b9dac44b9b291eab3c4b659",
-  "outputHash": "sha256:c06d4dcb0253ce3f1ad0decfb8969ff4bda858ad7343f4cdb52b4a30ebe69dfe"
+  "outputHash": "sha256:3f5443f7c8c9aaaf720fa5bcac21a055b27bedf4c8b038e2c7f67a8488fa5b04"
 }
