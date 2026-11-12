@@ -93,7 +93,9 @@ async function adopt(receipt) {
   // that recording is this answer, the run carries it, so a saved run can bring
   // the grids back. A recording that could not be packed is left out, and said so.
   if (sameAnswer) {
-    try { run.activityRecording = encodeRecording(open); }
+    // The encoded recording carries the activity trace the detailed views read, so
+    // the run does not also hold a second, unencoded copy of it.
+    try { run.activityRecording = encodeRecording(open); run.activityTrace = null; }
     catch (error) { site.problems.push(`Run ${short(run)} could not keep its activity recording: ${error.message}`); }
     // A recording is tens of megabytes. Only the most recent answers made here keep
     // theirs; an older one says it was let go. Save a run to keep its grids for good.
@@ -195,7 +197,10 @@ function showGrids(run) {
 // because that recording is tens of megabytes.
 async function save(run, { grids = false } = {}) {
   try {
-    const text = serializeRun(grids ? run : { ...run, activityRecording: null });
+    // A plain run file carries the answer, not the detailed activity: neither the
+    // encoded grids nor the activity trace the detailed views read. Both stay in
+    // the file saved with grids.
+    const text = serializeRun(grids ? { ...run, activityTrace: run.activityRecording ? null : run.activityTrace } : { ...run, activityRecording: null, activityTrace: null });
     const saved = await offerDownload(text, `doppler-${run.id}${grids ? '-with-grids' : ''}.json`, { compress: grids });
     $('site-open-status').textContent = `Saved ${saved.name}, ${(saved.bytes / 2 ** 20).toFixed(1)} MB${grids ? ', with its activity grids' : run.activityRecording ? ', without its activity grids' : ''}.`;
   } catch (error) {
@@ -324,10 +329,10 @@ function mount() {
     h('details', { className: 'demo-disclosure', open: true },
       h('summary', {}, 'Runs'),
       h('div', { className: 'demo-disclosure-body' },
-        h('p', { className: 'demo-note' }, 'Every answer, branch and opened recording on this page is a run with its own id. The id ties an answer to its settings, the hardware and runtime that produced it, what was recorded, and the run it branched from. Runs are files: nothing is stored or sent. A saved run opens on any device and at any address. A model saved by this browser belongs to this address only; at another address it is downloaded again.'),
+        h('p', { className: 'demo-note' }, 'Each answer, branch and opened recording is a run. Runs are files; nothing is stored or sent.'),
         h('p', { id: 'site-mode-note', className: 'demo-note' },
-          `Runtime: ${runtime ? describeRuntime(runtime) : 'not identified'}. Answers on this page are recorded with inspection, which adds measurement work. For a speed measurement use `,
-          h('a', { href: pageHref('run', site.flags, site.search) }, 'Benchmark'), ', which runs one fixed workload without it.'),
+          `Runtime: ${runtime ? describeRuntime(runtime) : 'not identified'}. Recorded with inspection, so timings are diagnostic. For speed use `,
+          h('a', { href: pageHref('run', site.flags, site.search) }, 'Benchmark'), '.'),
         runtime?.preview ? h('p', { id: 'site-runtime-notice', className: 'status-row warn', attrs: { role: 'status' } }, `Preview runtime. ${runtime.notice}`) : null,
         h('p', { id: 'site-runs-empty', className: 'demo-note' }, 'No runs yet. Send a message, or open a saved run.'),
         h('div', { className: 'site-scroll' }, h('table', { id: 'site-runs-table', hidden: true },

@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "2676b3c41cc8b7155d2c61926b91a96e95aacbd9"
+      "revision": "50c76b40c506959f0e3a7ae79ed4cea3108b931c"
     },
     {
       "repo": "doppler",
@@ -21929,8 +21929,8 @@
     {
       "repo": "observatory",
       "path": "public/merged.js",
-      "sizeBytes": 26597,
-      "hash": "sha256:a2363538ac57f1239c258bde0ecde8d4fb66aa6ed6d1f5461a572c52e517a83f"
+      "sizeBytes": 26666,
+      "hash": "sha256:ba397710ea7e4bcfc962d950c3e5f8bdb1eb433da5b411728bd974c04bb033db"
     },
     {
       "repo": "observatory",
@@ -22198,13 +22198,13 @@
     },
     {
       "path": "merged.js",
-      "sizeBytes": 26597,
-      "hash": "sha256:a2363538ac57f1239c258bde0ecde8d4fb66aa6ed6d1f5461a572c52e517a83f"
+      "sizeBytes": 26666,
+      "hash": "sha256:ba397710ea7e4bcfc962d950c3e5f8bdb1eb433da5b411728bd974c04bb033db"
     },
     {
       "path": "offline-shell.json",
       "sizeBytes": 44497,
-      "hash": "sha256:e3ba435dc06db6521ca2ffc8f0a702d159b9271dd3871e6830c56f3a388dcb15"
+      "hash": "sha256:9bc4292b1f72b52051374374f235b220b2dfff3fb90266312ac0d046d407b098"
     },
     {
       "path": "projection-contract.js",
@@ -40552,6 +40552,6 @@
       "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
     }
   ],
-  "inputHash": "sha256:cc7d274d3855760100b5c259127ac79aae00cb7f38ce9583dbee12f3998fc416",
-  "outputHash": "sha256:cde0f8d02327f5ccba78c2ca830668956abeb5055c8009a00f1f4cabd770903f"
+  "inputHash": "sha256:8516d4634f8c57d033f46435b010f22e5cf80d5e8f3e20d2149d00a6b924f94d",
+  "outputHash": "sha256:800ec4f015860698a905cf47b1c7694b8dd7439b295cf673b2ea066609d4e819"
 }
