@@ -4,8 +4,8 @@
   "qualified": false,
   "notice": "A preview build of the Doppler runtime for the Observatory prototype. It is not the published package of the same version number and has not been qualified.",
   "runtime": {
-    "sourceCommit": "ceb844fdf51852beac14c4866d632bb0326a51b3",
+    "sourceCommit": "a542a64f90845873678d563c187dd1287eb32b7c",
     "version": "0.7.3",
-    "label": "0.7.3"
+    "label": "0.7.3 plus 4 commits"
   }
 }

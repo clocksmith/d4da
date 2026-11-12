@@ -8,7 +8,7 @@
     },
     {
       "repo": "doppler",
-      "revision": "ceb844fdf51852beac14c4866d632bb0326a51b3"
+      "revision": "a542a64f90845873678d563c187dd1287eb32b7c"
     }
   ],
   "recipe": [
@@ -10997,8 +10997,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/pipeline-cache.js",
-      "sizeBytes": 16325,
-      "hash": "sha256:b80a9fcb1ee95fe215847db8e9b9db9a20957466d2d9b4b290fd33a8f476f67c"
+      "sizeBytes": 16622,
+      "hash": "sha256:75811434baa24cd7d4c5a3f82c9989cb6f9c215fbcb071ab654a31d1d6d22b5d"
     },
     {
       "repo": "doppler",
@@ -11615,8 +11615,20 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/shader-cache.js",
-      "sizeBytes": 9294,
-      "hash": "sha256:a1635a52420b384d2d2355277d13684d86ce9e4b3b6dec3a9826157832f71c01"
+      "sizeBytes": 10277,
+      "hash": "sha256:fc410f134300a676542eae6e3f3828cdd9ce46abaf0f3e81067e5f417ec25bcf"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/gpu/kernels/shader-capability-filter.d.ts",
+      "sizeBytes": 273,
+      "hash": "sha256:43ba67234b4ef21de5fa2b56c22edd24f2f43b8b43a6787d27db9ffb0e108f61"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/gpu/kernels/shader-capability-filter.js",
+      "sizeBytes": 4907,
+      "hash": "sha256:2289949072e74f95e4d5d7236ea62055f10ced60a73a6d1097e61f9cecbed8ca"
     },
     {
       "repo": "doppler",
@@ -22189,12 +22201,12 @@
     {
       "path": "index-preview.html",
       "sizeBytes": 31388,
-      "hash": "sha256:64eb25e17eaadde95ccb3c9721798f432b2ea64c700d6d40991eefe7732fe843"
+      "hash": "sha256:a95dc982640406d7268ba2da14314c2db16242416294bb6c370b7e1f06a09bd5"
     },
     {
       "path": "index.html",
       "sizeBytes": 31393,
-      "hash": "sha256:acb401cda8cb2be7766bf0290cb7562b0f7337f88052363106b9adb10b8ca97e"
+      "hash": "sha256:2b8112772289bef34346c67182234509e22564fe09c9b23ecf72c9519fba7a27"
     },
     {
       "path": "merged.js",
@@ -22203,8 +22215,8 @@
     },
     {
       "path": "offline-shell.json",
-      "sizeBytes": 44497,
-      "hash": "sha256:4d17f171699c5f6c942a90fb7d377cae385c24a6f215dcadda78289ed722bb5d"
+      "sizeBytes": 44721,
+      "hash": "sha256:0fabd6b4d9b4a28c96e4cd77e299e3e2ccd27e08ed05b12f1142f31103971cb8"
     },
     {
       "path": "projection-contract.js",
@@ -22243,8 +22255,8 @@
     },
     {
       "path": "runtime-preview/release.json",
-      "sizeBytes": 406,
-      "hash": "sha256:c60e15e379a5e00fd23dfc4ddf5444eee63ac6dc55af9d7acc8a7ef49ba9524a"
+      "sizeBytes": 421,
+      "hash": "sha256:a53a046dd01ac5d0258deb06529edeb4ed0a5b4aca91b863171ca699b03460f8"
     },
     {
       "path": "runtime-preview/src/CATSCAN.md",
@@ -31373,8 +31385,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/pipeline-cache.js",
-      "sizeBytes": 16325,
-      "hash": "sha256:b80a9fcb1ee95fe215847db8e9b9db9a20957466d2d9b4b290fd33a8f476f67c"
+      "sizeBytes": 16622,
+      "hash": "sha256:75811434baa24cd7d4c5a3f82c9989cb6f9c215fbcb071ab654a31d1d6d22b5d"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/pixel_shuffle.d.ts",
@@ -31888,8 +31900,18 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/shader-cache.js",
-      "sizeBytes": 9294,
-      "hash": "sha256:a1635a52420b384d2d2355277d13684d86ce9e4b3b6dec3a9826157832f71c01"
+      "sizeBytes": 10277,
+      "hash": "sha256:fc410f134300a676542eae6e3f3828cdd9ce46abaf0f3e81067e5f417ec25bcf"
+    },
+    {
+      "path": "runtime-preview/src/gpu/kernels/shader-capability-filter.d.ts",
+      "sizeBytes": 273,
+      "hash": "sha256:43ba67234b4ef21de5fa2b56c22edd24f2f43b8b43a6787d27db9ffb0e108f61"
+    },
+    {
+      "path": "runtime-preview/src/gpu/kernels/shader-capability-filter.js",
+      "sizeBytes": 4907,
+      "hash": "sha256:2289949072e74f95e4d5d7236ea62055f10ced60a73a6d1097e61f9cecbed8ca"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/shader-source-scope.d.ts",
@@ -40552,6 +40574,6 @@
       "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
     }
   ],
-  "inputHash": "sha256:5cf0a6abd1db94adcffd1e8d388d1ede0b0c369b01fb3e737ca39804acd56d77",
-  "outputHash": "sha256:db4acabb007676e09d9ca17f8e47896018690f45275f72a0953c13aa4d784edb"
+  "inputHash": "sha256:02d08faf4cf3118ee624062c37004ddd7f8870a250b77951cc328e1b945ea24f",
+  "outputHash": "sha256:9f781caff247e1997b1b3be71fa8e9ea9550ea97b2aee1047b08173ded499309"
 }

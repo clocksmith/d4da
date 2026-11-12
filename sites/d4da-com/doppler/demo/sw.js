@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:a2bdd3d58f7962825fbe8de991a740ace99ae3aa270b42bae3685b4433f8016c';
-const CACHE_NAME = 'doppler-world-shell-a2bdd3d58f796282';
+const SHELL_MANIFEST_DIGEST = 'sha256:2480a77d13e4339c4ee7bd4a45d4d280ace60d647f5a14c6153cfd018fbd86e5';
+const CACHE_NAME = 'doppler-world-shell-2480a77d13e4339c';
 const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/activity-preview-attention-prefill.png",
   "/doppler/demo/assets/activity-preview-contributions.png",
@@ -67,6 +67,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/client/doppler-registry.js",
   "/doppler/src/client/inspection.js",
   "/doppler/src/client/model-host/index.js",
+  "/doppler/src/client/model-host/layer-projection.js",
   "/doppler/src/client/model-host/model-evidence.js",
   "/doppler/src/client/model-host/model-session.js",
   "/doppler/src/client/runtime/capsule-acquisition.js",
@@ -444,6 +445,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/sample.js",
   "/doppler/src/gpu/kernels/scale.js",
   "/doppler/src/gpu/kernels/shader-cache.js",
+  "/doppler/src/gpu/kernels/shader-capability-filter.js",
   "/doppler/src/gpu/kernels/shader-source-scope.js",
   "/doppler/src/gpu/kernels/sigmoid-gated-add.js",
   "/doppler/src/gpu/kernels/silu.js",
@@ -585,6 +587,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/generator/diagnostic-sequence.js",
   "/doppler/src/inference/pipelines/text/generator/diffusion.js",
   "/doppler/src/inference/pipelines/text/generator/greedy-head-policy.js",
+  "/doppler/src/inference/pipelines/text/generator/hidden-projection.js",
   "/doppler/src/inference/pipelines/text/generator/logits-config.js",
   "/doppler/src/inference/pipelines/text/generator/per-layer-buffer.js",
   "/doppler/src/inference/pipelines/text/generator/prefill-observation.js",
@@ -781,6 +784,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/memory/device-budget.js",
   "/doppler/src/memory/device-residency.js",
   "/doppler/src/memory/heap-manager.js",
+  "/doppler/src/memory/sequence-retirement.js",
   "/doppler/src/memory/unified-detect.js",
   "/doppler/src/rules/execution-contract.js",
   "/doppler/src/rules/execution-rules-contract-check.js",

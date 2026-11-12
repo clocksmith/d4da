@@ -232,6 +232,12 @@ export interface DopplerModelHandle {
         generation?: DopplerGenerateOptions;
         topKSize?: number;
         /**
+         * Narrows what an activity-recording policy saves: capture kinds, layers,
+         * a token range, and smaller budgets. It can only record less than the
+         * policy allows; anything outside the policy fails before the run.
+         */
+        capture?: import('../../debug/activity-trace.js').ActivityCaptureRequest | null;
+        /**
          * Exact token IDs to prefill instead of tokenizing `prompt`. Generation
          * starts from cleared attention and recurrent state, so the last ID is
          * committed and sampling continues after it. Fails if the pipeline did
@@ -255,6 +261,18 @@ export interface DopplerModelHandle {
         }) => void;
       }
     ): Promise<DopplerModelInspectionReceipt>;
+    /**
+     * Projects hidden-state vectors (for example recorded `layer-output` frames)
+     * through this model's final normalization and output head, and returns the
+     * `topK` candidates per vector. The result is a projection, sometimes called
+     * a logit lens: an estimate of what each vector leans toward, not a token the
+     * model produced at that layer. Fails for hyper-connection models and for
+     * paired-precision execution plans. Does not change sequence state.
+     */
+    projectLayerOutputs(request: {
+      vectors: Float32Array[];
+      topK: number;
+    }): Promise<import('../inspection.js').DopplerLayerProjection>;
   };
   readonly advanced: {
   tokenizeText(text: string): number[];
