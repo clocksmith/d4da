@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "50c76b40c506959f0e3a7ae79ed4cea3108b931c"
+      "revision": "ca2ecc3d7cee85cc4d4c7d592e50d5ddf84f8b9c"
     },
     {
       "repo": "doppler",
@@ -22037,8 +22037,8 @@
     {
       "repo": "observatory",
       "path": "public/views/journey.js",
-      "sizeBytes": 10230,
-      "hash": "sha256:9cb96c52fb6cb6d919d761af0371092f60f570d9a25846d384efeb254738f67f"
+      "sizeBytes": 11917,
+      "hash": "sha256:741340b6fb07fd14ce7f2fb705c6785f2938b16e8141f485c2ca206422e9e67d"
     },
     {
       "repo": "observatory",
@@ -22204,7 +22204,7 @@
     {
       "path": "offline-shell.json",
       "sizeBytes": 44497,
-      "hash": "sha256:9bc4292b1f72b52051374374f235b220b2dfff3fb90266312ac0d046d407b098"
+      "hash": "sha256:4d17f171699c5f6c942a90fb7d377cae385c24a6f215dcadda78289ed722bb5d"
     },
     {
       "path": "projection-contract.js",
@@ -40488,8 +40488,8 @@
     },
     {
       "path": "views/journey.js",
-      "sizeBytes": 10230,
-      "hash": "sha256:9cb96c52fb6cb6d919d761af0371092f60f570d9a25846d384efeb254738f67f"
+      "sizeBytes": 11917,
+      "hash": "sha256:741340b6fb07fd14ce7f2fb705c6785f2938b16e8141f485c2ca206422e9e67d"
     },
     {
       "path": "views/memory.js",
@@ -40552,6 +40552,6 @@
       "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
     }
   ],
-  "inputHash": "sha256:8516d4634f8c57d033f46435b010f22e5cf80d5e8f3e20d2149d00a6b924f94d",
-  "outputHash": "sha256:800ec4f015860698a905cf47b1c7694b8dd7439b295cf673b2ea066609d4e819"
+  "inputHash": "sha256:5cf0a6abd1db94adcffd1e8d388d1ede0b0c369b01fb3e737ca39804acd56d77",
+  "outputHash": "sha256:db4acabb007676e09d9ca17f8e47896018690f45275f72a0953c13aa4d784edb"
 }

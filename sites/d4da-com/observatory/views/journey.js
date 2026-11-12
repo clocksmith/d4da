@@ -62,10 +62,33 @@ function spatialJourney(run, position, selected, inspect) {
     return node;
   };
   const draw = () => {
-    const chart = svg('svg', { viewBox: '0 0 640 340', role: 'group', 'aria-label': 'Coordinate projection of recorded layer outputs', style: 'display:block;width:100%;max-width:760px;color:inherit' });
-    const scale = 125 / (projection.extent || 1);
-    const coordinates = projection.points.map((point) => point ? rotatePoint(point.values, cameraAngle, spatial).map((v, i) => i === 0 ? 320 + v * scale : 170 - v * scale) : null);
-    chart.append(svg('line', { x1: 30, y1: 170, x2: 610, y2: 170, stroke: 'currentColor', opacity: 0.15 }), svg('line', { x1: 320, y1: 20, x2: 320, y2: 320, stroke: 'currentColor', opacity: 0.15 }));
+    // The path is fitted to the drawing: one scale for both axes, so distances
+    // keep their proportions, centred on the points and with the height taken
+    // from the path's own shape. A path that barely moves on one axis gets a
+    // shallow drawing, not a thin strip in a tall empty box.
+    const rotated = projection.points.map((point) => (point ? rotatePoint(point.values, cameraAngle, spatial) : null));
+    const present = rotated.filter(Boolean);
+    const xs = present.map((point) => point[0]), ys = present.map((point) => point[1]);
+    const minX = Math.min(...xs), minY = Math.min(...ys);
+    const spanX = Math.max(...xs) - minX || 1, spanY = Math.max(...ys) - minY || 1;
+    const width = 640, pad = 40, tallest = 340, shallowest = 170;
+    const scale = Math.min((width - 2 * pad) / spanX, (tallest - 2 * pad) / spanY);
+    const height = Math.min(tallest, Math.max(shallowest, spanY * scale + 2 * pad));
+    const left = (width - spanX * scale) / 2, bottom = height - (height - spanY * scale) / 2;
+    const coordinates = rotated.map((point) => (point ? [left + (point[0] - minX) * scale, bottom - (point[1] - minY) * scale] : null));
+    const chart = svg('svg', { viewBox: `0 0 ${width} ${Math.round(height)}`, role: 'group', 'aria-label': 'Coordinate projection of recorded layer outputs', style: 'display:block;width:100%;max-width:760px;color:inherit' });
+    // The two axes cross at zero, held at the edge when zero lies outside the drawing.
+    const zeroX = Math.min(width - 12, Math.max(12, left - minX * scale)), zeroY = Math.min(height - 12, Math.max(12, bottom + minY * scale));
+    chart.append(svg('line', { x1: 12, y1: zeroY, x2: width - 12, y2: zeroY, stroke: 'currentColor', opacity: 0.15 }), svg('line', { x1: zeroX, y1: 12, x2: zeroX, y2: height - 12, stroke: 'currentColor', opacity: 0.15 }));
+    // Layer numbers are drawn where they do not sit on top of one already drawn;
+    // the first, last and selected layers are always numbered.
+    const labelled = [];
+    const mayLabel = (layer, point) => {
+      const always = layer === selected || layer === 0 || layer === coordinates.length - 1;
+      if (!always && labelled.some((other) => Math.abs(other[0] - point[0]) < 18 && Math.abs(other[1] - point[1]) < 13)) return false;
+      labelled.push(point);
+      return true;
+    };
     for (let layer = 0; layer < coordinates.length; layer++) {
       const point = coordinates[layer];
       if (!point) continue;
@@ -75,7 +98,8 @@ function spatialJourney(run, position, selected, inspect) {
       mark.append(svg('title', {}, `Layer ${layer + 1}: ${projection.axes.map((axis, i) => `channel ${axis}: ${vectors[layer][axis].toPrecision(5)}`).join(', ')}`));
       mark.addEventListener('click', () => inspect(layer));
       mark.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inspect(layer); } });
-      chart.append(mark, svg('text', { x: point[0] + 8, y: point[1] - 8, fill: 'currentColor', 'font-size': 11, 'pointer-events': 'none' }, String(layer + 1)));
+      chart.append(mark);
+      if (mayLabel(layer, point)) chart.append(svg('text', { x: point[0] + 8, y: point[1] - 8, fill: 'currentColor', 'font-size': 11, 'pointer-events': 'none' }, String(layer + 1)));
     }
     drawing.replaceChildren(chart);
   };
@@ -86,7 +110,7 @@ function spatialJourney(run, position, selected, inspect) {
     h('p', {}, provenanceMark('derived'), ' Spatial layer journey'),
     h('p', { className: 'demo-note' }, `Channels ${projection.axes.join(', ')}${projection.varianceShare === null ? ' (no variation here)' : ` · ${(projection.varianceShare * 100).toFixed(1)}% of the variance at this token`}. A coordinate view, not a semantic map or a cause; axes differ per token.`),
     h('label', {}, 'View ', mode), h('label', {}, ' Rotate ', rotation), drawing,
-    h('p', { className: 'demo-note' }, 'Numbers are layers. Select a point to inspect it across all views. Missing layers break the path; coincident points can be selected with the layer track below.'),
+    h('p', { className: 'demo-note' }, 'Numbers are layers; crowded ones are left unnumbered. Select a point, or use the layer track below.'),
   );
 }
 
