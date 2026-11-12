@@ -6,6 +6,7 @@ import { answerIndex, sequencePosition, stepTimings } from '../shared-run.js';
 import { $, h, ms, percent, visible } from '../viz/dom.js';
 import { gap } from '../viz/gap.js';
 import { provenanceMark } from '../viz/provenance.js';
+import { operationBreakdown } from './comparison-model.js';
 import { timeline } from '../viz/timeline.js';
 
 export function renderConcertina({ run, selection, canRun, why, actions }) {
@@ -32,23 +33,27 @@ export function renderConcertina({ run, selection, canRun, why, actions }) {
     key: step.tokenIndex, ms: step.totalMs, label: visible(step.tokenText), title: `Step ${step.step}, "${visible(step.tokenText)}": ${ms(step.totalMs)} on the GPU`,
   })), { selected: open, label: 'GPU time per decode step', onPick: (index) => selection.select({ position: index === null ? null : sequencePosition(run, index) }) }));
   const step = timing.steps.find((item) => item.tokenIndex === open);
+  if (!step && open !== null) $('step-detail').replaceChildren(h('p', { className: 'demo-note' }, 'No GPU decode step was recorded for this selected token. The first answer token is produced during prefill.'));
   if (step) {
-    const inside = Object.entries(step.kernels).sort((x, y) => y[1] - x[1]);
+    const breakdown = operationBreakdown(step);
+    const inside = breakdown.operations;
+    const selectedOp = selection.get().op;
     $('step-detail').replaceChildren(
       h('h4', { className: 'type-label' }, `Inside step ${step.step}, "${visible(step.tokenText)}": ${ms(step.totalMs)} on the GPU`),
-      h('div', { className: 'site-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Operation'), h('th', { className: 'site-num' }, 'GPU time'), h('th', { className: 'site-num' }, 'Share of this step'))),
-        h('tbody', {}, ...inside.slice(0, 12).map(([name, time]) => h('tr', {}, h('td', {}, h('code', {}, name)), h('td', { className: 'site-num' }, ms(time)), h('td', { className: 'site-num' }, percent(time / step.totalMs))))))),
-      inside.length > 12 ? h('p', { className: 'demo-note' }, `${inside.length - 12} smaller operations are not listed.`) : null);
+      h('div', { className: 'site-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Operation'), h('th', { className: 'site-num' }, 'GPU time'), h('th', { className: 'site-num' }, 'Share of this step'), h('th', {}, 'Duration'))),
+        h('tbody', {}, ...inside.map(({ name, time, share }) => h('tr', { attrs: name === selectedOp ? { 'aria-current': 'true' } : {} }, h('td', {}, h('button', { type: 'button', className: 'btn btn-small', ariaPressed: String(name === selectedOp), on: { click: () => selection.select({ op: name === selectedOp ? null : name }) } }, name)), h('td', { className: 'site-num' }, ms(time)), h('td', { className: 'site-num' }, percent(share)), h('td', {}, h('progress', { max: Math.max(step.totalMs, breakdown.sum, 1e-12), value: time, ariaLabel: `${name} GPU time` }))))))),
+      h('p', { className: 'demo-note' }, breakdown.exceedsTotal ? 'The operation sum exceeds the recorded step total. These scopes may overlap; their shares are not a partition.' : `${ms(breakdown.remainder)} of the recorded step total is not assigned to a listed operation. This does not measure CPU work or waiting.`));
   }
   $('timing').tBodies[0].replaceChildren(...timing.steps.map((item) => h('tr', { attrs: item.tokenIndex === open ? { 'aria-current': 'true' } : {} },
-    h('td', {}, String(item.step)),
+    h('td', {}, h('button', { type: 'button', className: 'btn btn-small', ariaPressed: String(item.tokenIndex === open), on: { click: () => selection.select({ position: sequencePosition(run, item.tokenIndex) }) } }, String(item.step))),
     h('td', {}, h('code', {}, visible(item.tokenText))),
     h('td', { className: 'site-num' }, ms(item.totalMs)),
-    h('td', { className: 'site-num' }, percent(item.totalMs / longest)),
+    h('td', { className: 'site-num' }, percent(longest > 0 ? item.totalMs / longest : null)),
   )));
   $('kernels').tBodies[0].replaceChildren(...timing.kernels.slice(0, 12).map((kernel) => h('tr', {},
     h('td', {}, h('code', {}, kernel.name)),
     h('td', { className: 'site-num' }, ms(kernel.ms)),
-    h('td', { className: 'site-num' }, percent(kernel.ms / total)),
+    h('td', { className: 'site-num' }, percent(total > 0 ? kernel.ms / total : null)),
   )));
 }
+

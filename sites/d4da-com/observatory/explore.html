@@ -66,6 +66,7 @@
             <label class="demo-inline-field">Answer length <input id="max-tokens" type="number" min="2" max="256" value="24"> tokens</label>
             <label class="checkbox-label"><input id="with-layers" type="checkbox" checked> Layer outputs</label>
             <label class="checkbox-label"><input id="with-timing" type="checkbox"> GPU step timing</label>
+            <label class="checkbox-label"><input id="with-witnesses" type="checkbox"> Attention, weights and memory witnesses (larger recording)</label>
           </div>
           <div class="demo-controls">
             <button id="record" class="btn btn-primary" type="button">Record</button>
@@ -98,6 +99,8 @@
           <p id="run-mode" class="site-mode"></p>
         </header>
         <dl id="run-facts" class="site-facts"></dl>
+        <div id="selection-controls" class="demo-controls" aria-label="Shared view selection"></div>
+        <p id="selection-status" class="demo-note" role="status"></p>
         <h3 class="type-label">Answer</h3>
         <p class="demo-note" id="answer-key"></p>
         <div id="answer" class="token-stream-container"></div>
@@ -119,6 +122,22 @@
         <details class="demo-disclosure" open>
           <summary>Layer journey: how the selected token moved through the layers</summary>
           <div id="journey" class="demo-disclosure-body"></div>
+        </details>
+        <details class="demo-disclosure" open>
+          <summary>Weight × input gearbox</summary>
+          <div id="gearbox" class="demo-disclosure-body"></div>
+        </details>
+        <details class="demo-disclosure" open>
+          <summary>Attention arc witness</summary>
+          <div id="attention" class="demo-disclosure-body"></div>
+        </details>
+        <details class="demo-disclosure" open>
+          <summary>Memory landscape</summary>
+          <div id="memory" class="demo-disclosure-body"></div>
+        </details>
+        <details class="demo-disclosure" open>
+          <summary>Vocabulary atlas: recorded candidates</summary>
+          <div id="atlas" class="demo-disclosure-body"></div>
         </details>
         <details class="demo-disclosure" open>
           <summary>Where the time went: GPU time per step</summary>
@@ -163,3 +182,4 @@
   <script type="module" src="./explore.js"></script>
 </body>
 </html>
+

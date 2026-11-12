@@ -274,6 +274,10 @@ export async function createRun({ receipt, prompt, environment = {}, parent = nu
     },
     layerOutputs: packLayerOutputs(receipt.activationTrace),
     captures: captureAccount(receipt),
+    // Keep detailed witnesses when requested; ordinary layer-only runs stay compact.
+    activityTrace: receipt.activationTrace?.activity
+      ? JSON.parse(JSON.stringify(receipt.activationTrace, (_, value) => ArrayBuffer.isView(value) ? Array.from(value) : value))
+      : null,
   };
   run.id = `run-${(await digest({ ...run, layerOutputs: run.layerOutputs?.data ?? null })).slice(0, 16)}`;
   return run;
@@ -293,7 +297,8 @@ export function validateRun(run) {
     if (token?.index !== index || !isCount(token.tokenId) || !(token.text === null || typeof token.text === 'string')
       || !(token.probability === null || (Number.isFinite(token.probability) && token.probability >= 0 && token.probability <= 1.000001))
       || !(token.candidates === null || (Array.isArray(token.candidates) && token.candidates.length <= 256
-        && token.candidates.every((c) => isCount(c?.tokenId) && typeof c.text === 'string' && Number.isFinite(c.probability))))) {
+        && token.candidates.every((c) => isCount(c?.tokenId) && typeof c.text === 'string' && Number.isFinite(c.probability) && c.probability >= 0 && c.probability <= 1.000001)
+        && new Set(token.candidates.map((c) => c.tokenId)).size === token.candidates.length))) {
       fail(`answer token ${index} is malformed`);
     }
   });
@@ -311,6 +316,11 @@ export function validateRun(run) {
   if (recording !== undefined && recording !== null
     && (typeof recording !== 'object' || typeof recording.schema !== 'string' || !recording.schema.startsWith('doppler.activation-recording/') || !recording.trace)) {
     fail('its activity recording is malformed');
+  }
+  const trace = run.activityTrace;
+  if (trace !== undefined && trace !== null && (typeof trace !== 'object' || !trace.geometry
+    || !Array.isArray(trace.frames) || JSON.stringify(trace).length > 64 * 1024 * 1024)) {
+    fail('its detailed activity trace is malformed or exceeds 64 MiB');
   }
   const gpu = run.timing.gpu;
   if (gpu !== null && (!Array.isArray(gpu?.steps) || gpu.steps.length > MAX_RUN_TOKENS || gpu.steps.some((s) => !Number.isFinite(s?.totalMs) || !s.kernels || typeof s.kernels !== 'object'))) {
@@ -535,3 +545,4 @@ export function stepTimings(run) {
     decodeWallMs: run.timing.decodeMs,
   };
 }
+

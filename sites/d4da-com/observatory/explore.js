@@ -14,6 +14,11 @@ import { renderForest } from './views/forest.js';
 import { renderFaultline } from './views/faultline.js';
 import { renderConcertina } from './views/concertina.js';
 import { renderJourney } from './views/journey.js';
+import { renderGearbox } from './views/gearbox.js';
+import { renderAttention } from './views/attention.js';
+import { renderMemory } from './views/memory.js';
+import { renderAtlas } from './views/atlas.js';
+import { assertRunModel, validateProjection } from './projection-contract.js';
 
 // Which run, compared run, token position and layer are being looked at. Every
 // view reads this and writes to it; none of them knows about another.
@@ -73,7 +78,11 @@ async function ensureModel(modelId) {
 
 // Which observation tier records what was asked for. Layer outputs together
 // with GPU timing needs a runtime that can leave the other captures out.
-function observationFor({ layers, timing }) {
+function observationFor({ layers, timing, witnesses = false }) {
+  if (witnesses) {
+    if (!state.runtime.selection) throw new Error('This runtime cannot record attention, weights and memory witnesses. Use a runtime with model-activity-timing capture support.');
+    return { policyId: 'demo/model-activity-timing' };
+  }
   if (layers && timing) {
     if (!state.runtime.selection) throw new Error('This Doppler runtime cannot record layer outputs and GPU step timing in the same run. Choose one.');
     return { policyId: 'demo/model-activity-timing', capture: { roles: [] } };
@@ -113,7 +122,7 @@ function record() {
   const maxTokens = Number($('max-tokens').value);
   if (!prompt) { $('record-status').textContent = 'Write a prompt first.'; return; }
   if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { $('record-status').textContent = 'Answer length must be between 2 and 256 tokens.'; return; }
-  return recordWith($('model').value, prompt, maxTokens, { layers: $('with-layers').checked, timing: $('with-timing').checked });
+  return recordWith($('model').value, prompt, maxTokens, { layers: $('with-layers').checked, timing: $('with-timing').checked, witnesses: $('with-witnesses').checked });
 }
 
 // Asks the runtime to project every layer's output, at the position where an
@@ -134,9 +143,10 @@ async function project(run, index) {
   setBusy(true, 'Loading the model to project the layers…');
   try {
     const handle = await ensureModel(run.model.modelId);
+    assertRunModel(run, handle.manifestHash);
     if (typeof handle.inspect.projectLayerOutputs !== 'function') throw new Error('this Doppler runtime cannot project layer outputs; a newer one can');
     const result = await handle.inspect.projectLayerOutputs({ vectors: chosen.vectors.map((vector) => Float32Array.from(vector)), topK: 3 });
-    if (result.projection?.kind !== 'projected' || result.rows.length !== chosen.vectors.length) throw new Error('the runtime returned something other than one projection per layer');
+    validateProjection(result, chosen.vectors.length);
     state.projections.set(key, { state: 'done', rows: result.rows });
     setBusy(false, 'Projected the layers.');
   } catch (error) {
@@ -158,6 +168,7 @@ async function branch(run, index, tokenId) {
   setBusy(true, 'Continuing from the chosen token…');
   try {
     const handle = await ensureModel(run.model.modelId);
+    assertRunModel(run, handle.manifestHash);
     const selection = run.observation.captureSelection;
     const child = await inspect(handle, run.prompt, {
       policyId: run.observation.policyId,
@@ -276,9 +287,34 @@ function renderRun() {
   const canRun = Boolean(state.runtime) && !state.busy;
   const why = state.runtime ? '' : (state.device?.webgpu === 'available' ? 'The Doppler runtime did not load, so nothing can be run here.' : 'Running the model needs a GPU, which this browser does not provide. Saved runs and branches still open.');
   const context = { run, other: other(), runs: state.runs, selection, canRun, why, projections: state.projections, actions: { showRun, branch, recordAgain, project, projectUnavailable } };
+  renderSelection(run);
   renderForest(context);
   renderJourney(context);
   renderConcertina(context);
+  renderGearbox(context);
+  renderAttention(context);
+  renderMemory(context);
+  renderAtlas(context);
+}
+
+// One keyboard-accessible position/layer control drives every visualization.
+function renderSelection(run) {
+  const chosen = selection.get();
+  const length = (run.inputTokenIds?.length ?? 0) + run.tokens.length;
+  const layers = run.layerOutputs?.layers ?? run.activityRecording?.trace?.geometry?.layers ?? run.activityTrace?.geometry?.layers ?? 0;
+  const position = h('input', { type: 'number', min: 0, max: Math.max(0, length - 1), value: chosen.position ?? '', ariaLabel: 'Sequence position (zero based)', on: { change: (event) => {
+    const value = event.target.value === '' ? null : Number(event.target.value);
+    if (value === null || (Number.isInteger(value) && value >= 0 && value < length)) selection.select({ position: value });
+    else event.target.value = selection.get().position ?? '';
+  } } });
+  const layer = h('input', { type: 'number', min: 1, max: Math.max(1, layers), disabled: !layers, value: chosen.layer === null ? '' : chosen.layer + 1, ariaLabel: 'Layer (one based)', on: { change: (event) => {
+    const value = event.target.value === '' ? null : Number(event.target.value) - 1;
+    if (value === null || (Number.isInteger(value) && value >= 0 && value < layers)) selection.select({ layer: value });
+    else event.target.value = selection.get().layer === null ? '' : selection.get().layer + 1;
+  } } });
+  $('selection-controls').replaceChildren(h('label', { className: 'demo-inline-field' }, 'Sequence position ', position), h('label', { className: 'demo-inline-field' }, 'Layer ', layer),
+    h('button', { type: 'button', className: 'btn btn-small', on: { click: () => selection.select({ position: null, layer: null, op: null }) } }, 'Clear selection'));
+  $('selection-status').textContent = `Shared selection · ${chosen.position === null ? 'no token' : `position ${chosen.position}`} · ${chosen.layer === null ? 'all layers' : `layer ${chosen.layer + 1}`} · ${chosen.op ?? 'all operations'}. Input positions precede answer tokens; position numbers start at zero.`;
 }
 
 function render() {
@@ -343,3 +379,4 @@ async function boot() {
 }
 
 boot();
+

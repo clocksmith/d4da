@@ -7,6 +7,7 @@ import { $, h, percent, visible, where } from '../viz/dom.js';
 import { openInspector } from '../viz/inspect.js';
 import { provenanceMark } from '../viz/provenance.js';
 import { differenceStrength } from '../viz/scale.js';
+import { comparableCoverage } from './comparison-model.js';
 import { track } from '../viz/track.js';
 
 export function renderFaultline({ run: a, other: b, selection }) {
@@ -34,9 +35,11 @@ export function renderFaultline({ run: a, other: b, selection }) {
   $('compare-tokens').replaceChildren(provenanceMark('measured', 'The tokens each run produced.'), ' ', tokens.firstDifference === null
     ? `Both runs produced the same ${tokens.lengths[0]} tokens.`
     : `The answers first differ at token ${tokens.firstDifference + 1}: "${visible(tokens.a?.text ?? null)}" (${percent(tokens.a?.probability ?? null)}) in the shown run, "${visible(tokens.b?.text ?? null)}" (${percent(tokens.b?.probability ?? null)}) in the other.`);
+  if (tokens.firstDifference !== null && tokens.a) $('compare-tokens').append(' ', h('button', { type: 'button', className: 'btn btn-small', on: { click: () => selection.select({ position: a.inputTokenIds.length + tokens.firstDifference }) } }, 'Select first different token'));
   if (!layers) { $('compare-layers-note').textContent = result.layersUnavailable; return; }
   $('compare-layers').hidden = false;
   const first = layers.firstAboveTolerance;
+  const coverage = comparableCoverage(layers);
   const promptLength = a.inputTokenIds.length;
   const place = (position) => (position < promptLength ? `input token ${position + 1}` : `answer token ${position - promptLength + 1}`);
   $('compare-first').replaceChildren(provenanceMark('derived', 'Computed from the layer outputs both runs recorded.'), ' ', first
@@ -48,6 +51,9 @@ export function renderFaultline({ run: a, other: b, selection }) {
     + `${tokens.firstDifference === null ? '' : ', up to the last position where both runs were given the same tokens'}`
     + `${layers.unrecorded ? `; ${layers.unrecorded} cells were not recorded in one of the runs and are hatched` : ''}. "First observed" is first among what both runs recorded.`;
 
+  $('compare-layers-note').append(` Coverage: ${coverage.measured}/${coverage.expected} comparable cells recorded. Missing cells cannot establish agreement.`);
+  if (!coverage.measured) $('compare-first').textContent = 'No layer output cells were recorded in common; numerical agreement is unknown.';
+  if (first) $('compare-first').append(' ', h('button', { type: 'button', className: 'btn btn-small', on: { click: () => selection.select({ position: first.position, layer: first.layer }) } }, 'Select first numerical difference'));
   const chosen = selection.get();
   // The layer axis: each layer's largest difference over the compared positions.
   const peak = (layer) => {
@@ -63,7 +69,7 @@ export function renderFaultline({ run: a, other: b, selection }) {
     onSelect: (layer) => selection.select({ layer }),
   }));
 
-  const inspect = (cell, position, layer, value) => {
+  const inspect = (position, layer, value) => {
     selection.select({ position, layer });
     openInspector({
       title: `Layer ${layer + 1} at ${place(position)}`,
@@ -84,10 +90,12 @@ export function renderFaultline({ run: a, other: b, selection }) {
         className: first && first.position === position && first.layer === layer ? 'site-first-difference' : '',
         style: `--site-strength: ${differenceStrength(value).toFixed(2)}`,
         title: `${place(position)}, layer ${layer + 1}: ${value === 0 ? 'identical' : `${value.toExponential(1)} relative`}. Select for the exact value.`,
-        attrs: position === chosen.position && layer === chosen.layer ? { 'aria-selected': 'true' } : {},
-        on: { click: (event) => inspect(event.currentTarget, position, layer, value) },
+        tabIndex: 0,
+        attrs: { role: 'button', 'aria-label': `${place(position)}, layer ${layer + 1}: ${value.toExponential(3)} relative difference`, ...(position === chosen.position && layer === chosen.layer ? { 'aria-pressed': 'true' } : { 'aria-pressed': 'false' }) },
+        on: { click: (event) => inspect(position, layer, value), keydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inspect(position, layer, value); } } },
       });
     })));
   }
   $('heat').tBodies[0].replaceChildren(...rows);
 }
+

@@ -4,13 +4,14 @@
 // second is a projection the runtime computes on request, where it can; it is
 // labelled projected and never shown as words the model produced at a layer.
 
-import { answerIndex, choiceVectors, layerChanges } from '../shared-run.js';
+import { answerIndex, choiceVectors, layerChanges, layerVector } from '../shared-run.js';
 import { $, h, percent, visible, where } from '../viz/dom.js';
 import { gap } from '../viz/gap.js';
 import { openInspector } from '../viz/inspect.js';
 import { provenanceMark } from '../viz/provenance.js';
 import { magnitudeShare } from '../viz/scale.js';
 import { track } from '../viz/track.js';
+import { coordinateJourney, rotatePoint } from './spatial-data.js';
 
 // What each layer leaned toward when the model chose the selected token: every
 // layer's output at the choosing position, passed through the model's own final
@@ -45,6 +46,50 @@ function leaning(run, index, projection, actions) {
   });
 }
 
+// Camera choice is presentation state only. Shared run/token/layer selection
+// continues to belong to the page selection, including clicks in this plot.
+let cameraAngle = 0.5;
+let spatial = true;
+function spatialJourney(run, position, selected, inspect) {
+  const vectors = Array.from({ length: run.layerOutputs.layers }, (_, layer) => layerVector(run, position, layer));
+  const projection = coordinateJourney(vectors);
+  if (!projection) return gap({ what: 'No finite, consistently sized layer vectors are available for this position.' });
+  const drawing = h('div');
+  const svg = (tag, attrs = {}, text = null) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== null) node.textContent = text;
+    return node;
+  };
+  const draw = () => {
+    const chart = svg('svg', { viewBox: '0 0 640 340', role: 'group', 'aria-label': 'Coordinate projection of recorded layer outputs', style: 'display:block;width:100%;max-width:760px;color:inherit' });
+    const scale = 125 / (projection.extent || 1);
+    const coordinates = projection.points.map((point) => point ? rotatePoint(point.values, cameraAngle, spatial).map((v, i) => i === 0 ? 320 + v * scale : 170 - v * scale) : null);
+    chart.append(svg('line', { x1: 30, y1: 170, x2: 610, y2: 170, stroke: 'currentColor', opacity: 0.15 }), svg('line', { x1: 320, y1: 20, x2: 320, y2: 320, stroke: 'currentColor', opacity: 0.15 }));
+    for (let layer = 0; layer < coordinates.length; layer++) {
+      const point = coordinates[layer];
+      if (!point) continue;
+      const before = coordinates[layer - 1];
+      if (before) chart.append(svg('line', { x1: before[0], y1: before[1], x2: point[0], y2: point[1], stroke: 'currentColor', opacity: 0.4, 'stroke-width': 2 }));
+      const mark = svg('circle', { cx: point[0], cy: point[1], r: layer === selected ? 8 : 5, fill: 'currentColor', opacity: layer === selected ? 1 : 0.65, role: 'button', tabindex: 0, 'aria-label': `Inspect layer ${layer + 1}`, 'aria-pressed': String(layer === selected), style: 'cursor:pointer' });
+      mark.append(svg('title', {}, `Layer ${layer + 1}: ${projection.axes.map((axis, i) => `channel ${axis}: ${vectors[layer][axis].toPrecision(5)}`).join(', ')}`));
+      mark.addEventListener('click', () => inspect(layer));
+      mark.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inspect(layer); } });
+      chart.append(mark, svg('text', { x: point[0] + 8, y: point[1] - 8, fill: 'currentColor', 'font-size': 11, 'pointer-events': 'none' }, String(layer + 1)));
+    }
+    drawing.replaceChildren(chart);
+  };
+  const mode = h('select', { ariaLabel: 'Layer journey projection dimensions', on: { change: (event) => { spatial = event.target.value === '3'; rotation.disabled = !spatial; draw(); } } }, h('option', { value: '3', selected: spatial }, '3D coordinate view'), h('option', { value: '2', selected: !spatial }, '2D coordinate view'));
+  const rotation = h('input', { type: 'range', min: -180, max: 180, step: 1, value: Math.round(cameraAngle * 180 / Math.PI), disabled: !spatial, ariaLabel: 'Rotate layer journey', on: { input: (event) => { cameraAngle = Number(event.target.value) * Math.PI / 180; draw(); } } });
+  draw();
+  return h('section', { className: 'site-spatial-journey' },
+    h('p', {}, provenanceMark('derived'), ' Spatial layer journey'),
+    h('p', { className: 'demo-note' }, `Centered original channels ${projection.axes.join(', ')} (zero-based), chosen by largest variance across the captured layers at this position. ${projection.varianceShare === null ? 'These layers have no variation.' : `They retain ${(projection.varianceShare * 100).toFixed(1)}% of across-layer coordinate variance.`} This is a coordinate projection, not PCA, a semantic map, or a causal explanation. Omitted channels can hide movement; axes are recomputed for each position and are not comparable between tokens.`),
+    h('label', {}, 'View ', mode), h('label', {}, ' Rotate ', rotation), drawing,
+    h('p', { className: 'demo-note' }, 'Numbers are layers. Select a point to inspect it across all views. Missing layers break the path; coincident points can be selected with the layer track below.'),
+  );
+}
+
 export function renderJourney({ run, selection, projections = null, actions = null }) {
   const { position, layer: chosen } = selection.get();
   const root = $('journey');
@@ -72,6 +117,7 @@ export function renderJourney({ run, selection, projections = null, actions = nu
     });
   };
   root.replaceChildren(
+    spatialJourney(run, position, chosen, inspect),
     h('p', {}, provenanceMark('derived', 'Computed from the layer outputs this run recorded.'), ` How far each layer moved the representation at ${name}. Darker is a larger change. This is activity, not cause.`),
     track({
       count: changes.length,
@@ -87,3 +133,4 @@ export function renderJourney({ run, selection, projections = null, actions = nu
       : gap({ what: 'Which words each layer leaned toward is not shown here: projecting needs the model loaded, which the Explore page does.' })].flat(),
   );
 }
+
