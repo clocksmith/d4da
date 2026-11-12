@@ -35,8 +35,8 @@
       <section class="demo-section" aria-labelledby="page-title">
         <header class="demo-section-head">
           <h2 id="page-title">Benchmark this device</h2>
-          <p class="site-mode"><span class="badge badge-filled" data-mode="benchmark">Benchmark measurement</span> <span class="demo-note">Run without inspection, so its timings are speed measurements. Recordings made with inspection are labelled <span class="badge" data-mode="instrumented">Instrumented recording</span> and are never offered as speeds.</span></p>
-          <p class="demo-note">Runs one fixed workload in this browser, on this device's GPU, and reports how fast it ran and whether the answer was the expected one. Nothing leaves this device: the result is a file you can download.</p>
+          <p class="site-mode"><span class="badge badge-filled" data-mode="benchmark">Benchmark measurement</span> <span class="demo-note">Run without inspection, so its timings are speeds.</span></p>
+          <p class="demo-note">One fixed workload on this device's GPU. The result is a file; nothing leaves this device.</p>
         </header>
 
         <p id="runtime-notice" class="status-row warn" role="status" hidden></p>
@@ -99,7 +99,7 @@
         <details class="demo-disclosure">
           <summary>Switches</summary>
           <div class="demo-disclosure-body">
-            <p class="demo-note">These come from a file. They turn features on or off; they do not change what counts as a valid result.</p>
+            <p class="demo-note">Switches only; they never change what counts as a valid result.</p>
             <dl id="flag-facts" class="site-facts"></dl>
           </div>
         </details>
@@ -107,7 +107,7 @@
     </main>
 
     <footer class="site-foot">
-      <p class="demo-note">Prototype. Nothing is uploaded: results and runs are files on this device.</p>
+      <p class="demo-note">Prototype. Nothing is uploaded.</p>
     </footer>
   </div>
   <script type="module" src="./benchmark.js"></script>

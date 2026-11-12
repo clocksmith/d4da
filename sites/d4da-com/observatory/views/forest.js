@@ -56,7 +56,7 @@ export function renderForest({ run, runs, selection, why, canRun, actions }) {
             actions.branch(run, index, candidate.tokenId);
           } } }, 'Run my fork');
         $('fork-ribbon').append(h('div', { className: 'demo-controls' }, h('label', {}, 'Human fork ', chooser), submit, status),
-          h('p', { className: 'demo-note' }, 'Choose a token, then run its continuation with the original prefix and remaining length budget. Only recorded alternatives are offered: arbitrary text would need verified tokenization.'));
+          h('p', { className: 'demo-note' }, 'Continue from a recorded alternative.'));
       }
       const notRun = view.candidates.filter((candidate) => candidate.state === 'not-run').length;
       $('token-note').textContent = [notRun ? `${notRun} listed alternative${notRun === 1 ? ' has' : 's have'} not been run: what would follow is unknown until it is.` : '', why].filter(Boolean).join(' ');
@@ -78,7 +78,7 @@ export function renderForest({ run, runs, selection, why, canRun, actions }) {
   )));
   $('forest-note').textContent = cyclic
     ? 'The imported branch links contain a cycle. Each available run is shown once; the lineage cannot be trusted.'
-    : `${rows.length} recorded run${rows.length === 1 ? '' : 's'} in this tree. ` + (root.parent
+    : `${rows.length} run${rows.length === 1 ? '' : 's'}. ` + (root.parent
       ? 'The parent of this branch is not open. '
-      : '') + 'A fork replays the exact token prefix with a chosen alternative. Its probability is a next-token probability, not a probability of the whole continuation. Unrun branches have no predicted ending.';
+      : '') + 'A fork\'s probability is for its next token only, not the whole continuation.';
 }

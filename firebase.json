@@ -132,6 +132,31 @@
           "source": "/doe/:path*",
           "destination": "https://canvascontext.com/:path*",
           "type": 301
+        },
+        {
+          "source": "/doppler",
+          "destination": "/observatory/",
+          "type": 302
+        },
+        {
+          "source": "/doppler/",
+          "destination": "/observatory/",
+          "type": 302
+        },
+        {
+          "source": "/doppler/index.html",
+          "destination": "/observatory/",
+          "type": 302
+        },
+        {
+          "source": "/doppler/demo",
+          "destination": "/observatory/",
+          "type": 302
+        },
+        {
+          "source": "/doppler/demo/",
+          "destination": "/observatory/",
+          "type": 302
         }
       ],
       "headers": [
@@ -504,10 +529,6 @@
         {
           "source": "/c",
           "destination": "/c/index.html"
-        },
-        {
-          "source": "/doppler",
-          "destination": "/doppler/index.html"
         },
         {
           "source": "/reploid",

@@ -24,7 +24,7 @@ function leaning(run, index, projection, actions) {
     const last = projection.rows.at(-1).candidates[0];
     return [
       h('p', {}, provenanceMark('projected', 'Each layer\'s output passed through the final normalization and output weights.'),
-        ` What each layer leaned toward when the model chose "${visible(token.text)}". These are projections: earlier layers were not trained to be read this way, and none of these words was generated at a layer.`),
+        ` What each layer leaned toward at "${visible(token.text)}". Projections: no layer generated these words.`),
       h('div', { className: 'site-scroll' }, h('table', { id: 'journey-projection' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Layer'), h('th', {}, 'Leaned toward'), h('th', { className: 'site-num' }, 'Probability'), h('th', {}, 'Next two'))),
         h('tbody', {}, ...projection.rows.map((row, layer) => h('tr', {},
@@ -84,7 +84,7 @@ function spatialJourney(run, position, selected, inspect) {
   draw();
   return h('section', { className: 'site-spatial-journey' },
     h('p', {}, provenanceMark('derived'), ' Spatial layer journey'),
-    h('p', { className: 'demo-note' }, `Centered original channels ${projection.axes.join(', ')} (zero-based), chosen by largest variance across the captured layers at this position. ${projection.varianceShare === null ? 'These layers have no variation.' : `They retain ${(projection.varianceShare * 100).toFixed(1)}% of across-layer coordinate variance.`} This is a coordinate projection, not PCA, a semantic map, or a causal explanation. Omitted channels can hide movement; axes are recomputed for each position and are not comparable between tokens.`),
+    h('p', { className: 'demo-note' }, `Channels ${projection.axes.join(', ')}${projection.varianceShare === null ? ' (no variation here)' : ` · ${(projection.varianceShare * 100).toFixed(1)}% of the variance at this token`}. A coordinate view, not a semantic map or a cause; axes differ per token.`),
     h('label', {}, 'View ', mode), h('label', {}, ' Rotate ', rotation), drawing,
     h('p', { className: 'demo-note' }, 'Numbers are layers. Select a point to inspect it across all views. Missing layers break the path; coincident points can be selected with the layer track below.'),
   );

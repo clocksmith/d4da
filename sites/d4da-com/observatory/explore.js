@@ -261,7 +261,7 @@ function renderRun() {
 
   const hasProbabilities = run.tokens.some((token) => token.probability !== null);
   $('answer-key').textContent = hasProbabilities
-    ? 'The line under each token shows how sure the model was of it: blue where it was sure, shading to red where it was not. Select a token to see what else it could have said.'
+    ? 'Underline: blue where the model was sure, red where it was not. Select a token for its alternatives.'
     : 'This run recorded the answer only, without probabilities or alternatives.';
   // The demo's own token chips: the same underline, from the same numbers.
   const picked = answerIndex(run, selection.get().position);
@@ -314,7 +314,7 @@ function renderSelection(run) {
   } } });
   $('selection-controls').replaceChildren(h('label', { className: 'demo-inline-field' }, 'Sequence position ', position), h('label', { className: 'demo-inline-field' }, 'Layer ', layer),
     h('button', { type: 'button', className: 'btn btn-small', on: { click: () => selection.select({ position: null, layer: null, op: null }) } }, 'Clear selection'));
-  $('selection-status').textContent = `Shared selection · ${chosen.position === null ? 'no token' : `position ${chosen.position}`} · ${chosen.layer === null ? 'all layers' : `layer ${chosen.layer + 1}`} · ${chosen.op ?? 'all operations'}. Input positions precede answer tokens; position numbers start at zero.`;
+  $('selection-status').textContent = `${chosen.position === null ? 'No token' : `Position ${chosen.position}`} · ${chosen.layer === null ? 'all layers' : `layer ${chosen.layer + 1}`} · ${chosen.op ?? 'all operations'}`;
 }
 
 function render() {

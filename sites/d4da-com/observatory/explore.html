@@ -37,8 +37,8 @@
       <section class="demo-section" aria-labelledby="page-title">
         <header class="demo-section-head">
           <h2 id="page-title">Look inside a run <span class="tag">experimental</span></h2>
-          <p class="site-mode"><span class="badge" data-mode="instrumented">Instrumented recording</span> <span class="demo-note">Runs recorded here are made with inspection, which adds measurement work: their timings are diagnostic, not speed measurements. A <span class="badge badge-filled" data-mode="benchmark">Benchmark measurement</span> opened here keeps its label.</span></p>
-          <p class="demo-note">Record a run, see what else the model could have said at each word, continue from a different word, and compare saved runs. Runs are files: nothing is kept or sent anywhere. Opening and comparing saved runs works on any device; recording and continuing need a GPU.</p>
+          <p class="site-mode"><span class="badge" data-mode="instrumented">Instrumented recording</span> <span class="demo-note">Recorded with inspection, so timings are diagnostic, not speeds.</span></p>
+          <p class="demo-note">Record a run, see its alternatives, branch from one, compare two. Runs are files; recording needs a GPU.</p>
         </header>
         <p id="gate" class="status-row warn" role="status" hidden></p>
       </section>
@@ -168,7 +168,7 @@
           </div>
           <p id="compare-first"></p>
           <div id="fault-track"></div>
-          <p class="demo-note">Each cell is one layer at one token position: how far apart the two runs' layer outputs are, relative to their size. The outlined cell is the first observed difference. It shows where the runs first part, not why.</p>
+          <p class="demo-note">Each cell: how far apart the two runs are at one layer and token. Outlined: the first difference. Where, not why.</p>
           <div class="site-scroll" tabindex="0" role="region" aria-label="Difference by layer and token position"><table id="heat" class="site-grid"><tbody></tbody></table></div>
         </div>
         <p id="compare-layers-note" class="demo-note"></p>
