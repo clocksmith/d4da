@@ -783,7 +783,7 @@ export function useMainController() {
           const latencyMs = Math.round(performance.now() - startTime);
           const sizeBytes = calcSize(cached.timestamps, cached.values);
           logFetch({ seriesId: query.id, label: query.label, source: 'cache', points: cached.timestamps.length, latencyMs, sizeBytes, note: '☛ Cache hit' });
-          current() && setStatus(`★ ${query.label} (cache)`);
+          if (current()) setStatus(`★ ${query.label} (cache)`);
 
           const license = sourceLicense(query);
           {
@@ -812,13 +812,13 @@ export function useMainController() {
       // 2) P2P
       const mesh = getNetworkMesh();
       if (mesh && mesh.getStats().directPeers > 0) {
-        current() && setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
+        if (current()) setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
         const p2pResult = await exchangeRef.current?.request(query.id, { timeoutMs: 5000 });
         if (p2pResult) {
           const latencyMs = Math.round(performance.now() - startTime);
           const sizeBytes = calcSize(p2pResult.timestamps, p2pResult.values);
           logFetch({ seriesId: query.id, label: query.label, source: 'p2p', peerId: p2pResult.peerId, points: p2pResult.timestamps.length, latencyMs, sizeBytes, note: '☛ P2P fetch' });
-          current() && setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
+          if (current()) setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
 
           await db.insertPoints(
             p2pResult.timestamps.map((ts, i) => ({ seriesId: query.id, eventTime: ts, ingestTime: Date.now(), value: p2pResult.values[i]! })),
@@ -850,7 +850,7 @@ export function useMainController() {
       }
 
       // 3) API fallback (last resort)
-      current() && setStatus(`☁ Fetching ${query.label} from API...`);
+      if (current()) setStatus(`☁ Fetching ${query.label} from API...`);
 
       const { points, source, note } = await fetchExplorerSeries(query,
         isApiKeyProvider(query.provider) ? getApiKey(query.provider) ?? undefined : undefined);
@@ -913,10 +913,10 @@ export function useMainController() {
       }
 
       addToLocalData(query.id, license);
-      current() && setStatus(`★ ${query.label}`);
+      if (current()) setStatus(`★ ${query.label}`);
     } catch (err) {
       console.error('Fetch failed:', err);
-      current() && setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
+      if (current()) setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       if (pendingFetches.current.get(query.id) === token) {
         pendingFetches.current.delete(query.id);
