@@ -121,7 +121,17 @@
   #app.site-page #runs { min-width: 680px; }
   #app.site-page #runs td[data-card="title"] { min-width: 260px; }
   #site-runs #site-runs-table { min-width: 760px; }
+  /* The run column holds a short id and its origin: wide enough that neither breaks mid-word. */
+  #site-runs #site-runs-table td:first-child { min-width: 17ch; }
+  #site-runs #site-runs-table td:first-child code { white-space: nowrap; }
+  #site-runs #site-runs-table td:last-child { white-space: nowrap; }
 }
+/* On the two-column front page the runs table needs the whole width, not half of it. */
+@media (min-width: 1100px) {
+  #app #site-runs { grid-column: 1 / -1; }
+}
+/* The Runs disclosure draws its own rule; a section rule and padding above it made a double line. */
+#app #site-runs { padding-top: 0; border-top: 0; }
 
 /* On a phone a table of records becomes a list of cards: each row is one
    record, each value under its column's heading (see cardTable in site.js). */

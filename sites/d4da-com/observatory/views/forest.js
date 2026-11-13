@@ -37,14 +37,15 @@ export function renderForest({ run, runs, selection, why, canRun, actions }) {
         h('td', { className: 'site-num' }, percent(candidate.probability)),
         h('td', {}, candidate.state === 'taken' ? 'taken by this run'
           : candidate.state === 'run' ? h('button', { className: 'btn btn-small', type: 'button', on: { click: () => pick(candidate) } }, 'Show this branch')
-            : [provenanceMark('unrun'), ' ', h('button', { className: 'btn btn-small', type: 'button', disabled: Boolean(unavailable(candidate)), title: unavailable(candidate), on: { click: () => pick(candidate) } }, 'Continue from here')]),
+            : [provenanceMark('unrun'), canRun ? [' ', h('button', { className: 'btn btn-small', type: 'button', disabled: Boolean(unavailable(candidate)), title: unavailable(candidate), on: { click: () => pick(candidate) } }, 'Continue from here')] : null]),
       )), h('tr', {},
         h('td', { className: 'demo-note' }, `every other token (${view.candidates.length} are listed)`),
         h('td', { className: 'site-num demo-note' }, percent(view.unlistedProbability)),
         h('td', { className: 'demo-note' }, 'not listed, so not available to continue from'),
       ));
       const choices = view.candidates.filter((candidate) => candidate.tokenId !== token.tokenId);
-      if (choices.length) {
+      // A fork needs a model to run; without one the chooser would only offer a dead button.
+      if (choices.length && canRun) {
         const chooser = h('select', { ariaLabel: 'Human fork: choose a recorded alternative token' },
           ...choices.map((candidate) => h('option', { value: String(candidate.tokenId) }, `${visible(candidate.text)} · ${percent(candidate.probability)}`)));
         const status = h('span', { className: 'demo-note', attrs: { role: 'status' } });

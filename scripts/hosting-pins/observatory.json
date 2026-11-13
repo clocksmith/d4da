@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "ca2ecc3d7cee85cc4d4c7d592e50d5ddf84f8b9c"
+      "revision": "7e4715ef20df184b83835cb1cc81e5446a4f5560"
     },
     {
       "repo": "doppler",
@@ -18,7 +18,7 @@
     },
     {
       "path": "scripts/sync-world-observatory.mjs",
-      "hash": "sha256:c5f654f01fd78bf55d5076888e2f6e85067025780c0aecdc0fb5a4f201e72dfe"
+      "hash": "sha256:0d49bd6328029fb19a04e4ae1dca984515d13d2c912e782b4097f5022c1ac389"
     },
     {
       "path": "scripts/check-publication-hygiene.mjs",
@@ -21989,8 +21989,8 @@
     {
       "repo": "observatory",
       "path": "public/site.css",
-      "sizeBytes": 17842,
-      "hash": "sha256:ee5c5a50c137fe9366e050575ae1dd578f23a8852ebb3560a9ee760710096f95"
+      "sizeBytes": 18466,
+      "hash": "sha256:4634d9a752b9fd1956f5ddd2c06f7d1b908735dd056f143a731121e66b808c0b"
     },
     {
       "repo": "observatory",
@@ -22037,8 +22037,8 @@
     {
       "repo": "observatory",
       "path": "public/views/forest.js",
-      "sizeBytes": 6022,
-      "hash": "sha256:e7e399ed3495cf2cab603eed5c6d92552b6d4659a0a810076424a8d6fe0545ea"
+      "sizeBytes": 6144,
+      "hash": "sha256:d116aaaedfa1040e8e3d78d6c4a4d800816865638d382b6c424705a389b66fa3"
     },
     {
       "repo": "observatory",
@@ -22067,8 +22067,8 @@
     {
       "repo": "observatory",
       "path": "public/views/witness-data.js",
-      "sizeBytes": 6329,
-      "hash": "sha256:1bbfcb8f701716c6b7f60f3ca6ab2adfa115cb4553180faccbb4a48fbc5410f8"
+      "sizeBytes": 6510,
+      "hash": "sha256:7f8817ca8935fbaad6ceb114440320626e6cac31c30623449fe7c7eaebab8fbb"
     },
     {
       "repo": "observatory",
@@ -22114,6 +22114,12 @@
     },
     {
       "repo": "observatory",
+      "path": "public/viz/signals.js",
+      "sizeBytes": 2386,
+      "hash": "sha256:4859760ebce9c996bc4f1ebc2fcbcbc19ff711fe158eb6dbba6e6b261408787b"
+    },
+    {
+      "repo": "observatory",
       "path": "public/viz/timeline.js",
       "sizeBytes": 1058,
       "hash": "sha256:9607e19f3d57ed9bbd32a94343ba7bbc65d6644a836dd0baf3e967d7b31efb1d"
@@ -22123,6 +22129,24 @@
       "path": "public/viz/track.js",
       "sizeBytes": 1073,
       "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/workspace.css",
+      "sizeBytes": 6154,
+      "hash": "sha256:1c0018f55bb93bf9961dc486d842d5783a5bc3f000a734925d688ae94bebd8ea"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/workspace.html",
+      "sizeBytes": 7043,
+      "hash": "sha256:85cfaa65bc2367b5fdb9045bdf40484115ac3ff7e2168bcbc1bf5f2626c00db3"
+    },
+    {
+      "repo": "observatory",
+      "path": "public/workspace.js",
+      "sizeBytes": 24760,
+      "hash": "sha256:79432e21db7299cdaf2d5b5751cda8f4eef08952d6098cf2b9fd969064ba6411"
     },
     {
       "repo": "observatory",
@@ -22200,13 +22224,13 @@
     },
     {
       "path": "index-preview.html",
-      "sizeBytes": 31388,
-      "hash": "sha256:a95dc982640406d7268ba2da14314c2db16242416294bb6c370b7e1f06a09bd5"
+      "sizeBytes": 31380,
+      "hash": "sha256:9ca0365c9171a4f93e0459ef92838a36055f70042b69e4dd0fabad96ecf8a056"
     },
     {
       "path": "index.html",
-      "sizeBytes": 31393,
-      "hash": "sha256:2b8112772289bef34346c67182234509e22564fe09c9b23ecf72c9519fba7a27"
+      "sizeBytes": 31385,
+      "hash": "sha256:61383861727c2829214de1d9e497cf2d7c7c0a95011d4eb688e1d717ce5e4b40"
     },
     {
       "path": "merged.js",
@@ -22215,8 +22239,8 @@
     },
     {
       "path": "offline-shell.json",
-      "sizeBytes": 44721,
-      "hash": "sha256:0fabd6b4d9b4a28c96e4cd77e299e3e2ccd27e08ed05b12f1142f31103971cb8"
+      "sizeBytes": 44794,
+      "hash": "sha256:3e7dcfa15e2e31a6dcf59b5a67e9829a8de13b7abf1fe10c29f5ab373cd0a31e"
     },
     {
       "path": "projection-contract.js",
@@ -40460,8 +40484,8 @@
     },
     {
       "path": "site.css",
-      "sizeBytes": 17842,
-      "hash": "sha256:ee5c5a50c137fe9366e050575ae1dd578f23a8852ebb3560a9ee760710096f95"
+      "sizeBytes": 18466,
+      "hash": "sha256:4634d9a752b9fd1956f5ddd2c06f7d1b908735dd056f143a731121e66b808c0b"
     },
     {
       "path": "site.js",
@@ -40500,8 +40524,8 @@
     },
     {
       "path": "views/forest.js",
-      "sizeBytes": 6022,
-      "hash": "sha256:e7e399ed3495cf2cab603eed5c6d92552b6d4659a0a810076424a8d6fe0545ea"
+      "sizeBytes": 6144,
+      "hash": "sha256:d116aaaedfa1040e8e3d78d6c4a4d800816865638d382b6c424705a389b66fa3"
     },
     {
       "path": "views/gearbox.js",
@@ -40525,8 +40549,8 @@
     },
     {
       "path": "views/witness-data.js",
-      "sizeBytes": 6329,
-      "hash": "sha256:1bbfcb8f701716c6b7f60f3ca6ab2adfa115cb4553180faccbb4a48fbc5410f8"
+      "sizeBytes": 6510,
+      "hash": "sha256:7f8817ca8935fbaad6ceb114440320626e6cac31c30623449fe7c7eaebab8fbb"
     },
     {
       "path": "views/witness-ui.js",
@@ -40564,6 +40588,11 @@
       "hash": "sha256:f5babeb6b1ab55db181a14ceedf5f7b6053652bb1512e0d1ad829693ef85bdbc"
     },
     {
+      "path": "viz/signals.js",
+      "sizeBytes": 2386,
+      "hash": "sha256:4859760ebce9c996bc4f1ebc2fcbcbc19ff711fe158eb6dbba6e6b261408787b"
+    },
+    {
       "path": "viz/timeline.js",
       "sizeBytes": 1058,
       "hash": "sha256:9607e19f3d57ed9bbd32a94343ba7bbc65d6644a836dd0baf3e967d7b31efb1d"
@@ -40572,8 +40601,23 @@
       "path": "viz/track.js",
       "sizeBytes": 1073,
       "hash": "sha256:246b8f5c26b63f07b77f304da35f910b41411a89ea7b951a65401c823ee72116"
+    },
+    {
+      "path": "workspace.css",
+      "sizeBytes": 6154,
+      "hash": "sha256:1c0018f55bb93bf9961dc486d842d5783a5bc3f000a734925d688ae94bebd8ea"
+    },
+    {
+      "path": "workspace.html",
+      "sizeBytes": 7043,
+      "hash": "sha256:85cfaa65bc2367b5fdb9045bdf40484115ac3ff7e2168bcbc1bf5f2626c00db3"
+    },
+    {
+      "path": "workspace.js",
+      "sizeBytes": 24760,
+      "hash": "sha256:79432e21db7299cdaf2d5b5751cda8f4eef08952d6098cf2b9fd969064ba6411"
     }
   ],
-  "inputHash": "sha256:02d08faf4cf3118ee624062c37004ddd7f8870a250b77951cc328e1b945ea24f",
-  "outputHash": "sha256:9f781caff247e1997b1b3be71fa8e9ea9550ea97b2aee1047b08173ded499309"
+  "inputHash": "sha256:81cb5a343e58a49a4b5ddb16fb64bd69d915a4d6acccdfc1acffa98d5033635a",
+  "outputHash": "sha256:8d51469cd570ce70632806abd4246479089b42ebb999c145a688a9e6cc774698"
 }

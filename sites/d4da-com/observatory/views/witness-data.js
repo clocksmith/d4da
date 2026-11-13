@@ -16,7 +16,9 @@ export function numbers(p) {
 export function activityOf(run) {
   const trace = run.activityRecording?.trace ?? run.activityTrace;
   if (!trace?.activity) return null;
-  if (trace.identity?.manifestHash && run.model?.manifestHash && trace.identity.manifestHash !== run.model.manifestHash) throw new Error('Activity belongs to different model files.');
+  // Runs write the hash as "sha256:<hex>", activity traces as bare hex; compare the digests.
+  const digestOf = (hash) => String(hash).replace(/^sha256:/, '');
+  if (trace.identity?.manifestHash && run.model?.manifestHash && digestOf(trace.identity.manifestHash) !== digestOf(run.model.manifestHash)) throw new Error('Activity belongs to different model files.');
   const a = trace.activity;
   if (!Array.isArray(a.frames) || a.frames.length > 65536 || !Array.isArray(a.weights) || a.weights.length > 65536) throw new Error('Malformed or oversized activity inventory.');
   return { ...a, identity:trace.identity };
