@@ -123,7 +123,7 @@ async function ask(prompt, captures = menuCaptures()) {
       onEvent(event) {
         if (event.type !== 'token' || !state.live) return;
         const record = event.token ?? null;
-        state.live.tokens.push({ index: event.index, tokenId: event.tokenId, text: record?.text ?? null, probability: record?.probability ?? null,
+        state.live.tokens.push({ index: event.index, tokenId: event.tokenId, text: record?.text ?? null, probability: record?.probability ?? null, entropy: record?.entropy ?? null,
           candidates: record?.topCandidates?.map((c) => ({ tokenId: c.tokenId, text: c.text, probability: c.probability })) ?? null });
         scheduleRender();
       },
@@ -348,6 +348,7 @@ function renderSignals(run, tokens) {
     : [tokens.length ? 'Perplexity: no probabilities recorded' : '']));
   if (!tokens.length) { $('ws-strip').replaceChildren(h('p', { className: 'demo-note' }, 'Ask something, or open the recorded example.')); return; }
   const maxSurprise = Math.max(1, ...rows.map((row) => row.surprise ?? 0));
+  const maxConfusion = Math.max(1, ...rows.map((row) => row.confusion ?? 0));
   const row = (label, note, value, describe, variant = '') => h('div', { className: 'ws-row' },
     h('div', { className: 'ws-row-label' }, h('span', {}, label), h('span', { className: 'demo-note' }, note)),
     h('div', { className: `ws-bars ${variant}`, style: `--ws-columns: ${tokens.length}` }, ...rows.map((signal, i) => {
@@ -365,8 +366,12 @@ function renderSignals(run, tokens) {
   $('ws-strip').replaceChildren(
     row('Surprise', '−ln p of the chosen token', (s) => (s.surprise === null ? null : s.surprise / maxSurprise),
       (s) => (s.surprise === null ? 'not recorded' : `${s.surprise.toFixed(2)} nats`)),
-    row('Spread', 'among the recorded top candidates, renormalized; not full entropy', (s) => (s.spread ? s.spread.entropy / s.spread.max : null),
-      (s) => (s.spread ? `${s.spread.entropy.toFixed(2)} nats over ${s.spread.count} candidates holding ${percent(s.spread.coverage)}` : 'candidates not recorded')),
+    // Full-distribution entropy when the runtime recorded it; otherwise the labelled top-candidate spread.
+    rows.some((signal) => signal.confusion !== null)
+      ? row('Confusion', 'entropy of the full next-token distribution', (s) => (s.confusion === null ? null : s.confusion / maxConfusion),
+        (s) => (s.confusion === null ? 'not recorded' : `${s.confusion.toFixed(2)} nats`))
+      : row('Spread', 'among the recorded top candidates, renormalized; not full entropy', (s) => (s.spread ? s.spread.entropy / s.spread.max : null),
+        (s) => (s.spread ? `${s.spread.entropy.toFixed(2)} nats over ${s.spread.count} candidates holding ${percent(s.spread.coverage)}` : 'candidates not recorded')),
     row('Repetition', `share of repeated tokens in the last ${DIVERSITY_WINDOW}; a property of the text`, (s) => 1 - s.diversity.distinct,
       (s) => `${Math.round(s.diversity.distinct * s.diversity.window)} of ${s.diversity.window} distinct${s.diversity.repeated ? ', repeats an earlier token' : ''}`, 'ws-bars--neutral'),
   );

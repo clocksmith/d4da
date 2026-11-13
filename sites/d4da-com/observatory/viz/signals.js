@@ -40,9 +40,15 @@ export function diversity(tokens, index, window = DIVERSITY_WINDOW) {
   return { distinct: new Set(ids).size / ids.length, repeated: ids.slice(0, -1).includes(ids.at(-1)), window: ids.length };
 }
 
+// Entropy of the full next-token distribution, in nats, when the runtime recorded it.
+export function confusion(token) {
+  return Number.isFinite(token?.entropy) && token.entropy >= 0 ? token.entropy : null;
+}
+
 export function answerSignals(tokens) {
   return tokens.map((token, index) => ({
     surprise: surprise(token),
+    confusion: confusion(token),
     spread: candidateSpread(token),
     diversity: diversity(tokens, index),
   }));

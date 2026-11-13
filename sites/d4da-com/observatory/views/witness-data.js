@@ -84,3 +84,14 @@ export function memoryLandscape(a,p,layer=null) {
   }
   return rows;
 }
+
+// The nearest sequence position, before or after `position`, for which `recorded`
+// holds; ties go to the earlier one. Null when none in [0, length) does.
+export function nearestRecorded(position, length, recorded) {
+  for (let distance = 1; distance < length; distance++) {
+    for (const candidate of [position - distance, position + distance]) {
+      if (candidate >= 0 && candidate < length && recorded(candidate)) return candidate;
+    }
+  }
+  return null;
+}

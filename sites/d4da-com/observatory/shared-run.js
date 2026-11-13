@@ -258,6 +258,8 @@ export async function createRun({ receipt, prompt, environment = {}, parent = nu
       tokenId,
       text: records?.[index]?.text ?? null,
       probability: finite(records?.[index]?.probability),
+      // Entropy of the full next-token distribution, from runtimes that record it.
+      entropy: finite(records?.[index]?.entropy),
       candidates: records ? (records[index].topCandidates ?? []).map((c) => ({ tokenId: c.tokenId, text: c.text, probability: c.probability })) : null,
     })),
     timing: {
@@ -296,6 +298,7 @@ export function validateRun(run) {
   run.tokens.forEach((token, index) => {
     if (token?.index !== index || !isCount(token.tokenId) || !(token.text === null || typeof token.text === 'string')
       || !(token.probability === null || (Number.isFinite(token.probability) && token.probability >= 0 && token.probability <= 1.000001))
+      || !(token.entropy === undefined || token.entropy === null || (Number.isFinite(token.entropy) && token.entropy >= 0))
       || !(token.candidates === null || (Array.isArray(token.candidates) && token.candidates.length <= 256
         && token.candidates.every((c) => isCount(c?.tokenId) && typeof c.text === 'string' && Number.isFinite(c.probability) && c.probability >= 0 && c.probability <= 1.000001)
         && new Set(token.candidates.map((c) => c.tokenId)).size === token.candidates.length))) {

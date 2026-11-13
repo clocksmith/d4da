@@ -1,8 +1,8 @@
 import { $,h,percent } from '../viz/dom.js';
 import { gap } from '../viz/gap.js';
 import { provenanceMark } from '../viz/provenance.js';
-import { attentionWitness } from './witness-data.js';
-import { svg,withActivity,layerPicker } from './witness-ui.js';
+import { attentionWitness,nearestRecorded } from './witness-data.js';
+import { svg,withActivity,layerPicker,nearestOffer,sequenceLength } from './witness-ui.js';
 const heads=new Map();
 export function renderAttention(context) {
   const {run,selection}=context,root=$('attention');
@@ -11,7 +11,18 @@ export function renderAttention(context) {
     const key=`${run.id}:${chosen}`,head=heads.get(key)??0;
     const witness=attentionWitness(activity,position,chosen,head);
     const controls=layerPicker(activity,'attention-query',chosen,selection);
-    if(!witness){root.replaceChildren(controls,gap({what:'A complete query and all unmasked keys were not captured at this position and layer. Partial keys cannot define attention probabilities.'}));return;}
+    if(!witness){
+      // The closest recorded query: at this layer first, then at any recorded layer.
+      const recordedAt=(l)=>(p)=>{try{return attentionWitness(activity,p,l,0)!==null;}catch{return false;}};
+      const length=sequenceLength(run);
+      let target=null;
+      const here=nearestRecorded(position,length,recordedAt(chosen));
+      if(here!==null) target={position:here};
+      else for(const l of [...new Set(activity.frames.filter(f=>f.role==='attention-query').map(f=>f.layer))]){
+        const p=recordedAt(l)(position)?position:nearestRecorded(position,length,recordedAt(l));
+        if(p!==null&&(!target||Math.abs(p-position)<Math.abs(target.position-position))) target={position:p,layer:l};
+      }
+      root.replaceChildren(controls,gap({what:'A complete query and all unmasked keys were not captured at this position and layer. Partial keys cannot define attention probabilities.'}),nearestOffer(run,selection,target,'a complete attention query'));return;}
     const picker=h('select',{ariaLabel:'Attention head',on:{change:e=>{heads.set(key,Number(e.target.value));renderAttention(context);}}},...Array.from({length:witness.heads},(_,i)=>h('option',{value:String(i),selected:i===head},String(i+1))));
     const ranked=witness.probabilities.map((probability,position)=>({probability,position})).filter(x=>x.probability>0).sort((a,b)=>b.probability-a.probability);
     const displayed=ranked.slice(0,24).sort((a,b)=>a.position-b.position), omitted=ranked.slice(24).reduce((s,x)=>s+x.probability,0);

@@ -1,8 +1,8 @@
 import { $,h } from '../viz/dom.js';
 import { gap } from '../viz/gap.js';
 import { provenanceMark } from '../viz/provenance.js';
-import { gearboxProducts } from './witness-data.js';
-import { withActivity,svg } from './witness-ui.js';
+import { gearboxProducts,nearestRecorded } from './witness-data.js';
+import { withActivity,svg,nearestOffer,sequenceLength } from './witness-ui.js';
 const weights=new Map();
 export function renderGearbox(context) {
   const {run,selection}=context,root=$('gearbox');
@@ -11,7 +11,13 @@ export function renderGearbox(context) {
     const weight=candidates.find(w=>w.id===weights.get(run.id))??candidates.find(w=>gearboxProducts(activity,w,position)?.products.length);
     const result=weight?gearboxProducts(activity,weight,position):null;
     const picker=h('select',{ariaLabel:'Weight tensor',on:{change:e=>{weights.set(run.id,e.target.value);renderGearbox(context);}}},...candidates.map(w=>h('option',{value:w.id,selected:w.id===weight?.id},w.id)));
-    if(!result?.products.length){root.replaceChildren(...(candidates.length ? [h('label',{},'Tensor ',picker)] : []),gap({what:activity.identity?.adapters?.length?'Effective adapter weights were not captured; base-only products would be incomplete.':'No matched saved weight window and FFN-down projection input at this token and layer. A weight inventory alone cannot establish connection products.'}));return;}
+    if(!result?.products.length){
+      // The closest token with a saved weight window and its FFN-down input, at the chosen layer if one is chosen.
+      const pool=activity.weights.filter(w=>['down','ffnDown'].includes(w.role)&&w.layout==='row'&&w.shape?.length===2&&(layer===null||w.layer===layer));
+      const recorded=(p)=>pool.some(w=>{try{return Boolean(gearboxProducts(activity,w,p)?.products.length);}catch{return false;}});
+      const near=activity.identity?.adapters?.length?null:nearestRecorded(position,sequenceLength(run),recorded);
+      root.replaceChildren(...(candidates.length ? [h('label',{},'Tensor ',picker)] : []),gap({what:activity.identity?.adapters?.length?'Effective adapter weights were not captured; base-only products would be incomplete.':'No matched saved weight window and FFN-down projection input at this token and layer. A weight inventory alone cannot establish connection products.'}),
+        activity.identity?.adapters?.length?null:nearestOffer(run,selection,near===null?null:{position:near},`connection products${layer===null?'':` at layer ${layer+1}`}`));return;}
 
     const largest=Math.max(0,...result.products.map(p=>Math.abs(p.product))),chart=svg('svg',{viewBox:'0 0 800 180',role:'img','aria-label':'Signed weight times input products in the saved tensor window',style:'width:100%;max-height:230px'});
     chart.append(svg('line',{x1:0,y1:90,x2:800,y2:90,stroke:'currentColor'}));
