@@ -10,7 +10,7 @@
 @media (min-width: 1100px) {
   .ws-page .ws-main {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-areas: "ask ask" "answer answer" "signals signals" "token inside" "runs runs";
+    grid-template-areas: "ask ask" "answer answer" "signals signals" "token inside" "runs runs" "compare compare";
     align-items: start;
   }
   .ws-ask { grid-area: ask; }
@@ -19,6 +19,7 @@
   .ws-token { grid-area: token; position: sticky; top: 16px; }
   .ws-inside { grid-area: inside; }
   .ws-runs { grid-area: runs; }
+  .ws-compare { grid-area: compare; }
 }
 
 .ws-page h2 { margin: 0; font: 600 17px/1.4 var(--font-sans); letter-spacing: normal; text-transform: none; }
@@ -108,3 +109,7 @@
 .ws-head-end { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .ws-layer { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.4 var(--font-sans); }
 .ws-layer select { width: auto; min-height: 32px; padding: 2px 8px; }
+
+.ws-input .btn.ws-stop { background: transparent; color: var(--fg); border-color: var(--fg); }
+.ws-compare #compare-view { display: grid; gap: 12px; }
+.ws-compare #compare-view[hidden] { display: none; }

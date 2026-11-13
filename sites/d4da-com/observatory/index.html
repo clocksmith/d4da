@@ -1,217 +1,23 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Run a verified local model with WebGPU and inspect the evidence behind every generation.">
-  <title>Doppler</title>
+  <title>Doppler · Explore</title>
   <link rel="icon" type="image/svg+xml" href="/doppler/demo/favicon.svg">
-  <link rel="apple-touch-icon" href="/doppler/demo/assets/pwa/icon-192.png">
-  <style>
-    /* Critical boot styles are inline so the first HTML response animates even
-       if the service worker serves a stale app.css during update turnover. */
-    .boot-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: var(--bg, #ffffff);
-      color: var(--fg, #000);
-      overflow: auto;
-      transition: opacity 240ms ease;
-    }
-
-    .boot-overlay[hidden] {
-      display: none !important;
-    }
-
-    .boot-panel {
-      position: absolute;
-      top: max(24px, calc(50% - 88px));
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-      text-align: center;
-      width: min(400px, calc(100vw - 48px));
-      padding-bottom: 24px;
-    }
-
-    .boot-d4-loading {
-      position: relative;
-      display: inline-flex;
-      flex-shrink: 0;
-      width: 64px;
-      height: 64px;
-      line-height: 1;
-      isolation: isolate;
-      perspective: 1200px;
-    }
-
-    .boot-d4-a,
-    .boot-d4-b,
-    .boot-d4-c,
-    .boot-d4-d {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 64px;
-      text-align: center;
-      color: inherit;
-      font-size: 38px;
-      line-height: 1;
-      font-weight: 500;
-      will-change: transform, opacity;
-      transform-origin: center center;
-      opacity: 1;
-    }
-
-    .boot-d4-a { animation: doppler-d4-overlay-a 4.444s ease-in-out infinite; }
-    .boot-d4-b { animation: doppler-d4-overlay-b 4.444s ease-in-out infinite; }
-    .boot-d4-c { animation: doppler-d4-overlay-c 4.444s ease-in-out infinite; }
-    .boot-d4-d { animation: doppler-d4-overlay-d 4.444s ease-in-out infinite; }
-
-    .boot-status {
-      font: 500 14px/24px var(--font-sans, sans-serif);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .boot-error {
-      box-sizing: border-box;
-      width: 100%;
-      padding: 16px;
-      border: 3px double currentColor;
-      font-size: 16px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .boot-progress {
-      display: grid;
-      grid-template-rows: 24px 40px;
-      gap: 8px;
-      width: 100%;
-    }
-
-    .boot-detail,
-    .boot-timing {
-      font-size: 12px;
-      line-height: 20px;
-      overflow-wrap: anywhere;
-    }
-
-    .boot-detail {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      overflow: hidden;
-    }
-
-    .boot-detail[hidden], .boot-timing[hidden] {
-      display: block !important;
-      visibility: hidden;
-    }
-
-    .boot-timing {
-      height: 20px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .boot-overlay[data-failed="true"] .boot-d4-loading > span {
-      animation-play-state: paused;
-    }
-
-    @keyframes doppler-d4-overlay-a {
-      0%, 3% { transform: scale(1) translate(0px, 0px); opacity: 1; }
-      22%, 28% { transform: scale(0.45) translate(-31px, -18px); opacity: 1; }
-      47%, 53% { transform: scale(0.45) translate(31px, -18px); opacity: 1; }
-      72%, 78% { transform: scale(0.45) translate(0px, 35px); opacity: 1; }
-      97%, 100% { transform: scale(1) translate(0px, 0px); opacity: 1; }
-    }
-
-    @keyframes doppler-d4-overlay-b {
-      0%, 3% { transform: scale(0.45) translate(-31px, -18px); opacity: 1; }
-      22%, 28% { transform: scale(0.45) translate(31px, -18px); opacity: 1; }
-      47%, 53% { transform: scale(0.45) translate(0px, 35px); opacity: 1; }
-      72%, 78% { transform: scale(1) translate(0px, 0px); opacity: 1; }
-      97%, 100% { transform: scale(0.45) translate(-31px, -18px); opacity: 1; }
-    }
-
-    @keyframes doppler-d4-overlay-c {
-      0%, 3% { transform: scale(0.45) translate(31px, -18px); opacity: 1; }
-      22%, 28% { transform: scale(0.45) translate(0px, 35px); opacity: 1; }
-      47%, 53% { transform: scale(1) translate(0px, 0px); opacity: 1; }
-      72%, 78% { transform: scale(0.45) translate(-31px, -18px); opacity: 1; }
-      97%, 100% { transform: scale(0.45) translate(31px, -18px); opacity: 1; }
-    }
-
-    @keyframes doppler-d4-overlay-d {
-      0%, 3% { transform: scale(0.45) translate(0px, 35px); opacity: 1; }
-      22%, 28% { transform: scale(1) translate(0px, 0px); opacity: 1; }
-      47%, 53% { transform: scale(0.45) translate(-31px, -18px); opacity: 1; }
-      72%, 78% { transform: scale(0.45) translate(31px, -18px); opacity: 1; }
-      97%, 100% { transform: scale(0.45) translate(0px, 35px); opacity: 1; }
-    }
-  </style>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="./app-manifest.json">
   <link rel="stylesheet" href="/doppler/demo/styles/rd.css">
   <link rel="stylesheet" href="/doppler/demo/ui/styles/app.css">
-  <link rel="stylesheet" href="/doppler/demo/ui/word-quality/styles.css">
-  <link rel="stylesheet" href="/doppler/demo/ui/xray/styles.css">
-  <link rel="stylesheet" href="/doppler/demo/ui/activation-grid/styles.css">
   <link rel="stylesheet" href="/doppler/demo/ui/token-inspector/styles.css">
   <link rel="stylesheet" href="/doppler/demo/ui/styles/demo-components.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "doppler-gpu": "/doppler/src/index-browser.js",
-        "doppler-gpu/compat": "/doppler/src/index-browser.js",
-        "doppler-gpu/tooling": "/doppler/src/tooling-exports.browser.js",
-        "doppler-gpu/tooling/runtime": "/doppler/src/tooling-exports/runtime.js",
-        "doppler-gpu/tooling/evidence": "/doppler/src/tooling-exports/evidence.js"
-      }
-    }
-  </script>
-  <meta name="robots" content="noindex">
-  <script>if ('serviceWorker' in navigator) { const register = navigator.serviceWorker.register.bind(navigator.serviceWorker); navigator.serviceWorker.register = (url, options) => (String(url).endsWith('/demo/sw.js') ? Promise.resolve(null) : register(url, options)); }</script>
-  <meta name="doppler-site-runtime" content="hosted">
-  <meta name="doppler-site-demo" content="abe4ab2b2e0dcb7df91f1e84982f86a0361ec2f8">
-  <link rel="manifest" href="./app-manifest.json">
   <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./workspace.css">
 </head>
-
 <body>
-  <div id="desktop-titlebar" class="desktop-titlebar" hidden>
-    <div class="desktop-titlebar-brand">Doppler</div>
-    <div id="desktop-titlebar-phase" class="desktop-titlebar-phase">Ready</div>
-  </div>
-
-  <!-- Boot overlay -->
-  <div id="boot-overlay" class="boot-overlay">
-    <div class="boot-panel">
-      <span id="boot-d4" class="boot-d4-loading" aria-hidden="true">
-        <span class="boot-d4-a">D</span>
-        <span class="boot-d4-b">4</span>
-        <span class="boot-d4-c">D</span>
-        <span class="boot-d4-d">A</span>
-      </span>
-      <div class="boot-progress" role="status" aria-live="polite" aria-atomic="true">
-        <div id="boot-status" class="boot-status">Loading Doppler…</div>
-        <div id="boot-detail" class="boot-detail" hidden></div>
-      </div>
-      <div id="boot-timing" class="boot-timing" aria-live="off" hidden></div>
-      <div id="boot-error" class="boot-error" hidden></div>
-    </div>
-  </div>
-
-  <!-- App shell -->
-  <div id="app" class="app-shell" hidden>
-    <!-- Header -->
+  <div id="app" class="app-shell site-page ws-page">
     <header class="app-header">
       <div class="app-brand">
         <div class="app-brand-line">
@@ -220,389 +26,139 @@
         </div>
       </div>
       <div class="app-header-end">
-        <nav class="app-links" aria-label="Doppler project links">
+        <details id="ws-menu" class="ws-menu">
+          <summary id="ws-menu-label">Model</summary>
+          <div class="ws-menu-body">
+            <label class="ws-field">Model <select id="ws-model" disabled><option>Checking this browser…</option></select></label>
+            <label class="ws-field">Answer length <input id="ws-length" type="number" min="2" max="256" value="48"> tokens</label>
+            <fieldset class="ws-field">
+              <legend>Record inside the model</legend>
+              <label class="checkbox-label"><input id="ws-layers" type="checkbox" checked> Layer outputs</label>
+              <label class="checkbox-label"><input id="ws-witnesses" type="checkbox"> Attention, memory and weights (larger)</label>
+              <label class="checkbox-label"><input id="ws-timing" type="checkbox"> GPU time per step</label>
+            </fieldset>
+            <p id="ws-runtime" class="demo-note"></p>
+          </div>
+        </details>
+        <nav class="app-links" aria-label="Sections and project links">
           <a href="https://github.com/clocksmith/doppler">GitHub</a>
           <a href="https://www.npmjs.com/package/doppler-gpu">npm</a>
         </nav>
-        <button id="install-btn" class="btn btn-ghost" hidden>Install</button>
       </div>
     </header>
 
-    <main class="demo-sections">
-      <!-- 1. Dialogue: model, conversation, prompt and options. -->
-      <section id="dialogue-section" class="demo-section" aria-labelledby="dialogue-heading">
-        <header class="demo-section-head sr-only">
-          <h2 id="dialogue-heading">Dialogue</h2>
-        </header>
-
-        <div id="model-picker" class="model-picker">
-          <div class="model-picker-heading">
-            <label id="model-picker-label" for="model-select">Model</label>
-            <span id="model-select-status" class="model-select-status" role="status" aria-live="polite">Loading the model list…</span>
-          </div>
-          <div class="model-select-row">
-            <select id="model-select" disabled>
-              <option value="">Loading models…</option>
-            </select>
-            <button id="model-select-action" class="btn" type="button" disabled>Load</button>
-            <button id="model-select-remove" class="btn btn-ghost" type="button" hidden>Remove</button>
-          </div>
-          <p id="model-select-detail" class="demo-note model-select-detail"></p>
-          <button id="webgpu-retry" class="btn btn-ghost btn-small" type="button" hidden>Check again</button>
-
-        </div>
-
-        <div class="chat-toolbar">
-          <div class="chat-run-status" role="status" aria-live="polite">
-            <span id="run-indicator" class="run-indicator" aria-hidden="true" hidden></span>
-            <span id="output-phase" class="output-phase"></span>
-          </div>
-          <button id="clear-history-btn" class="btn btn-ghost btn-small" type="button" title="Clear the conversation. The model stays loaded." disabled>Clear</button>
-        </div>
-
-        <section id="output-area" class="output-area" aria-label="Conversation">
-          <div class="chat-surface">
-            <div id="chat-thread" class="chat-thread" aria-live="polite">
-              <div id="chat-empty" class="chat-empty">
-              </div>
-            </div>
-            <article id="live-assistant-message" class="chat-message chat-message--assistant" aria-live="polite" aria-atomic="false" hidden>
-              <div class="chat-role">Doppler</div>
-              <p id="recorded-run-note" class="demo-note" hidden></p>
-              <div id="output-text" class="output-text"></div>
-              <div id="word-quality-output" hidden></div>
-              <div id="word-quality-legend" class="word-quality-legend" hidden>
-                <span class="quality-low">Expected</span>
-                <span class="quality-high">Surprising</span>
-                <span>How surprised the model was, not whether it is correct</span>
-              </div>
-              <p id="token-inspection-hint" class="demo-note" hidden>This answer has no saved alternatives.</p>
-              <div id="token-inspector-view" class="token-inspector-view" hidden>
-                <p id="branch-help" class="demo-note">Blue: likely · Red: unlikely. Likelihood is not correctness.</p>
-                <div id="token-stream-container" class="token-stream-container"></div>
-                <div id="token-inspector-card-container" class="token-inspector-card-container"></div>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section id="input-area" class="input-area" aria-label="Message">
-          <div class="input-row">
-            <textarea id="prompt-input" aria-label="Message Doppler" placeholder="Message Doppler…" rows="3"></textarea>
-          </div>
-          <div id="prompt-suggestions" class="prompt-suggestions" aria-label="Suggested prompts">
-            <button id="shuffle-btn" class="btn btn-ghost btn-small" type="button">Try another example</button>
-          </div>
-          <div class="input-actions">
-            <button id="run-btn" class="btn btn-primary run-btn" type="button" disabled title="Send this message to the model">Send</button>
-            <button id="stop-btn" class="btn" type="button" hidden>Stop</button>
-          </div>
-          <p id="send-hint" class="demo-note" role="status" hidden></p>
-        </section>
-
-        <details id="advanced-settings" class="demo-disclosure advanced-settings">
-          <summary id="settings-toggle">Options</summary>
-          <div id="settings-panel" class="settings-panel">
-            <fieldset class="settings-group">
-              <legend>Answers</legend>
-              <div class="settings-grid">
-                <div class="setting-field">
-                  <label for="set-max-tokens">Maximum length</label>
-                  <select id="set-max-tokens" aria-describedby="max-tokens-help">
-                    <option value="128">128 tokens</option>
-                    <option value="256" selected>256 tokens</option>
-                    <option value="512">512 tokens</option>
-                    <option value="1024">1,024 tokens</option>
-                    <option value="2048">2,048 tokens</option>
-                    <option value="4096">4,096 tokens</option>
-                  </select>
-                  <small id="max-tokens-help">The answer stops here if it has not finished.</small>
-                </div>
-                <div class="setting-field">
-                  <label for="set-temperature">Randomness</label>
-                  <input id="set-temperature" type="number" min="0" max="2" step="0.1" value="1.0" aria-describedby="temperature-help">
-                  <small id="temperature-help">Temperature. 0 always picks the likeliest token; higher values vary more.</small>
-                </div>
-                <div class="setting-field">
-                  <label for="set-top-k">Choices considered</label>
-                  <input id="set-top-k" type="number" min="1" step="1" value="50" aria-describedby="top-k-help">
-                  <small id="top-k-help">Top K. How many of the likeliest tokens it picks from.</small>
-                </div>
-                <div class="setting-field">
-                  <label for="set-top-p">Probability cutoff</label>
-                  <input id="set-top-p" type="number" min="0" max="1" step="0.05" value="0.95" aria-describedby="top-p-help">
-                  <small id="top-p-help">Top P. Picks from the likeliest tokens until their chances add up to this; 1 keeps all.</small>
-                </div>
-              </div>
-            </fieldset>
-
-            <fieldset class="settings-group">
-              <legend>Engine</legend>
-              <div class="setting-field">
-                <label for="set-profile">Engine profile</label>
-                <select id="set-profile" aria-describedby="profile-help">
-                  <option value="profiles/default">Default</option>
-                  <option value="profiles/throughput">Faster</option>
-                  <option value="profiles/verbose-trace">Detailed logs</option>
-                  <option value="profiles/production">Production</option>
-                  <option value="profiles/low-memory">Low memory</option>
-                  <option value="profiles/trace-layers">Log every layer</option>
-                </select>
-                <small id="profile-help">Changing this reloads the model.</small>
-              </div>
-              <div id="settings-error" class="runtime-notice" role="alert" hidden></div>
-              <details class="demo-disclosure profile-details">
-                <summary>What this profile sets</summary>
-                <div class="settings-grid profile-values">
-                  <div class="setting-field">
-                    <label for="set-batch-max-tokens">Tokens per GPU batch</label>
-                    <input id="set-batch-max-tokens" type="number" min="1" step="1" placeholder="Not set" disabled>
-                  </div>
-                  <div class="setting-field">
-                    <label for="set-readback">Read results every</label>
-                    <input id="set-readback" type="number" min="0" step="1" placeholder="Not set" disabled>
-                  </div>
-                  <div class="setting-field">
-                    <label for="set-kv-dtype">Context memory precision</label>
-                    <select id="set-kv-dtype" disabled>
-                      <option value="">Profile default</option>
-                      <option value="f16">16-bit</option>
-                      <option value="f32">32-bit</option>
-                    </select>
-                  </div>
-                  <div class="setting-field">
-                    <label for="set-kv-max-seq">Context memory length</label>
-                    <input id="set-kv-max-seq" type="number" min="0" step="256" placeholder="Not set" disabled>
-                  </div>
-                  <div class="setting-field">
-                    <label for="set-log-level">Log level</label>
-                    <select id="set-log-level" disabled>
-                      <option value="silent">Silent</option>
-                      <option value="error">Errors</option>
-                      <option value="info" selected>Info</option>
-                      <option value="verbose">Verbose</option>
-                    </select>
-                  </div>
-                </div>
-                <label class="checkbox-label">
-                  <input id="set-trace" type="checkbox" disabled> Detailed trace
-                </label>
-              </details>
-            </fieldset>
-          </div>
-        </details>
+    <main class="ws-main">
+      <!-- 1. Prompt and answer -->
+      <section class="ws-ask" aria-label="Ask">
+        <form id="ws-form" class="ws-input">
+          <textarea id="ws-prompt" rows="2" aria-label="Message Doppler" placeholder="Ask something…"></textarea>
+          <button id="ws-send" class="btn btn-primary" type="submit" disabled>Send</button>
+        </form>
+        <div id="ws-examples" class="ws-chips" aria-label="Examples"></div>
+        <p id="ws-status" class="demo-note" role="status"></p>
       </section>
 
-      <!-- 2. Model activity: the layer grid, timing and run files. -->
-      <section id="inspection-workspace" class="demo-section" aria-labelledby="activity-heading">
-        <header class="demo-section-head sr-only">
-          <h2 id="activity-heading">Model activity</h2>
-        </header>
-
-        <fieldset class="activity-record">
-          <legend class="sr-only">Record during the next answer</legend>
-          <label class="checkbox-label" title="Recording adds measurement overhead. Details shows capture limits and timing."><input id="activation-record" type="checkbox" checked> Record activity</label>
-          <label id="activation-record-view-label" class="checkbox-label" title="Saves only what the open view needs, so it reaches further into a long answer before the size limit. Other views will have nothing for that answer." hidden><input id="activation-record-view" type="checkbox"> Only the view I have open</label>
-        </fieldset>
-
-        <div id="activation-view" class="activation-view">
-          <p id="activity-intro" class="demo-note">Activity will appear as your answer is generated.</p>
-          <p id="activity-source" class="demo-note" role="status" hidden></p>
-          <p id="activation-caption" class="demo-note activation-caption" aria-live="polite" hidden></p>
-          <p id="activity-availability" class="demo-note" role="status"></p>
-          <button id="activity-go" class="btn btn-ghost btn-small" type="button" hidden></button>
-
-          <div id="activation-player" class="activation-player" hidden>
-            <div class="activity-view-toolbar">
-              <label class="activity-view-choice"><span class="sr-only">View</span><select id="activity-mode" aria-label="Activity grid"></select></label>
-              <button id="activity-paths-button" class="btn btn-ghost btn-small" type="button" hidden>Follow latest layer</button>
-            </div>
-            <div id="activation-timeline" class="activation-timeline">
-              <button id="activation-live" class="btn btn-small" type="button" aria-pressed="true" hidden>Follow live</button>
-              <button id="activation-play" class="btn" type="button" disabled>Play</button>
-              <label class="sr-only" for="activation-scrub">Capture</label>
-              <input id="activation-scrub" type="range" min="0" max="0" value="0" disabled>
-            </div>
-            <p id="activity-hint" class="demo-note" hidden>Paused at the word the model was least sure of. Play shows the answer from the start.</p>
-            <div id="activity-unsure" class="demo-controls" hidden>
-              <button id="activity-unsure-prev" class="btn btn-ghost btn-small" type="button">Previous unsure word</button>
-              <button id="activity-unsure-next" class="btn btn-ghost btn-small" type="button">Next unsure word</button>
-            </div>
-            <div id="activity-maps" class="activity-maps">
-              <figure class="activity-map">
-                <figcaption id="activity-title" class="sr-only">Activations</figcaption>
-                <div id="activity-paths" class="activity-paths" hidden></div>
-                <div id="activity-layer-map" hidden></div>
-                <div id="activity-probabilities" hidden></div>
-                <details id="activity-scalar-grid" open>
-                  <summary hidden>Full vocabulary grid · token-ID order</summary>
-                  <canvas id="activation-canvas" width="1" height="1" aria-label="Captured model activity"></canvas>
-                  <div id="activity-legend" class="activity-legend" aria-label="Color key"></div>
-                </details>
-              </figure>
-            </div>
-            <label id="activity-page-control" class="demo-range-field" hidden>Tile <input id="activity-page" type="range" min="0" max="0" value="0"></label>
-            <p id="activation-cell" class="demo-note" hidden></p>
-          </div>
-        </div>
-
-
-        <details id="run-details" class="demo-disclosure">
-          <summary>Details</summary>
-          <div class="demo-disclosure-body">
-            <p id="recording-details" class="demo-note" hidden></p>
-            <span id="activity-measurement-note" class="demo-note">Adds measurement overhead.</span>
-            <span id="activity-method" class="activity-method"></span>
-            <p id="activity-coverage" class="demo-note"></p>
-            <p id="activity-unlisted" class="demo-note" hidden></p>
-            <p class="run-measurements"><span id="output-toks" class="output-toks"></span></p>
-            <p id="activity-update" class="demo-note"></p>
-            <p id="activity-explanation" class="demo-note"></p>
-            <div id="activity-compare-controls" class="demo-controls" hidden>
-              <button id="activity-compare" class="btn btn-ghost" type="button">Compare saved run</button>
-              <button id="activity-adjacent" class="btn btn-ghost" type="button">Use previous token</button>
-              <input id="activity-compare-file" type="file" accept="application/json,.json" hidden>
-            </div>
-            <div id="activity-files">
-              <div class="demo-controls">
-                <button id="activity-example" class="btn btn-ghost" type="button">Open example · 23 MB</button>
-                <button id="export-btn" class="btn btn-ghost" type="button" disabled>Save run</button>
-                <button id="activation-export" class="btn btn-ghost" type="button" disabled>Save grid</button>
-                <button id="import-btn" class="btn btn-ghost" type="button">Open file</button>
-                <input id="import-file" type="file" accept="application/json,.json" hidden>
-              </div>
-            </div>
-            <div id="activity-previews">
-              <div id="activity-gallery" class="activity-gallery"></div>
-            </div>
-            <div id="activity-selectors" class="activity-controls" hidden>
-
-              <label>Layer <select id="activity-layer"><option value="-1">All captured layers</option></select></label>
-              <label>Play through <select id="activity-playback"><option value="tokens">Token positions</option><option value="captures">Operator captures</option><option value="time">Recorded time</option></select></label>
-            </div>
-            <div id="activity-weight-controls" class="activity-controls" hidden>
-              <label>Tensor <select id="activity-weight"><option value="">All observed tensors</option></select></label>
-              <label>Detail <select id="activity-detail"><option value="overview">Overview</option><option value="raw">Exact saved window</option></select></label>
-            </div>
-            <label class="checkbox-label"><input id="xray-toggle-all" type="checkbox"> Record GPU timing</label>
-            <p id="runtime-notice" class="demo-note runtime-notice" role="status" hidden></p>
-            <div id="activation-detail-controls" class="activation-detail-controls" hidden>
-              <div class="activation-settings">
-                <label class="demo-inline-field">Speed
-                  <select id="activation-speed"><option value="0.25">¼×</option><option value="1" selected>1×</option><option value="4">4×</option></select>
-                </label>
-                <label class="demo-inline-field">Color limit
-                  <input id="activation-scale" type="number" min="0.000001" step="any" value="1">
-                </label>
-              </div>
-              <div class="demo-range-field">
-                <label for="activation-position">Token position</label>
-                <input id="activation-position" type="range" min="0" max="0" value="0">
-              </div>
-            </div>
-            <p id="activation-layout" class="demo-note"></p>
-            <p id="activation-status" class="demo-note" role="status"></p>
-            <section id="xray-shell" class="xray-shell" aria-label="GPU timing" hidden>
-              <div id="xray-container" hidden></div>
-            </section>
-          </div>
-        </details>
+      <section class="ws-answer" aria-labelledby="ws-answer-title">
+        <h2 id="ws-answer-title" class="sr-only">Answer</h2>
+        <p id="ws-prompt-echo" class="ws-prompt-echo"></p>
+        <div id="ws-tokens" class="token-stream-container ws-tokens"></div>
+        <p id="ws-answer-note" class="demo-note"></p>
       </section>
 
-      <!-- 3. Precision effects: your prompt, and saved examples. -->
-      <section id="precision-section" class="demo-section" aria-labelledby="precision-heading">
-        <header class="demo-section-head">
-          <h2 id="precision-heading">Precision effects</h2>
-          <p class="demo-note">Compare answers computed with 32-bit and 16-bit numbers.</p>
-        </header>
+      <!-- 2. Signals over the answer, one column per token -->
+      <section class="ws-signals" aria-labelledby="ws-signals-title">
+        <div class="ws-head">
+          <h2 id="ws-signals-title">Signals</h2>
+          <p id="ws-perplexity" class="ws-figure"></p>
+        </div>
+        <div id="ws-strip" class="ws-strip"></div>
+      </section>
 
-        <details id="live-precision" class="demo-disclosure">
-          <summary>Your prompt</summary>
-          <div class="demo-disclosure-body">
-            <p class="demo-note">Compares the current prompt, or your last message, without conversation history.</p>
+      <!-- 3. The selected token -->
+      <section class="ws-token" aria-labelledby="token-title">
+        <div id="token-panel" class="ws-token-panel" hidden>
+          <h2 id="token-title" class="ws-token-title"></h2>
+          <div id="fork-ribbon"></div>
+          <div class="site-scroll"><table id="candidates"><thead><tr><th>Candidate</th><th class="site-num">Probability</th><th><span class="sr-only">Action</span></th></tr></thead><tbody></tbody></table></div>
+          <p id="token-note" class="demo-note"></p>
+        </div>
+        <p id="ws-token-empty" class="demo-note">Select a word in the answer or a column in the signals.</p>
+      </section>
+
+      <!-- 4. Inside the model: one view at a time, all following the same token -->
+      <section class="ws-inside" aria-labelledby="ws-inside-title">
+        <div class="ws-head">
+          <h2 id="ws-inside-title">Inside the model</h2>
+          <div class="ws-head-end">
+            <label class="ws-layer">Layer <select id="ws-layer" aria-label="Layer"></select></label>
+            <p id="ws-selection" class="demo-note" role="status"></p>
+          </div>
+        </div>
+        <div id="ws-tabs" class="ws-tabs" role="tablist" aria-label="Views"></div>
+        <div id="ws-view-journey" class="ws-view" role="tabpanel"><div id="journey"></div></div>
+        <div id="ws-view-attention" class="ws-view" role="tabpanel" hidden><div id="attention"></div></div>
+        <div id="ws-view-memory" class="ws-view" role="tabpanel" hidden><div id="memory"></div></div>
+        <div id="ws-view-gearbox" class="ws-view" role="tabpanel" hidden><div id="gearbox"></div></div>
+        <div id="ws-view-forest" class="ws-view" role="tabpanel" hidden>
+          <p id="forest-note" class="demo-note"></p>
+          <ul id="forest" class="site-forest"></ul>
+        </div>
+        <div id="ws-view-atlas" class="ws-view" role="tabpanel" hidden><div id="atlas"></div></div>
+        <div id="ws-view-time" class="ws-view" role="tabpanel" hidden>
+          <div id="timing-gap"></div>
+          <p id="timing-note" class="demo-note"></p>
+          <div id="time-strip"></div>
+          <div id="step-detail" class="demo-stack"></div>
+          <div class="site-scroll"><table id="timing" hidden><thead><tr><th>Step</th><th>Produced</th><th class="site-num">GPU time</th><th class="site-num">Against the slowest step</th></tr></thead><tbody></tbody></table></div>
+          <div class="site-scroll"><table id="kernels" hidden><thead><tr><th>Kernel, summed over steps and layers</th><th class="site-num">GPU time</th><th class="site-num">Share</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 5. Runs -->
+      <section class="ws-runs" aria-labelledby="ws-runs-title">
+        <div class="ws-head">
+          <h2 id="ws-runs-title">Runs</h2>
+          <div class="demo-controls">
+            <button id="ws-open-button" class="btn btn-small" type="button">Open saved runs</button>
+            <input id="ws-open" type="file" accept="application/json,.json,application/gzip,.gz" multiple hidden>
+          </div>
+        </div>
+        <ul id="ws-runs" class="ws-runs-list"></ul>
+      </section>
+
+      <!-- Two runs side by side: first different token, and first numerical difference by layer -->
+      <section class="ws-compare" aria-labelledby="ws-compare-heading">
+        <div class="ws-head">
+          <h2 id="ws-compare-heading">Compare two runs</h2>
+          <label class="ws-layer">With <select id="ws-compare-with" aria-label="Run to compare with"></select></label>
+        </div>
+        <p id="ws-compare-empty" class="demo-note">Ask the same question twice, branch, or open a saved run, then pick it here.</p>
+        <div id="compare-view" hidden>
+          <h3 id="compare-title" class="sr-only">Comparison</h3>
+          <div id="compare-verdict-row" class="status-row">
+            <div class="status-meta"><span id="compare-verdict" class="status-label"></span></div>
+          </div>
+          <ul id="compare-blockers" class="site-list"></ul>
+          <div class="site-scroll"><table id="circumstances" hidden><thead><tr><th>What differs between the runs</th><th>Shown run</th><th>Other run</th></tr></thead><tbody></tbody></table></div>
+          <p id="compare-tokens"></p>
+          <div id="compare-layers" class="demo-stack" hidden>
             <div class="demo-controls">
-              <button id="live-precision-run" class="btn" type="button">Compare</button>
-              <button id="live-precision-export" class="btn btn-ghost" type="button" disabled>Save result</button>
+              <label class="demo-inline-field">Call it a difference above <input id="tolerance" type="number" min="0" step="any" value="0.001"> relative</label>
             </div>
-            <p id="live-precision-status" class="precision-outcome" role="status">Load a model and write a prompt, then press Compare.</p>
-            <div id="live-precision-results" class="precision-pair"></div>
-            <details class="demo-disclosure">
-              <summary>Details</summary>
-              <div class="demo-disclosure-body">
-                <p class="demo-note">Both runs always pick the likeliest token and stop after 16 tokens, whatever the Options say. They read the same prompt tokens from the same model file. Some steps may stay 32-bit; each result reports what was used. The second run loads another copy of the model, so it needs extra memory, and it requires the Default engine profile. Once the runs pick a different token, everything after it differs too. This is a check, not a speed or quality test.</p>
-              </div>
-            </details>
+            <p id="compare-first"></p>
+            <div id="fault-track"></div>
+            <p class="demo-note">Each cell: how far apart the two runs are at one layer and token. Outlined: the first numerical difference. Where, not why.</p>
+            <div class="site-scroll" tabindex="0" role="region" aria-label="Difference by layer and token position"><table id="heat" class="site-grid"><tbody></tbody></table></div>
           </div>
-        </details>
-
-        <details id="precision-replay" class="demo-disclosure precision-replay-area">
-          <summary id="precision-replay-toggle" aria-controls="precision-replay-panel">Recorded examples</summary>
-          <div id="precision-replay-panel" class="demo-disclosure-body precision-replay-panel" hidden>
-            <p class="demo-note"><strong class="recorded-tag">Recorded</strong> Saved from Gemma 3 270M on April 9, 2026, not run on your device. Each example repeats only the model’s last step, choosing the next token.</p>
-            <p id="precision-replay-status" class="demo-note" role="status"></p>
-            <div class="precision-replay-controls">
-              <label class="sr-only" for="precision-replay-prompt-select">Example</label>
-              <select id="precision-replay-prompt-select"></select>
-              <button id="precision-replay-use-prompt" class="btn btn-ghost" type="button">Use this prompt</button>
-            </div>
-            <p id="precision-replay-prompt" class="precision-replay-prompt"></p>
-            <div id="precision-replay-winners" class="precision-pair"></div>
-            <p id="precision-replay-outcome" class="precision-outcome" role="status"></p>
-            <details class="demo-disclosure precision-evidence-details">
-              <summary>Details</summary>
-              <div class="demo-disclosure-body">
-                <div class="demo-inline-field">
-                  <span>Sort by</span>
-                  <div id="precision-replay-mode-group" class="precision-replay-mode-group"></div>
-                </div>
-                <div id="precision-replay-winner-scores"></div>
-                <div id="precision-replay-branch" class="precision-replay-branch"></div>
-                <div id="precision-replay-stats" class="precision-replay-stats"></div>
-                <div id="precision-replay-watch-pairs" class="precision-replay-watch-pairs"></div>
-                <div class="precision-replay-broad">
-                  <div class="type-label">Other prompts where the next token changed</div>
-                  <div id="precision-replay-broad-flips" class="precision-replay-broad-flips"></div>
-                </div>
-                <div class="precision-replay-table-shell">
-                  <div class="type-label">Top candidates</div>
-                  <div class="precision-replay-table-wrap">
-                    <table class="precision-replay-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Rank</th>
-                          <th scope="col">Token</th>
-                          <th scope="col">Exact</th>
-                          <th scope="col">32-bit</th>
-                          <th scope="col">16-bit</th>
-                          <th scope="col">Difference</th>
-                        </tr>
-                      </thead>
-                      <tbody id="precision-replay-table-body"></tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </details>
-          </div>
-        </details>
+          <p id="compare-layers-note" class="demo-note"></p>
+        </div>
       </section>
     </main>
+
+    <footer class="site-foot">
+      <p class="demo-note">Prototype. Nothing is uploaded: runs are files on this device.</p>
+    </footer>
   </div>
-
-  <dialog id="remove-model-dialog" class="confirm-dialog">
-    <form method="dialog" class="confirm-dialog-panel demo-panel">
-      <div class="type-label">Remove model</div>
-      <p id="remove-model-message" class="confirm-dialog-message"></p>
-      <p id="remove-model-detail" class="confirm-dialog-detail"></p>
-      <div class="confirm-dialog-actions">
-        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
-        <button id="remove-model-confirm-btn" type="submit" value="confirm" class="btn">Remove</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script type="module" src="/doppler/demo/demo.js"></script>
-  <script type="module" src="./merged.js"></script>
+  <script type="module" src="./workspace.js"></script>
 </body>
-
 </html>

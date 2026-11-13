@@ -5,11 +5,10 @@
 //
 // Two things are copied:
 //
-// 1. The Run, Explore and Compare pages and their config files, from an explicit
-//    list, so nothing else in that folder can be published by accident. The
-//    front page (index.html, and index-preview.html on the preview runtime) is composed here from the demo
-//    page d4da hosts at /doppler/demo/, so its markup always matches the demo
-//    modules it loads; the composer is the one in the hatch folder.
+// 1. The Explore (front page) and Benchmark pages and their config files, from an
+//    explicit list, so nothing else in that folder can be published by accident.
+//    The retired addresses (explore.html, compare.html, workspace.html,
+//    index-preview.html) are small redirects that keep the visitor's query.
 // 2. A preview copy of the Doppler runtime under observatory/runtime-preview/,
 //    from the committed files of the sibling Doppler checkout. It is a newer
 //    build than the runtime d4da hosts at /doppler/ and is not qualified. The
@@ -40,6 +39,8 @@ const FILES = {
   'explore.html': 'public/explore.html',
   'compare.html': 'public/compare.html',
   'workspace.html': 'public/workspace.html',
+  'index.html': 'public/index.html',
+  'index-preview.html': 'public/index-preview.html',
   'workspace.css': 'public/workspace.css',
   'site.css': 'public/site.css',
   'site.js': 'public/site.js',
@@ -51,11 +52,9 @@ const FILES = {
   'shared-run.js': 'public/shared-run.js',
   'results.js': 'public/results.js',
   'benchmark.js': 'public/benchmark.js',
-  'explore.js': 'public/explore.js',
-  'compare-page.js': 'public/compare-page.js',
+  'compare-results.js': 'public/compare-results.js',
   'workspace.js': 'public/workspace.js',
   'viz/signals.js': 'public/viz/signals.js',
-  'merged.js': 'public/merged.js',
   'sw.js': 'public/sw.js',
   'app-manifest.json': 'public/app-manifest.json',
   'selection.js': 'public/selection.js',
@@ -134,28 +133,16 @@ function copyPages() {
   if (findings.length) throw new Error(`Observatory output contains private identifiers:\n${findings.slice(0, 10).join('\n')}`);
 }
 
-// The merged page: the hosted demo's own page with this site's layer added.
-async function composeMergedPages() {
-  // The composer is an input like any other: recorded with the copy, then
-  // taken out of what is published.
-  const staged = path.join(sync.staging, '.compose-app.mjs');
-  sync.copy(path.resolve(sourceRoot, 'scripts/compose-app.js'), staged);
-  const { composeApp } = await import(pathToFileURL(staged).href);
-  rmSync(staged);
+// What the offline worker keeps for the front page.
+async function buildOfflineShell() {
   const hosted = path.join(repoRoot, 'sites/d4da-com/doppler');
-  const demoHtml = readFileSync(path.join(hosted, 'demo/index.html'), 'utf8');
-  const identity = JSON.parse(readFileSync(path.join(hosted, 'release.json'), 'utf8')).demoSourceCommit ?? null;
-  // index.html is what the route opens on.
-  for (const [name, runtime] of [['index.html', 'hosted'], ['index-preview.html', 'preview']]) {
-    writeFileSync(path.join(sync.staging, name), composeApp(demoHtml, { runtime, identity }));
-  }
   // What the offline worker keeps: the hosted demo's own shell list and this
   // site's files, under a version that changes when any of them does.
   const stagedShell = path.join(sync.staging, '.offline-shell.mjs');
   sync.copy(path.resolve(sourceRoot, 'scripts/offline-shell.js'), stagedShell);
   const { offlineShell, readDemoShell, digestFiles } = await import(pathToFileURL(stagedShell).href);
   rmSync(stagedShell);
-  const siteFiles = [...Object.keys(FILES).filter((name) => name !== 'sw.js'), 'index.html'];
+  const siteFiles = Object.keys(FILES).filter((name) => name !== 'sw.js');
   const shell = offlineShell({ ...(await readDemoShell(hosted)), siteFiles, siteDigest: await digestFiles(sync.staging, siteFiles) });
   for (const file of shell.files.filter((name) => name.startsWith('/doppler/'))) {
     if (!existsSync(path.join(repoRoot, 'sites/d4da-com', file))) throw new Error(`The offline list names ${file}, which d4da does not host.`);
@@ -193,5 +180,5 @@ function copyPreviewRuntime() {
   }, null, 2)}\n`);
 }
 
-try { copyPages(); await composeMergedPages(); copyPreviewRuntime(); sync.finish(); }
+try { copyPages(); await buildOfflineShell(); copyPreviewRuntime(); sync.finish(); }
 catch (error) { sync.fail(error); throw error; }

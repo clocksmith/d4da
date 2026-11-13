@@ -70,7 +70,7 @@
         <p id="answer" class="site-quote" hidden></p>
         <div class="demo-controls">
           <button id="download-button" class="btn" type="button">Download result (JSON)</button>
-          <button id="to-compare" class="btn" type="button">Compare with other results</button>
+          <button id="to-compare" class="btn" type="button">Add to the comparison below</button>
           <button id="to-explore" class="btn" type="button" hidden>Open this answer in Explore</button>
         </div>
         <p id="identity" class="demo-note"></p>
@@ -103,6 +103,40 @@
             <dl id="flag-facts" class="site-facts"></dl>
           </div>
         </details>
+      </section>
+      <section id="compare" class="demo-section" aria-labelledby="cmp-page-title">
+        <header class="demo-section-head">
+          <h2 id="cmp-page-title">Compare benchmark results</h2>
+          <p class="site-mode"><span class="badge badge-filled" data-mode="benchmark">Benchmark measurement</span> <span class="demo-note">Benchmark results only. Answers and recordings are compared in Explore.</span></p>
+          <p class="demo-note">Each result is checked again here; only passing ones are compared. Not a ranking.</p>
+        </header>
+
+        <div class="demo-controls">
+          <button id="cmp-open-button" class="btn" type="button">Open result files</button>
+          <input id="cmp-open" type="file" accept="application/json,.json" multiple hidden>
+          <button id="cmp-clear" class="btn btn-ghost" type="button" hidden>Clear</button>
+          <span id="cmp-open-status" class="demo-note" role="status"></span>
+        </div>
+        <p id="cmp-empty" class="demo-note">No results yet. Run the benchmark on a device, download its result, and open it here.</p>
+        <p id="cmp-summary"></p>
+        <div id="cmp-results-scroll" class="site-scroll" tabindex="0" role="region" aria-label="Benchmark results" hidden>
+          <table id="cmp-results" hidden>
+            <thead><tr>
+              <th data-card="title">Device and browser</th><th>Runtime</th><th>Verdict</th>
+              <th class="site-num">Decoding</th><th class="site-num">Against the first passing result</th>
+              <th class="site-num">First token</th><th class="site-num">Whole run</th><th class="site-num">First run after loading</th><th class="site-num">Model load</th><th data-card="plain"><span class="sr-only">Open</span></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="cmp-thin" class="demo-note"></p>
+      </section>
+
+      <section id="cmp-reasons-section" class="demo-section" aria-labelledby="cmp-reasons-title" hidden>
+        <header class="demo-section-head">
+          <h2 id="cmp-reasons-title">Why a result is not compared</h2>
+        </header>
+        <ul id="cmp-reasons" class="site-list"></ul>
       </section>
     </main>
 

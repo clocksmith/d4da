@@ -3,75 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
-  <title>Doppler · Compare</title>
-  <link rel="icon" type="image/svg+xml" href="/doppler/demo/favicon.svg">
   <meta name="robots" content="noindex">
-  <!-- The RD design system and Doppler's demo styles, then this site's layer. -->
-  <link rel="stylesheet" href="/doppler/demo/styles/rd.css">
-  <link rel="stylesheet" href="/doppler/demo/ui/styles/app.css">
-  <link rel="stylesheet" href="/doppler/demo/ui/styles/demo-components.css">
-  <link rel="stylesheet" href="./site.css">
+  <title>Doppler</title>
+  <!-- This page moved; the address keeps working for old links and bookmarks. -->
+  <script>location.replace('./benchmark.html' + location.search + '#compare');</script>
+  <meta http-equiv="refresh" content="0; url=./benchmark.html#compare">
 </head>
-<body>
-  <div id="app" class="app-shell site-page site-wide">
-    <header class="app-header">
-      <div class="app-brand">
-        <div class="app-brand-line">
-          <span class="app-brand-mark" aria-hidden="true">D</span>
-          <h1 class="app-brand-name">Doppler</h1>
-        </div>
-      </div>
-      <div class="app-header-end">
-        <nav class="app-links" aria-label="Sections and project links">
-          <a href="https://github.com/clocksmith/doppler">GitHub</a>
-          <a href="https://www.npmjs.com/package/doppler-gpu">npm</a>
-        </nav>
-      </div>
-    </header>
-
-    <main class="demo-sections">
-      <section class="demo-section" aria-labelledby="page-title">
-        <header class="demo-section-head">
-          <h2 id="page-title">Compare benchmark results</h2>
-          <p class="site-mode"><span class="badge badge-filled" data-mode="benchmark">Benchmark measurement</span> <span class="demo-note">Benchmark results only. Recordings are compared in Explore.</span></p>
-          <p class="demo-note">Each result is checked again here; only passing ones are compared. Not a ranking.</p>
-        </header>
-
-        <div class="demo-controls">
-          <button id="open-button" class="btn" type="button">Open result files</button>
-          <input id="open" type="file" accept="application/json,.json" multiple hidden>
-          <button id="clear" class="btn btn-ghost" type="button" hidden>Clear</button>
-          <span id="open-status" class="demo-note" role="status"></span>
-        </div>
-        <p id="empty" class="demo-note">No results yet. Run the benchmark on a device, download its result, and open it here.</p>
-        <p id="summary"></p>
-        <div id="results-scroll" class="site-scroll" tabindex="0" role="region" aria-label="Benchmark results" hidden>
-          <table id="results" hidden>
-            <thead><tr>
-              <th data-card="title">Device and browser</th><th>Runtime</th><th>Verdict</th>
-              <th class="site-num">Decoding</th><th class="site-num">Against the first passing result</th>
-              <th class="site-num">First token</th><th class="site-num">Whole run</th><th class="site-num">First run after loading</th><th class="site-num">Model load</th><th data-card="plain"><span class="sr-only">Open</span></th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p id="thin" class="demo-note"></p>
-      </section>
-
-      <section id="reasons-section" class="demo-section" aria-labelledby="reasons-title" hidden>
-        <header class="demo-section-head">
-          <h2 id="reasons-title">Why a result is not compared</h2>
-        </header>
-        <ul id="reasons" class="site-list"></ul>
-      </section>
-    </main>
-
-    <footer class="site-foot">
-      <p class="demo-note">Prototype. Nothing is uploaded.</p>
-    </footer>
-  </div>
-  <script type="module" src="./compare-page.js"></script>
-</body>
+<body><p><a href="./benchmark.html#compare">This page moved.</a></p></body>
 </html>

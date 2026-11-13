@@ -1,24 +1,13 @@
-// The Compare page: benchmark results from several devices beside each other.
+// Benchmark results from several devices beside each other. Mounted by the
+// Benchmark page; every element id is prefixed "cmp-".
 
-import { loadFlags } from './flags.js';
-import { validateProtocol } from './protocol.js';
 import { compareResults, readResult } from './results.js';
-import { give, take } from './handoff.js';
-import { bar, cardTable, mountNav, pageHref } from './site.js';
+import { give } from './handoff.js';
+import { bar, cardTable, pageHref } from './site.js';
+import { h } from './viz/dom.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { protocol: null, flags: null, results: [] };
-
-function h(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === 'on') for (const [event, handler] of Object.entries(value)) node.addEventListener(event, handler);
-    else if (key === 'data') Object.assign(node.dataset, value);
-    else if (value !== null && value !== undefined && value !== false) node[key] = value;
-  }
-  node.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
-  return node;
-}
 
 const rate = (value) => (Number.isFinite(value) ? `${value.toFixed(1)} tokens/s` : 'not measured');
 const seconds = (value) => (Number.isFinite(value) ? `${(value / 1000).toFixed(2)} s` : 'not measured');
@@ -41,21 +30,21 @@ async function openFiles(files) {
     try { add(JSON.parse(await file.text())); opened++; }
     catch (error) { problems.push(`${file.name}: ${error instanceof SyntaxError ? 'This file is not JSON.' : error.message}`); }
   }
-  $('open-status').textContent = [opened ? `Opened ${opened} file${opened === 1 ? '' : 's'}.` : '', ...problems].filter(Boolean).join(' ');
-  $('open').value = '';
+  $('cmp-open-status').textContent = [opened ? `Opened ${opened} file${opened === 1 ? '' : 's'}.` : '', ...problems].filter(Boolean).join(' ');
+  $('cmp-open').value = '';
   render();
 }
 
 function render() {
   const view = compareResults(state.protocol, state.results);
   const any = view.rows.length > 0;
-  $('empty').hidden = any;
-  $('results').hidden = !any;
-  $('results-scroll').hidden = !any;
-  $('clear').hidden = !any;
-  $('summary').textContent = any ? `${view.rows.length} result${view.rows.length === 1 ? '' : 's'} opened, ${view.eligible} passing ${state.protocol.id} ${state.protocol.version}.` : '';
+  $('cmp-empty').hidden = any;
+  $('cmp-results').hidden = !any;
+  $('cmp-results-scroll').hidden = !any;
+  $('cmp-clear').hidden = !any;
+  $('cmp-summary').textContent = any ? `${view.rows.length} result${view.rows.length === 1 ? '' : 's'} opened, ${view.eligible} passing ${state.protocol.id} ${state.protocol.version}.` : '';
   const longest = Math.max(1, ...view.rows.map((row) => row.relativeDecodeRate ?? 0));
-  $('results').tBodies[0].replaceChildren(...view.rows.map((row, index) => {
+  $('cmp-results').tBodies[0].replaceChildren(...view.rows.map((row, index) => {
     const s = row.summary;
     const relative = row.relativeDecodeRate;
     return h('tr', { data: { comparable: String(row.comparable), state: row.state } },
@@ -71,12 +60,12 @@ function render() {
       h('td', {}, state.results[index].run ? h('button', { className: 'btn btn-small', type: 'button', on: { click: () => { give('run', state.results[index].run); location.href = pageHref('explore', state.flags); } } }, 'Explore') : null),
     );
   }));
-  cardTable($('results'));
+  cardTable($('cmp-results'));
   const excluded = view.rows.filter((row) => !row.comparable);
-  $('reasons-section').hidden = excluded.length === 0;
-  $('reasons').replaceChildren(...excluded.map((row) => h('li', {}, h('strong', {}, `${row.adapter}, ${row.browser}: `), row.reasons.join(' '))));
+  $('cmp-reasons-section').hidden = excluded.length === 0;
+  $('cmp-reasons').replaceChildren(...excluded.map((row) => h('li', {}, h('strong', {}, `${row.adapter}, ${row.browser}: `), row.reasons.join(' '))));
   // Say plainly how little a comparison rests on.
-  $('thin').textContent = !any ? ''
+  $('cmp-thin').textContent = !any ? ''
     : view.eligible < 2 ? 'Fewer than two passing results are open, so there is nothing to compare yet.'
       : `The comparison covers ${view.devices} device and browser combination${view.devices === 1 ? '' : 's'} and ${view.runtimes} runtime build${view.runtimes === 1 ? '' : 's'}. `
         + `${view.devices === 1 ? 'Results from one device show how repeatable it is, not how devices differ. ' : ''}`
@@ -84,25 +73,13 @@ function render() {
         + 'Decoding speed is the median of the repeat runs. Timings are reported by each device; nothing here checks them independently.';
 }
 
-async function boot() {
-  try {
-    state.flags = await loadFlags();
-    const response = await fetch(new URL('./config/protocols/device-benchmark.json', import.meta.url), { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Protocol file unavailable (HTTP ${response.status}).`);
-    state.protocol = validateProtocol(await response.json());
-  } catch (error) {
-    $('open-status').textContent = `This page could not start: ${error.message}`;
-    return;
-  }
-  mountNav('compare', state.flags);
-  // The file input is hidden; its button opens it, as the demo's file buttons do.
-  $('open-button').addEventListener('click', () => $('open').click());
-  $('open').addEventListener('change', (event) => openFiles([...event.target.files]));
-  $('clear').addEventListener('click', () => { state.results = []; $('open-status').textContent = ''; render(); });
-  const handed = take('result');
-  if (handed) { try { add(handed); $('open-status').textContent = 'Opened the result from this device\'s benchmark.'; } catch (error) { $('open-status').textContent = error.message; } }
+export function mountComparison({ protocol, flags }) {
+  state.protocol = protocol;
+  state.flags = flags;
+  $('cmp-open-button').addEventListener('click', () => $('cmp-open').click());
+  $('cmp-open').addEventListener('change', (event) => openFiles([...event.target.files]));
+  $('cmp-clear').addEventListener('click', () => { state.results = []; $('cmp-open-status').textContent = ''; render(); });
   globalThis.__DOPPLER_COMPARE__ = state;
   render();
+  return { add(result) { add(result); render(); } };
 }
-
-boot();

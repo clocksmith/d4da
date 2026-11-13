@@ -2,11 +2,9 @@
 // labels that say how a run was made.
 
 const PAGES = [
-  // The front page: the demo's conversation and inspection, with run identity.
-  { id: 'ask', label: 'Ask', href: './', previewHref: './index-preview.html', what: 'Ask a model and look inside the answer' },
-  { id: 'run', label: 'Benchmark', href: './benchmark.html', what: 'Benchmark this device with one fixed workload' },
-  { id: 'explore', label: 'Explore', href: './explore.html', what: 'Open and compare saved runs', flag: 'views.experimental' },
-  { id: 'compare', label: 'Compare', href: './compare.html', what: 'Put benchmark results side by side' },
+  // The front page: ask, watch the answer form, look inside it, branch, compare runs.
+  { id: 'explore', label: 'Explore', href: './', what: 'Ask a model and explore how the answer formed' },
+  { id: 'run', label: 'Benchmark', href: './benchmark.html', what: 'Benchmark this device and compare results' },
 ];
 
 // A link to another page that keeps a visitor's preview choices, and adds the
@@ -21,9 +19,7 @@ export function pageHref(id, flags, search = globalThis.location?.search ?? '') 
   const runtime = new URLSearchParams(search).get('runtime');
   if (runtime && /^[a-z-]+$/.test(runtime)) query.set('runtime', runtime);
   const text = query.toString().replace(/%2C/g, ',');
-  // The front page comes in two builds, one per runtime; the visitor's choice picks the build.
-  const href = runtime === 'preview' && page.previewHref ? page.previewHref : page.href;
-  return text ? `${href}?${text}` : href;
+  return text ? `${page.href}?${text}` : page.href;
 }
 
 // Puts this site's pages at the front of the header's links (the demo's

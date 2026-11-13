@@ -5,6 +5,7 @@ import { loadFlags } from './flags.js';
 import { validateProtocol } from './protocol.js';
 import { describeDevice, runDeviceBenchmark } from './run.js';
 import { give } from './handoff.js';
+import { mountComparison } from './compare-results.js';
 import { mountNav, pageHref } from './site.js';
 import { describeRuntime, loadRuntimeChoice, runtimeSwitch } from './runtimes.js';
 
@@ -181,6 +182,8 @@ async function boot() {
     return;
   }
   mountNav('run', flags);
+  // Results opened from files, and this device's own, side by side. Works without a GPU.
+  const comparison = mountComparison({ protocol, flags });
   let runtime;
   try { runtime = await loadRuntimeChoice(flags); } catch (error) { note.textContent = `This page could not start: ${error.message}`; return; }
   $('runtime-name').textContent = describeRuntime(runtime);
@@ -207,7 +210,7 @@ async function boot() {
   let latest = null;
   $('download-button').addEventListener('click', () => { if (latest) download(latest); });
   // The result and its answer travel to the other pages in this tab only.
-  $('to-compare').addEventListener('click', () => { if (latest) give('result', latest); location.href = pageHref('compare', flags); });
+  $('to-compare').addEventListener('click', () => { if (latest) { comparison.add(latest); $('compare').scrollIntoView({ behavior: 'smooth' }); } });
   $('to-explore').addEventListener('click', () => { if (latest?.run) give('run', latest.run); location.href = pageHref('explore', flags); });
   button.addEventListener('click', async () => {
     button.disabled = true;
@@ -218,7 +221,7 @@ async function boot() {
     globalThis.__DOPPLER_BENCHMARK_EVIDENCE__ = latest;
     showResult(latest);
     $('to-explore').hidden = !latest.run;
-    $('identity').textContent = latest.run ? `This answer is run ${latest.run.id.slice(4, 10)}. The same identity names it in Explore and Compare, and in the downloaded file.` : '';
+    $('identity').textContent = latest.run ? `This answer is run ${latest.run.id.slice(4, 10)}. The same identity names it in Explore and in the downloaded file.` : '';
     note.textContent = '';
     button.textContent = 'Run again';
     button.disabled = false;

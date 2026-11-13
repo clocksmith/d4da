@@ -5,6 +5,7 @@
 import { loadFlags } from './flags.js';
 import { describeDevice } from './run.js';
 import { mountNav, readSavedText } from './site.js';
+import { take } from './handoff.js';
 import { describeRuntime, loadRuntimeChoice } from './runtimes.js';
 import { answerIndex, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
@@ -17,6 +18,7 @@ import { renderMemory } from './views/memory.js';
 import { renderGearbox } from './views/gearbox.js';
 import { renderAtlas } from './views/atlas.js';
 import { renderConcertina } from './views/concertina.js';
+import { renderFaultline } from './views/faultline.js';
 import { assertRunModel, validateProjection } from './projection-contract.js';
 
 const DEMO = '/doppler/demo';
@@ -41,12 +43,14 @@ const state = {
   runtime: null, // { dr, version, commit, channel, selection }
   model: null,
   busy: false,
+  abort: null, // stops the answer being generated
   projections: new Map(),
   exampleRun: null,
 };
 
 const shown = () => state.runs.find((run) => run.id === selection.get().runId) ?? null;
-const showRun = (runId) => selection.select({ runId });
+// A stopped answer stays on screen only until another run is chosen.
+const showRun = (runId) => { if (state.live?.stopped) state.live = null; selection.select({ runId }); render(); };
 const status = (text) => { $('ws-status').textContent = text; };
 
 // ------------------------------------------------------------------ runtime
@@ -103,8 +107,9 @@ async function ask(prompt, captures = menuCaptures()) {
   if (!prompt || state.busy) return;
   const maxTokens = Number($('ws-length').value);
   if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { status('Answer length must be between 2 and 256 tokens.'); return; }
+  state.abort = new AbortController();
+  state.live = { prompt, tokens: [], stopped: false };
   setBusy(true);
-  state.live = { prompt, tokens: [] };
   selection.select({ runId: null, position: null });
   render();
   try {
@@ -114,7 +119,7 @@ async function ask(prompt, captures = menuCaptures()) {
       ...observationFor(captures),
       topKSize: 8,
       // Deterministic, so the same prompt gives the same run and two runs compare.
-      generation: { temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, presencePenalty: 0, maxTokens, useChatTemplate: true },
+      generation: { temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, presencePenalty: 0, maxTokens, useChatTemplate: true, signal: state.abort.signal },
       onEvent(event) {
         if (event.type !== 'token' || !state.live) return;
         const record = event.token ?? null;
@@ -128,18 +133,32 @@ async function ask(prompt, captures = menuCaptures()) {
     addRun(run);
     status('');
   } catch (error) {
-    state.live = null;
-    status(`Could not answer: ${error.message}`);
+    if (state.abort?.signal.aborted && state.live) {
+      // What streamed stays on screen; without the finished receipt it is not a run.
+      state.live.stopped = true;
+      status(`Stopped after ${state.live.tokens.length} tokens. A stopped answer is not kept as a run.`);
+    } else {
+      state.live = null;
+      status(`Could not answer: ${error.message}`);
+    }
   }
+  state.abort = null;
   setBusy(false);
 }
 
+function stop() { state.abort?.abort(); }
+
 const menuCaptures = () => ({ layers: $('ws-layers').checked, timing: $('ws-timing').checked, witnesses: $('ws-witnesses').checked });
 
+// Every control that can start work reads state.busy while rendering, so a change re-renders.
 function setBusy(busy) {
   state.busy = busy;
-  $('ws-send').disabled = busy || !state.runtime;
-  $('ws-send').textContent = busy ? 'Answering…' : 'Send';
+  // While an answer streams, Send becomes Stop; other work (a fork, a projection) cannot be stopped midway.
+  const stoppable = busy && Boolean(state.abort);
+  $('ws-send').disabled = !state.runtime || (busy && !stoppable);
+  $('ws-send').textContent = stoppable ? 'Stop' : busy ? 'Working…' : 'Send';
+  $('ws-send').classList.toggle('ws-stop', stoppable);
+  render();
 }
 
 let pending = false;
@@ -151,6 +170,7 @@ function scheduleRender() {
 
 // Opens on the answer's least likely token: a moment worth looking at.
 function addRun(run, { select = true } = {}) {
+  if (state.live?.stopped) state.live = null;
   if (!state.runs.some((existing) => existing.id === run.id)) state.runs.unshift(run);
   if (select) {
     const known = run.tokens.filter((token) => Number.isFinite(token.probability));
@@ -161,6 +181,8 @@ function addRun(run, { select = true } = {}) {
 }
 
 async function branch(run, index, tokenId) {
+  // One model operation at a time: a second fork would start a second model load.
+  if (state.busy) return;
   let request;
   try { request = forkRequest(run, index, tokenId); } catch (error) { $('token-note').textContent = error.message; return; }
   setBusy(true);
@@ -205,6 +227,7 @@ function projectUnavailable(run) {
 }
 
 async function project(run, index) {
+  if (state.busy) return;
   const key = `${run.id}:${index}`;
   const chosen = choiceVectors(run, index);
   if (!chosen) return;
@@ -301,6 +324,7 @@ function renderAnswer(run, tokens) {
     }, space && text.includes('\n') ? `↵${text}` : text);
   }));
   const recorded = run?.kind === 'recorded-example';
+  if (state.live?.stopped) { $('ws-answer-note').textContent = 'Stopped. This partial answer is not saved as a run.'; return; }
   $('ws-answer-note').textContent = !tokens.length ? ''
     : recorded ? `Recorded answer from ${run.model.modelId ?? 'a model'}. Underline: blue where the model was sure, red where it was surprised.`
       : 'Underline: blue where the model was sure, red where it was surprised. Select a word to look inside.';
@@ -318,7 +342,9 @@ function renderSignals(run, tokens) {
   const picked = run ? answerIndex(run, selection.get().position) : null;
   const ppl = perplexity(tokens);
   $('ws-perplexity').replaceChildren(...(ppl
-    ? [h('strong', {}, ppl.value.toFixed(2)), ` perplexity over answer tokens ${ppl.first + 1}–${ppl.last + 1}`]
+    ? [h('strong', {}, ppl.value.toFixed(2)), ppl.tokens === tokens.length
+      ? ` perplexity over all ${tokens.length} answer tokens`
+      : ` perplexity over the ${ppl.tokens} of ${tokens.length} answer tokens that recorded a probability`]
     : [tokens.length ? 'Perplexity: no probabilities recorded' : '']));
   if (!tokens.length) { $('ws-strip').replaceChildren(h('p', { className: 'demo-note' }, 'Ask something, or open the recorded example.')); return; }
   const maxSurprise = Math.max(1, ...rows.map((row) => row.surprise ?? 0));
@@ -408,6 +434,19 @@ async function openFiles(files) {
   $('ws-open').value = '';
 }
 
+// The run picked to compare with the shown one; the faultline view does the comparing.
+function renderCompare(run) {
+  const others = run ? state.runs.filter((item) => item.id !== run.id) : [];
+  const chosen = selection.get().compareRunId;
+  $('ws-compare-with').replaceChildren(h('option', { value: '' }, others.length ? 'Choose a run' : 'No other run'),
+    ...others.map((item) => h('option', { value: item.id }, `${item.id.slice(4, 10)} · ${(item.prompt || '(no prompt)').slice(0, 40)} · ${item.tokens.length} tokens${item.parent ? ' · branch' : ''}`)));
+  $('ws-compare-with').value = others.some((item) => item.id === chosen) ? chosen : '';
+  $('ws-compare-with').disabled = !others.length;
+  const other = others.find((item) => item.id === chosen) ?? null;
+  $('ws-compare-empty').hidden = Boolean(other);
+  renderFaultline({ run: other ? run : null, other, selection });
+}
+
 function render() {
   const run = state.live ? null : shown();
   const tokens = state.live?.tokens ?? run?.tokens ?? [];
@@ -418,6 +457,7 @@ function render() {
   if (!run) $('token-panel').hidden = true;
   renderInside(run);
   renderRuns();
+  renderCompare(run);
 }
 
 selection.subscribe(render);
@@ -426,18 +466,27 @@ selection.subscribe(render);
 
 async function boot() {
   const flags = await loadFlags().catch(() => ({}));
-  mountNav('ask', flags);
-  $('ws-form').addEventListener('submit', (event) => { event.preventDefault(); ask($('ws-prompt').value.trim()); });
+  mountNav('explore', flags);
+  $('ws-form').addEventListener('submit', (event) => { event.preventDefault(); if (state.abort) stop(); else ask($('ws-prompt').value.trim()); });
   $('ws-prompt').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); ask($('ws-prompt').value.trim()); }
+    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (!state.busy) ask($('ws-prompt').value.trim()); }
   });
   $('ws-model').addEventListener('change', syncMenuLabel);
   $('ws-layer').addEventListener('change', (event) => selection.select({ layer: event.target.value === '' ? null : Number(event.target.value) }));
   $('ws-open-button').addEventListener('click', () => $('ws-open').click());
   $('ws-open').addEventListener('change', (event) => openFiles([...event.target.files]));
+  $('ws-compare-with').addEventListener('change', (event) => selection.select({ compareRunId: event.target.value || null }));
+  $('tolerance').addEventListener('input', render);
   globalThis.__DOPPLER_WORKSPACE__ = state;
   render();
   await openExample().catch((error) => status(`The recorded example did not open: ${error.message}`));
+  // An answer handed over from the Benchmark page opens as a run, like a saved one.
+  const handed = take('run');
+  if (handed) {
+    try { addRun(validateRun(handed)); status('Opened the answer from the benchmark. It has no layer outputs: the benchmark records only tokens and time.'); }
+    catch (error) { status(error.message); }
+  }
+  registerOfflineWorker();
 
   state.device = await describeDevice();
   if (state.device.webgpu !== 'available') {
@@ -458,6 +507,12 @@ async function boot() {
     status(`Doppler did not load, so this page cannot answer: ${error.message}`);
   }
   render();
+}
+
+// Keeps the page's files for offline use; models are saved by the runtime itself.
+async function registerOfflineWorker() {
+  if (!globalThis.isSecureContext || !('serviceWorker' in navigator) || state.choice?.preview || new URLSearchParams(location.search).get('runtime') === 'preview') return;
+  try { await navigator.serviceWorker.register(new URL('./sw.js', import.meta.url), { scope: './' }); } catch { /* the page works online without it */ }
 }
 
 boot();
