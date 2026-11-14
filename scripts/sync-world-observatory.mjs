@@ -69,6 +69,7 @@ const FILES = {
   'viz/timeline.js': 'public/viz/timeline.js',
   'views/forest.js': 'public/views/forest.js',
   'views/journey.js': 'public/views/journey.js',
+  'views/activity.js': 'public/views/activity.js',
   'views/faultline.js': 'public/views/faultline.js',
   'views/concertina.js': 'public/views/concertina.js',
   'views/atlas.js': 'public/views/atlas.js',
