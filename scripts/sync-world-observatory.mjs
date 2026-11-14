@@ -1,7 +1,8 @@
 // Publishes the Doppler observatory prototype into d4da/sites/d4da-com/observatory/.
 //
-// This file belongs in d4da/scripts/. Its copy of record is kept in the private
-// hatch repo at hatch/doppler-observatory/hosting/, beside the pages it publishes.
+// The pages it publishes live in the Doppler repository, in observatory/. This
+// script is d4da's own (it names private machines in its privacy check, so it is
+// not kept in the public Doppler repository).
 //
 // Two things are copied:
 //
@@ -26,7 +27,7 @@ import { hostedSync } from './hosted-sync.mjs';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 
-let sourceRoot = path.resolve(process.env.OBSERVATORY_WORLD_SOURCE || path.resolve(repoRoot, '../hatch/doppler-observatory'));
+let sourceRoot = path.resolve(process.env.OBSERVATORY_WORLD_SOURCE || path.resolve(repoRoot, '../doppler/observatory'));
 let dopplerRoot = path.resolve(process.env.DOPPLER_WORLD_SOURCE || path.resolve(repoRoot, '../doppler'));
 const sync = hostedSync(repoRoot, 'observatory', { observatory: sourceRoot, doppler: dopplerRoot });
 sourceRoot = sync.sourceRoots.observatory;

@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "dac0b0445d661e06a1e2aee202587c3cef5a7c70"
+      "revision": "d3c2dae05e5089ecd85d613e95db07d8b2274282"
     },
     {
       "repo": "doppler",
@@ -18,7 +18,7 @@
     },
     {
       "path": "scripts/sync-world-observatory.mjs",
-      "hash": "sha256:e67f06b42f982ee53515b2864de8531264985c136444c354d2a329008aabbef8"
+      "hash": "sha256:d6780353ee9def953698b5333037246524665a676086fbcf0f8607eb3c7a2c66"
     },
     {
       "path": "scripts/check-publication-hygiene.mjs",
@@ -21869,8 +21869,8 @@
     {
       "repo": "observatory",
       "path": "config/flags.json",
-      "sizeBytes": 1981,
-      "hash": "sha256:48c00d3ed76d4dffab82efd71d1b583f026047e8e3eb137b3325b79009dfee27"
+      "sizeBytes": 1702,
+      "hash": "sha256:b0b5f434ace15765b54818b9c58c90d80eab9b266f9ad31ad0c29ef30f28c48e"
     },
     {
       "repo": "observatory",
@@ -22183,8 +22183,8 @@
     },
     {
       "path": "config/flags.json",
-      "sizeBytes": 1981,
-      "hash": "sha256:48c00d3ed76d4dffab82efd71d1b583f026047e8e3eb137b3325b79009dfee27"
+      "sizeBytes": 1702,
+      "hash": "sha256:b0b5f434ace15765b54818b9c58c90d80eab9b266f9ad31ad0c29ef30f28c48e"
     },
     {
       "path": "config/protocols/device-benchmark.json",
@@ -22224,7 +22224,7 @@
     {
       "path": "offline-shell.json",
       "sizeBytes": 44791,
-      "hash": "sha256:319f3c544ae6cb23ca9210bb9643752eca08175a4d736b496f261cf9060b2336"
+      "hash": "sha256:c54a0c47b8dd0af9648af31564352ba156a03a4915015026c60d645fd01e4273"
     },
     {
       "path": "projection-contract.js",
@@ -40602,6 +40602,6 @@
       "hash": "sha256:d5bf2b0b7f6d68cb38cdbf3442c59ae0bcc87494fc3f67dc209e827d9fa70643"
     }
   ],
-  "inputHash": "sha256:511a8c8e4d888e6a2db139152235f06ee4ac908fd6c56bac19ee2997ec05fde1",
-  "outputHash": "sha256:f40b80befc9b438d5a0950d56f27405e39384cc16fa7c6e75bccdc062c441a3f"
+  "inputHash": "sha256:10f5b158160f63ba3bdfbe06fdfe24279d58b1ef2a4ec2032cf199d59dbf1f38",
+  "outputHash": "sha256:64737885a2bef48bdec473b7f3f461bc5a0cfd22c9d3d1d6f0a619ad83c5191c"
 }

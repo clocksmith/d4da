@@ -25,12 +25,6 @@
       "previewOverride": true,
       "description": "Experimental views. A visitor can preview them with ?preview=views.experimental; nothing is published by doing so."
     },
-    "infrastructure.ledger": {
-      "enabled": false,
-      "enforcedBy": "client",
-      "previewOverride": true,
-      "description": "The AI infrastructure ledger: sourced records of data-center campuses. A visitor can preview it with ?preview=infrastructure.ledger."
-    },
     "results.upload": {
       "enabled": false,
       "enforcedBy": "server",
