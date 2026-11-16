@@ -1,5 +1,8 @@
 # Code Agent Profile
 
+When working inside Deco, follow [the workspace operating rules](../AGENTS.md).
+This file adds repository-specific guidance; standalone checkouts use it directly.
+
 **Prime directive:** Build D4DA's shared forecasting rooms: financial research
 first, with a general time-series core. Preserve authorized historical data,
 source revisions, reproducible input cutoffs, and portable investigations.
@@ -13,69 +16,11 @@ at data.d4da.com. Open the explorer at `/`; retain forecasting rooms under
 room, source-custody or permission contracts. Captured examples must remain
 labeled and separate from origin/cache records.
 
-## Build boldly
+## References
 
-Understand → inspect → build → run → diagnose → improve → deliver.
-
-- Start from the requested outcome and the existing implementation. Read the
-  relevant code, and compare with working alternatives, before guessing.
-- Make the most direct substantive change. Large refactors, replacement
-  implementations, aggressive prototypes and speculative ideas are allowed when
-  they serve the goal.
-- Run the changed system early. Fix the failures you cause; don't stop at a
-  plan, scaffold or failing test.
-- If the result misses the goal, find the reason in the code and behavior,
-  change it and repeat. Sweep parameters only to answer a real question. When a
-  strategy is clearly failing, try a materially different one.
-- Make routine design and implementation choices yourself. Ask only for a
-  consequential product choice, access you lack, or a blocker you can't
-  resolve safely.
-- Commit coherent, tested progress often, and keep going while the requested
-  outcome is unfinished.
-- Done means the requested behavior works and was exercised against a
-  real-world or competitive baseline. A passing unit test, receipt, report,
-  scaffold or milestone is not completion.
-- GOALS, INTENT, CATSCAN and charters are references to look up, not reading
-  required before editing.
-- Report results: what changed, the evidence, what remains, and blockers only
-  when they need the owner or unavailable access. No completion percentages.
-
-## Git workflow: direct to main
-
-- Commit on the owning repo's `main` and push to `origin/main`. No feature
-  branches, branch-backed worktrees, or PRs unless the user asks for them.
-- On another branch, preserve its work and move the task to `main` safely;
-  never discard changes to switch. Never force-push `main`.
-- Stage only task-related changes; integrate remote updates without
-  overwriting unrelated work.
-- Report the pushed commit or the concrete blocker. A local commit is not a push.
-
-## Development verification
-
-- During development, choose checks for the changed behavior: syntax/type checks,
-  existing focused tests, or a local visual check. A command list is not a requirement
-  to run every suite before each commit, push, or ordinary application deployment.
-- Do not automatically run full repository suites, broad browser/device matrices,
-  GPU/model campaigns, benchmarks, or full release qualification. Run them when
-  explicitly requested or when a named correctness question cannot be answered by
-  focused checks; state that reason before starting.
-- Config-contract, mirror, drift, and freshness checks run only when the change
-  edits what they check. Don't add tests that just restate another file or pin
-  config literals. Time-box long processes.
-- Once relevant checks pass, continue. Repeat or broaden verification only after
-  another relevant change, a failure, or a concrete unresolved concern.
-- For documentation-only edits, inspect the diff and changed links. Do not run
-  application, GPU, browser, or benchmark suites for prose changes.
-- For ordinary deployments, build the changed artifact where needed and check the
-  affected route after deployment. Deployment alone does not require a new release
-  qualification campaign.
-- Keep existing acceptance thresholds and release-qualification requirements.
-  Report exactly what was checked; focused development checks do not establish
-  numerical qualification, performance, multi-device support, or full acceptance.
-
-## Before starting
-
-Read the nearest `CATSCAN.md` and these documents in order:
+Start with the relevant code and current behavior. Look up these documents or a
+component CATSCAN when an intent, contract or ownership question needs them; no
+ordered reading chain is required:
 
 1. `README.md`: overview and setup.
 2. `docs/VISION.md`: approved product intent.
@@ -180,20 +125,3 @@ claim a build passed unless it ran successfully.
 Commit messages may name the affected layer, e.g.
 `[L3] Preserve source revisions in cutoff queries`. Hosting routes are governed
 by `docs/hosting-surfaces.md`; do not change or deploy them incidentally.
-
-## No speculative engineering timelines
-
-- Never predict how long engineering work will take ("1-2 weeks", "a quick
-  fix"). Describe concrete deltas, dependencies, risks, and validation instead.
-- For an already-running process, report measured elapsed time, progress, or a
-  grounded ETA only when the process exposes one; otherwise report its phase,
-  latest output, and whether it is still progressing.
-
-## Pick the real fix
-
-- Fix correctness bugs; don't relabel them. Effort or scope framing
-  ("non-trivial", "worth its own thread", "later") is no reason for a lesser fix.
-- "Mark experimental", "add a TODO", or "reword the misleading comment" does not
-  substitute for fixing wrong behavior.
-- Take the stronger path and do it. Stop to ask only when the choice changes
-  product direction; don't pre-decide a smaller version.
