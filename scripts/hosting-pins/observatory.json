@@ -4,7 +4,7 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "4d42fb881ccd908dc968762bf7573ef7f3f1d5bf"
+      "revision": "e42eb5bbb5987543d800043af6ade73b5b17f437"
     },
     {
       "repo": "doppler",
@@ -21941,8 +21941,8 @@
     {
       "repo": "observatory",
       "path": "public/index.html",
-      "sizeBytes": 9116,
-      "hash": "sha256:14cb9967d4ffa202290a8dc4f900bd2af872528c6b5745e44c6f2386a9501196"
+      "sizeBytes": 9415,
+      "hash": "sha256:494e97b365bd439c3d57e3ab4d2944b69608cabbf4f8ffae7f7890006df0ae4f"
     },
     {
       "repo": "observatory",
@@ -22007,14 +22007,14 @@
     {
       "repo": "observatory",
       "path": "public/views/activity.js",
-      "sizeBytes": 8180,
-      "hash": "sha256:754c8a80d53d8e6bd75654d3c15b3feedece9f43041753c8614ee830ac2978bb"
+      "sizeBytes": 8185,
+      "hash": "sha256:2bd1f59065cecdc2079032858eeb310f16f865c0a4f2b503d8b075106ddd5551"
     },
     {
       "repo": "observatory",
       "path": "public/views/atlas.js",
-      "sizeBytes": 3067,
-      "hash": "sha256:9fe4536559e7d3c4380427ca69f06a3545e4f7fce0b0357411f7002359d62f83"
+      "sizeBytes": 3103,
+      "hash": "sha256:9866c26584640bf814307d29992a76d749992e23b9db238c0521a342c3a8132f"
     },
     {
       "repo": "observatory",
@@ -22049,20 +22049,20 @@
     {
       "repo": "observatory",
       "path": "public/views/gearbox.js",
-      "sizeBytes": 3766,
-      "hash": "sha256:8165b115b5829f03a2be011636f9162aead58597a584c1d047ceb3226ca6a230"
+      "sizeBytes": 3771,
+      "hash": "sha256:924c7077b51437f054463690aa9686ff95e9d0a0e97bc32185f74cebe4b092ed"
     },
     {
       "repo": "observatory",
       "path": "public/views/journey.js",
-      "sizeBytes": 11917,
-      "hash": "sha256:741340b6fb07fd14ce7f2fb705c6785f2938b16e8141f485c2ca206422e9e67d"
+      "sizeBytes": 11908,
+      "hash": "sha256:43914b3edf54f4cd4dd42b605a0399edf8c5c2f1c0b4445ccc7e26596bc78aac"
     },
     {
       "repo": "observatory",
       "path": "public/views/memory.js",
-      "sizeBytes": 2288,
-      "hash": "sha256:cef820dd940b4b6d53ff7bd2c2a4a231c0d7b988a55d5207aa8ae0c96b0107df"
+      "sizeBytes": 2892,
+      "hash": "sha256:193a63af63c44db3e4da29d359707163d2d17c241cbcbc32d0ff0094460fdf56"
     },
     {
       "repo": "observatory",
@@ -22079,8 +22079,8 @@
     {
       "repo": "observatory",
       "path": "public/views/witness-ui.js",
-      "sizeBytes": 2232,
-      "hash": "sha256:a2cea2258a97e99b4a3b367aeb772ce1f5a3b1e4aaf28e8bf81a0d8399ef81aa"
+      "sizeBytes": 2239,
+      "hash": "sha256:892ea3553d2d2be6738f98e97e63c94cd2babfffd722543629a2c857d6c96eac"
     },
     {
       "repo": "observatory",
@@ -22139,8 +22139,8 @@
     {
       "repo": "observatory",
       "path": "public/workspace.css",
-      "sizeBytes": 8214,
-      "hash": "sha256:72863fab523553a2504937d83eade6a426cea507ae04836d943d119428603e61"
+      "sizeBytes": 8897,
+      "hash": "sha256:29101861d5736fb189ea1d22774db2321b15b9c7daa750e3a43501e5707c284f"
     },
     {
       "repo": "observatory",
@@ -22151,8 +22151,8 @@
     {
       "repo": "observatory",
       "path": "public/workspace.js",
-      "sizeBytes": 32077,
-      "hash": "sha256:112a9450a20cc6dd5a37476f2e28d22da7c82b78f93495143cc2bb6513e6dcd4"
+      "sizeBytes": 33265,
+      "hash": "sha256:3a9712655e94ffee4744cc5a1b146fbf31fee19b571042dcb76100396bf53e02"
     },
     {
       "repo": "observatory",
@@ -22224,13 +22224,13 @@
     },
     {
       "path": "index.html",
-      "sizeBytes": 9116,
-      "hash": "sha256:14cb9967d4ffa202290a8dc4f900bd2af872528c6b5745e44c6f2386a9501196"
+      "sizeBytes": 9415,
+      "hash": "sha256:494e97b365bd439c3d57e3ab4d2944b69608cabbf4f8ffae7f7890006df0ae4f"
     },
     {
       "path": "offline-shell.json",
       "sizeBytes": 44813,
-      "hash": "sha256:493918b1536c5ead699a9f3e2f4d1c18ac20bb57dd0c3c2d4b2fee0eecdecf4e"
+      "hash": "sha256:d4cfeedc3319ac5ec2af67aee8e5c260dcf68b9549984478a3d1df60d80abb54"
     },
     {
       "path": "projection-contract.js",
@@ -40489,13 +40489,13 @@
     },
     {
       "path": "views/activity.js",
-      "sizeBytes": 8180,
-      "hash": "sha256:754c8a80d53d8e6bd75654d3c15b3feedece9f43041753c8614ee830ac2978bb"
+      "sizeBytes": 8185,
+      "hash": "sha256:2bd1f59065cecdc2079032858eeb310f16f865c0a4f2b503d8b075106ddd5551"
     },
     {
       "path": "views/atlas.js",
-      "sizeBytes": 3067,
-      "hash": "sha256:9fe4536559e7d3c4380427ca69f06a3545e4f7fce0b0357411f7002359d62f83"
+      "sizeBytes": 3103,
+      "hash": "sha256:9866c26584640bf814307d29992a76d749992e23b9db238c0521a342c3a8132f"
     },
     {
       "path": "views/attention.js",
@@ -40524,18 +40524,18 @@
     },
     {
       "path": "views/gearbox.js",
-      "sizeBytes": 3766,
-      "hash": "sha256:8165b115b5829f03a2be011636f9162aead58597a584c1d047ceb3226ca6a230"
+      "sizeBytes": 3771,
+      "hash": "sha256:924c7077b51437f054463690aa9686ff95e9d0a0e97bc32185f74cebe4b092ed"
     },
     {
       "path": "views/journey.js",
-      "sizeBytes": 11917,
-      "hash": "sha256:741340b6fb07fd14ce7f2fb705c6785f2938b16e8141f485c2ca206422e9e67d"
+      "sizeBytes": 11908,
+      "hash": "sha256:43914b3edf54f4cd4dd42b605a0399edf8c5c2f1c0b4445ccc7e26596bc78aac"
     },
     {
       "path": "views/memory.js",
-      "sizeBytes": 2288,
-      "hash": "sha256:cef820dd940b4b6d53ff7bd2c2a4a231c0d7b988a55d5207aa8ae0c96b0107df"
+      "sizeBytes": 2892,
+      "hash": "sha256:193a63af63c44db3e4da29d359707163d2d17c241cbcbc32d0ff0094460fdf56"
     },
     {
       "path": "views/spatial-data.js",
@@ -40549,8 +40549,8 @@
     },
     {
       "path": "views/witness-ui.js",
-      "sizeBytes": 2232,
-      "hash": "sha256:a2cea2258a97e99b4a3b367aeb772ce1f5a3b1e4aaf28e8bf81a0d8399ef81aa"
+      "sizeBytes": 2239,
+      "hash": "sha256:892ea3553d2d2be6738f98e97e63c94cd2babfffd722543629a2c857d6c96eac"
     },
     {
       "path": "viz/dom.js",
@@ -40599,8 +40599,8 @@
     },
     {
       "path": "workspace.css",
-      "sizeBytes": 8214,
-      "hash": "sha256:72863fab523553a2504937d83eade6a426cea507ae04836d943d119428603e61"
+      "sizeBytes": 8897,
+      "hash": "sha256:29101861d5736fb189ea1d22774db2321b15b9c7daa750e3a43501e5707c284f"
     },
     {
       "path": "workspace.html",
@@ -40609,10 +40609,10 @@
     },
     {
       "path": "workspace.js",
-      "sizeBytes": 32077,
-      "hash": "sha256:112a9450a20cc6dd5a37476f2e28d22da7c82b78f93495143cc2bb6513e6dcd4"
+      "sizeBytes": 33265,
+      "hash": "sha256:3a9712655e94ffee4744cc5a1b146fbf31fee19b571042dcb76100396bf53e02"
     }
   ],
-  "inputHash": "sha256:5dcd700492fc3f5f4d25a1e0b33b2b99c9880df6b75f0c229802ea98b2c69043",
-  "outputHash": "sha256:5f6dbd3b82e360d13ff59cc8c8b5c9b72fbf4a408d086c981b38add55881c9a2"
+  "inputHash": "sha256:ade471a425e3a3ecdf8cdc482e2b06c240f6b51481e0c4829dc9351af9833ade",
+  "outputHash": "sha256:2fcc6549931b31ae9e86dfbf1def884745dc6cb9f6ae968f8c042f5cafb56eca"
 }
