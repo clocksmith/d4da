@@ -1,11 +1,11 @@
 {
   "schema": "doppler.demo-shell-budget-receipt/v1",
-  "shellManifestDigest": "sha256:94d27c49c504768e66d13dddee4b59045a49ce33ab35dc1b97878765b7c9888a",
-  "fileCount": 869,
-  "moduleCount": 809,
-  "totalBytes": 8272600,
+  "shellManifestDigest": "sha256:b6c62d59624adc7c412ced1b3fbc98dc78afd82d5555b70efeff05134ec2f510",
+  "fileCount": 871,
+  "moduleCount": 811,
+  "totalBytes": 8282330,
   "budgets": {
-    "maximumModules": 869,
+    "maximumModules": 872,
     "maximumTotalBytes": 10000000
   },
   "passed": true

@@ -328,22 +328,16 @@ Owned by `sites/d4da-com/`:
   republishes the committed copy. The sync refuses machine names, tailnet
   addresses and home paths. The d4da analytics script is not loaded on
   `/bench/` or `/doppler/atlas/`.
-- the hosted `observatory/` static surface: the Doppler Observatory prototype copied
-  from `../hatch/doppler-observatory/` by `npm run sync:world:observatory` (pinned in
-  `scripts/hosting-pins/observatory.json`; `npm run check:world:observatory` verifies the
-  hosted copy). The script's copy of record is
-  `hatch/doppler-observatory/hosting/sync-world-observatory.mjs`. It publishes an
-  explicit list of page and config files, and composes `index.html` and
-  `index-preview.html` from the hosted `doppler/demo/index.html`, so a Doppler demo
-  sync must be followed by this sync or its check fails. Under `observatory/runtime-preview/` it
-  publishes the committed `src/`, `models/catalog.json`, `LICENSE` and `NOTICE` of the
-  sibling Doppler checkout, with a `release.json` that says `preview` and
-  `qualified: false` and names the commit. It is not part of `deploy:world`, because
-  hatch is a private sibling checkout; `deploy:world` republishes the committed copy.
-  The pin records both source revisions, so the check fails once either checkout moves
-  on; publishing a newer state is a deliberate re-run with `--update-pin`. The sync
-  refuses machine names, tailnet addresses and home paths in the pages, and an
-  uncommitted Doppler source. The d4da analytics script is not loaded on `/observatory/`.
+- The hosted `observatory/` pages come from Doppler's `observatory/` directory.
+  D4DA's `scripts/sync-world-observatory.mjs` copies its explicit public file list,
+  builds the offline shell against the hosted Doppler demo and records the preview
+  runtime's commit in `observatory/runtime-preview/release.json`. Sync the demo first.
+  The normal world deploy publishes the committed Observatory copy.
+  To reproduce it, use the two revisions in `scripts/hosting-pins/observatory.json`.
+  Point `OBSERVATORY_WORLD_SOURCE` at the page revision's `observatory/` directory and
+  `DOPPLER_WORLD_SOURCE` at the runtime revision's checkout, then run
+  `npm run check:world:observatory`. To adopt new sources, run
+  `npm run sync:world:observatory -- --update-pin` with those same source paths.
 - the hosted `dream/` static surface, including:
   - `dream/index.html`
   - `dream/app/*`

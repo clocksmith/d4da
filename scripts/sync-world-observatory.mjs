@@ -45,6 +45,7 @@ const FILES = {
   'workspace.css': 'public/workspace.css',
   'site.css': 'public/site.css',
   'site.js': 'public/site.js',
+  'run-files.js': 'public/run-files.js',
   'handoff.js': 'public/handoff.js',
   'flags.js': 'public/flags.js',
   'runtimes.js': 'public/runtimes.js',
