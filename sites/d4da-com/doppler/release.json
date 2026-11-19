@@ -1,8 +1,8 @@
 {
   "application": "doppler-demo",
   "canonicalUrl": "https://d4da.com/doppler/",
-  "sourceCommit": "793c8be5c70e90818e4c67f0aac334b5d01fd80e",
-  "demoSourceCommit": "793c8be5c70e90818e4c67f0aac334b5d01fd80e",
+  "sourceCommit": "df761c156a64ace4bd73921378dd1e1c443796f8",
+  "demoSourceCommit": "df761c156a64ace4bd73921378dd1e1c443796f8",
   "runtime": {
     "sourceCommit": "91604d1fb92a8de3965573aac6638395935c7114",
     "version": "0.7.3",
