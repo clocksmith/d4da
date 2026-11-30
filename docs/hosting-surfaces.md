@@ -390,8 +390,9 @@ After browser checks, `FAWN_VERIFY_ORIGIN=<preview-origin> npm run test:fawn:byt
 compares every served file with the existing `.fawn-hosting/` package. Set
 `FAWN_VERIFY_OUTPUT` to an ignored run path when retaining a local receipt.
 This read-only check does not rebuild or deploy.
-The browser smoke check exercises the published rendering pages, footer settings and keyboard
-motion controls, and verifies
+The browser smoke check exercises the published rendering pages, footer settings,
+Pause/Resume, Restart animation, keyboard shortcuts and reduced-motion startup.
+Dreamvision stays hidden while its files are outside the hosting package. The check verifies
 that old Doppler workers/shell caches retire without deleting model caches,
 OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface.
 Legacy Mandate redirects still point to m3t4.ai. Old Doppler demo/runtime/catalog

@@ -66,19 +66,18 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
     await page.goto(origin + route);
-    await page.waitForFunction(() => /WebGPU active|Running/.test(document.querySelector('#status')?.textContent ?? ''), { timeout: 30000 });
-    await page.waitForFunction(() => /\d/.test(document.querySelector('#frame')?.textContent ?? ''), { timeout: 30000 });
-    if (route === '/') {
-      await page.locator('#view').press('Space');
-      assert.equal(await page.locator('#status').textContent(), 'Paused');
-      await page.locator('#view').press('Space');
-    }
+    await expect(page.locator('#status')).toHaveText('WebGPU active', { timeout: 30000 });
+    await expect(page.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
     assert.equal(await page.title(), title);
     assert.equal(await page.locator('#effect').textContent(), 'Flows');
     assert.equal(await page.locator('#count-select').inputValue(), '65536');
     assert.match(await page.locator('#load').textContent(), /65,536 cells \/ 65,536 particles · 4 steps/);
     assert.equal(await page.locator('.demo-switcher').count(), 0);
-    assert.equal(await page.locator('#pause, #restart').count(), 0);
+    const controls = page.getByRole('navigation', { name: 'Demo controls' });
+    const restart = controls.getByRole('button', { name: 'Restart animation' });
+    await expect(controls.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
+    await expect(restart).toBeEnabled();
+    await expect(page.locator('#dreamvision-link')).toBeHidden();
     assert.equal(await page.locator('.metrics .details summary').textContent(), 'Settings');
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
@@ -86,6 +85,17 @@ try {
     const centers = await page.locator('.metrics #frame, .metrics summary, .metrics .project-link').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; }));
     assert.ok(Math.max(...centers) - Math.min(...centers) < 2, 'Populated FPS, Settings and GitHub share one footer row');
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
+    if (route === '/') {
+      // Observe a real scene change so a no-op Restart cannot pass.
+      await expect(page.locator('#effect')).toHaveText('Magnets', { timeout: 90000 });
+      await controls.getByRole('button', { name: 'Pause', exact: true }).click();
+      await expect(page.locator('#frame')).toHaveText('Paused');
+      await restart.click();
+      await expect(page.locator('#effect')).toHaveText('Flows');
+      await expect(page.locator('#status')).toHaveText('Paused');
+      await controls.getByRole('button', { name: 'Resume' }).click();
+      await expect(page.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
+    }
     await page.locator('#view').press('Space');
     await page.locator('.details > summary').click();
     assert.deepEqual(await page.locator('#formation-select option').allTextContents(), ['Free', 'Branded']);
@@ -106,16 +116,20 @@ try {
     await context.close();
   }
   for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
-    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
-    await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'WebGPU active');
+    await expect(page.locator('#status')).toHaveText('Paused', { timeout: 30000 });
+    await page.getByRole('button', { name: 'Resume' }).tap();
+    await expect(page.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
     assert.equal(await page.locator('#count-select').inputValue(),
       await page.evaluate(() => String(FawnFormation.WORKLOAD.mobileCycleCount)), 'Mobile starts at the mobile default');
     assert.equal(await page.locator('#steps-select').inputValue(), '4');
-    await page.locator('#view').press('Space');
+    await page.getByRole('button', { name: 'Pause', exact: true }).tap();
+    await page.getByRole('button', { name: 'Restart animation' }).tap();
+    await expect(page.locator('#status')).toHaveText('Paused');
     await page.locator('.details > summary').click();
     await page.selectOption('#count-select', '4096');
     await page.setViewportSize({ width: viewport.height, height: viewport.width });
@@ -126,7 +140,7 @@ try {
     console.log(`Fawn mobile default and manual selection: ${viewport.width} × ${viewport.height}`);
     await context.close();
   }
-  for (const route of ['/fawn-heavy-particles.html', '/fawn-image-lab.html']) {
+  for (const route of ['/fawn-heavy-particles.html', '/fawn-image-lab.html', '/dreamvision/index.html']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 404, `Repository-only demo must not be hosted: ${route}`);
     console.log(`Repository-only demo excluded: ${origin}${route}`);
