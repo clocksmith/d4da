@@ -8,14 +8,6 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const dopplerRoot = path.resolve(repoRoot, 'sites/d4da-com/doppler');
 
-const reportedModulePaths = [
-  'src/inference/pipelines/text/execution-runtime-builders.js',
-  'src/config/transforms/execution-graph-transforms.js',
-  'src/tooling/source-runtime-bundle.js',
-  'src/gpu/kernels/matmul-selection.js',
-  'src/inference/kv-cache/mixed-geometry.js',
-];
-
 function fail(message) {
   throw new Error(`Doppler world hosting contract: ${message}`);
 }
@@ -43,13 +35,6 @@ function checkPublishedLinks(directory) {
 }
 
 checkPublishedLinks(dopplerRoot);
-
-for (const relativePath of reportedModulePaths) {
-  const absolutePath = path.resolve(dopplerRoot, relativePath);
-  if (!existsSync(absolutePath) || !statSync(absolutePath).isFile() || statSync(absolutePath).size < 1) {
-    fail(`reported module is not a non-empty file: doppler/${relativePath}`);
-  }
-}
 
 const indexHtml = read('sites/d4da-com/doppler/index.html');
 if (!indexHtml.includes('data-world-doppler-bootstrap')) {
@@ -111,6 +96,19 @@ if (!/export const SHELL_MANIFEST_DIGEST = 'sha256:[0-9a-f]{64}';/.test(shellMan
 if (shellManifestSource.includes('"/demo/') || shellManifestSource.includes('"/src/')) {
   fail('shell manifest contains paths outside the /doppler world scope');
 }
+const appShell = shellManifestSource.match(/^export const APP_SHELL = Object\.freeze\((\[[\s\S]*?\])\);$/m);
+if (!appShell) fail('shell manifest is missing its asset list');
+const shellPaths = JSON.parse(appShell[1]);
+if (!shellPaths.includes('/doppler/demo/demo.js')) fail('shell manifest is missing the demo entrypoint');
+for (const url of shellPaths) {
+  if (!/^\/doppler\/(?:demo|src)\//.test(url) || url.split('/').some((part) => part === '..')) {
+    fail(`shell asset URL is outside the hosted demo or runtime: ${url}`);
+  }
+  const asset = path.resolve(dopplerRoot, url.slice('/doppler/'.length));
+  if (!existsSync(asset) || !statSync(asset).isFile() || statSync(asset).size < 1) {
+    fail(`shell asset is not a non-empty file: ${url}`);
+  }
+}
 for (const requiredSource of [
   "url.pathname.startsWith('/doppler/src/')",
   "key.startsWith('doppler-world-shell-')",
@@ -140,4 +138,4 @@ if (allowedScope !== '/doppler/') {
   fail('service worker response does not allow /doppler/ scope');
 }
 
-console.log(`Doppler world hosting contract passed: ${reportedModulePaths.length} reported modules checked; runtime ${runtime.version} (${runtime.sourceCommit.slice(0, 8)}); demo ${release.demoSourceCommit.slice(0, 8)}`);
+console.log(`Doppler world hosting contract passed: ${shellPaths.length} shell assets checked; runtime ${runtime.version} (${runtime.sourceCommit.slice(0, 8)}); demo ${release.demoSourceCommit.slice(0, 8)}`);
