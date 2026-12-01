@@ -20,7 +20,7 @@ const server = http.createServer(async (request, response) => {
   try {
     const target = new URL('.' + (aliases.get(pathname) ?? (pathname === '/' ? '/index.html' : pathname)), root);
     if (!target.href.startsWith(root.href)) throw new Error('Outside public root');
-    const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+    const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
     const extension = pathname.slice(pathname.lastIndexOf('.'));
     response.setHeader('Content-Type', types[extension] ?? 'text/html');
     response.setHeader('Cache-Control', 'no-store');
@@ -80,7 +80,7 @@ try {
     await expect(controls.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
     await expect(restart).toBeEnabled();
     await expect(restart).toHaveCSS('min-height', '44px');
-    await expect(page.locator('#dreamvision-link')).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Try Dreamvision' })).toBeVisible();
     assert.equal(await controls.locator('#canvas-settings > summary').textContent(), 'Settings');
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
@@ -159,7 +159,36 @@ try {
     console.log(`Fawn mobile default and manual selection: ${viewport.width} × ${viewport.height}`);
     await context.close();
   }
-  for (const route of ['/fawn-heavy-particles.html', '/fawn-image-lab.html', '/dreamvision/index.html']) {
+  const dreamvision = await browser.newPage();
+  try {
+    await dreamvision.goto(origin);
+    await dreamvision.getByRole('link', { name: 'Try Dreamvision' }).click();
+    await expect(dreamvision).toHaveURL(new URL('/dreamvision/index.html', origin).href);
+    await expect(dreamvision.locator('#status')).toContainText('Ready.');
+    const pixels = canvas => canvas.evaluate(node => node.toDataURL());
+    const original = dreamvision.locator('#original');
+    const before = await pixels(original);
+    const tryBoth = dreamvision.getByRole('button', { name: 'Try both settings' });
+    const previews = dreamvision.locator('#choices canvas');
+    await tryBoth.click();
+    await expect(previews).toHaveCount(2);
+    assert.notEqual(await pixels(previews.first()), await pixels(previews.last()));
+    assert.equal(await pixels(original), before);
+    await dreamvision.getByRole('button', { name: 'Resume original' }).click();
+    assert.equal(await pixels(original), before);
+    await tryBoth.click();
+    const apply = dreamvision.locator('#choices button:enabled').first();
+    const selected = await pixels(apply.locator('..').locator('canvas'));
+    await apply.click();
+    await expect(dreamvision.locator('#status')).toContainText('all six frames');
+    assert.equal(await pixels(original), selected);
+    await dreamvision.getByRole('link', { name: 'Fawn GPU demos' }).click();
+    await expect(dreamvision.getByRole('link', { name: 'Try Dreamvision' })).toBeVisible();
+    console.log(`Dreamvision rendered, discarded, applied, and returned to Fawn: ${origin}`);
+  } finally {
+    await dreamvision.close();
+  }
+  for (const route of ['/fawn-heavy-particles.html', '/fawn-image-lab.html']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 404, `Repository-only demo must not be hosted: ${route}`);
     console.log(`Repository-only demo excluded: ${origin}${route}`);

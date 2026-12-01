@@ -378,7 +378,9 @@ rewrite to the one packaged index page; no duplicate HTML or generated shader
 bundle is maintained. Active standalone workload fixtures live only under
 `../fawn/bench/browser/fixtures/fawn/` and are excluded from hosting. The shared parcels preserve positions and material across effect
 changes; logo formation moves parcels rather than shrinking a textured sheet.
-No model assets are copied.
+The start page also links to the same Dreamvision Gravity demo that ships with
+Fawn. Both packages use the shared Dreamvision source and include its vendored
+renderer and license. No model assets are copied.
 `/release.json` identifies the D4DA and Fawn source commits. The source checkout
 is `../fawn/`; its canonical repository is
 `https://github.com/clocksmith/fawn`. These artwork pages are separate from the
@@ -391,9 +393,9 @@ compares every served file with the existing `.fawn-hosting/` package. Set
 `FAWN_VERIFY_OUTPUT` to an ignored run path when retaining a local receipt.
 This read-only check does not rebuild or deploy.
 The browser smoke check exercises the published rendering pages, footer settings,
-Pause/Resume, Restart animation, keyboard shortcuts and reduced-motion startup.
-Dreamvision stays hidden while its files are outside the hosting package. The check verifies
-that old Doppler workers/shell caches retire without deleting model caches,
+Pause/Resume, Restart animation, keyboard shortcuts, reduced-motion startup,
+and Dreamvision preview and apply. It also checks that old Doppler workers and
+shell caches retire without deleting model caches,
 OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface.
 Legacy Mandate redirects still point to m3t4.ai. Old Doppler demo/runtime/catalog
 URLs preserve their paths under d4da.com/doppler/; `/demo/sw.js` remains local as

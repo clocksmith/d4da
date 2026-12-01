@@ -22,13 +22,22 @@ const files = [
   'fawn-formation.js',
   'fawn-icon.svg',
   'fawn-ui.css',
+  'dreamvision/index.html',
+  'dreamvision/gravity.js',
+  'dreamvision/controls.js',
+  'dreamvision/vendor/renderer.js',
+  'dreamvision/vendor/LICENSE.txt',
 ];
 
 // One authored page and direct modules; legacy URLs are Firebase rewrites.
 const html = readFileSync(path.join(source, 'fawn-cycle.html'), 'utf8');
 rmSync(output, { force: true, recursive: true });
 mkdirSync(path.join(output, 'demo'), { recursive: true });
-for (const file of files) copyFileSync(path.join(source, file), path.join(output, file));
+for (const file of files) {
+  const target = path.join(output, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  copyFileSync(path.join(source, file), target);
+}
 
 // An existing Doppler installation can control this origin's root. Retire only
 // its worker and shell caches; preserve IndexedDB, OPFS, and downloaded models.
