@@ -8,6 +8,7 @@ const source = path.resolve(root, '../fawn/browser/chromium/resources');
 const output = path.join(root, '.fawn-hosting');
 const files = [
   'fawn-cycle.js',
+  'fawn-drawing.js',
   'fawn-cycle-clock.js',
   'fawn-cycle-interaction.js',
   'fawn-cycle-gpu.js',
