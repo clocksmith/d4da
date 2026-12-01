@@ -81,12 +81,13 @@ try {
     await expect(restart).toBeEnabled();
     await expect(restart).toHaveCSS('min-height', '44px');
     await expect(page.locator('#dreamvision-link')).toBeHidden();
-    assert.equal(await page.locator('.metrics .details summary').textContent(), 'Settings');
+    assert.equal(await controls.locator('#canvas-settings > summary').textContent(), 'Settings');
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
-    await expect(page.locator('.metrics #fps-graph')).toBeVisible();
-    const centers = await page.locator('.metrics #frame, .metrics summary, .metrics .project-link').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; }));
-    assert.ok(Math.max(...centers) - Math.min(...centers) < 2, 'Populated FPS, Settings and GitHub share one footer row');
+    await expect(controls.locator('#fps-graph')).toBeHidden();
+    const centers = await page.locator('header .metrics #frame, header .metrics .project-link').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; }));
+    assert.equal(centers.length, 2);
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 2, 'FPS and GitHub share a header row');
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
     if (route === '/') {
       // Observe a real scene change so a no-op Restart cannot pass.
@@ -100,9 +101,10 @@ try {
       await expect(page.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
     }
     await page.locator('#view').press('Space');
-    await page.locator('.details > summary').click();
+    await controls.locator('#canvas-settings > summary').click();
+    await expect(controls.locator('#fps-graph')).toBeVisible();
     assert.deepEqual(await page.locator('#formation-select option').allTextContents(), ['Free', 'Branded']);
-    assert.deepEqual(await page.locator('.settings label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)), ['Formation', 'Count', 'Steps']);
+    assert.deepEqual(await page.locator('.settings label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)), ['Formation', 'Hand force', 'Particles', 'Steps']);
     assert.deepEqual(await page.locator('#steps-select option').allTextContents(), ['1', '2', '4', '8']);
     await page.selectOption('#count-select', '16384');
     await page.selectOption('#steps-select', '8');
@@ -110,7 +112,7 @@ try {
     await page.selectOption('#formation-select', 'free');
     assert.equal(await page.locator('#status').textContent(), 'Paused');
     await page.selectOption('#formation-select', 'branded');
-    await page.locator('.details > summary').click();
+    await controls.locator('#canvas-settings > summary').click();
     await page.locator('#view').press('r');
     assert.equal(await page.locator('#status').textContent(), 'Paused');
     await page.locator('#view').press('Space');
@@ -133,7 +135,7 @@ try {
     await page.getByRole('button', { name: 'Pause', exact: true }).tap();
     await page.getByRole('button', { name: 'Restart animation' }).tap();
     await expect(page.locator('#status')).toHaveText('Paused');
-    await page.locator('.details > summary').click();
+    await page.locator('#canvas-settings > summary').click();
     await page.selectOption('#count-select', '4096');
     await page.setViewportSize({ width: viewport.height, height: viewport.width });
     assert.equal(await page.locator('#count-select').inputValue(), '4096', 'Rotation preserves explicit workload selection');
