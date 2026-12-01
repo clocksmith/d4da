@@ -120,7 +120,7 @@ try {
     console.log(`Fawn rendered and reset: ${origin}${route}`);
     await context.close();
   }
-  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  for (const viewport of [{ width: 320, height: 570 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
     const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
@@ -135,6 +135,19 @@ try {
     await page.getByRole('button', { name: 'Pause', exact: true }).tap();
     await page.getByRole('button', { name: 'Restart animation' }).tap();
     await expect(page.locator('#status')).toHaveText('Paused');
+    await expect(page.locator('#gesture')).toBeHidden();
+    const controlPosition = () => page.locator('#motion').evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return { left: rect.left, bottomInset: innerHeight - rect.bottom };
+    });
+    const anchor = await controlPosition();
+    await page.getByRole('button', { name: 'Draw', exact: true }).tap();
+    assert.deepEqual(await controlPosition(), anchor, 'Draw actions do not move the main toolbar');
+    await page.setViewportSize({ ...viewport, height: viewport.height - 110 });
+    assert.deepEqual(await controlPosition(), anchor, 'A shorter viewport preserves the toolbar anchor');
+    await page.getByRole('button', { name: 'Move', exact: true }).tap();
+    assert.deepEqual(await controlPosition(), anchor);
+    await page.setViewportSize(viewport);
     await page.locator('#canvas-settings > summary').click();
     await page.selectOption('#count-select', '4096');
     await page.setViewportSize({ width: viewport.height, height: viewport.width });
