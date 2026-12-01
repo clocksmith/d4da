@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.resolve(root, '../fawn/browser/chromium/resources');
 const output = path.join(root, '.fawn-hosting');
+const dreamvisionFiles = JSON.parse(readFileSync(path.join(source, 'dreamvision/package-assets.json'), 'utf8'));
 const files = [
   'fawn-cycle.js',
   'fawn-drawing.js',
+  'fawn-dreamvision.js',
   'fawn-cycle-clock.js',
   'fawn-cycle-interaction.js',
   'fawn-cycle-gpu.js',
@@ -22,11 +24,7 @@ const files = [
   'fawn-formation.js',
   'fawn-icon.svg',
   'fawn-ui.css',
-  'dreamvision/index.html',
-  'dreamvision/gravity.js',
-  'dreamvision/controls.js',
-  'dreamvision/vendor/renderer.js',
-  'dreamvision/vendor/LICENSE.txt',
+  ...dreamvisionFiles.map(file => 'dreamvision/' + file),
 ];
 
 // One authored page and direct modules; legacy URLs are Firebase rewrites.

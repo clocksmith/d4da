@@ -80,7 +80,8 @@ try {
     await expect(controls.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
     await expect(restart).toBeEnabled();
     await expect(restart).toHaveCSS('min-height', '44px');
-    await expect(page.getByRole('link', { name: 'Try Dreamvision' })).toBeVisible();
+    await expect(page.locator('#drawing-scene option[value="dreamvision"]')).toHaveText('DreamVision');
+    await expect(page.getByRole('button', { name: 'Try gravity' })).toBeHidden();
     assert.equal(await controls.locator('#canvas-settings > summary').textContent(), 'Settings');
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
@@ -159,32 +160,84 @@ try {
     console.log(`Fawn mobile default and manual selection: ${viewport.width} × ${viewport.height}`);
     await context.close();
   }
-  const dreamvision = await browser.newPage();
+  const dreamvision = await browser.newPage({ reducedMotion: 'reduce' });
   try {
+    await dreamvision.addInitScript(() => {
+      const createBuffer = GPUDevice.prototype.createBuffer;
+      const parcels = new Map();
+      let cycleDevice;
+      GPUDevice.prototype.createBuffer = function (descriptor) {
+        const buffer = createBuffer.call(this, descriptor);
+        if (descriptor.label?.startsWith('Cycle parcels ') || descriptor.label === 'Cycle logo targets') {
+          cycleDevice = this;
+          parcels.set(descriptor.label, buffer);
+        }
+        return buffer;
+      };
+      window.cycleParticleHashes = async () => {
+        const hashes = [];
+        for (const parcel of parcels.values()) {
+          const readback = cycleDevice.createBuffer({
+            size: parcel.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+          });
+          const encoder = cycleDevice.createCommandEncoder();
+          encoder.copyBufferToBuffer(parcel, 0, readback, 0, parcel.size);
+          cycleDevice.queue.submit([encoder.finish()]);
+          await readback.mapAsync(GPUMapMode.READ);
+          hashes.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', readback.getMappedRange()))));
+          readback.unmap();
+          readback.destroy();
+        }
+        return hashes;
+      };
+    });
+    const errors = [];
+    dreamvision.on('pageerror', error => errors.push(error.message));
     await dreamvision.goto(origin);
-    await dreamvision.getByRole('link', { name: 'Try Dreamvision' }).click();
-    await expect(dreamvision).toHaveURL(new URL('/dreamvision/index.html', origin).href);
-    await expect(dreamvision.locator('#status')).toContainText('Ready.');
+    await expect(dreamvision.locator('#status')).toHaveText('Paused', { timeout: 30000 });
+    await dreamvision.locator('#draw').click();
+    await dreamvision.locator('#view').click({ position: { x: 300, y: 160 } });
+    await expect(dreamvision.locator('body')).toHaveClass(/\bdrawing\b/);
+    await dreamvision.locator('#move').click();
+    const cycleBefore = await dreamvision.evaluate(() => cycleParticleHashes());
+    assert.equal(cycleBefore.length, 3);
+    await dreamvision.selectOption('#drawing-scene', 'dreamvision');
+    await expect(dreamvision).toHaveURL(new URL('/', origin).href);
+    await expect(dreamvision.locator('#effect')).toHaveText('DreamVision');
+    await expect(dreamvision.locator('#dream-status')).toContainText('Ready.');
     const pixels = canvas => canvas.evaluate(node => node.toDataURL());
-    const original = dreamvision.locator('#original');
+    const original = dreamvision.locator('#dream-canvas');
     const before = await pixels(original);
-    const tryBoth = dreamvision.getByRole('button', { name: 'Try both settings' });
-    const previews = dreamvision.locator('#choices canvas');
+    const tryBoth = dreamvision.getByRole('button', { name: 'Try gravity' });
+    const previews = dreamvision.locator('#dream-choices canvas');
     await tryBoth.click();
     await expect(previews).toHaveCount(2);
     assert.notEqual(await pixels(previews.first()), await pixels(previews.last()));
     assert.equal(await pixels(original), before);
-    await dreamvision.getByRole('button', { name: 'Resume original' }).click();
+    await dreamvision.getByRole('button', { name: 'Discard' }).click();
     assert.equal(await pixels(original), before);
     await tryBoth.click();
-    const apply = dreamvision.locator('#choices button:enabled').first();
+    const apply = dreamvision.locator('#dream-choices button:enabled').first();
     const selected = await pixels(apply.locator('..').locator('canvas'));
     await apply.click();
-    await expect(dreamvision.locator('#status')).toContainText('all six frames');
+    await expect(dreamvision.locator('#dream-status')).toContainText('all six frames');
     assert.equal(await pixels(original), selected);
-    await dreamvision.getByRole('link', { name: 'Fawn GPU demos' }).click();
-    await expect(dreamvision.getByRole('link', { name: 'Try Dreamvision' })).toBeVisible();
-    console.log(`Dreamvision rendered, discarded, applied, and returned to Fawn: ${origin}`);
+    await dreamvision.selectOption('#drawing-scene', '');
+    await expect(tryBoth).toBeHidden();
+    await expect(dreamvision.locator('#dream-choices')).toBeHidden();
+    await expect(dreamvision.locator('#restore-fawn')).toBeVisible();
+    await expect(dreamvision.locator('#status')).toHaveText('Paused');
+    assert.deepEqual(await dreamvision.evaluate(() => cycleParticleHashes()), cycleBefore);
+    await dreamvision.selectOption('#drawing-scene', 'dreamvision');
+    await expect(tryBoth).toBeEnabled();
+    await tryBoth.click();
+    await dreamvision.selectOption('#drawing-scene', '');
+    await expect(tryBoth).toBeHidden();
+    assert.deepEqual(await dreamvision.evaluate(() => cycleParticleHashes()), cycleBefore);
+    await dreamvision.getByRole('button', { name: 'Resume' }).click();
+    await expect(dreamvision.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
+    assert.deepEqual(errors, []);
+    console.log(`Inline gravity previews and unchanged Cycle particle buffers: ${origin}`);
   } finally {
     await dreamvision.close();
   }

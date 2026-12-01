@@ -378,9 +378,10 @@ rewrite to the one packaged index page; no duplicate HTML or generated shader
 bundle is maintained. Active standalone workload fixtures live only under
 `../fawn/bench/browser/fixtures/fawn/` and are excluded from hosting. The shared parcels preserve positions and material across effect
 changes; logo formation moves parcels rather than shrinking a textured sheet.
-The start page also links to the same Dreamvision Gravity demo that ships with
-Fawn. Both packages use the shared Dreamvision source and include its vendored
-renderer and license. No model assets are copied.
+The Scene menu offers DreamVision as a manual mode. It suspends the Cycle
+simulation and runs the gravity previews on a separate WebGPU device. Both
+packages include the same Dreamvision source, renderer, and license. The
+standalone Dreamvision URL remains available. No model assets are copied.
 `/release.json` identifies the D4DA and Fawn source commits. The source checkout
 is `../fawn/`; its canonical repository is
 `https://github.com/clocksmith/fawn`. These artwork pages are separate from the
