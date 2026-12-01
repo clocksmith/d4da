@@ -136,10 +136,11 @@ try {
     await page.getByRole('button', { name: 'Restart animation' }).tap();
     await expect(page.locator('#status')).toHaveText('Paused');
     await expect(page.locator('#gesture')).toBeHidden();
-    const controlPosition = () => page.locator('#motion').evaluate(button => {
-      const rect = button.getBoundingClientRect();
-      return { left: rect.left, bottomInset: innerHeight - rect.bottom };
-    });
+    const controlPosition = () => page.locator('#motion, #drawing-export > summary').evaluateAll(controls =>
+      controls.map(control => {
+        const rect = control.getBoundingClientRect();
+        return { left: rect.left, bottomInset: innerHeight - rect.bottom, width: rect.width };
+      }));
     const anchor = await controlPosition();
     await page.getByRole('button', { name: 'Draw', exact: true }).tap();
     assert.deepEqual(await controlPosition(), anchor, 'Draw actions do not move the main toolbar');
