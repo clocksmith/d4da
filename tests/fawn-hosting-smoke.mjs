@@ -20,7 +20,9 @@ const server = http.createServer(async (request, response) => {
   try {
     const target = new URL('.' + (aliases.get(pathname) ?? (pathname === '/' ? '/index.html' : pathname)), root);
     if (!target.href.startsWith(root.href)) throw new Error('Outside public root');
-    response.setHeader('Content-Type', pathname.endsWith('.js') ? 'text/javascript' : pathname.endsWith('.svg') ? 'image/svg+xml' : 'text/html');
+    const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+    const extension = pathname.slice(pathname.lastIndexOf('.'));
+    response.setHeader('Content-Type', types[extension] ?? 'text/html');
     response.setHeader('Cache-Control', 'no-store');
     if (pathname === '/demo/sw.js') response.setHeader('Service-Worker-Allowed', '/');
     response.end(await readFile(target));
@@ -77,6 +79,7 @@ try {
     const restart = controls.getByRole('button', { name: 'Restart animation' });
     await expect(controls.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
     await expect(restart).toBeEnabled();
+    await expect(restart).toHaveCSS('min-height', '44px');
     await expect(page.locator('#dreamvision-link')).toBeHidden();
     assert.equal(await page.locator('.metrics .details summary').textContent(), 'Settings');
     assert.equal(await page.locator('canvas#view').count(), 1);

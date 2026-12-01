@@ -20,6 +20,7 @@ const files = [
   'fawn-wave-shaders.js',
   'fawn-formation.js',
   'fawn-icon.svg',
+  'fawn-ui.css',
 ];
 
 // One authored page and direct modules; legacy URLs are Firebase rewrites.
