@@ -1,3 +1,4 @@
+import { buildComponentRecipe } from "../catalog/component-recipe.js";
 import { sha256HexJSON } from "../util/hash.js";
 import { interactionLevelToNumber, riskStrictnessToNumber } from "./intent-controls-model.js";
 import { sigmoid } from "../models/linear.js";
@@ -212,39 +213,6 @@ function buildProposalComponentId({ operator, seedA, seedB, salt }) {
   return `synth.${a}.${suffix}`;
 }
 
-function mergePorts(aPorts, bPorts) {
-  const out = [];
-  const seen = new Set();
-  for (const p of safeArray(aPorts)) {
-    const row = {
-      portId: `a_${String(p?.portId || "port")}`,
-      direction: String(p?.direction || "out"),
-      type: String(p?.type || "state.v0")
-    };
-    const key = `${row.portId}:${row.direction}:${row.type}`;
-    if (!seen.has(key)) {
-      out.push(row);
-      seen.add(key);
-    }
-  }
-  for (const p of safeArray(bPorts)) {
-    const row = {
-      portId: `b_${String(p?.portId || "port")}`,
-      direction: String(p?.direction || "out"),
-      type: String(p?.type || "state.v0")
-    };
-    const key = `${row.portId}:${row.direction}:${row.type}`;
-    if (!seen.has(key)) {
-      out.push(row);
-      seen.add(key);
-    }
-  }
-  if (!out.length) {
-    out.push({ portId: "out_default", direction: "out", type: "state.v0" });
-  }
-  return out;
-}
-
 /**
  * Generate effects.interactions for synthesized manifests.
  * If the base manifest already has interactions, filter to those whose effectType
@@ -332,6 +300,10 @@ function buildMutateManifest({ baseManifest, seed, intentControls, operator, sal
     entry: String(baseManifest?.bundle?.entry || "index.js"),
     assets: []
   };
+  manifest.recipe = buildComponentRecipe([baseManifest]);
+  manifest.ports = manifest.recipe.ports.map(({ portId, direction, type }) => ({ portId, direction, type }));
+  manifest.bundle.bundleHash.hex = sha256HexJSON(manifest.recipe);
+  manifest.bundle.entry = "recipe";
   manifest.synthLineage = {
     operator,
     base: {
@@ -391,6 +363,7 @@ function buildMergeManifest({ leftManifest, rightManifest, leftSeed, rightSeed, 
     salt
   });
   const version = "0.0.1-synth";
+  const recipe = buildComponentRecipe([leftManifest, rightManifest]);
   const envelope = uniqueStrings([
     ...safeArray(leftManifest?.effects?.envelope),
     ...safeArray(rightManifest?.effects?.envelope)
@@ -403,16 +376,14 @@ function buildMergeManifest({ leftManifest, rightManifest, leftSeed, rightSeed, 
       bundleHash: {
         alg: "sha256",
         hex: sha256HexJSON({
-          kind: "synth_bundle_merge",
-          componentId,
-          left: leftSeed?.candidateId || null,
-          right: rightSeed?.candidateId || null,
-          salt
+          recipe
         })
       },
       entry: "index.js",
       assets: []
     },
+    recipe,
+    partsCovered: uniqueStrings([...safeArray(leftManifest.partsCovered), ...safeArray(rightManifest.partsCovered)]),
     synthLineage: {
       operator: "seed_merge",
       base: {
@@ -424,7 +395,7 @@ function buildMergeManifest({ leftManifest, rightManifest, leftSeed, rightSeed, 
         version: String(rightManifest?.version || "")
       }
     },
-    ports: mergePorts(leftManifest?.ports, rightManifest?.ports),
+    ports: recipe.ports.map(({ portId, direction, type }) => ({ portId, direction, type })),
     params: {
       schema: { type: "object", additionalProperties: true },
       defaults: {

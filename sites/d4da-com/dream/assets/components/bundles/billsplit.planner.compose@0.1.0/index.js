@@ -47,7 +47,7 @@ function planTotals(plan) {
     subtotal: Number(t?.subtotal),
     tax: Number(t?.tax),
     tip: Number(t?.tip),
-    total: Number(t?.total ?? t?.totalAmount ?? 0),
+    total: Number(t?.total ?? t?.totalAmount ?? plan?.total ?? plan?.totalAmount ?? 0),
     currency: String(t?.currency || plan?.currency || "USD")
   };
 }
@@ -57,8 +57,8 @@ function planShares(plan) {
     : Array.isArray(plan?.shares) ? plan.shares
     : [];
   return list.map((s) => ({
-    payer: String(s?.payer || s?.name || "?"),
-    amount: Number(s?.amount ?? s?.share ?? 0),
+    payer: String(s?.payer || s?.name || s?.payee || s?.toName || s?.id || "?"),
+    amount: Number(s?.amount ?? s?.share ?? s?.total ?? 0),
     color: s?.color
   })).filter((s) => Number.isFinite(s.amount));
 }

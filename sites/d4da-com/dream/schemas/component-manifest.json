@@ -87,6 +87,8 @@
         }
       }
     },
+    "recipe": { "$ref": "component-recipe.json", "description": "Executable subgraph of pinned catalog constituents; expanded before UI or effects." },
+    "synthLineage": { "type": "object", "description": "Proposal provenance; never a renderer or execution fallback." },
     "claims": {
       "type": "array",
       "items": { "$ref": "#/$defs/claim" },

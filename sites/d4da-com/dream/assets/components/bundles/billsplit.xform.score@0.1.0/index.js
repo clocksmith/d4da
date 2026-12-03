@@ -15,7 +15,8 @@ function asRanked(value) {
 }
 
 function entryLabel(entry) {
-  return String(entry?.id ?? entry?.itemId ?? entry?.title ?? entry?.name ?? "candidate");
+  const item = entry?.item ?? entry;
+  return String(item?.id ?? item?.itemId ?? item?.title ?? item?.name ?? item?.merchant ?? "candidate");
 }
 
 function entryScore(entry) {

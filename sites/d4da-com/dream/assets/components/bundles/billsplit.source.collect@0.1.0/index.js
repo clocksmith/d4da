@@ -41,8 +41,8 @@ function asArray(value) {
 }
 
 function normalizeItem(raw, fallbackCurrency) {
-  const label = String(raw?.label ?? raw?.title ?? raw?.name ?? raw?.id ?? "item");
-  const amount = Number(raw?.amount ?? raw?.value ?? raw?.price);
+  const label = String(raw?.label ?? raw?.title ?? raw?.name ?? raw?.merchant ?? raw?.id ?? "item");
+  const amount = Number(raw?.amount ?? raw?.value ?? raw?.price ?? raw?.total);
   const payer = raw?.payer ? String(raw.payer) : (raw?.paidBy ? String(raw.paidBy) : undefined);
   const currency = raw?.currency ? String(raw.currency) : fallbackCurrency;
   return { label, amount: Number.isFinite(amount) ? amount : 0, payer, currency };

@@ -13,7 +13,7 @@
   "bundle": {
     "bundleHash": {
       "alg": "sha256",
-      "hex": "ebe4cdd098773fca825c17e8a1f3a876c13f884c27ae1220b7825e212ca9d025"
+      "hex": "ba8631c2ac213ce31e4b0ed32e8c33adb4545febb64313cae842d8845b8add63"
     },
     "entry": "index.js",
     "assets": []

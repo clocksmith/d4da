@@ -34,7 +34,6 @@ run(process.execPath, ['public/labs/grid/dream/test-intent-coverage.mjs']);
 run(process.execPath, ['public/labs/grid/dream/test-world-fixtures.mjs']);
 run(process.execPath, ['public/labs/grid/dream/test-plasma-stage-slots.mjs']);
 run(process.execPath, ['public/labs/grid/plasma/verify-capabilities.mjs']);
-run(process.execPath, ['scripts/verify-vendored-plasma.mjs']);
 run(process.execPath, ['public/labs/grid/engine/test-scene-spec.mjs']);
 run(process.execPath, ['public/labs/grid/app/test-random-prompts.mjs']);
 

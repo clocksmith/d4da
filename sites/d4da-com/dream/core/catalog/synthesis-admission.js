@@ -1,3 +1,4 @@
+import { assertComponentRecipe } from "./component-recipe.js";
 import { sha256HexJSON } from "../util/hash.js";
 import { validateComponentManifest } from "./validate-manifest.js";
 import {
@@ -219,6 +220,13 @@ export class SynthesisAdmissionRegistry {
       const prov = assertProvenance(candidate, rejected);
       if (!prov.ok) continue;
 
+      if (manifest.recipe || manifest.synthLineage) {
+        try { assertComponentRecipe(manifest.recipe, this.baseRegistry); }
+        catch (error) {
+          reject(rejected, { candidateId, key, reason: "synthesis.recipe", detail: error.message });
+          continue;
+        }
+      }
       const allowed = this.admissible(manifest, policy, envCaps);
       if (!allowed?.ok) {
         reject(rejected, {

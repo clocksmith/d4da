@@ -1,3 +1,5 @@
+import { assertTaskCoverage } from "./task-coverage.js";
+import { composeGraphUI } from "./compose-graph-ui.js";
 import { runIntent } from "./session.js";
 import { scoreIntentFidelity } from "./intent-fidelity-scorer.js";
 import { buildSelectionPriors } from "./unified-prior-builder.js";
@@ -21,8 +23,6 @@ import {
   attachThemeSelectionToCG
 } from "./theme-selector.js";
 import { isObj } from "../util/helpers.js";
-import { compose as uiCompose } from "./ui-composer.js";
-import { createUIGraphFreezeController } from "./ui-graph-freeze.js";
 import { intentControlsFromTaskContract } from "./task-contract-adapter.js";
 import { decomposeTaskContract } from "./concept-graph.js";
 import { choreographComposition, noOpExperienceGraph } from "./experience-graph.js";
@@ -777,6 +777,11 @@ export async function runDream({
   synthesisProvider = null,
   synthesisSeedPolicy = null,
 
+  uiComposerProvider = null,
+  uiCandidatesPerNode = 1,
+  uiCandidateScorer = null,
+  uiFreezePolicy = null,
+
   // Dispatch
   makeHandlers,
   auditLog,
@@ -1113,6 +1118,7 @@ export async function runDream({
     componentRegistry: activeRegistry,
     themeSelection,
     taskContract: activeTaskContract,
+    conceptGraph: activeConceptGraph,
     bridge: bridgeState,
     synthesis: synthesisState,
     ...(activatedProfiles.length ? { composeProfiles: activatedProfiles } : {})
@@ -1150,11 +1156,22 @@ export async function runDream({
     }
     : refine;
 
+  let activeExperienceGraph = experienceGraph;
+  let uiGraphs = null;
   const result = await runIntent({
     intentText: effectiveIntentText,
     nowIso: createdAt,
     policy: policyResolved,
     manifests: activeRegistry.manifestsByKey,
+    taskContract: activeTaskContract,
+    conceptGraph: activeConceptGraph,
+    async prepareComposition(cg) {
+      activeExperienceGraph = experienceGraph || (experienceGraphEnabled
+        ? choreographComposition(cg, activeTaskContract, activeConceptGraph || null)
+        : noOpExperienceGraph(cg));
+      auditLog?.recordExperienceGraph?.({ experienceGraph: activeExperienceGraph, nowIso: createdAt });
+      uiGraphs = await composeGraphUI({ committedCG: cg, manifests: activeRegistry.manifestsByKey, uiComposerProvider, uiCandidatesPerNode, uiCandidateScorer, uiFreezePolicy, resolvedIntentControls, effectiveIntentText, activeConceptGraph, activeExperienceGraph, auditLog, createdAt });
+    },
     ...(refineWithTheme ? { refine: refineWithTheme } : { cgCommitted }),
     freezePolicy,
     onFrame,
@@ -1168,16 +1185,6 @@ export async function runDream({
     checkerBackendRegistry,
     ...(intentRevisionBinding ? { intentRevisionBinding, envCaps } : {})
   });
-
-  let activeExperienceGraph = experienceGraph;
-  if (!activeExperienceGraph && result?.committedCG) {
-    activeExperienceGraph = experienceGraphEnabled
-      ? choreographComposition(result.committedCG, activeTaskContract, activeConceptGraph || null)
-      : noOpExperienceGraph(result.committedCG);
-  }
-  if (activeExperienceGraph) {
-    auditLog?.recordExperienceGraph?.({ experienceGraph: activeExperienceGraph, nowIso: createdAt });
-  }
 
   let stageCoverageSummary = null;
   if (reductionCtx) {
@@ -1220,6 +1227,7 @@ export async function runDream({
     ...(componentAdmissionState ? { componentAdmission: componentAdmissionState } : {}),
     ...(synthesisState ? { synthesis: synthesisState } : {}),
     ...(themeSelection ? { theme: themeSelection } : {}),
+    uiGraphs,
     composition: composed.composition || null,
     ...result,
     ...(activeRegistry?.manifestsByKey ? { manifests: activeRegistry.manifestsByKey } : {}),
@@ -1984,6 +1992,7 @@ export async function runDreamPipeline({
         componentRegistry: activeRegistry,
         themeSelection,
         taskContract: activeTaskContract,
+        conceptGraph: activeConceptGraph,
         bridge: bridgeState,
         synthesis: synthesisState,
         ...(pipelineProfiles.length ? { composeProfiles: pipelineProfiles } : {})
@@ -2032,59 +2041,8 @@ export async function runDreamPipeline({
       if (!committedCG || !isObj(committedCG)) {
         throw new Error("runDreamPipeline: cgCommitted required before ui_compose");
       }
-      const cgNodes = Array.isArray(committedCG.nodes) ? committedCG.nodes : [];
-      const activeManifestsForUI = manifests || input?.manifests || null;
-      const composerProviderRef = uiComposerProvider || null;
-      const candidatesPerNode = Math.max(1, Math.min(8, Math.floor(uiCandidatesPerNode || 1)));
-      // Multi-candidate freeze: when the freeze controller is in scored mode
-      // (uiEbrmModel + onlinePreference + grammar) it picks the best from K
-      // candidates. Auto-commit mode still works with K=1.
-      const freezeCtrl = createUIGraphFreezeController(uiFreezePolicy || undefined);
-      const graphs = [];
-      const composerModelId = composerProviderRef?.modelId
-        || (composerProviderRef?.hasDiffusionModel ? "ui-composer-diffusion-v0" : "static_template_v0");
-      for (const node of cgNodes) {
-        const candidates = [];
-        for (let k = 0; k < candidatesPerNode; k++) {
-          const composeArgs = {
-            cgNode: node,
-            controls: resolvedIntentControls || {},
-            dataSchema: node.dataSchema || null,
-            manifests: activeManifestsForUI,
-            seed: k,
-            intentText: effectiveIntentText,
-            conceptGraph: activeConceptGraph || null,
-            experienceGraph: activeExperienceGraph || null
-          };
-          const raw = composerProviderRef
-            ? await composerProviderRef.compose(composeArgs)
-            : uiCompose(composeArgs);
-          if (raw) candidates.push(raw);
-        }
-        if (candidates.length === 0) {
-          throw new Error(`runDreamPipeline: ui_compose produced no candidates for node ${node?.nodeId || "?"}`);
-        }
-        const submitArgs = { candidates };
-        if (uiCandidateScorer) submitArgs.scorer = uiCandidateScorer;
-        const { committed, reason } = freezeCtrl.submit(submitArgs);
-        const finalUIGraph = committed || candidates[0];
-        graphs.push({
-          uiGraphId: finalUIGraph?.uiGraphId || null,
-          cgNodeId: node.nodeId || null,
-          uiGraph: finalUIGraph,
-          provenance: {
-            ...(finalUIGraph?.provenance || {}),
-            ...(reason ? { freezeReason: reason } : {}),
-            candidateCount: candidates.length
-          }
-        });
-      }
-      uiGraphs = graphs;
-      auditLog?.recordUICompose?.({
-        uiGraphs: graphs,
-        composerModelId,
-        nowIso: createdAt
-      });
+      assertTaskCoverage({ cg: committedCG, taskContract: activeTaskContract, conceptGraph: activeConceptGraph, manifests });
+      uiGraphs = await composeGraphUI({ committedCG, manifests, uiComposerProvider, uiCandidatesPerNode, uiCandidateScorer, uiFreezePolicy, resolvedIntentControls, effectiveIntentText, activeConceptGraph, activeExperienceGraph, auditLog, createdAt });
       continue;
     }
 
@@ -2104,6 +2062,7 @@ export async function runDreamPipeline({
         throw new Error("runDreamPipeline: manifests required for compile_eg");
       }
       manifests = activeManifests;
+      assertTaskCoverage({ cg: committedCG, taskContract: activeTaskContract, conceptGraph: activeConceptGraph, manifests: activeManifests });
       eg = await compileGraph({ cg: committedCG, manifests: activeManifests, nowIso: createdAt });
       continue;
     }
@@ -2123,6 +2082,7 @@ export async function runDreamPipeline({
       let activeDecision = null;
       repairAttempt = 0;
       while (true) {
+        assertTaskCoverage({ cg: activeCG, taskContract: activeTaskContract, conceptGraph: activeConceptGraph, manifests });
         activeDecision = await checkPolicy(policyResolved, activeEG, activeCG, { nowIso: createdAt });
         const egHash = sha256HexJSON(activeEG);
         auditLog?.recordCheck?.({
@@ -2166,6 +2126,13 @@ export async function runDreamPipeline({
         });
 
         activeCG = repaired.cg;
+        assertTaskCoverage({ cg: activeCG, taskContract: activeTaskContract, conceptGraph: activeConceptGraph, manifests });
+        if (uiGraphs) {
+          activeExperienceGraph = experienceGraphEnabled
+            ? choreographComposition(activeCG, activeTaskContract, activeConceptGraph || null)
+            : noOpExperienceGraph(activeCG);
+          uiGraphs = await composeGraphUI({ committedCG: activeCG, manifests, uiComposerProvider, uiCandidatesPerNode, uiCandidateScorer, uiFreezePolicy, resolvedIntentControls, effectiveIntentText, activeConceptGraph, activeExperienceGraph, auditLog, createdAt });
+        }
         activeEG = await compileGraph({ cg: activeCG, manifests, nowIso: createdAt });
       }
 

@@ -1075,6 +1075,7 @@ export function createDopplerSynthesisProvider({
       envCaps,
       componentRegistry,
       taskContract,
+      conceptGraph,
       intentControls,
       seeds,
       selectionPriors,
@@ -1233,6 +1234,7 @@ export function createDopplerEnergyComposeProvider({
       priors,
       componentRegistry,
       taskContract,
+      conceptGraph,
       intentControls,
       synthesis
     } = {}) {
@@ -1251,6 +1253,8 @@ export function createDopplerEnergyComposeProvider({
         componentRegistry,
         linearModel: composeModel,
         intentControls: resolvedIntentControls,
+        taskContract,
+        conceptGraph,
         energyScorer,
         searchProfile: "auto"
       });

@@ -33,7 +33,10 @@ export function makeNodeFixtureFetchHandler({ origin, repoRootDir } = {}) {
     const pathname = u.pathname;
     const relCandidates = [];
     if (pathname.startsWith("/dream/app/fixtures/")) {
+      // root may point at the parent of dream/, OR at the worktree itself
+      // (in which case the dream/ prefix is redundant).
       relCandidates.push(pathname.slice(1));
+      relCandidates.push(pathname.slice("/dream/".length));
     } else if (pathname.startsWith("/app/fixtures/")) {
       relCandidates.push(pathname.slice(1));
       relCandidates.push(`dream${pathname}`);

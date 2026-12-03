@@ -24,7 +24,11 @@
     },
     {
       "file": "component-manifest.json",
-      "sha256": "099cb8533de5e274a918ad183b8447f95342132262ca2abc4f5a3b917fc8ecbf"
+      "sha256": "4b83825ab1d56d813df3b2df38699e37e644fc3e52c37e6703de4fcb3a66345f"
+    },
+    {
+      "file": "component-recipe.json",
+      "sha256": "18f87da26b0bf22e35e070780a8f727fd3828e944fd14eb4cb2ffaf5cf49f35d"
     },
     {
       "file": "compose-profile.json",
@@ -263,5 +267,5 @@
       "sha256": "79110a37a72a5ebb97cc35d5cb740b1d5373b09829500ce3e76f773bbe04266c"
     }
   ],
-  "updatedAt": "2026-05-10T12:14:45.596Z"
+  "updatedAt": "2026-10-17T20:00:26.593Z"
 }

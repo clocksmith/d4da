@@ -182,22 +182,6 @@ export async function mountCompositionGraph({
   const nodesById = new Map((cg.nodes || []).map((n) => [n.nodeId, n]));
   const ordered = topoSortNodes(cg);
 
-  // Compute a set of {componentId@version} present in the CG so we can drop
-  // synth nodes whose lineage seed is already mounted (would render the same
-  // bundle twice via the lineage fallback).
-  const presentKeys = new Set(
-    (cg.nodes || [])
-      .filter((n) => n?.componentId && n?.componentVersion)
-      .map((n) => `${n.componentId}@${n.componentVersion}`)
-  );
-
-  function isSynthDuplicateOfPresentSeed(manifest) {
-    const lineage = manifest?.synthLineage;
-    if (!lineage?.base?.componentId || !lineage.base.version) return false;
-    const baseKey = `${lineage.base.componentId}@${lineage.base.version}`;
-    return presentKeys.has(baseKey);
-  }
-
   // Standard pipeline-infra roles never need a user-facing panel.
   const INFRA_ROLE_RE = /\.(source|xform|planner|action|state)\.[a-z][a-z0-9]*$/i;
 
@@ -209,17 +193,6 @@ export async function mountCompositionGraph({
     return INFRA_ROLE_RE.test(String(componentId || manifest.componentId || ""));
   }
 
-  function isInternalNode(manifest, componentId) {
-    if (manifestIsInternal(manifest, componentId)) return true;
-    // Synth nodes inherit the lineage base's display kind: a synth-of-infra
-    // is itself infra and must not produce a panel.
-    const baseLineage = manifest?.synthLineage?.base;
-    if (baseLineage?.componentId && baseLineage.version) {
-      const baseManifest = getManifest(manifests, baseLineage.componentId, baseLineage.version);
-      if (manifestIsInternal(baseManifest, baseLineage.componentId)) return true;
-    }
-    return false;
-  }
 
   clearEl(root);
   const host = document.createElement("div");
@@ -237,11 +210,11 @@ export async function mountCompositionGraph({
     const manifest = getManifest(manifests, node.componentId, node.componentVersion);
     if (!manifest) throw new Error(`ui: missing manifest for ${node.componentId}@${node.componentVersion}`);
 
-    // Skip nodes that should not produce a user-facing panel: synth
-    // duplicates of a present seed (#2), or components flagged as
-    // infra-only (#4). They still participate in IO computation, so we
-    // record an empty instance rather than mounting a panel.
-    if (isSynthDuplicateOfPresentSeed(manifest) || isInternalNode(manifest, node.componentId)) {
+    if (manifest.recipe || manifest.synthLineage) {
+      throw new Error("ui: synthesized recipes must expand to constituent nodes before rendering");
+    }
+    // Infrastructure nodes still participate in IO without a panel.
+    if (manifestIsInternal(manifest, node.componentId)) {
       instances.set(nodeId, { manifest, component: null, instance: null, panel: null, content: null });
       return;
     }

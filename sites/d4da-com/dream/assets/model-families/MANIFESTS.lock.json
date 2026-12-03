@@ -30,7 +30,7 @@
       "familyId": "ebrm",
       "version": "v0",
       "path": "assets/model-families/ebrm/v0/manifest.lock.json",
-      "sha256": "2220f9fc6995fc8c644d1e9cb0a537d7af61d0f96004b9b5cb7af13495e14387"
+      "sha256": "72ef6042aed7dec43e90dcdc0f3c088331d4ab032a6890c9991bf72bb95b6336"
     },
     {
       "familyId": "intent-posterior",
@@ -42,13 +42,13 @@
       "familyId": "query-embedding",
       "version": "v0",
       "path": "assets/model-families/query-embedding/v0/manifest.lock.json",
-      "sha256": "8c74434b5f4a0b5051fc24c8e3c73e681c1ad9100cf40b1e4fb53c49b3cee625"
+      "sha256": "fadab84d913628178daf72150f55549bf2c95822e834b52c4019392e6a4e79c7"
     },
     {
       "familyId": "synthesis-mixer",
       "version": "v0",
       "path": "assets/model-families/synthesis-mixer/v0/manifest.lock.json",
-      "sha256": "4c9137a186d3f6897772e8241852616fd85bd7bee0f1c58021d9c2b96e3630eb"
+      "sha256": "4c1bf919029e846dcdab7e64d0578917ff2b9f48ca347072a4cac801a68f73b6"
     },
     {
       "familyId": "ui-composer",

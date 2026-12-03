@@ -11,15 +11,15 @@
     },
     {
       "file": "billsplit.action.handoff@0.1.0.json",
-      "sha256": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+      "sha256": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
     },
     {
       "file": "billsplit.planner.compose@0.1.0.json",
-      "sha256": "b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+      "sha256": "1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
     },
     {
       "file": "billsplit.source.collect@0.1.0.json",
-      "sha256": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+      "sha256": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
     },
     {
       "file": "billsplit.state.track@0.1.0.json",
@@ -31,7 +31,7 @@
     },
     {
       "file": "billsplit.xform.score@0.1.0.json",
-      "sha256": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+      "sha256": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
     },
     {
       "file": "captions.action.handoff@0.1.0.json",

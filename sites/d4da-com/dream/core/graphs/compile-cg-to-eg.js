@@ -19,6 +19,9 @@ export function compileCGtoEG({ cg, manifests, nowIso = null }) {
       throw new Error(`compileCGtoEG: missing manifest for ${node.componentId}@${node.componentVersion}`);
     }
 
+    if (manifest.recipe || manifest.synthLineage) {
+      throw new Error("compileCGtoEG: synthesized recipes must expand to constituent nodes before compilation");
+    }
     const reqs = node?.params?.effectRequests;
     if (!reqs) continue;
     if (!Array.isArray(reqs)) throw new Error("compileCGtoEG: params.effectRequests must be array");

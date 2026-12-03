@@ -1,3 +1,4 @@
+import { rankRelevance } from "./rank-relevance.js";
 import { sha256HexBytes, sha256HexJSON } from "../util/hash.js";
 import { base64ToBytes } from "../util/base64.js";
 import { policyEnvPartitionKey } from "../catalog/partition.js";
@@ -123,14 +124,6 @@ function buildRerankText(intentText, candidateText) {
   ].join("\n");
 }
 
-function buildPairwiseRerankText(intentText, candidateText, opponentText) {
-  return [
-    "task: pairwise candidate relevance",
-    `query: ${intentText}`,
-    `candidate: ${candidateText}`,
-    `opponent: ${opponentText}`
-  ].join("\n");
-}
 
 function relationByConceptId(conceptGraph) {
   const relations = new Map();
@@ -492,7 +485,7 @@ function resolveAnnCandidateIds({
   };
 }
 
-async function scoreLinearRerank({
+async function scoreEmbeddingRelevance({
   intentText,
   candidateText,
   createdAt,
@@ -796,128 +789,16 @@ export async function selectPriors({
     });
   }
 
-  const reranked = [];
-  if (resolvedRerankMode === "linear") {
-    for (const row of rerankRows) {
-      const score = await scoreLinearRerank({
-        intentText: text,
-        candidateText: row.candidateText,
-        createdAt,
-        embedProvider,
-        queryEmbedding,
-        qNorm,
-        queryDim,
-        idxEmbedModelId,
-        idxEmbedModelHashHex,
-        labelPrefix: `selectPriors: rerank ${row.retrieved.candidateId}`
-      });
-      reranked.push({
-        candidateId: row.retrieved.candidateId,
-        componentId: row.retrieved.componentId,
-        version: row.retrieved.version,
-        score,
-        ...(row.matchedParts.length ? { matchedParts: row.matchedParts.slice() } : {}),
-        stage: "rerank"
-      });
-    }
-  } else if (resolvedRerankMode === "pairwise") {
-    const votes = new Map(rerankRows.map((row) => [row.retrieved.candidateId, 0]));
-    const linearScores = new Map();
-    for (const row of rerankRows) {
-      const linear = await scoreLinearRerank({
-        intentText: text,
-        candidateText: row.candidateText,
-        createdAt,
-        embedProvider,
-        queryEmbedding,
-        qNorm,
-        queryDim,
-        idxEmbedModelId,
-        idxEmbedModelHashHex,
-        labelPrefix: `selectPriors: pairwise-linear ${row.retrieved.candidateId}`
-      });
-      linearScores.set(row.retrieved.candidateId, linear);
-    }
-    for (let i = 0; i < rerankRows.length; i++) {
-      for (let j = i + 1; j < rerankRows.length; j++) {
-        const a = rerankRows[i];
-        const b = rerankRows[j];
-        const aVsB = await scoreLinearRerank({
-          intentText: text,
-          candidateText: buildPairwiseRerankText(text, a.candidateText, b.candidateText),
-          createdAt,
-          embedProvider,
-          queryEmbedding,
-          qNorm,
-          queryDim,
-          idxEmbedModelId,
-          idxEmbedModelHashHex,
-          labelPrefix: `selectPriors: pairwise ${a.retrieved.candidateId}->${b.retrieved.candidateId}`
-        });
-        const bVsA = await scoreLinearRerank({
-          intentText: text,
-          candidateText: buildPairwiseRerankText(text, b.candidateText, a.candidateText),
-          createdAt,
-          embedProvider,
-          queryEmbedding,
-          qNorm,
-          queryDim,
-          idxEmbedModelId,
-          idxEmbedModelHashHex,
-          labelPrefix: `selectPriors: pairwise ${b.retrieved.candidateId}->${a.retrieved.candidateId}`
-        });
-        if (aVsB > bVsA) {
-          votes.set(a.retrieved.candidateId, Number(votes.get(a.retrieved.candidateId) || 0) + 1);
-        } else if (bVsA > aVsB) {
-          votes.set(b.retrieved.candidateId, Number(votes.get(b.retrieved.candidateId) || 0) + 1);
-        } else {
-          const tieWinner = a.retrieved.candidateId.localeCompare(b.retrieved.candidateId) <= 0 ? a : b;
-          votes.set(tieWinner.retrieved.candidateId, Number(votes.get(tieWinner.retrieved.candidateId) || 0) + 1);
-        }
-      }
-    }
-    for (const row of rerankRows) {
-      const voteScore = Number(votes.get(row.retrieved.candidateId) || 0);
-      const linear = Number(linearScores.get(row.retrieved.candidateId) || 0);
-      reranked.push({
-        candidateId: row.retrieved.candidateId,
-        componentId: row.retrieved.componentId,
-        version: row.retrieved.version,
-        score: voteScore + (linear * 1e-6),
-        ...(row.matchedParts.length ? { matchedParts: row.matchedParts.slice() } : {}),
-        stage: "rerank"
-      });
-    }
-  } else if (resolvedRerankMode === "energy") {
-    if (!energyRerankProvider || typeof energyRerankProvider.score !== "function") {
-      throw new Error("selectPriors: rerankMode=energy requires energyRerankProvider.score");
-    }
-    for (const row of rerankRows) {
-      const score = await energyRerankProvider.score({
-        intentText: text,
-        candidateId: row.retrieved.candidateId,
-        componentId: row.retrieved.componentId,
-        version: row.retrieved.version,
-        candidateText: row.candidateText,
-        nowIso: createdAt
-      });
-      if (!Number.isFinite(score)) {
-        throw new Error(`selectPriors: energy rerank score is not finite for ${row.retrieved.candidateId}`);
-      }
-      reranked.push({
-        candidateId: row.retrieved.candidateId,
-        componentId: row.retrieved.componentId,
-        version: row.retrieved.version,
-        score: Number(score),
-        ...(row.matchedParts.length ? { matchedParts: row.matchedParts.slice() } : {}),
-        stage: "rerank"
-      });
-    }
-  }
-  if (!reranked.length) {
-    throw new Error("selectPriors: rerank produced no candidates");
-  }
-  reranked.sort((a, b) => (b.score - a.score) || a.candidateId.localeCompare(b.candidateId));
+  const reranked = await rankRelevance({
+    rows: rerankRows, mode: resolvedRerankMode, intentText: text,
+    nowIso: createdAt, energyProvider: energyRerankProvider,
+    scoreText: (candidateText, candidateId) => scoreEmbeddingRelevance({
+      intentText: text, candidateText, createdAt, embedProvider, queryEmbedding,
+      qNorm, queryDim, idxEmbedModelId, idxEmbedModelHashHex,
+      labelPrefix: `selectPriors: rerank ${candidateId}`
+    })
+  });
+  if (!reranked.length) throw new Error("selectPriors: rerank produced no candidates");
 
   const indexProvenance = {
     ...(typeof resolvedIndex.catalogId === "string" ? { indexId: resolvedIndex.catalogId } : {}),
@@ -951,7 +832,7 @@ export async function selectPriors({
     ...(structuredPriors ? { priors: structuredPriors } : {}),
     provenance: {
       selectionVersion: conceptRows.length ? "dream.selection.v4" : "dream.selection.v3",
-      notes: `embed-retrieve+rerank(${conceptRows.length ? "v4 concept-parts" : "v3"} retrieve=${mode} rerank=${resolvedRerankMode}) retrieveTopK=${k} rerankTopK=${rerankK} structuredTopK=${Math.min(STRUCTURED_PRIORS_TOP_K, reranked.length)}${conceptRows.length ? ` conceptParts=${conceptRows.length}` : ""}`
+      notes: `embed-retrieve+rerank(${conceptRows.length ? "v4 concept-parts" : "v3"} retrieve=${mode} rerank=${resolvedRerankMode} scorer=${resolvedRerankMode === "energy" ? "provider_energy" : "embedding_similarity"}) retrieveTopK=${k} rerankTopK=${rerankK} structuredTopK=${Math.min(STRUCTURED_PRIORS_TOP_K, reranked.length)}${conceptRows.length ? ` conceptParts=${conceptRows.length}` : ""}`
     }
   };
 

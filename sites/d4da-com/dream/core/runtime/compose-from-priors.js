@@ -1,3 +1,6 @@
+import { expandRecipeCandidates } from "../catalog/component-recipe.js";
+import { completeCandidateDependencies } from "./compose-dependencies.js";
+import { assertTaskCoverage } from "./task-coverage.js";
 import { sha256HexJSON } from "../util/hash.js";
 import { isObj, cloneJSON } from "../util/helpers.js";
 import {
@@ -415,6 +418,7 @@ function selectCandidates(ranked, { maxNodes = DEFAULT_MAX_NODES } = {}) {
 }
 
 function buildLinks(nodes) {
+  const order = new Map(nodes.map((node, i) => [node.nodeId, i]));
   const providersByType = new Map();
   for (const n of nodes) {
     for (const p of outPorts(n.manifest)) {
@@ -430,7 +434,7 @@ function buildLinks(nodes) {
   for (const n of nodes) {
     const usedByType = new Map();
     for (const p of inPorts(n.manifest)) {
-      const providers = (providersByType.get(p.type) || []).filter((x) => x.node.nodeId !== n.nodeId);
+      const providers = (providersByType.get(p.type) || []).filter((x) => order.get(x.node.nodeId) < order.get(n.nodeId));
       if (!providers.length) continue;
       const used = usedByType.get(p.type) || new Set();
       let chosen = providers.find((x) => !used.has(x.node.nodeId)) || providers[0];
@@ -798,6 +802,7 @@ export function composeFromPriors({
   policy,
   priors,
   taskContract = null,
+  conceptGraph = null,
   componentRegistry,
   composeProfiles = null,
   // Back-compat:
@@ -823,7 +828,15 @@ export function composeFromPriors({
     appliedProfileIds.push(out.profileId);
   }
 
-  const selected = selectCandidates(ranked, { maxNodes });
+  const proposed = selectCandidates(ranked, { maxNodes });
+  const requiredParts = new Set((conceptGraph?.nodes || []).flatMap((node) => node.requiredParts || []));
+  const requiredIds = new Set((taskContract?.manifestEnvelopeRefs || [])
+    .filter((ref) => ref.required !== false).map((ref) => ref.componentId).filter(Boolean));
+  const required = ranked.filter((row) => requiredIds.has(row.componentId)
+    || (row.manifest.partsCovered || []).some((part) => requiredParts.has(part)));
+  const selected = completeCandidateDependencies({
+    selected: [...required, ...proposed, ...ranked], ranked, maxNodes
+  });
   const createdAt = String(nowIso || new Date().toISOString());
   const baseOrigin = String(origin || "${ORIGIN}");
   const graphHash = sha256HexJSON({
@@ -832,7 +845,9 @@ export function composeFromPriors({
     componentKeys: selected.map((s) => `${s.componentId}@${s.version}`)
   });
 
-  const nodes = selected.map((s, i) => {
+  const expanded = expandRecipeCandidates(selected, resolvedRegistry);
+  if (expanded.rows.length > maxNodes) throw new Error("composeFromPriors: recipe exceeds node budget");
+  const nodes = expanded.rows.map((s, i) => {
     const nodeId = `n${i + 1}`;
     const candidateSource = s.stage === "synth"
       ? "synthesis"
@@ -845,7 +860,8 @@ export function composeFromPriors({
       origin: baseOrigin,
       graphHash
     });
-    const componentParams = defaultComponentParams(s.manifest);
+    if (s.allowedEffects) built.requests = built.requests.filter(r => s.allowedEffects.includes(r.type));
+    const componentParams = s.recipeParams || defaultComponentParams(s.manifest);
     return {
       nodeId,
       componentId: s.componentId,
@@ -875,16 +891,20 @@ export function composeFromPriors({
     });
   }
 
-  const linksInitial = buildLinks(nodes);
+  const withRecipeLinks = (nodes) => {
+    const ids = new Set(nodes.map(n => n.nodeId));
+    const fixed = expanded.fixedLinks.filter(l => ids.has(l.from.nodeId) && ids.has(l.to.nodeId));
+    return [...buildLinks(nodes).filter(l => !fixed.some(f => f.to.nodeId === l.to.nodeId && f.to.portId === l.to.portId)), ...fixed];
+  };
+  const linksInitial = withRecipeLinks(nodes);
   const pruned = pruneUnsatisfiedInputNodes(nodes, linksInitial);
-  const pruneRequired = appliedProfileIds.length > 0;
-  if (pruneRequired && !pruned.nodes.length) {
+  if (!pruned.nodes.length) {
     throw new Error(
       "composeFromPriors: selected candidates produced no viable graph after required-input pruning"
     );
   }
-  const activeNodes = pruned.nodes.length ? pruned.nodes : nodes;
-  const links = buildLinks(activeNodes);
+  const activeNodes = pruned.nodes;
+  const links = withRecipeLinks(activeNodes);
   patchPackBuildAndShare({ nodes: activeNodes, links, createdAt, origin: baseOrigin, graphHash });
 
   const cg = {
@@ -938,6 +958,7 @@ export function composeFromPriors({
     }),
     links
   };
+  assertTaskCoverage({ cg, taskContract, conceptGraph, manifests: resolvedRegistry.manifestsByKey });
   const commitSources = fullNodeSourceCounts(cg);
 
   return {
@@ -950,7 +971,6 @@ export function composeFromPriors({
       commitSources,
       ...(appliedProfileIds.length ? { composeProfileIds: appliedProfileIds.slice() } : {}),
       ...(pruned.droppedNodeIds.length ? { prunedNodeIds: pruned.droppedNodeIds } : {}),
-      ...(!pruneRequired && !pruned.nodes.length ? { inputPruningFallbackUsed: true } : {}),
       targetCgHash: sha256HexJSON(cg)
     },
     refine: createComposeRefine({ finalCG: cg })

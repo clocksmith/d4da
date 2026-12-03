@@ -98,6 +98,7 @@
       "to": "default",
       "allowedRoles": ["promotion_authority"],
       "requiredGateCommands": [
+        "npm run gate:intent-fidelity",
         "npm run gate:interactive-learning",
         "npm run gate:model-backed-e2e",
         "npm run gate:product-claims",

@@ -79,7 +79,7 @@
     {
       "artifactId": "train.generalized.cases_manifest_v0",
       "path": "assets/training/energy/generalized/cases.v0.shards.json",
-      "sha256": "c4a95369da5cba889711133474e0f6caa75e8ec231e69c6663ac78036d01f267",
+      "sha256": "e2c4a6a7223cbfb7171b5f73abe2440058ca78e354e4422046640500678a91ee",
       "class": "training-input",
       "role": "shared generalized training corpus"
     },

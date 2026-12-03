@@ -797,7 +797,7 @@ Current status, verified against the code on 2026-05-09:
 
 - [x] Browser smoke tests
   - What: End-to-end tests that load `/labs/grid/`, render scenes, and catch page errors.
-  - How: `tests/labs.spec.js` covers the GRID lab loading without console errors. `tests/grid-goldens.spec.js` extends with gallery-specific load + screenshot tests. Both run under `npm test`.
+  - How: `tests/labs.spec.js` covers the GRID lab loading without console errors. `tests/grid-goldens.spec.js` extends with gallery-specific load + screenshot tests. Both run under `npm run test:browser`.
 
 - [x] Golden screenshots
   - What: Stored reference screenshots for key render outputs.

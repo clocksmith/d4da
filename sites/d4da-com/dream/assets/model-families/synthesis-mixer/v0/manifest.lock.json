@@ -42,7 +42,7 @@
     {
       "artifactId": "train_export.synthesis.cases_v0",
       "path": "assets/training/energy/exports/diffusion-bundle-v0/synthesis-mixer.cases.jsonl",
-      "sha256": "4d980f8a0e41823a086cd005deb655866dfadb74b1a27b8273c139e238c3d762",
+      "sha256": "eeaebabeffdce75f69fb662ac3f5e8bfd19e98364bbfe17431d8fc77c20e5140",
       "class": "training-output",
       "role": "synthesis case export"
     },
@@ -72,7 +72,7 @@
     {
       "artifactId": "train.generalized.cases_manifest_v0",
       "path": "assets/training/energy/generalized/cases.v0.shards.json",
-      "sha256": "c4a95369da5cba889711133474e0f6caa75e8ec231e69c6663ac78036d01f267",
+      "sha256": "e2c4a6a7223cbfb7171b5f73abe2440058ca78e354e4422046640500678a91ee",
       "class": "training-input",
       "role": "shared generalized training corpus"
     },

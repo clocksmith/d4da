@@ -1,3 +1,4 @@
+import { createAppEnergyComposeRegistry } from "./compose-adapter.js";
 import { indexManifests } from "../core/catalog/catalog.js";
 import { loadCatalogManifestsFromURL } from "../core/catalog/load-manifests.js";
 import { compileCGtoEG } from "../core/graphs/compile-cg-to-eg.js";
@@ -133,7 +134,6 @@ import {
   pipelineConfigStage
 } from "../core/runtime/pipeline-config.js";
 import { runIntent } from "../core/runtime/session.js";
-import { composeFromPriors } from "../core/runtime/compose-from-priors.js";
 import { renderWithBackend } from "../core/runtime/renderer-backends.js";
 import {
   createBundleReplayRecorder,
@@ -182,7 +182,6 @@ import { scoreUIGraphEnergy } from "../core/ui-ebrm/scoring.js";
 import { loadCatalogIndexFromUrl } from "../adapters/web/catalog-index-loader.js";
 import { selectPriors } from "../core/runtime/select-priors.js";
 import { createArtifactIntentProjectorProvider } from "../core/runtime/intent-projector-artifact.js";
-import { createEnergyComposeRegistry } from "../core/runtime/energy-compose-registry.js";
 import { createPlatformEffectHandlers } from "../adapters/platform/effect-handlers.js";
 import { withSynthFallback } from "../core/effects/handlers/synth-fallback.js";
 import {
@@ -1926,78 +1925,10 @@ async function ensureAutoInjectedStageProvidersLoaded({ componentRegistry } = {}
   return AUTO_INJECT_STAGE_PROVIDERS_PROMISE;
 }
 
-function createAppEnergyComposeRegistry() {
-  return createEnergyComposeRegistry({
-    backends: {
-      heuristic: {
-        label: "heuristic (compose-from-priors)",
-        async compose(ctx) {
-          return composeFromPriors({
-            intentText: ctx.intentText,
-            nowIso: ctx.nowIso,
-            origin: ctx.origin,
-            policy: ctx.policy,
-            priors: cloneJSON(ctx.priors),
-            componentRegistry: ctx.componentRegistry,
-            intentControls: ctx.intentControls || null,
-            synthesis: ctx.synthesis || null,
-            maxNodes: 8,
-            ...(Array.isArray(ctx.composeProfiles) && ctx.composeProfiles.length
-              ? { composeProfiles: ctx.composeProfiles }
-              : {})
-          });
-        }
-      },
-      energy_diffusion: {
-        label: "trained diffusion EBRM",
-        async compose(ctx) {
-          if (resolveStageBackend() !== "doppler") {
-            throw new Error(
-              "energy_diffusion requires stage_backend=doppler with a configured diffusion compose provider"
-            );
-          }
-          // When the engine activates a ComposeProfile (e.g. via TaskContract
-          // frameRefs), the deterministic compose-from-priors path is the only
-          // one that enforces profile semantics (filter+boost+inject pre-compose
-          // and paramDefaults+effectArgTemplates post-compose). The diffusion
-          // provider is not yet wired to the profile contract; until it is,
-          // an activated profile dispatches to the heuristic backend so the
-          // declared invariants hold deterministically.
-          if (Array.isArray(ctx.composeProfiles) && ctx.composeProfiles.length) {
-            return composeFromPriors({
-              intentText: ctx.intentText,
-              nowIso: ctx.nowIso,
-              origin: ctx.origin,
-              policy: ctx.policy,
-              priors: cloneJSON(ctx.priors),
-              componentRegistry: ctx.componentRegistry,
-              intentControls: ctx.intentControls || null,
-              synthesis: ctx.synthesis || null,
-              maxNodes: 8,
-              composeProfiles: ctx.composeProfiles
-            });
-          }
-          const provider = await ensureDiffusionComposeProviderLoaded();
-          return provider.compose({
-            intentText: ctx.intentText,
-            nowIso: ctx.nowIso,
-            origin: ctx.origin,
-            policy: ctx.policy,
-            priors: cloneJSON(ctx.priors),
-            componentRegistry: ctx.componentRegistry,
-            intentControls: ctx.intentControls || null,
-            intentPosterior: ctx.intentPosterior || null,
-            synthesis: ctx.synthesis || null
-          });
-        }
-      }
-    }
-  });
-}
 
 async function composeForEngine({ engineId = COMPOSE_STAGE_CONFIG.defaultEngine, ...ctx } = {}) {
   if (!ENERGY_COMPOSE_REGISTRY) {
-    ENERGY_COMPOSE_REGISTRY = createAppEnergyComposeRegistry();
+    ENERGY_COMPOSE_REGISTRY = createAppEnergyComposeRegistry({ resolveStageBackend, ensureDiffusionComposeProviderLoaded });
   }
   return ENERGY_COMPOSE_REGISTRY.compose({ engineId, ...ctx });
 }
@@ -4119,26 +4050,11 @@ async function loadPrimitiveBundle(primitiveId) {
 // transparently falls back to UIGraph + primitives for those.
 const COMPONENT_BUNDLE_CACHE = new Map();
 
-async function loadLineageComponentBundle(manifest) {
-  const lineage = manifest?.synthLineage;
-  const candidates = [
-    lineage?.base,
-    lineage?.auxBase
-  ].filter((candidate) => candidate?.componentId && candidate?.version);
-  for (const candidate of candidates) {
-    const bundle = await loadComponentBundle(candidate.componentId, candidate.version, null);
-    if (bundle) return bundle;
-  }
-  return null;
-}
-
 async function loadComponentBundle(componentId, version, manifest = null) {
   const key = `${componentId}@${version}`;
   if (COMPONENT_BUNDLE_CACHE.has(key)) return COMPONENT_BUNDLE_CACHE.get(key);
-  if (manifest?.synthLineage) {
-    const lineageBundle = await loadLineageComponentBundle(manifest);
-    COMPONENT_BUNDLE_CACHE.set(key, lineageBundle);
-    return lineageBundle;
+  if (manifest?.recipe || manifest?.synthLineage) {
+    throw new Error("Synthesized recipes must expand before rendering");
   }
   const url = dreamRootUrl(`assets/components/bundles/${key}/index.js`);
   try {

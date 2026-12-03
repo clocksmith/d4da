@@ -37,7 +37,7 @@
     {
       "artifactId": "runtime.catalog.lock_v0",
       "path": "assets/catalog/generalized/MANIFESTS.lock.json",
-      "sha256": "17318cfdbbfaaf31214a8e2a1bbb659d6bfdf06cea502d84071521c33728f222",
+      "sha256": "5a6b46f28eeaf3dac59a829ed76acdf764ac28d83a877fd909ebccded027c429",
       "class": "runtime-control",
       "role": "catalog admission lock"
     },

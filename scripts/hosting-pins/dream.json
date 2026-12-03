@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "dream",
-      "revision": "578b029745cdbc38bb1aaa9f89be43484bc62696"
+      "revision": "46252fef8f414f7c8b09a44402eaf49ad9889c3d"
     },
     {
       "repo": "plasma",
-      "revision": "07b61839a2b1010e476380850d91b1288f65651f"
+      "revision": "12d30f3795588228639860e5ce92812897b91b89"
     }
   ],
   "recipe": [
@@ -35,8 +35,8 @@
     {
       "repo": "dream",
       "path": "adapters/doppler/dream-stage-providers.js",
-      "sizeBytes": 46379,
-      "hash": "sha256:8b4c7585193f7b262a3bf93d2c0dabbf859acdd28ae97c90dba837c84d9b0b57"
+      "sizeBytes": 46463,
+      "hash": "sha256:9a3766bdac866dc4da9b354fa6aa0ea060e0ea82ce26ad2065b35058de0a982c"
     },
     {
       "repo": "dream",
@@ -77,8 +77,8 @@
     {
       "repo": "dream",
       "path": "adapters/node/fixture-fetch.js",
-      "sizeBytes": 2826,
-      "hash": "sha256:6f831facdee789d1458a05b3b312af41b971464878d26bd55df32cdd413c5974"
+      "sizeBytes": 3018,
+      "hash": "sha256:8f7417481c15cb6fe8341793e36962f792d788794c386aa95481f3a9f4b00b8f"
     },
     {
       "repo": "dream",
@@ -257,8 +257,8 @@
     {
       "repo": "dream",
       "path": "adapters/web/ui-graph-renderer.js",
-      "sizeBytes": 16620,
-      "hash": "sha256:e38aacd7d41bec94adf9cb23ca6803e503b4ea8c9831b735e8ecfcd9919a3c3e"
+      "sizeBytes": 15305,
+      "hash": "sha256:c160d5ee535e470128ce48360bc3f9e67fa7e51b3c5ae70684a0fdeff8088a7c"
     },
     {
       "repo": "dream",
@@ -269,8 +269,8 @@
     {
       "repo": "dream",
       "path": "adapters/web/webgpu-dream-stage-providers.js",
-      "sizeBytes": 25725,
-      "hash": "sha256:a4345ab1b94a16baf2a54ed2a748e0277eec6c68ad6e931eef6b5cb23e96a975"
+      "sizeBytes": 25809,
+      "hash": "sha256:a200e741da353f50d943926495baa1b1e9f7cff193eab91b84be89d089f9ed41"
     },
     {
       "repo": "dream",
@@ -299,8 +299,14 @@
     {
       "repo": "dream",
       "path": "app/app.js",
-      "sizeBytes": 233980,
-      "hash": "sha256:63d78e96a78b925ce43ab7d7f67b8779245498695111b7c86623865e4a8617b5"
+      "sizeBytes": 230717,
+      "hash": "sha256:a800c28ad86f0037dda844b4de5cc7f11f0ec7d055c60cb283d1cedd2877c310"
+    },
+    {
+      "repo": "dream",
+      "path": "app/compose-adapter.js",
+      "sizeBytes": 1404,
+      "hash": "sha256:078d06bb1789fe8d30338a5ccb0b33f90827cf866951bad86a8b611178e9af7f"
     },
     {
       "repo": "dream",
@@ -647,20 +653,20 @@
     {
       "repo": "dream",
       "path": "assets/catalog/generalized/bundles/billsplit.action.handoff@0.1.0/index.js",
-      "sizeBytes": 5147,
-      "hash": "sha256:6481c79565acf68a33b687da36e7877db75fac1769e384ab509e569cf7486e44"
+      "sizeBytes": 5253,
+      "hash": "sha256:55089eaa39a5dc768d706825b39627439ab704f139b1a0dc6533f265883efdfe"
     },
     {
       "repo": "dream",
       "path": "assets/catalog/generalized/bundles/billsplit.planner.compose@0.1.0/index.js",
-      "sizeBytes": 5939,
-      "hash": "sha256:8ee473ad974e5f449522d91d206d635f9e66d0214c435e0e96db44270741a26c"
+      "sizeBytes": 6021,
+      "hash": "sha256:e0d8e1417715e40358d4b45169bc1d4050ba34689a9e3e16b7a5566062dd664d"
     },
     {
       "repo": "dream",
       "path": "assets/catalog/generalized/bundles/billsplit.source.collect@0.1.0/index.js",
-      "sizeBytes": 5884,
-      "hash": "sha256:eb8ab7ebbdfb39c18732e37e665750c5c96b5b6fb70a4582746d60b30ec662b0"
+      "sizeBytes": 5915,
+      "hash": "sha256:d0c9ebac1ac921268996891953945f0ce58b5368f7d319a81ac638f8cadd210b"
     },
     {
       "repo": "dream",
@@ -677,8 +683,8 @@
     {
       "repo": "dream",
       "path": "assets/catalog/generalized/bundles/billsplit.xform.score@0.1.0/index.js",
-      "sizeBytes": 3711,
-      "hash": "sha256:78e7dc1f76070dc6dfff1e07ed810b8bb00e55b9223e760bec924897d6ab72e9"
+      "sizeBytes": 3762,
+      "hash": "sha256:8bba95f04250f6b01011c5d3b8e097f566932988524ae0b5b7b2782fc8b34dbc"
     },
     {
       "repo": "dream",
@@ -2298,7 +2304,7 @@
       "repo": "dream",
       "path": "assets/catalog/generalized/MANIFESTS.lock.json",
       "sizeBytes": 40623,
-      "hash": "sha256:17318cfdbbfaaf31214a8e2a1bbb659d6bfdf06cea502d84071521c33728f222"
+      "hash": "sha256:5a6b46f28eeaf3dac59a829ed76acdf764ac28d83a877fd909ebccded027c429"
     },
     {
       "repo": "dream",
@@ -2316,19 +2322,19 @@
       "repo": "dream",
       "path": "assets/catalog/generalized/manifests/billsplit.action.handoff@0.1.0.json",
       "sizeBytes": 1414,
-      "hash": "sha256:74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+      "hash": "sha256:9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
     },
     {
       "repo": "dream",
       "path": "assets/catalog/generalized/manifests/billsplit.planner.compose@0.1.0.json",
       "sizeBytes": 1126,
-      "hash": "sha256:b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+      "hash": "sha256:1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
     },
     {
       "repo": "dream",
       "path": "assets/catalog/generalized/manifests/billsplit.source.collect@0.1.0.json",
       "sizeBytes": 1184,
-      "hash": "sha256:f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+      "hash": "sha256:9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
     },
     {
       "repo": "dream",
@@ -2346,7 +2352,7 @@
       "repo": "dream",
       "path": "assets/catalog/generalized/manifests/billsplit.xform.score@0.1.0.json",
       "sizeBytes": 1237,
-      "hash": "sha256:7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+      "hash": "sha256:2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
     },
     {
       "repo": "dream",
@@ -4403,20 +4409,20 @@
     {
       "repo": "dream",
       "path": "assets/components/bundles/billsplit.action.handoff@0.1.0/index.js",
-      "sizeBytes": 5147,
-      "hash": "sha256:6481c79565acf68a33b687da36e7877db75fac1769e384ab509e569cf7486e44"
+      "sizeBytes": 5253,
+      "hash": "sha256:55089eaa39a5dc768d706825b39627439ab704f139b1a0dc6533f265883efdfe"
     },
     {
       "repo": "dream",
       "path": "assets/components/bundles/billsplit.planner.compose@0.1.0/index.js",
-      "sizeBytes": 5939,
-      "hash": "sha256:8ee473ad974e5f449522d91d206d635f9e66d0214c435e0e96db44270741a26c"
+      "sizeBytes": 6021,
+      "hash": "sha256:e0d8e1417715e40358d4b45169bc1d4050ba34689a9e3e16b7a5566062dd664d"
     },
     {
       "repo": "dream",
       "path": "assets/components/bundles/billsplit.source.collect@0.1.0/index.js",
-      "sizeBytes": 5884,
-      "hash": "sha256:eb8ab7ebbdfb39c18732e37e665750c5c96b5b6fb70a4582746d60b30ec662b0"
+      "sizeBytes": 5915,
+      "hash": "sha256:d0c9ebac1ac921268996891953945f0ce58b5368f7d319a81ac638f8cadd210b"
     },
     {
       "repo": "dream",
@@ -4433,8 +4439,8 @@
     {
       "repo": "dream",
       "path": "assets/components/bundles/billsplit.xform.score@0.1.0/index.js",
-      "sizeBytes": 3711,
-      "hash": "sha256:78e7dc1f76070dc6dfff1e07ed810b8bb00e55b9223e760bec924897d6ab72e9"
+      "sizeBytes": 3762,
+      "hash": "sha256:8bba95f04250f6b01011c5d3b8e097f566932988524ae0b5b7b2782fc8b34dbc"
     },
     {
       "repo": "dream",
@@ -6084,19 +6090,19 @@
       "repo": "dream",
       "path": "assets/components/manifests/billsplit.action.handoff@0.1.0.json",
       "sizeBytes": 1414,
-      "hash": "sha256:74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+      "hash": "sha256:9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
     },
     {
       "repo": "dream",
       "path": "assets/components/manifests/billsplit.planner.compose@0.1.0.json",
       "sizeBytes": 1126,
-      "hash": "sha256:b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+      "hash": "sha256:1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
     },
     {
       "repo": "dream",
       "path": "assets/components/manifests/billsplit.source.collect@0.1.0.json",
       "sizeBytes": 1184,
-      "hash": "sha256:f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+      "hash": "sha256:9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
     },
     {
       "repo": "dream",
@@ -6114,7 +6120,7 @@
       "repo": "dream",
       "path": "assets/components/manifests/billsplit.xform.score@0.1.0.json",
       "sizeBytes": 1237,
-      "hash": "sha256:7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+      "hash": "sha256:2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
     },
     {
       "repo": "dream",
@@ -9006,7 +9012,7 @@
       "repo": "dream",
       "path": "assets/model-families/ebrm/v0/manifest.lock.json",
       "sizeBytes": 4092,
-      "hash": "sha256:2220f9fc6995fc8c644d1e9cb0a537d7af61d0f96004b9b5cb7af13495e14387"
+      "hash": "sha256:72ef6042aed7dec43e90dcdc0f3c088331d4ab032a6890c9991bf72bb95b6336"
     },
     {
       "repo": "dream",
@@ -9150,7 +9156,7 @@
       "repo": "dream",
       "path": "assets/model-families/MANIFESTS.lock.json",
       "sizeBytes": 2473,
-      "hash": "sha256:686aa88d4fa49ae0236386bed48d16f47b6e3e2566facf9234e8e7114ae697b8"
+      "hash": "sha256:219291ea993e46d2fb5ba8329cd055995796e238171c2d3c9dd12e4700270d73"
     },
     {
       "repo": "dream",
@@ -9240,7 +9246,7 @@
       "repo": "dream",
       "path": "assets/model-families/query-embedding/v0/manifest.lock.json",
       "sizeBytes": 2258,
-      "hash": "sha256:8c74434b5f4a0b5051fc24c8e3c73e681c1ad9100cf40b1e4fb53c49b3cee625"
+      "hash": "sha256:fadab84d913628178daf72150f55549bf2c95822e834b52c4019392e6a4e79c7"
     },
     {
       "repo": "dream",
@@ -9348,7 +9354,7 @@
       "repo": "dream",
       "path": "assets/model-families/synthesis-mixer/v0/manifest.lock.json",
       "sizeBytes": 4071,
-      "hash": "sha256:4c9137a186d3f6897772e8241852616fd85bd7bee0f1c58021d9c2b96e3630eb"
+      "hash": "sha256:4c1bf919029e846dcdab7e64d0578917ff2b9f48ca347072a4cac801a68f73b6"
     },
     {
       "repo": "dream",
@@ -10067,8 +10073,8 @@
     {
       "repo": "dream",
       "path": "assets/runtime/model-promotion-policy.v0.json",
-      "sizeBytes": 5614,
-      "hash": "sha256:b3c455d8a25d518590f2a5a2e8f9084306ba6feb1c53810cac84692745a26f70"
+      "sizeBytes": 5654,
+      "hash": "sha256:3d9ea6faf1997b3cbb56cff534c1ec1b1821ded97d51e42336a2f7ff6f4275e4"
     },
     {
       "repo": "dream",
@@ -10092,7 +10098,7 @@
       "repo": "dream",
       "path": "assets/task-frames/task-frames.v0.json",
       "sizeBytes": 4200887,
-      "hash": "sha256:e7cf5578a6a07e3c5dc68ae9f89e5e82e76e534b15f508b790fe3615c87529f8"
+      "hash": "sha256:f286bf109efdc42c4e664234899ed6bee4bfb4a6610fa13319281333ab976db8"
     },
     {
       "repo": "dream",
@@ -10264,6 +10270,12 @@
     },
     {
       "repo": "dream",
+      "path": "core/catalog/component-recipe.js",
+      "sizeBytes": 4626,
+      "hash": "sha256:6835b244732825f394c786b06a72175a7782e1df9f847883e90ea5d01767714f"
+    },
+    {
+      "repo": "dream",
       "path": "core/catalog/component-registry.js",
       "sizeBytes": 2991,
       "hash": "sha256:9b0e6c8186b167142aefd0e46f341d357272fd80684d3d8139198f652469ea3d"
@@ -10295,8 +10307,8 @@
     {
       "repo": "dream",
       "path": "core/catalog/synthesis-admission.js",
-      "sizeBytes": 7932,
-      "hash": "sha256:318979c0e875df0e2bee8b55f44e04bbf69e7e4fdea885b16cc3f2b439c6704f"
+      "sizeBytes": 8287,
+      "hash": "sha256:261c550271668c2b7c00af041b4623978628dcb6d7398f449b4333c2cfccc741"
     },
     {
       "repo": "dream",
@@ -10673,8 +10685,8 @@
     {
       "repo": "dream",
       "path": "core/graphs/compile-cg-to-eg.js",
-      "sizeBytes": 16864,
-      "hash": "sha256:3cc8d8fcd2eb46fda4c9a32eb7a6c6e7414fe04d8bf2a9cf72c70d11be055318"
+      "sizeBytes": 17035,
+      "hash": "sha256:715ba3533ecb84bbf527558d979c608b885f829d32a3bf69b87211f29cf5ff63"
     },
     {
       "repo": "dream",
@@ -10774,9 +10786,21 @@
     },
     {
       "repo": "dream",
+      "path": "core/runtime/compose-dependencies.js",
+      "sizeBytes": 1634,
+      "hash": "sha256:2fb916e0dc7871ad5faca406e30083af7c1a2a85f8aae0455d6a7cf6da999a31"
+    },
+    {
+      "repo": "dream",
       "path": "core/runtime/compose-from-priors.js",
-      "sizeBytes": 35369,
-      "hash": "sha256:f85f91ed40fc3115b3d8ed523bf74a278539a9ca0b440a918631f5d0c55b849b"
+      "sizeBytes": 36793,
+      "hash": "sha256:9b17d352159197f4252f8909ff7cf97e0a05db30624bf1b55b4be3acb099fc3c"
+    },
+    {
+      "repo": "dream",
+      "path": "core/runtime/compose-graph-ui.js",
+      "sizeBytes": 2795,
+      "hash": "sha256:7ebbce292be1df5282208d575a867e9d7e4e7ea84f4f5d87d4b3fa728a13aeae"
     },
     {
       "repo": "dream",
@@ -10799,8 +10823,8 @@
     {
       "repo": "dream",
       "path": "core/runtime/compose-with-ebrm.js",
-      "sizeBytes": 45873,
-      "hash": "sha256:243c06872783db7e3912e664f2546d7d018ea22035ed8147d557506fca7347d9"
+      "sizeBytes": 46027,
+      "hash": "sha256:41b8316beb5a5b7ec479d4465df5176edb1a992ab8d5d8c98ebffe1b57818498"
     },
     {
       "repo": "dream",
@@ -10859,8 +10883,8 @@
     {
       "repo": "dream",
       "path": "core/runtime/engine.js",
-      "sizeBytes": 82592,
-      "hash": "sha256:c42a65d2c1615b0aef30dafdc4965500504fe6f4e0100c57b4ead1ba1ffaad0b"
+      "sizeBytes": 81961,
+      "hash": "sha256:25e69fcfdb63f05749623489205c2cfd578866f25217b1a43b45b8675ca76ed2"
     },
     {
       "repo": "dream",
@@ -11068,6 +11092,12 @@
     },
     {
       "repo": "dream",
+      "path": "core/runtime/rank-relevance.js",
+      "sizeBytes": 2470,
+      "hash": "sha256:d220b776b803f299008b9bcd3a21cf63d42f9458703aa699f5a3d893145e977a"
+    },
+    {
+      "repo": "dream",
       "path": "core/runtime/receipt-ui-prompt.js",
       "sizeBytes": 6687,
       "hash": "sha256:0f42a5da171bc549dfaae3595b4000984c50441583148d8496567f73a906571a"
@@ -11087,14 +11117,14 @@
     {
       "repo": "dream",
       "path": "core/runtime/select-priors.js",
-      "sizeBytes": 37409,
-      "hash": "sha256:c6c7aff2a2f4f8d30db0b114ffb26d6ac6140a87ff16133f6591c73082f5ec2a"
+      "sizeBytes": 33133,
+      "hash": "sha256:84f9bbdc5d88244b07b8df11a372c6d5ab46362ddec5a5860bf680a1d465555d"
     },
     {
       "repo": "dream",
       "path": "core/runtime/session.js",
-      "sizeBytes": 9765,
-      "hash": "sha256:8ab2de8ca48502e35c2d0be14984ed3f47dcecff8a6523e69d14ca0a2abab49e"
+      "sizeBytes": 10021,
+      "hash": "sha256:8890a4325a349d251a49c851033217f32cb7b35d6afa313aa6e62f10ed0fef5f"
     },
     {
       "repo": "dream",
@@ -11123,8 +11153,8 @@
     {
       "repo": "dream",
       "path": "core/runtime/synthesis-model.js",
-      "sizeBytes": 42052,
-      "hash": "sha256:63c1b0db1a205c3373eab92185d7f9b6d5fa2640d6e944d8e7bb18515d4efec8"
+      "sizeBytes": 41577,
+      "hash": "sha256:e30febabf055295c44b13b72ad93b4c0b921300b21b9ee31bbdd2188fd56a432"
     },
     {
       "repo": "dream",
@@ -11137,6 +11167,12 @@
       "path": "core/runtime/task-contract-shape.js",
       "sizeBytes": 10408,
       "hash": "sha256:27aae89af8bfebc67ae51d09b6ab90cf8391ebcbc8da00c01ed99720292e5d5f"
+    },
+    {
+      "repo": "dream",
+      "path": "core/runtime/task-coverage.js",
+      "sizeBytes": 1951,
+      "hash": "sha256:6a63a4f6e5bb7e424dc3ed49b0a2bbf99e6f157362b1eba6e8b8386d67e4b4bc"
     },
     {
       "repo": "dream",
@@ -11309,8 +11345,8 @@
     {
       "repo": "dream",
       "path": "protocol/schema-lock.json",
-      "sizeBytes": 9042,
-      "hash": "sha256:b5237c6b8aedb825a168860f6b6af86d65fc9b63270f1ba0ec822ba800731795"
+      "sizeBytes": 9177,
+      "hash": "sha256:97bc3d6fd429c5e2627fdd1059cf664602df54c120a3731ca182aa274b2ebab7"
     },
     {
       "repo": "dream",
@@ -11345,8 +11381,14 @@
     {
       "repo": "dream",
       "path": "schemas/component-manifest.json",
-      "sizeBytes": 4951,
-      "hash": "sha256:099cb8533de5e274a918ad183b8447f95342132262ca2abc4f5a3b917fc8ecbf"
+      "sizeBytes": 5224,
+      "hash": "sha256:4b83825ab1d56d813df3b2df38699e37e644fc3e52c37e6703de4fcb3a66345f"
+    },
+    {
+      "repo": "dream",
+      "path": "schemas/component-recipe.json",
+      "sizeBytes": 3118,
+      "hash": "sha256:18f87da26b0bf22e35e070780a8f727fd3828e944fd14eb4cb2ffaf5cf49f35d"
     },
     {
       "repo": "dream",
@@ -12041,8 +12083,8 @@
     },
     {
       "path": "adapters/doppler/dream-stage-providers.js",
-      "sizeBytes": 46379,
-      "hash": "sha256:8b4c7585193f7b262a3bf93d2c0dabbf859acdd28ae97c90dba837c84d9b0b57"
+      "sizeBytes": 46463,
+      "hash": "sha256:9a3766bdac866dc4da9b354fa6aa0ea060e0ea82ce26ad2065b35058de0a982c"
     },
     {
       "path": "adapters/doppler/embed-provider.js",
@@ -12076,8 +12118,8 @@
     },
     {
       "path": "adapters/node/fixture-fetch.js",
-      "sizeBytes": 2826,
-      "hash": "sha256:6f831facdee789d1458a05b3b312af41b971464878d26bd55df32cdd413c5974"
+      "sizeBytes": 3018,
+      "hash": "sha256:8f7417481c15cb6fe8341793e36962f792d788794c386aa95481f3a9f4b00b8f"
     },
     {
       "path": "adapters/node/live-fetch.js",
@@ -12226,8 +12268,8 @@
     },
     {
       "path": "adapters/web/ui-graph-renderer.js",
-      "sizeBytes": 16620,
-      "hash": "sha256:e38aacd7d41bec94adf9cb23ca6803e503b4ea8c9831b735e8ecfcd9919a3c3e"
+      "sizeBytes": 15305,
+      "hash": "sha256:c160d5ee535e470128ce48360bc3f9e67fa7e51b3c5ae70684a0fdeff8088a7c"
     },
     {
       "path": "adapters/web/web-worker-compute-provider.js",
@@ -12236,8 +12278,8 @@
     },
     {
       "path": "adapters/web/webgpu-dream-stage-providers.js",
-      "sizeBytes": 25725,
-      "hash": "sha256:a4345ab1b94a16baf2a54ed2a748e0277eec6c68ad6e931eef6b5cb23e96a975"
+      "sizeBytes": 25809,
+      "hash": "sha256:a200e741da353f50d943926495baa1b1e9f7cff193eab91b84be89d089f9ed41"
     },
     {
       "path": "adapters/web/webgpu-energy-reranker-runner.js",
@@ -12261,8 +12303,13 @@
     },
     {
       "path": "app/app.js",
-      "sizeBytes": 234011,
-      "hash": "sha256:70c0587999a1dafee6920332174f0ca7319faf2d76b50a993a3748495bc8bd7d"
+      "sizeBytes": 230748,
+      "hash": "sha256:ed453989163054e6baac0a348e0990f31f7ddf077b476b04210c4dee2f078cbe"
+    },
+    {
+      "path": "app/compose-adapter.js",
+      "sizeBytes": 1404,
+      "hash": "sha256:078d06bb1789fe8d30338a5ccb0b33f90827cf866951bad86a8b611178e9af7f"
     },
     {
       "path": "app/design.html",
@@ -12512,7 +12559,7 @@
     {
       "path": "assets/catalog/generalized/MANIFESTS.lock.json",
       "sizeBytes": 40623,
-      "hash": "sha256:17318cfdbbfaaf31214a8e2a1bbb659d6bfdf06cea502d84071521c33728f222"
+      "hash": "sha256:5a6b46f28eeaf3dac59a829ed76acdf764ac28d83a877fd909ebccded027c429"
     },
     {
       "path": "assets/catalog/generalized/bundles/_shared/choreography.js",
@@ -12551,18 +12598,18 @@
     },
     {
       "path": "assets/catalog/generalized/bundles/billsplit.action.handoff@0.1.0/index.js",
-      "sizeBytes": 5147,
-      "hash": "sha256:6481c79565acf68a33b687da36e7877db75fac1769e384ab509e569cf7486e44"
+      "sizeBytes": 5253,
+      "hash": "sha256:55089eaa39a5dc768d706825b39627439ab704f139b1a0dc6533f265883efdfe"
     },
     {
       "path": "assets/catalog/generalized/bundles/billsplit.planner.compose@0.1.0/index.js",
-      "sizeBytes": 5939,
-      "hash": "sha256:8ee473ad974e5f449522d91d206d635f9e66d0214c435e0e96db44270741a26c"
+      "sizeBytes": 6021,
+      "hash": "sha256:e0d8e1417715e40358d4b45169bc1d4050ba34689a9e3e16b7a5566062dd664d"
     },
     {
       "path": "assets/catalog/generalized/bundles/billsplit.source.collect@0.1.0/index.js",
-      "sizeBytes": 5884,
-      "hash": "sha256:eb8ab7ebbdfb39c18732e37e665750c5c96b5b6fb70a4582746d60b30ec662b0"
+      "sizeBytes": 5915,
+      "hash": "sha256:d0c9ebac1ac921268996891953945f0ce58b5368f7d319a81ac638f8cadd210b"
     },
     {
       "path": "assets/catalog/generalized/bundles/billsplit.state.track@0.1.0/index.js",
@@ -12576,8 +12623,8 @@
     },
     {
       "path": "assets/catalog/generalized/bundles/billsplit.xform.score@0.1.0/index.js",
-      "sizeBytes": 3711,
-      "hash": "sha256:78e7dc1f76070dc6dfff1e07ed810b8bb00e55b9223e760bec924897d6ab72e9"
+      "sizeBytes": 3762,
+      "hash": "sha256:8bba95f04250f6b01011c5d3b8e097f566932988524ae0b5b7b2782fc8b34dbc"
     },
     {
       "path": "assets/catalog/generalized/bundles/captions.action.handoff@0.1.0/index.js",
@@ -13937,17 +13984,17 @@
     {
       "path": "assets/catalog/generalized/manifests/billsplit.action.handoff@0.1.0.json",
       "sizeBytes": 1414,
-      "hash": "sha256:74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+      "hash": "sha256:9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
     },
     {
       "path": "assets/catalog/generalized/manifests/billsplit.planner.compose@0.1.0.json",
       "sizeBytes": 1126,
-      "hash": "sha256:b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+      "hash": "sha256:1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
     },
     {
       "path": "assets/catalog/generalized/manifests/billsplit.source.collect@0.1.0.json",
       "sizeBytes": 1184,
-      "hash": "sha256:f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+      "hash": "sha256:9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
     },
     {
       "path": "assets/catalog/generalized/manifests/billsplit.state.track@0.1.0.json",
@@ -13962,7 +14009,7 @@
     {
       "path": "assets/catalog/generalized/manifests/billsplit.xform.score@0.1.0.json",
       "sizeBytes": 1237,
-      "hash": "sha256:7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+      "hash": "sha256:2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
     },
     {
       "path": "assets/catalog/generalized/manifests/captions.action.handoff@0.1.0.json",
@@ -15686,18 +15733,18 @@
     },
     {
       "path": "assets/components/bundles/billsplit.action.handoff@0.1.0/index.js",
-      "sizeBytes": 5147,
-      "hash": "sha256:6481c79565acf68a33b687da36e7877db75fac1769e384ab509e569cf7486e44"
+      "sizeBytes": 5253,
+      "hash": "sha256:55089eaa39a5dc768d706825b39627439ab704f139b1a0dc6533f265883efdfe"
     },
     {
       "path": "assets/components/bundles/billsplit.planner.compose@0.1.0/index.js",
-      "sizeBytes": 5939,
-      "hash": "sha256:8ee473ad974e5f449522d91d206d635f9e66d0214c435e0e96db44270741a26c"
+      "sizeBytes": 6021,
+      "hash": "sha256:e0d8e1417715e40358d4b45169bc1d4050ba34689a9e3e16b7a5566062dd664d"
     },
     {
       "path": "assets/components/bundles/billsplit.source.collect@0.1.0/index.js",
-      "sizeBytes": 5884,
-      "hash": "sha256:eb8ab7ebbdfb39c18732e37e665750c5c96b5b6fb70a4582746d60b30ec662b0"
+      "sizeBytes": 5915,
+      "hash": "sha256:d0c9ebac1ac921268996891953945f0ce58b5368f7d319a81ac638f8cadd210b"
     },
     {
       "path": "assets/components/bundles/billsplit.state.track@0.1.0/index.js",
@@ -15711,8 +15758,8 @@
     },
     {
       "path": "assets/components/bundles/billsplit.xform.score@0.1.0/index.js",
-      "sizeBytes": 3711,
-      "hash": "sha256:78e7dc1f76070dc6dfff1e07ed810b8bb00e55b9223e760bec924897d6ab72e9"
+      "sizeBytes": 3762,
+      "hash": "sha256:8bba95f04250f6b01011c5d3b8e097f566932988524ae0b5b7b2782fc8b34dbc"
     },
     {
       "path": "assets/components/bundles/captions.action.handoff@0.1.0/index.js",
@@ -17082,17 +17129,17 @@
     {
       "path": "assets/components/manifests/billsplit.action.handoff@0.1.0.json",
       "sizeBytes": 1414,
-      "hash": "sha256:74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+      "hash": "sha256:9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
     },
     {
       "path": "assets/components/manifests/billsplit.planner.compose@0.1.0.json",
       "sizeBytes": 1126,
-      "hash": "sha256:b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+      "hash": "sha256:1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
     },
     {
       "path": "assets/components/manifests/billsplit.source.collect@0.1.0.json",
       "sizeBytes": 1184,
-      "hash": "sha256:f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+      "hash": "sha256:9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
     },
     {
       "path": "assets/components/manifests/billsplit.state.track@0.1.0.json",
@@ -17107,7 +17154,7 @@
     {
       "path": "assets/components/manifests/billsplit.xform.score@0.1.0.json",
       "sizeBytes": 1237,
-      "hash": "sha256:7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+      "hash": "sha256:2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
     },
     {
       "path": "assets/components/manifests/captions.action.handoff@0.1.0.json",
@@ -19357,7 +19404,7 @@
     {
       "path": "assets/model-families/MANIFESTS.lock.json",
       "sizeBytes": 2473,
-      "hash": "sha256:686aa88d4fa49ae0236386bed48d16f47b6e3e2566facf9234e8e7114ae697b8"
+      "hash": "sha256:219291ea993e46d2fb5ba8329cd055995796e238171c2d3c9dd12e4700270d73"
     },
     {
       "path": "assets/model-families/README.md",
@@ -19527,7 +19574,7 @@
     {
       "path": "assets/model-families/ebrm/v0/manifest.lock.json",
       "sizeBytes": 4092,
-      "hash": "sha256:2220f9fc6995fc8c644d1e9cb0a537d7af61d0f96004b9b5cb7af13495e14387"
+      "hash": "sha256:72ef6042aed7dec43e90dcdc0f3c088331d4ab032a6890c9991bf72bb95b6336"
     },
     {
       "path": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/README.md",
@@ -19717,7 +19764,7 @@
     {
       "path": "assets/model-families/query-embedding/v0/manifest.lock.json",
       "sizeBytes": 2258,
-      "hash": "sha256:8c74434b5f4a0b5051fc24c8e3c73e681c1ad9100cf40b1e4fb53c49b3cee625"
+      "hash": "sha256:fadab84d913628178daf72150f55549bf2c95822e834b52c4019392e6a4e79c7"
     },
     {
       "path": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/README.md",
@@ -19802,7 +19849,7 @@
     {
       "path": "assets/model-families/synthesis-mixer/v0/manifest.lock.json",
       "sizeBytes": 4071,
-      "hash": "sha256:4c9137a186d3f6897772e8241852616fd85bd7bee0f1c58021d9c2b96e3630eb"
+      "hash": "sha256:4c1bf919029e846dcdab7e64d0578917ff2b9f48ca347072a4cac801a68f73b6"
     },
     {
       "path": "assets/model-families/ui-composer/v0/manifest.lock.json",
@@ -20401,8 +20448,8 @@
     },
     {
       "path": "assets/runtime/model-promotion-policy.v0.json",
-      "sizeBytes": 5614,
-      "hash": "sha256:b3c455d8a25d518590f2a5a2e8f9084306ba6feb1c53810cac84692745a26f70"
+      "sizeBytes": 5654,
+      "hash": "sha256:3d9ea6faf1997b3cbb56cff534c1ec1b1821ded97d51e42336a2f7ff6f4275e4"
     },
     {
       "path": "assets/runtime/model-quality-policy.v0.json",
@@ -20422,7 +20469,7 @@
     {
       "path": "assets/task-frames/task-frames.v0.json",
       "sizeBytes": 4200887,
-      "hash": "sha256:e7cf5578a6a07e3c5dc68ae9f89e5e82e76e534b15f508b790fe3615c87529f8"
+      "hash": "sha256:f286bf109efdc42c4e664234899ed6bee4bfb4a6610fa13319281333ab976db8"
     },
     {
       "path": "assets/taxonomy/coverage-matrix.v0.json",
@@ -20565,6 +20612,11 @@
       "hash": "sha256:b88132432ee942558b243df6e4c9fad140ebfb4721e71308cf08d076935a8659"
     },
     {
+      "path": "core/catalog/component-recipe.js",
+      "sizeBytes": 4626,
+      "hash": "sha256:6835b244732825f394c786b06a72175a7782e1df9f847883e90ea5d01767714f"
+    },
+    {
       "path": "core/catalog/component-registry.js",
       "sizeBytes": 2991,
       "hash": "sha256:9b0e6c8186b167142aefd0e46f341d357272fd80684d3d8139198f652469ea3d"
@@ -20591,8 +20643,8 @@
     },
     {
       "path": "core/catalog/synthesis-admission.js",
-      "sizeBytes": 7932,
-      "hash": "sha256:318979c0e875df0e2bee8b55f44e04bbf69e7e4fdea885b16cc3f2b439c6704f"
+      "sizeBytes": 8287,
+      "hash": "sha256:261c550271668c2b7c00af041b4623978628dcb6d7398f449b4333c2cfccc741"
     },
     {
       "path": "core/catalog/synthesis-seed-policy.js",
@@ -20906,8 +20958,8 @@
     },
     {
       "path": "core/graphs/compile-cg-to-eg.js",
-      "sizeBytes": 16864,
-      "hash": "sha256:3cc8d8fcd2eb46fda4c9a32eb7a6c6e7414fe04d8bf2a9cf72c70d11be055318"
+      "sizeBytes": 17035,
+      "hash": "sha256:715ba3533ecb84bbf527558d979c608b885f829d32a3bf69b87211f29cf5ff63"
     },
     {
       "path": "core/graphs/compiler-backends.js",
@@ -20990,9 +21042,19 @@
       "hash": "sha256:30121100575c0e6ba5138f54d1f8e28f7096848ded02a6ff6dd55c03326d9bc7"
     },
     {
+      "path": "core/runtime/compose-dependencies.js",
+      "sizeBytes": 1634,
+      "hash": "sha256:2fb916e0dc7871ad5faca406e30083af7c1a2a85f8aae0455d6a7cf6da999a31"
+    },
+    {
       "path": "core/runtime/compose-from-priors.js",
-      "sizeBytes": 35369,
-      "hash": "sha256:f85f91ed40fc3115b3d8ed523bf74a278539a9ca0b440a918631f5d0c55b849b"
+      "sizeBytes": 36793,
+      "hash": "sha256:9b17d352159197f4252f8909ff7cf97e0a05db30624bf1b55b4be3acb099fc3c"
+    },
+    {
+      "path": "core/runtime/compose-graph-ui.js",
+      "sizeBytes": 2795,
+      "hash": "sha256:7ebbce292be1df5282208d575a867e9d7e4e7ea84f4f5d87d4b3fa728a13aeae"
     },
     {
       "path": "core/runtime/compose-profile-activation.js",
@@ -21011,8 +21073,8 @@
     },
     {
       "path": "core/runtime/compose-with-ebrm.js",
-      "sizeBytes": 45873,
-      "hash": "sha256:243c06872783db7e3912e664f2546d7d018ea22035ed8147d557506fca7347d9"
+      "sizeBytes": 46027,
+      "hash": "sha256:41b8316beb5a5b7ec479d4465df5176edb1a992ab8d5d8c98ebffe1b57818498"
     },
     {
       "path": "core/runtime/composition-grammar-shape.js",
@@ -21061,8 +21123,8 @@
     },
     {
       "path": "core/runtime/engine.js",
-      "sizeBytes": 82592,
-      "hash": "sha256:c42a65d2c1615b0aef30dafdc4965500504fe6f4e0100c57b4ead1ba1ffaad0b"
+      "sizeBytes": 81961,
+      "hash": "sha256:25e69fcfdb63f05749623489205c2cfd578866f25217b1a43b45b8675ca76ed2"
     },
     {
       "path": "core/runtime/experience-graph-shape.js",
@@ -21235,6 +21297,11 @@
       "hash": "sha256:14eb6d596fca8eb5b0c48110637c6c2b0a2566a4fb48e78ea2cc7dd1020e9182"
     },
     {
+      "path": "core/runtime/rank-relevance.js",
+      "sizeBytes": 2470,
+      "hash": "sha256:d220b776b803f299008b9bcd3a21cf63d42f9458703aa699f5a3d893145e977a"
+    },
+    {
       "path": "core/runtime/receipt-ui-prompt.js",
       "sizeBytes": 6687,
       "hash": "sha256:0f42a5da171bc549dfaae3595b4000984c50441583148d8496567f73a906571a"
@@ -21251,13 +21318,13 @@
     },
     {
       "path": "core/runtime/select-priors.js",
-      "sizeBytes": 37409,
-      "hash": "sha256:c6c7aff2a2f4f8d30db0b114ffb26d6ac6140a87ff16133f6591c73082f5ec2a"
+      "sizeBytes": 33133,
+      "hash": "sha256:84f9bbdc5d88244b07b8df11a372c6d5ab46362ddec5a5860bf680a1d465555d"
     },
     {
       "path": "core/runtime/session.js",
-      "sizeBytes": 9765,
-      "hash": "sha256:8ab2de8ca48502e35c2d0be14984ed3f47dcecff8a6523e69d14ca0a2abab49e"
+      "sizeBytes": 10021,
+      "hash": "sha256:8890a4325a349d251a49c851033217f32cb7b35d6afa313aa6e62f10ed0fef5f"
     },
     {
       "path": "core/runtime/situation-runtime.js",
@@ -21281,8 +21348,8 @@
     },
     {
       "path": "core/runtime/synthesis-model.js",
-      "sizeBytes": 42052,
-      "hash": "sha256:63c1b0db1a205c3373eab92185d7f9b6d5fa2640d6e944d8e7bb18515d4efec8"
+      "sizeBytes": 41577,
+      "hash": "sha256:e30febabf055295c44b13b72ad93b4c0b921300b21b9ee31bbdd2188fd56a432"
     },
     {
       "path": "core/runtime/task-contract-adapter.js",
@@ -21293,6 +21360,11 @@
       "path": "core/runtime/task-contract-shape.js",
       "sizeBytes": 10408,
       "hash": "sha256:27aae89af8bfebc67ae51d09b6ab90cf8391ebcbc8da00c01ed99720292e5d5f"
+    },
+    {
+      "path": "core/runtime/task-coverage.js",
+      "sizeBytes": 1951,
+      "hash": "sha256:6a63a4f6e5bb7e424dc3ed49b0a2bbf99e6f157362b1eba6e8b8386d67e4b4bc"
     },
     {
       "path": "core/runtime/task-frame-asset.js",
@@ -21441,8 +21513,8 @@
     },
     {
       "path": "protocol/schema-lock.json",
-      "sizeBytes": 9042,
-      "hash": "sha256:b5237c6b8aedb825a168860f6b6af86d65fc9b63270f1ba0ec822ba800731795"
+      "sizeBytes": 9177,
+      "hash": "sha256:97bc3d6fd429c5e2627fdd1059cf664602df54c120a3731ca182aa274b2ebab7"
     },
     {
       "path": "schemas/README.md",
@@ -21476,8 +21548,13 @@
     },
     {
       "path": "schemas/component-manifest.json",
-      "sizeBytes": 4951,
-      "hash": "sha256:099cb8533de5e274a918ad183b8447f95342132262ca2abc4f5a3b917fc8ecbf"
+      "sizeBytes": 5224,
+      "hash": "sha256:4b83825ab1d56d813df3b2df38699e37e644fc3e52c37e6703de4fcb3a66345f"
+    },
+    {
+      "path": "schemas/component-recipe.json",
+      "sizeBytes": 3118,
+      "hash": "sha256:18f87da26b0bf22e35e070780a8f727fd3828e944fd14eb4cb2ffaf5cf49f35d"
     },
     {
       "path": "schemas/compose-profile.json",
@@ -22045,6 +22122,6 @@
       "hash": "sha256:e6ea36b8705a3c8a35bb5401d17323ed444cfa95938bcafb737492fe48ec703c"
     }
   ],
-  "inputHash": "sha256:4bb12eaef60979c38fe2882da694ad5ed4b8887ea3c17f40862d9906b4afe1e0",
-  "outputHash": "sha256:0c93423df13112cf5fd36d9ea900b935e93ce4678971b098fe48e7b9a7f110bd"
+  "inputHash": "sha256:f1ac4906eeb93cbfd2c391bb64fb9d84766cd5cc044de2abfa638a23e788dd86",
+  "outputHash": "sha256:1852273d35736a7922d35220f74e22f212142fe9f5c77572b00cccf467e15daf"
 }

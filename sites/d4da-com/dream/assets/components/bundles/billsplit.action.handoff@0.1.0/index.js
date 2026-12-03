@@ -19,7 +19,7 @@ function artifactTotals(artifact) {
     subtotal: Number(t?.subtotal),
     tax: Number(t?.tax),
     tip: Number(t?.tip),
-    total: Number(t?.total ?? t?.totalAmount ?? 0),
+    total: Number(t?.total ?? t?.totalAmount ?? artifact?.total ?? artifact?.totalAmount ?? 0),
     currency: String(t?.currency || artifact?.currency || "USD")
   };
 }
@@ -29,8 +29,8 @@ function artifactShares(artifact) {
     : Array.isArray(artifact?.shares) ? artifact.shares
     : [];
   return list.map((s) => ({
-    payer: String(s?.payer || s?.name || "?"),
-    amount: Number(s?.amount ?? s?.share ?? 0),
+    payer: String(s?.payer || s?.name || s?.payee || s?.toName || s?.id || "?"),
+    amount: Number(s?.amount ?? s?.share ?? s?.total ?? 0),
     color: s?.color
   })).filter((s) => Number.isFinite(s.amount));
 }
@@ -82,7 +82,7 @@ function makePanel(doc) {
 const bundle = {
   async deriveOutputs({ node, inputs }) {
     return {
-      artifact: node?.params?.artifact ?? inputs?.artifact ?? null
+      artifact: node?.params?.artifact ?? inputs?.artifact ?? inputs?.plan ?? null
     };
   },
 

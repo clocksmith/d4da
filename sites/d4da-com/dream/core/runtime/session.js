@@ -1,3 +1,4 @@
+import { assertTaskCoverage } from "./task-coverage.js";
 import { createFreezeController, defaultFreezePolicy } from "../freeze/freeze-policy.js";
 import { compileWithBackend } from "../graphs/compiler-backends.js";
 import { checkWithBackend } from "../boundary/checker-backends.js";
@@ -36,6 +37,10 @@ export async function runIntent({
   refine = null, // async generator fn: ({ intentText, nowIso }) => AsyncIterator<CGDeltaFrame>
   freezePolicy = null,
   onFrame = null,
+
+  taskContract = null,
+  conceptGraph = null,
+  prepareComposition = null,
 
   // Dispatch configuration
   dispatch = true,
@@ -136,6 +141,8 @@ export async function runIntent({
     });
 
   while (true) {
+    assertTaskCoverage({ cg: activeCG, taskContract, conceptGraph, manifests });
+    await prepareComposition?.(activeCG);
     activeEG = await compileGraph({ cg: activeCG, manifests, nowIso: createdAt });
     const egHash = sha256HexJSON(activeEG);
 

@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "grid",
-      "revision": "31f48b08862ccda6a443a0ac1703de45b04cba9d"
+      "revision": "cf3cd709830763f4fdb13a60bb8c48552da5930c"
     },
     {
       "repo": "plasma",
-      "revision": "07b61839a2b1010e476380850d91b1288f65651f"
+      "revision": "12d30f3795588228639860e5ce92812897b91b89"
     }
   ],
   "recipe": [
@@ -77,14 +77,14 @@
     {
       "repo": "grid",
       "path": "check.mjs",
-      "sizeBytes": 1657,
-      "hash": "sha256:9e91ddb941baaa25b034221d4a4deb74fa8276ad6e85a9f9bbb0c1bc816078b7"
+      "sizeBytes": 1594,
+      "hash": "sha256:884f5c28a987c2b4ebaea200af77307818bcf4af8c3012e1b9dcd8262b05f283"
     },
     {
       "repo": "grid",
       "path": "docs/graphics-checklist.md",
-      "sizeBytes": 70182,
-      "hash": "sha256:4e70d3a80cf9be4ef33e6383a63b7fd50c551775d48b21607a289e9147afb91d"
+      "sizeBytes": 70194,
+      "hash": "sha256:0bb2fd8f5b56220d5ca0ef5033b8306c11368cfaf73f2e42fdb70f3f0d3e9fa0"
     },
     {
       "repo": "grid",
@@ -1491,13 +1491,13 @@
     },
     {
       "path": "check.mjs",
-      "sizeBytes": 1657,
-      "hash": "sha256:9e91ddb941baaa25b034221d4a4deb74fa8276ad6e85a9f9bbb0c1bc816078b7"
+      "sizeBytes": 1594,
+      "hash": "sha256:884f5c28a987c2b4ebaea200af77307818bcf4af8c3012e1b9dcd8262b05f283"
     },
     {
       "path": "docs/graphics-checklist.md",
-      "sizeBytes": 70182,
-      "hash": "sha256:4e70d3a80cf9be4ef33e6383a63b7fd50c551775d48b21607a289e9147afb91d"
+      "sizeBytes": 70194,
+      "hash": "sha256:0bb2fd8f5b56220d5ca0ef5033b8306c11368cfaf73f2e42fdb70f3f0d3e9fa0"
     },
     {
       "path": "dream/catalog.js",
@@ -2625,6 +2625,6 @@
       "hash": "sha256:3fcd0e438efda9062b518b0379c3283fe59acedefbfccdab85dac83f50481ae4"
     }
   ],
-  "inputHash": "sha256:0ba31d1fe14a1323bc5dc52f3592cbb55820c513848eb4924a7ffc446e1e3e47",
-  "outputHash": "sha256:3a58fcb8f7fc08f4895576e8bacbaefd8bb25a950dcda910b8123c9db862ef55"
+  "inputHash": "sha256:ad88674f315876415c9d958419abb2d00d4804aad5b773cf133e1ef55ec3db52",
+  "outputHash": "sha256:754338cf0a0ce0f9c2d17cbc8d4a2551d9b9b312af68a58928d33ce2a3c58be4"
 }

@@ -432,6 +432,7 @@ export async function createWebgpuSynthesisProvider({
       envCaps,
       componentRegistry,
       taskContract,
+      conceptGraph,
       intentControls,
       seeds,
       selectionPriors,
@@ -663,6 +664,7 @@ export async function createWebgpuEnergyComposeProvider({
       priors,
       componentRegistry,
       taskContract,
+      conceptGraph,
       intentControls,
       synthesis
     } = {}) {
@@ -679,6 +681,8 @@ export async function createWebgpuEnergyComposeProvider({
         componentRegistry,
         linearModel: validated,
         intentControls: resolvedIntentControls,
+        taskContract,
+        conceptGraph,
         energyScorer,
         searchProfile: "auto"
       });

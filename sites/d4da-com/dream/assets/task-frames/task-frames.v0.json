@@ -18,7 +18,7 @@
     },
     "catalogManifestsLockHash": {
       "alg": "sha256",
-      "hex": "17318cfdbbfaaf31214a8e2a1bbb659d6bfdf06cea502d84071521c33728f222"
+      "hex": "5a6b46f28eeaf3dac59a829ed76acdf764ac28d83a877fd909ebccded027c429"
     },
     "catalogIndexHash": {
       "alg": "sha256",
@@ -295,7 +295,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -2736,7 +2736,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -7390,7 +7390,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -7422,7 +7422,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -9629,7 +9629,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 13,
           "matchReasons": [
@@ -14311,7 +14311,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -16865,7 +16865,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 13,
           "matchReasons": [
@@ -19099,7 +19099,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -21695,7 +21695,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -21727,7 +21727,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -26264,7 +26264,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 11,
           "matchReasons": [
@@ -30699,7 +30699,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -30715,7 +30715,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -33387,7 +33387,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 11,
           "matchReasons": [
@@ -35720,7 +35720,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -35752,7 +35752,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -37946,7 +37946,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -40352,7 +40352,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -40368,7 +40368,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -42895,7 +42895,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 11,
           "matchReasons": [
@@ -45084,7 +45084,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -46910,7 +46910,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 21,
           "matchReasons": [
@@ -46928,7 +46928,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 21,
           "matchReasons": [
@@ -46962,7 +46962,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 13,
           "matchReasons": [
@@ -47044,7 +47044,7 @@
           "manifestFile": "billsplit.planner.compose@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+            "hex": "1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
           },
           "score": 11,
           "matchReasons": [
@@ -49851,7 +49851,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -49899,7 +49899,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -51649,7 +51649,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 17,
           "matchReasons": [
@@ -51852,7 +51852,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 13,
           "matchReasons": [
@@ -51917,7 +51917,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 12,
           "matchReasons": [
@@ -54478,7 +54478,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 11,
           "matchReasons": [
@@ -58727,7 +58727,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -61067,7 +61067,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 13,
           "matchReasons": [
@@ -68402,7 +68402,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 11,
           "matchReasons": [
@@ -72731,7 +72731,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -72763,7 +72763,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -77328,7 +77328,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -81894,7 +81894,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -86678,7 +86678,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -91203,7 +91203,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -93606,7 +93606,7 @@
           "manifestFile": "billsplit.source.collect@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "f3c7b311e6cf969bdb3a5170558e91815fb7c3df450f6389a0a3e8708447778a"
+            "hex": "9c5e994a5a9e7b9a966a2ad459afbbe9e5621eeb16a767e231ec0e842f4f806f"
           },
           "score": 9,
           "matchReasons": [
@@ -93638,7 +93638,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -100570,7 +100570,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 11,
           "matchReasons": [
@@ -102648,7 +102648,7 @@
           "manifestFile": "billsplit.xform.score@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "7cf01132e325b08c76f18b5594cdff54597fcaefa623289e674533326e82c973"
+            "hex": "2a1eeb1e1f05205c8b5a1d91b2328e656789932213dc9de172b8be87b73fb087"
           },
           "score": 9,
           "matchReasons": [
@@ -105015,7 +105015,7 @@
           "manifestFile": "billsplit.action.handoff@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "74873db1150012e51b261365d704e378362bf66e24e1779fc9701d9b6697960a"
+            "hex": "9c445d3d46dbc00d7320a22003e65606a69d70b2a7af9ae3fefb47c02e053d1d"
           },
           "score": 9,
           "matchReasons": [
@@ -114000,7 +114000,7 @@
           "manifestFile": "billsplit.planner.compose@0.1.0.json",
           "manifestHash": {
             "alg": "sha256",
-            "hex": "b77947832d045e485b6a91fa3aae5e9aaba083e95491059f3a3f9894924edb23"
+            "hex": "1b4ca9bc89e5da3a0cf690287d014b24d7994f8585b326c2e2fa9b0874358003"
           },
           "score": 15,
           "matchReasons": [
@@ -115920,6 +115920,6 @@
   ],
   "assetHash": {
     "alg": "sha256",
-    "hex": "8c88ca5b0b46962604d082915d8d875540bd6ef0968724460e38d77cd5419d4d"
+    "hex": "fd39ec10925f5f5c1b1a6fbd8ac8d8963c899ec0b5789c0ac3bc18822fe9cc8c"
   }
 }

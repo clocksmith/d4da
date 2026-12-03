@@ -39,12 +39,10 @@ if (manifestSha256 !== expectedManifestSha256) {
   fail(`manifest digest mismatch: expected ${expectedManifestSha256}, received ${manifestSha256}`);
 }
 
-let manifest;
-try {
-  manifest = JSON.parse(manifestBytes.toString('utf8'));
-} catch (error) {
-  fail(`manifest is not valid JSON: ${error?.message || error}`);
-}
+// Use the same RDRR parser as Doppler's runtime after checking the original bytes.
+const parserUrl = pathToFileURL(path.resolve(dopplerRoot, 'src/formats/rdrr/index.js')).href;
+const { parseManifest } = await import(parserUrl);
+const manifest = parseManifest(manifestBytes.toString('utf8'));
 if (manifest.modelId !== modelId) {
   fail(`manifest modelId mismatch: expected ${modelId}, received ${String(manifest.modelId)}`);
 }

@@ -555,7 +555,9 @@ async function materializeStateCG({
   origin,
   policy,
   priors,
-  componentRegistry
+  componentRegistry,
+  taskContract,
+  conceptGraph
 }) {
   const composed = composeFromPriors({
     intentText,
@@ -563,7 +565,9 @@ async function materializeStateCG({
     origin,
     policy,
     priors: adjustedPriors({ priors, scoreAdjust: state.scoreAdjust }),
-    componentRegistry
+    componentRegistry,
+    taskContract,
+    conceptGraph
   });
   let cg = await materializeComposedCG({ refine: composed.refine, intentText, nowIso });
   cg = applyLocalRefineState({
@@ -1090,6 +1094,8 @@ export async function composeWithLinearEbrm({
   priors,
   componentRegistry,
   linearModel,
+  taskContract = null,
+  conceptGraph = null,
   intentControls = null,
   energyScorer = null,
   maxCandidates = null,
@@ -1136,7 +1142,9 @@ export async function composeWithLinearEbrm({
       origin,
       policy,
       priors,
-      componentRegistry
+      componentRegistry,
+      taskContract,
+      conceptGraph
     });
 
     const baseEval = await evaluateCandidate({
