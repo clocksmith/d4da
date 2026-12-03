@@ -1,4 +1,5 @@
 import { isPlainObject as isPlainRecord } from '../formats/plain-object.js';
+import { isLinearLayerType } from '../config/schema/execution/execution-schedule.schema.js';
 export function sanitizeModelId(name) {
   const sanitized = name
     .toLowerCase()
@@ -111,7 +112,7 @@ export function extractArchitecture(config, ggufConfig) {
       'vocab_size'
     );
     const maxSeqLen = requireNumber(
-      fromConfig('max_position_embeddings', 'n_positions', 'max_seq_len', 'max_length'),
+      fromConfig('max_position_embeddings', 'n_positions', 'max_seq_len', 'max_length', 'model_max_length'),
       'max_position_embeddings'
     );
     const ropeParameters = fromConfigValue('rope_parameters');
@@ -135,13 +136,7 @@ export function extractArchitecture(config, ggufConfig) {
     const rawLayerTypes = fromConfigValue('layer_types');
     const layerTypes = Array.isArray(rawLayerTypes) ? rawLayerTypes : null;
     const hasLinearLayers = Array.isArray(layerTypes)
-      && layerTypes.some((entry) => {
-        const normalized = String(entry ?? '').trim().toLowerCase();
-        return normalized === 'linear_attention'
-          || normalized === 'linear'
-          || normalized === 'gated_delta'
-          || normalized === 'gated_delta_net';
-      });
+      && layerTypes.some(isLinearLayerType);
     const linearNormMode = linearNormModeConfigured
       ?? ((hasLinearLayers && modelType.startsWith('qwen')) ? 'shared' : undefined);
 

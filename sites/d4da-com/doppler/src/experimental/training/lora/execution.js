@@ -1,42 +1,20 @@
-import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { loadBackwardRegistry } from '../../../config/backward-registry-loader.js';
-import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../../../memory/buffer-pool.js';
-import { runMatmul } from '../../../gpu/kernels/matmul.js';
-import { runResidualAdd } from '../../../gpu/kernels/residual.js';
-import { parseJsonl } from '../datasets/jsonl.js';
-import { loadTextPairsDataset, tokenizeTextPairs } from '../datasets/text-pairs.js';
-import { LoraAdapter } from '../lora.js';
-import { TrainingRunner, restoreTrainingCheckpointState } from '../runner.js';
+import { join } from 'node:path';
+import { readBuffer } from '../../../memory/buffer-pool.js';
+import { TrainingRunner } from '../runner.js';
 import { AdamOptimizer } from '../optimizer.js';
 import { crossEntropyLoss } from '../loss.js';
 import { clipGradients } from '../clip.js';
-import { OpType, AutogradTape } from '../autograd.js';
-import { loadCheckpoint } from '../checkpoint.js';
-import { exportLoRAAdapter } from '../export.js';
-import { computeEvalMetrics } from '../operator-eval.js';
-import { summarizeAgentEvalReportRequirements } from '../operator-agent-eval.js';
 import { appendScoreboardRow } from '../operator-scoreboard.js';
 import {
-  buildArtifactBase,
-  createTrainingRunLayout,
-  hashArtifactPayload,
   writeJsonArtifact,
-  writeRunContract,
-  writeWorkloadLock,
 } from '../operator-artifacts.js';
-import { watchFinalizedCheckpoints } from '../checkpoint-watch.js';
-import { loadLoRAFromManifest } from '../../adapters/lora-loader.js';
 import { createUploadedTensor } from '../tensor-factory.js';
-import { stableSortObject } from '../../../formats/stable-sort-object.js';
-import { LORA_MODULE_ALIASES } from '../../../inference/pipelines/text/lora.js';
 import { loadDistillModelHandle } from '../suite.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
 import { sha256BytesHex, sha256Hex } from '../../../formats/sha256.js';
-import { LORA_RUNNER_BASE_MODEL_REGISTRY, finiteMetric, getLoraRunnerCompatibility, getPipelineConfig, isCausalLmLoraWorkload, isObjectRecord, normalizeLoraTargetModules, normalizeProviderEvalReport, preflightCausalLmLoraWorkload } from './plan.js';
-import { buildArtifact, createCausalLmDatasetBatches, evaluateCausalLmLoraModel, evaluateToyLoraModel, exportCausalLmLoraModel, exportProviderCausalLmLoraModel, exportToyLoraModel, loadCausalLmTextPairSamples, loadToyLoraDataset, makeTensorFromFloat32, makeTensorFromUint32, releaseTensor, resolveDatasetPathForLoadedWorkload } from './checkpoint.js';
+import { LORA_RUNNER_BASE_MODEL_REGISTRY, getPipelineConfig, normalizeLoraTargetModules, preflightCausalLmLoraWorkload } from './plan.js';
+import { buildArtifact, createCausalLmDatasetBatches, evaluateCausalLmLoraModel, exportCausalLmLoraModel, loadCausalLmTextPairSamples, resolveDatasetPathForLoadedWorkload } from './checkpoint.js';
 
 export function getCausalLmBaseModelRef(workload) {
   const pipeline = getPipelineConfig(workload);
@@ -60,7 +38,7 @@ export function createLossGradient(loss, lossScale) {
 
 export function createCausalLmTrainingObjective() {
   return {
-    name: 'causal_lm_cross_entropy',
+    name: 'causal-lm-cross-entropy',
     async forward({ model, batch, tape }) {
       if (typeof model.forwardCausalLm === 'function') {
         return model.forwardCausalLm(batch, tape);
@@ -117,9 +95,9 @@ export async function createCausalLmLoraFixture(workload) {
     }, {
       distillRuntime: {
         studentPipeline: handle.pipeline,
-        studentGraphMode: 'transformer_full',
+        studentGraphMode: 'transformer-full',
       },
-      studentGraphMode: 'transformer_full',
+      studentGraphMode: 'transformer-full',
       loraAdapter: {
         rank: adapter.rank,
         alpha: adapter.alpha,
@@ -267,7 +245,7 @@ export function createLoraRunnerTrainingConfig(workload, freeze) {
       lossScaling: { enabled: false },
       distill: {
         enabled: false,
-        stage: 'stage_a',
+        stage: 'stage-a',
         teacherModelId: null,
         studentModelId: null,
         datasetId: null,
@@ -288,12 +266,12 @@ export function createLoraRunnerTrainingConfig(workload, freeze) {
         alphaCe: 0,
         allowHintFallback: false,
         tripletMargin: 0.2,
-        studentGraphMode: 'transformer_full',
+        studentGraphMode: 'transformer-full',
         freeze,
       },
       ul: {
         enabled: false,
-        stage: 'stage1_joint',
+        stage: 'stage1-joint',
         stage1Artifact: null,
         stage1ArtifactHash: null,
         artifactDir: null,
@@ -365,7 +343,7 @@ export async function runInternalCausalLmLoraPipeline(options, layout, compatibi
     const baselineEvalReports = await evaluateCausalLmLoraModel(workload, fixture, dataset, layout, {
       checkpointId: 'base-model',
       checkpointStep: 0,
-      stage: 'base_model',
+      stage: 'base-model',
       configHash: workload.configHash,
       workloadPath: loadedWorkload.absolutePath,
       workloadSha256: loadedWorkload.workloadSha256,
@@ -373,7 +351,7 @@ export async function runInternalCausalLmLoraPipeline(options, layout, compatibi
     for (const report of baselineEvalReports) {
       evalReports.push(report);
       await appendScoreboardRow(layout.scoreboard, {
-        artifactType: 'training_scoreboard',
+        artifactType: 'training-scoreboard',
         schemaVersion: 1,
         generatedAt: new Date().toISOString(),
         checkpointId: report.checkpointId,
@@ -409,7 +387,7 @@ export async function runInternalCausalLmLoraPipeline(options, layout, compatibi
           ...buildArtifact(loadedWorkload, {
             prefix: 'lora_ckpt',
             id: checkpointId,
-            artifactType: 'training_checkpoint',
+            artifactType: 'training-checkpoint',
             datasetPath: dataset.absolutePath,
             datasetHash: dataset.datasetHash,
             checkpointStep: checkpoint.step,
@@ -458,7 +436,7 @@ export async function runInternalCausalLmLoraPipeline(options, layout, compatibi
         for (const report of reports) {
           evalReports.push(report);
           await appendScoreboardRow(layout.scoreboard, {
-            artifactType: 'training_scoreboard',
+            artifactType: 'training-scoreboard',
             schemaVersion: 1,
             generatedAt: new Date().toISOString(),
             checkpointId,
@@ -521,7 +499,7 @@ export async function runInternalCausalLmLoraPipeline(options, layout, compatibi
       ok: true,
       kind: 'lora',
       action: 'run',
-      runnerKind: 'causal_lm_lora',
+      runnerKind: 'causal-lm-lora',
       workloadId: workload.id,
       runRoot: layout.runRoot,
       preflight,

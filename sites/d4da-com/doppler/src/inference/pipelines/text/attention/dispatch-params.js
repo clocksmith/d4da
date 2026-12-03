@@ -5,22 +5,13 @@ import { createTensor } from '../../../../gpu/tensor.js';
 import { SlidingWindowKVCache } from '../../../kv-cache/sliding-window.js';
 import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
+import { isSlidingLayerType } from '../../../../config/schema/execution/execution-schedule.schema.js';
 
 // ============================================================================
 // Layer Type Helpers
 // ============================================================================
 
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-export function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
+export { isSlidingLayerType };
 
 // ============================================================================
 // KV Cache State Resolution
@@ -102,8 +93,8 @@ export function resolveKVCacheState(state, layerIdx, kTensor, vTensor, currentSe
     kvState.residualNormsVGPU = gpuBuffers.residualNormsVGPU ?? null;
     kvState.qjlMatrixBuffer = gpuBuffers.qjlMatrixBuffer ?? null;
     kvState.residualPackedStride = gpuBuffers.residualPackedStride ?? 0;
-  } else if (gpuBuffers?.layout === 'contiguous_quantized') {
-    kvState.kvLayout = 'contiguous_quantized';
+  } else if (gpuBuffers?.layout === 'contiguous-quantized') {
+    kvState.kvLayout = 'contiguous-quantized';
     kvState.kvLenForAttention = gpuBuffers.seqLen;
     kvState.cachedKCold = gpuBuffers.keysPackedGPU;
     kvState.cachedVCold = gpuBuffers.valuesPackedGPU;
@@ -340,7 +331,7 @@ export function buildAttentionDispatchParams(config, state, kTensor, vTensor, kv
   }
 
   // Contiguous quantized prefill fallback: decode-only kernel, use raw K/V for prefill
-  if (kvState.kvLayout === 'contiguous_quantized' && numTokens > 1) {
+  if (kvState.kvLayout === 'contiguous-quantized' && numTokens > 1) {
     kvState.kvLayout = 'contiguous';
     kvState.kvLenForAttention = numTokens;
     kvState.startPosForMask = 0;

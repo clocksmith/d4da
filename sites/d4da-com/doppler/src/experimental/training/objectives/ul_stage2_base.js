@@ -1,7 +1,7 @@
 import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
-import { releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createUploadedTensor } from '../tensor-factory.js';
+import { releaseTensor } from '../tensor-release.js';
 
 function sigmoid(value) {
   return 1 / (1 + Math.exp(-value));
@@ -16,12 +16,6 @@ function createU32TokenTensor(values, shape, label) {
   const data = values instanceof Uint32Array ? values : new Uint32Array(values);
   // Token targets are consumed as raw u32 bytes by loss kernels.
   return createUploadedTensor(data, 'f32', shape, label);
-}
-
-function releaseTensor(tensor) {
-  if (tensor?.buffer) {
-    releaseBuffer(tensor.buffer);
-  }
 }
 
 function computeMeanStd(values) {
@@ -72,14 +66,14 @@ export function createUlStage2BaseObjective(options = {}) {
   }
 
   return createTrainingObjective({
-    name: 'ul_stage2_base',
+    name: 'ul-stage2-base',
     async prepareBatch({ batch, config, options: runOptions }) {
       const ulConfig = config.training?.ul;
       if (!ulConfig?.enabled) {
         throw new Error('UL stage2 objective requires training.ul.enabled=true.');
       }
-      if (ulConfig.stage !== 'stage2_base') {
-        throw new Error('UL stage2 objective requires training.ul.stage="stage2_base".');
+      if (ulConfig.stage !== 'stage2-base') {
+        throw new Error('UL stage2 objective requires training.ul.stage="stage2-base".');
       }
       if (!ulConfig.stage1Artifact) {
         throw new Error('UL stage2 objective requires training.ul.stage1Artifact.');

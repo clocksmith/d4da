@@ -1,15 +1,15 @@
 
 
-import { doRMSNorm, doResidualAdd, doSandwichRMSNormPair, releaseOrTrack } from '../ops.js';
+import { doRMSNorm, doResidualAdd, doSandwichRMSNormPair, releaseOrTrack } from "../execution/ops.js";
 import { getLayout, getWeightDtype, isCpuWeightBuffer, isGpuBufferInstance, isWeightBuffer } from '../../../../gpu/weight-buffer.js';
 import { trace } from '../../../../debug/index.js';
 import { isKernelDebugEnabled, dumpTokenVector } from '../debug-utils/tensor.js';
 import { logFFN } from '../debug-utils/logging.js';
 import { getBufferStats } from '../debug-utils/health-metrics.js';
 import { shouldDebugLayerOutput } from '../debug-utils/config.js';
-import { getNormWeightBuffer } from '../weights.js';
-import { runProbes } from '../probes.js';
-import { isMoELayerLocal, hasLoggedFusedDownNorm, setLoggedFusedDownNorm } from './types.js';
+import { getNormWeightBuffer } from "../loading/weights.js";
+import { runProbes } from "../observation/probes.js";
+import { isMoELayer, hasLoggedFusedDownNorm, setLoggedFusedDownNorm } from './types.js';
 import { runDenseFFNGPU, runDenseFFNWithFusedPostNormGPU } from './dense.js';
 import { runMoEFFNGPU } from './moe.js';
 import { resolveLayerIntermediateSize } from '../config.js';
@@ -25,22 +25,22 @@ async function debugFFNBuffer(context, layerIdx, label, tensor, numTokens, hidde
 }
 
 function shouldUseDensePlusMoeFFN(layerIdx, config, layerWeights) {
-  return config.ffnBranchMode === 'dense_plus_moe'
+  return config.ffnBranchMode === 'dense-plus-moe'
     && config.useMoE
-    && isMoELayerLocal(layerIdx, config, layerWeights);
+    && isMoELayer(layerIdx, config);
 }
 
 function shouldUseLegacyMoeOnlyFFN(layerIdx, config, layerWeights) {
   return config.ffnBranchMode !== 'dense'
-    && config.ffnBranchMode !== 'dense_plus_moe'
+    && config.ffnBranchMode !== 'dense-plus-moe'
     && config.useMoE
-    && isMoELayerLocal(layerIdx, config, layerWeights);
+    && isMoELayer(layerIdx, config);
 }
 
 function requireNormWeight(layerIdx, layerWeights, key) {
   const weight = layerWeights?.[key];
   if (!weight) {
-    throw new Error(`Layer ${layerIdx} dense_plus_moe FFN is missing ${key}. Re-convert the model.`);
+    throw new Error(`Layer ${layerIdx} dense-plus-moe FFN is missing ${key}. Re-convert the model.`);
   }
   return weight;
 }
@@ -233,7 +233,6 @@ export async function processFFNWithSandwichNorm(
 
   let canUseFusedDownNorm = numTokens === 1
     && !config.useMoE
-    && !isMoELayerLocal(layerIdx, config, layerWeights)
     && sandwichNorm.hasPostFeedforwardNorm
     && layerWeights?.postFeedforwardNorm
     && layerWeights?.down

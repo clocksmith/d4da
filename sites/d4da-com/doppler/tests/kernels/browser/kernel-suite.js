@@ -9,7 +9,7 @@ import {
 import {
   applyPrefixEmbeddingOverride,
   normalizePrefixEmbeddingOverride,
-} from '../../../src/inference/pipelines/text/generator/prefix-embedding.js';
+} from "../../../src/inference/pipelines/text/generator/prefill/prefix-embedding.js";
 import { runGather } from '../../../src/gpu/kernels/gather.js';
 import { runRMSNorm, recordRMSNorm } from '../../../src/gpu/kernels/rmsnorm.js';
 import { runMatmul, recordMatmul } from '../../../src/gpu/kernels/matmul.js';
@@ -2303,7 +2303,8 @@ export async function runKernelSuite(harness) {
       const params = h.generateTestData(count, 1901);
       const grads = h.generateTestData(count, 1902);
       const moment1 = h.generateTestData(count, 1903);
-      const moment2 = h.generateTestData(count, 1904);
+      // A second moment is a running mean of squares; a negative one has no square root to compare.
+      const moment2 = h.generateTestData(count, 1904, { min: 0, max: 1 });
       const options = {
         count,
         step: 2,

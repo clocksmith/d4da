@@ -42,6 +42,22 @@ substitute for frozen source-logit equivalence, startup/memory definitions, or
 cancellation/recovery evidence when a broader comparison requires those checks.
 Historical receipts retain their original contract and are not rewritten.
 
+## Python-only vendor baselines
+
+Doppler is JavaScript-only, so it does not ship or spawn Python drivers for
+vendor runtimes. Lanes that only Python can drive (HF Transformers/PyTorch,
+for example) are run outside the repository and imported as JSON:
+
+- Reranker baseline: run HF Transformers in your own environment, emit an
+  `hf-transformers-reranker-bench` result (the retired driver,
+  [hf-transformers-reranker-bench.py at commit 3e485ca93](https://github.com/clocksmith/doppler/blob/3e485ca9303ee51131884b6242ce4a7fe4753c24/benchmarks/runners/hf-transformers-reranker-bench.py),
+  shows the expected fields), then run
+  `node tools/compare-rerankers-hf.js --hf-result <result.json> ...`. The tool
+  rejects a result whose model, query, documents or run counts differ from the
+  comparison it declares, and records the result's path and sha256.
+- Other runtimes with a JavaScript or CLI entry point continue to run through
+  `tools/vendor-bench.js run` or `import`.
+
 ## Purpose
 
 - Track vendor targets in one machine-readable registry.
@@ -73,37 +89,23 @@ Claim format to keep reports auditable:
   - generated outputs under [results/](./results/)
   - committed fixture evidence under [fixtures/](./fixtures/) when publishing stable claims
 - State whether the row is `claimable`, `candidate`, `diagnostic`, or
-  `capability_only` when that status exists in the source artifact or matrix.
+  `capability-only` when that status exists in the source artifact or matrix.
 
 ## Claimable Evidence Rules
 
-Use these before turning a compare result into README copy, a chart, or a release-facing statement:
+Claim requirements and fairness rules (output-parity policy, product-format versus
+format-identical comparisons, artifact source, real performance lane) are canonical
+in [Benchmark Methodology](../../docs/benchmark-methodology.md#fair-comparison-rules);
+the pre-promotion checklist is in
+[Claimable compare checklist](../../docs/benchmark-methodology.md#claimable-compare-checklist).
+What the compare tooling in this folder adds:
 
-- Output-policy status must be clean on the promoted lane.
-  By default, deterministic greedy text or token mismatch is diagnostic evidence,
-  not claimable speed evidence. A product-format throughput lane may relax exact
-  match only when `compare-engines.config.json` declares
-  `outputParityPolicy.requireMatch=false` with `matchMode="decode-valid"`; the
-  claim must then say exact correctness parity is not being claimed.
-- Prompt rendering must be explicit and shared.
-  `tools/compare-engines.js` records `promptContract` with raw/rendered prompt
+- `tools/compare-engines.js` records `promptContract` with raw/rendered prompt
   text and passes the same rendered model-input prompt to both engines whenever
   compare-owned rendering is used.
-- Zero-decode runs are invalid evidence.
-  If an engine returns no decode tokens or an empty generated text sample for a
-  multi-token benchmark, the compare artifact must mark the lane non-comparable
-  instead of reporting a speed claim.
-- Verify the measured artifact source.
-  Published HF artifacts, local manifests, and compare-profile defaults can diverge; claim only from the source the artifact actually used.
-- Use the real performance lane.
-  Do not promote timing from a debug-only `f32`, `http`, or otherwise investigation-specific profile as if it were the warmed compare lane.
-- Separate product-engine wins from format-identical wins.
-  A Doppler RDRR or direct-source LiteRT lane may be compared with the best
-  available Transformers.js ONNX/WebGPU lane, but the artifact and claim must
-  say the formats differ.
-- Keep one traceable artifact per claim.
-  A claim should point back to one saved compare JSON and one reproducible command.
-- If a chart mixes legacy `warm` fixtures with newer `compute/parity` fixtures, the chart tool must normalize that intentionally and have a regression test covering it.
+- A multi-token run where an engine returns no decode tokens or an empty generated
+  sample marks the lane non-comparable (for example
+  `doppler-invalid-zero-decode-tokens`) instead of reporting a speed claim.
 
 ## Registry Files
 
@@ -253,7 +255,7 @@ the root `defaults` block defines:
 
 each model profile has:
 - `defaultDopplerSource` (`quickstart-registry|local`) so compare runs resolve the same artifact source on every machine
-- `compareLane` (`performance_comparable|capability_only`) so support-only rows do not turn into accidental speed claims
+- `compareLane` (`performance-comparable|capability-only`) so support-only rows do not turn into accidental speed claims
 - `releaseClaimable` (`true|false`) so local passing comparisons do not become
   release claims until the model artifact is promoted
 - `dopplerRuntimeProfileByDecodeProfile` so model-scoped Doppler tuning is explicit for parity/throughput lanes

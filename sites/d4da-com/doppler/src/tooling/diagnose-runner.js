@@ -1,23 +1,14 @@
+import { loadRuntimeModules, createRuntimeBridge } from './node-runtime-bridge.js';
 import {
   applyRuntimeInputs,
   buildSuiteOptions,
   runWithRuntimeIsolation,
 } from './command-runtime-execution.js';
-import { loadRuntimeConfigFromRef } from './browser-harness/runtime-config.js';
 import { bootstrapNodeWebGPUProvider } from './node-webgpu.js';
-import { installNodeFileFetchShim } from './node-file-fetch.js';
-import { findFirstDivergence } from '../inference/pipelines/text/operator-events.js';
-import { getDriftTolerance } from '../inference/pipelines/text/drift-policy.js';
+import { findFirstDivergence } from "../inference/pipelines/text/observation/operator-events.js";
+import { getDriftTolerance } from "../inference/pipelines/text/policy/drift-policy.js";
 import { destroyDevice, resetDeviceState, getKernelCapabilities } from '../gpu/device.js';
-import {
-  getActiveKernelPath,
-  getActiveKernelPathPolicy,
-  getActiveKernelPathSource,
-  setActiveKernelPath,
-} from '../config/kernel-path-loader.js';
 import { isPlainObject } from '../formats/plain-object.js';
-
-let runtimeModulesPromise = null;
 
 function cloneValue(value) {
   if (value == null) return value;
@@ -43,35 +34,6 @@ function mergeRecords(base, patch) {
     merged[key] = cloneValue(value);
   }
   return merged;
-}
-
-async function loadRuntimeModules() {
-  if (runtimeModulesPromise) {
-    return runtimeModulesPromise;
-  }
-
-  installNodeFileFetchShim();
-  runtimeModulesPromise = Promise.all([
-    import('./browser-harness.js'),
-    import('../config/runtime.js'),
-  ]).then(([harness, runtime]) => ({ harness, runtime }));
-
-  return runtimeModulesPromise;
-}
-
-function createRuntimeBridge(modules) {
-  return {
-    loadRuntimeConfigFromRef,
-    loadRuntimeProfile: modules.harness.loadRuntimeProfile,
-    loadRuntimeConfigFromUrl: modules.harness.loadRuntimeConfigFromUrl,
-    getRuntimeConfig: modules.runtime.getRuntimeConfig,
-    setRuntimeConfig: modules.runtime.setRuntimeConfig,
-    resetRuntimeConfig: modules.runtime.resetRuntimeConfig,
-    getActiveKernelPath,
-    getActiveKernelPathPolicy,
-    getActiveKernelPathSource,
-    setActiveKernelPath,
-  };
 }
 
 function buildDiagnoseRuntimeConfig(currentConfig) {
@@ -119,10 +81,10 @@ function summarizeDivergence(difference) {
     };
   }
 
-  if (difference.type === 'within_tolerance') {
+  if (difference.type === 'within-tolerance') {
     return {
       found: false,
-      type: 'within_tolerance',
+      type: 'within-tolerance',
       opId: difference.opId ?? null,
       opType: difference.opType ?? null,
       tolerance: difference.tolerance ?? null,
@@ -131,10 +93,10 @@ function summarizeDivergence(difference) {
     };
   }
 
-  if (difference.type === 'drift_check_needed') {
+  if (difference.type === 'drift-check-needed') {
     return {
       found: false,
-      type: 'drift_check_needed',
+      type: 'drift-check-needed',
       opId: difference.opId ?? null,
       opType: difference.opType ?? null,
       tolerance: difference.tolerance ?? null,
@@ -237,7 +199,7 @@ async function materializeSemanticBundle(summary, providerModule, divergence) {
       providerInfo,
       reportInfo: cloneValue(summary.reportInfo ?? null),
       summary: buildSemanticBundleSummary(summary),
-      mode: 'operator_diff',
+      mode: 'operator-diff',
     });
   } catch {
     return null;
@@ -310,7 +272,7 @@ export async function runDiagnoseCommand(request, options = {}) {
     ))
     : {
       found: false,
-      type: 'missing_timeline',
+      type: 'missing-timeline',
       message: 'At least one provider run did not emit operator diagnostics.',
       baselineRecords: baseline.operatorDiagnostics?.recordCount ?? 0,
       observedRecords: observed.operatorDiagnostics?.recordCount ?? 0,
@@ -324,7 +286,7 @@ export async function runDiagnoseCommand(request, options = {}) {
   };
 
   return {
-    mode: 'operator_diff',
+    mode: 'operator-diff',
     baselineProvider,
     observedProvider,
     baseline,

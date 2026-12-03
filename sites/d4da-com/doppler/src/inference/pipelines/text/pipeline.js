@@ -1,63 +1,51 @@
 
-import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/device.js';
+import { getDevice } from '../../../gpu/device.js';
 import { getUniformCacheStats } from '../../../gpu/uniform-cache.js';
-import { getBufferPool as getGlobalBufferPool, readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
+import { getBufferPool as getGlobalBufferPool, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { log } from '../../../debug/index.js';
-import { configurePerfGuards } from '../../../debug/perf-guards.js';
-import { MoERouter } from '../../moe-router.js';
 import { DecodeBufferManager } from '../../decode-buffers.js';
 import { DecodeRing } from '../../decode-ring.js';
-import { applyPipelineContexts, restorePipelineContexts } from '../context.js';
-import { createInitializedPipeline } from '../factory.js';
+import { restorePipelineContexts } from '../context.js';
+import { snapshotExpertLoadingStats } from './expert-loading-stats.js';
+
+import { computeLogits } from './logits/index.js';
+import { getLogitsConfig, getLogitsWeights } from "./logits/logits-config.js";
+const researchRequestOwners = new WeakMap();
 
 // Pipeline sub-modules
+import { createChannelGainRequest, assertChannelGainIdle, withChannelGainOperation } from "./generator/activation/channel-gain.js";
 import { PipelineState } from './state.js';
-import { PipelineGenerator } from './generator.js';
-import { createGenerationContext, closeGenerationContexts, supportsGenerationContext } from './sequence-state.js';
-import { parseModelConfig } from './config.js';
+import { PipelineGenerator } from "./generator/generator.js";
 import {
-  initRoPEFrequencies,
-  createKVCache,
-  loadWeights,
-  initMoERouter,
-  initSpeculativeDecoder,
-  fuseQKVWeights,
-  initEmulation,
+  PREFILL_POLICY_THROUGHPUT,
+  PREFILL_POLICY_INTERACTIVE,
+  normalizePrefillSchedulingPolicy,
+} from "./generator/prefill/prefill-scheduling-policy.js";
+export {
+  PREFILL_POLICY_THROUGHPUT,
+  PREFILL_POLICY_INTERACTIVE,
+  normalizePrefillSchedulingPolicy,
+};
+import { createGenerationContext, closeGenerationContexts, supportsGenerationContext } from "./generator/session/sequence-state.js";
+import {
   destroyEmulation,
 } from './init.js';
-import { formatChatMessages } from './chat-format.js';
-import {
-  runKernelWarmup,
-  applyModelBatchingRuntimeDefaults,
-  resolveKernelPathState,
-  initTokenizerFromManifest,
-  assertManifestComputeLaneBinding,
-} from './model-load.js';
-import { resolvePerLayerInputsSession } from './generator/session-context.js';
-import { getKernelPathActivationDtype } from '../../../config/kernel-path-loader.js';
-import { applyPipelineDebugConfig } from './debug-utils/config.js';
-import { resolveLayerPipeline } from './layer-plan.js';
-import { compileExecutionPlanState, resolveActiveExecutionPlan } from './execution-plan.js';
-import { assertDtypeConsistency } from './dtype-contract.js';
-import { applyExecutionV1RuntimeConfig, hasExecutionV1 } from './execution-v1.js';
-import { getPlatform } from '../../../config/platforms/loader.js';
+import { resolveLayerPipeline } from "./execution/layer-plan.js";
+import { resolveActiveExecutionPlan } from "./execution/execution-plan.js";
 import {
   createLinearAttentionRuntime,
   hasLinearAttentionLayers,
   resetLinearAttentionRuntime,
   resetLinearAttentionSequence,
   restoreLinearAttentionRuntime,
-} from './linear-attention.js';
-import { createObservationContext } from '../../observation-context.js';
-import { createResolvedRuntimeSession } from './resolved-runtime-session.js';
+} from "./linear-attention/linear-attention.js";
 import { assertBundledAdapterAuthorized } from '../../../config/revocation-policy.js';
-import { assertNotAborted } from './abort-contract.js';
-export { AbortError, isAbortError } from './abort-contract.js';
-import { destroyMoERouter } from './pipeline-load-timing.js';
-import { releaseRoPEFrequencies } from './init-rope.js';
+import { assertNotAborted } from "./contracts/abort-contract.js";
+export { AbortError, isAbortError } from "./contracts/abort-contract.js";
+import { destroyMoERouter } from "./loading/pipeline-load-timing.js";
+import { releaseRoPEFrequencies } from "./initialization/init-rope.js";
 export { buildConservativeMultimodalGenerationOptions } from './modality-token-contract.js';
-import { initConvLayerState } from './ops.js';
-import { destroyPleBufferCache, destroyPleRuntimeCache } from './per-layer-inputs.js';
+import { destroyPleBufferCache, destroyPleRuntimeCache } from "./per-layer/per-layer-inputs.js";
 import {
   initialize as initializeImpl,
   loadModel as loadModelImpl,
@@ -77,8 +65,8 @@ import {
   encodeSequence as encodeSequenceImpl,
   embedImage as embedImageImpl,
   embedAudio as embedAudioImpl,
-} from './execution.js';
-import { transcribeImage as transcribeImageImpl } from './image-transcription.js';
+} from "./operations/execution.js";
+import { transcribeImage as transcribeImageImpl } from "./operations/image-transcription.js";
 
 // ============================================================================
 // Main Inference Pipeline Class
@@ -251,12 +239,32 @@ export class InferencePipeline extends PipelineState {
   }
 
   resetGenerationState() {
+    assertChannelGainIdle(this);
     return this.generator.resetGenerationState();
+  }
+
+  getPrefillSchedulingPolicy() {
+    return this.prefillSchedulingPolicy;
+  }
+
+  setPrefillSchedulingPolicy(policy) {
+    const normalized = normalizePrefillSchedulingPolicy(policy);
+    const previousPolicy = this.prefillSchedulingPolicy;
+    this.prefillSchedulingPolicy = normalized;
+    return {
+      previousPolicy,
+      policy: normalized,
+      appliedAtBoundary: 'next-completed-chunk',
+    };
+  }
+
+  resetPrefillSchedulingPolicy() {
+    return this.setPrefillSchedulingPolicy(null);
   }
 
   decodeStepLogits(currentIds, options = {}) {
     assertNotAborted(options?.signal);
-    return this.generator.decodeStepLogits(currentIds, options);
+    return withChannelGainOperation(this, () => this.generator.decodeStepLogits(currentIds, options));
   }
 
   beginDiagnosticSequence(options = {}) {
@@ -289,7 +297,7 @@ export class InferencePipeline extends PipelineState {
 
   prefillKVOnly(prompt, options = {}) {
     assertNotAborted(options?.signal);
-    return this.generator.prefillKVOnly(prompt, options);
+    return withChannelGainOperation(this, () => this.generator.prefillKVOnly(prompt, options));
   }
 
   prefillForLoRATraining(inputIds, options) {
@@ -350,12 +358,17 @@ export class InferencePipeline extends PipelineState {
 
   prefillWithLogits(prompt, options = {}) {
     if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] prefillWithLogits requires complete composite-state support and is not supported.');
-    return this.generator.prefillWithLogits(prompt, options);
+    return withChannelGainOperation(this, () => this.generator.prefillWithLogits(prompt, options));
   }
 
   prefillWithTokenLogits(prompt, tokenIds, options = {}) {
     if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] prefillWithTokenLogits requires complete composite-state support and is not supported.');
     return this.generator.prefillWithTokenLogits(prompt, tokenIds, options);
+  }
+
+  prefillWithTargetTokenLogProbs(prompt, targetTokenIds, options = {}) {
+    if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] prefillWithTargetTokenLogProbs requires complete composite-state support and is not supported.');
+    return this.generator.prefillWithTargetTokenLogProbs(prompt, targetTokenIds, options);
   }
 
   prefillWithTokenLogitsFromKV(prefix, prompt, tokenIds, options = {}) {
@@ -396,6 +409,10 @@ export class InferencePipeline extends PipelineState {
   // ==========================================================================
   // Utility Methods
   // ==========================================================================
+
+  getExpertLoadingStats() {
+    return snapshotExpertLoadingStats(this);
+  }
 
   getStats() {
     const stats = { ...this.stats };
@@ -532,6 +549,8 @@ export class InferencePipeline extends PipelineState {
     await cleanup(() => cache?.destroy());
     await cleanup(() => this.hyperConnectionSession?.destroy());
     this.hyperConnectionSession = null;
+    await cleanup(() => this.loopSession?.destroy());
+    this.loopSession = null;
     await cleanup(() => this.releaseGPUResources());
     const ropeLease = this.ropeFrequencyLease;
     this.ropeFrequencyLease = null;
@@ -553,6 +572,7 @@ export class InferencePipeline extends PipelineState {
   }
 
   setLoRAAdapter(adapter) {
+    if (this.channelGainRequest) throw new Error('Close the channel gain request before changing LoRA.');
     if (this.modelConfig?.hyperConnections) throw new Error('[HyperConnection] LoRA is not supported.');
     if (this.isGenerating) throw new Error('Cannot change LoRA adapter while generation is in progress.');
     if (this.isLoaded === false) throw new Error('Cannot change LoRA adapter on an unloaded pipeline.');
@@ -564,7 +584,46 @@ export class InferencePipeline extends PipelineState {
     return this.lora;
   }
 
+  replayChannelRotation(capture, spec) {
+    assertChannelGainIdle(this);
+    const origin = researchRequestOwners.get(capture);
+    if (!this.isLoaded || this.channelGainRequest !== capture || origin?.pipeline !== this
+        || origin?.modelConfig !== this.modelConfig || this.lora) {
+      throw new Error('Final-layer replay requires its still-attached capture and original loaded model without LoRA.');
+    }
+    return withChannelGainOperation(this, async () => {
+      const request = createChannelGainRequest({ ...spec, transformKind: 'rotation', cacheArm: 're-prefill' });
+      let hidden;
+      try {
+        hidden = await capture.replayFinalLayer(request);
+        return await computeLogits(hidden.buffer, spec.tokenCount, getLogitsWeights(this),
+          getLogitsConfig(this, 'prefill'), true, this.debugFlags, undefined, undefined, null, { lastPositionOnly: true });
+      } finally {
+        if (hidden) releaseBuffer(hidden.buffer);
+        request.close();
+      }
+    });
+  }
+
+  beginChannelRotationRequest(spec) {
+    return this.beginChannelGainRequest({ ...spec, transformKind: 'rotation' });
+  }
+
+  beginChannelGainRequest(spec) {
+    assertChannelGainIdle(this);
+    if (!this.isLoaded) throw new Error('Channel gain requires a loaded pipeline.');
+    if (this.lora) throw new Error('Channel gain and LoRA must run as separate comparator requests.');
+    if (this.channelGainRequest) throw new Error('Close the previous channel gain request before attaching another.');
+    if (this.modelConfig?.useMoE) throw new Error('Channel gain does not support MoE.');
+    this.channelGainRequest = createChannelGainRequest(spec);
+    researchRequestOwners.set(this.channelGainRequest, { pipeline: this, modelConfig: this.modelConfig });
+    return this.channelGainRequest;
+  }
+
   reset() {
+    if (this.channelGainRequest) assertChannelGainIdle(this);
+    this.channelGainRequest?.close();
+    this.channelGainRequest = null;
     this.hyperConnectionSession?.reset();
     this.kvCache?.clear();
     this.linearAttentionRuntime = resetLinearAttentionSequence(this.linearAttentionRuntime);
@@ -589,6 +648,9 @@ export class InferencePipeline extends PipelineState {
   }
 
   resetForBatch() {
+    if (this.channelGainRequest) assertChannelGainIdle(this);
+    this.channelGainRequest?.close();
+    this.channelGainRequest = null;
     this.hyperConnectionSession?.reset();
     this.kvCache?.clear();
     this.linearAttentionRuntime = resetLinearAttentionSequence(this.linearAttentionRuntime);
@@ -599,6 +661,8 @@ export class InferencePipeline extends PipelineState {
   }
 
   releaseGPUResources() {
+    this.channelGainRequest?.close();
+    this.channelGainRequest = null;
     this.wholeTokenProgram?.program.destroy();
     this.wholeTokenProgram = null;
     this.decodeBuffers?.release();

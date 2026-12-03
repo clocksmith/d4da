@@ -8,7 +8,7 @@ import { runSoftmaxTopK, recordSoftmaxTopK } from '../../../gpu/kernels/softmax.
 import { runMoEGather, runMoEBuildTokenOffsets, runScatterAddDynamic } from '../../../gpu/kernels/moe.js';
 import { trace, isTraceEnabled } from '../../../debug/index.js';
 import { f16ToF32Array } from '../../kv-cache/types.js';
-import { resolveMaxTokensPerExpert, getDequantCacheStats } from './moe-cache.js';
+import { resolveMaxTokensPerExpert } from './moe-cache.js';
 import { ensureExpertLoaded } from './moe/expert-loading.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { getRuntimeConfig } from '../../../config/runtime.js';
@@ -33,7 +33,7 @@ import {
 } from './moe/plan.js';
 import { runQwenRouteExperts, recordQwenRouteExperts } from './moe/qwen-route-executor.js';
 import { executeRoutedExpertChunks } from './moe/routed-expert-chunks.js';
-import { releaseOrTrack } from './ops.js';
+import { releaseOrTrack } from "./execution/ops.js";
 
 export { buildActiveExpertScheduleFromIndices } from './moe/plan.js';
 
@@ -75,10 +75,10 @@ const MOE_RECORDED_ROUTE_EXECUTORS = Object.freeze({
 });
 
 const MOE_EXPERT_EXECUTORS = Object.freeze({
-  'gpt-oss': runGptOssProfileExpert,
-  'gemma4-packed': runGemma4ProfileExpert,
-  'qwen35-packed': runGemma4ProfileExpert,
-  mixtral: runMixtralProfileExpert,
+  'gpt-oss': runGptOssExpert,
+  'gemma4-packed': runGemma4Expert,
+  'qwen35-packed': runGemma4Expert,
+  mixtral: runMixtralExpert,
 });
 
 function requireMoeExecutor(registry, id, label) {
@@ -99,64 +99,6 @@ function assertMoeExpertWeights(moeProfile, weights, expertKey) {
   if (moeProfile.expertExecutor === 'mixtral' && (!weights.gate || !weights.up || !weights.down)) {
     throw new Error(`[MoE] Missing Mixtral weights for ${expertKey}`);
   }
-}
-
-async function runGptOssProfileExpert(args) {
-  return runGptOssExpert(
-    args.gathered,
-    args.expertOutputs,
-    args.weights,
-    args.layerIdx,
-    args.expertIdx,
-    args.count,
-    args.inputOffset,
-    args.outputOffset,
-    args.hiddenSize,
-    args.intermediateSize,
-    args.numExperts,
-    args.activationDtype,
-    args.swigluLimit,
-    args.kernelPath,
-    args.executionPolicies,
-    args.modelType,
-    args.vendorProfile,
-    args.moeKernelPathProfile
-  );
-}
-
-async function runGemma4ProfileExpert(args) {
-  return runGemma4Expert(
-    args.gathered,
-    args.expertOutputs,
-    args.weights,
-    args.count,
-    args.inputOffset,
-    args.outputOffset,
-    args.hiddenSize,
-    args.intermediateSize,
-    args.activationDtype,
-    args.swigluLimit,
-    args.kernelPath,
-    args.hiddenActivation,
-    args.moeProfile.matmulRoles
-  );
-}
-
-async function runMixtralProfileExpert(args) {
-  return runMixtralExpert(
-    args.gathered,
-    args.expertOutputs,
-    args.weights,
-    args.count,
-    args.inputOffset,
-    args.outputOffset,
-    args.hiddenSize,
-    args.intermediateSize,
-    args.hiddenActivation,
-    args.activationDtype,
-    args.swigluLimit,
-    args.kernelPath
-  );
 }
 
 export async function moeFeedForwardGPU(
@@ -194,7 +136,18 @@ export async function moeFeedForwardGPU(
   const moeProfile = resolveMoeExecutionProfile(config, { modelType });
   const activeExpertSelection = config.activeExpertSelection === undefined
     ? resolveConfiguredMoEActiveExpertSelection() : resolveMoEActiveExpertSelection(config.activeExpertSelection);
-  await expertLoader.prepareExpertLayer?.(layerIdx, expertWeights, requestedRecorder, config.signal, activeExpertSelection);
+  const segmentedRoute = requestedRecorder && expertLoader.getRoutedExpertPolicy?.()?.enabled;
+  if (segmentedRoute) {
+    if (config.phase !== 'decode' || numTokens !== 1 || config.activationDtype !== 'f32'
+        || config.groupedPrefill || config.sharedSlot?.residual || config.normRouter || activeExpertSelection !== 'topk-route'
+        || moeProfile.topkRouteExecutor !== 'qwen35-route') {
+      throw new Error('Recorded paged experts require single-token F32 Qwen decode without outer-residual or norm fusion.');
+    }
+    // Routed loading's preparation hook is admission-only. The supported recorded
+    // path flushes routing and prepares actual banks at its dependency boundary.
+  } else {
+    await expertLoader.prepareExpertLayer?.(layerIdx, expertWeights, requestedRecorder, config.signal, activeExpertSelection);
+  }
   const recordRouteExecutor = activeExpertSelection === 'topk-route'
     ? MOE_RECORDED_ROUTE_EXECUTORS[moeProfile.topkRouteExecutor] : null;
   const recorder = recordRouteExecutor ? requestedRecorder : null;
@@ -252,14 +205,18 @@ export async function moeFeedForwardGPU(
   let activeExpertSchedule = null;
 
   const layerRouter = layerRouterWeights?.get(layerIdx) || null;
-  if (layerRouter) {
-    moeRouter.loadWeights(
-      layerRouter.weight,
-      layerRouter.bias || null,
-      layerRouter.scale || null,
-      layerRouter.perExpertScale || null
+  if (!layerRouter) {
+    throw new Error(
+      `[MoE] Layer ${layerIdx} is an MoE layer but has no router weight; ` +
+      'refusing to reuse another layer\'s router. Re-convert the model with per-layer router tensors.'
     );
   }
+  moeRouter.loadWeights(
+    layerRouter.weight,
+    layerRouter.bias || null,
+    layerRouter.scale || null,
+    layerRouter.perExpertScale || null
+  );
 
   // Immediate-only adapters must execute after their recorded producers.
   // Keep the parent recorder open for following residuals and layers.
@@ -491,7 +448,7 @@ export async function moeFeedForwardGPU(
       hiddenActivation,
     };
     outputTensor = routedPolicy?.enabled
-      ? await executeRoutedExpertChunks(routeOptions, expertLoader, routedPolicy, config.signal)
+      ? await executeRoutedExpertChunks(routeOptions, expertLoader, routedPolicy, config.signal, recorder)
       : recorder
       ? await recordRouteExecutor(recorder, routeOptions)
       : await routeExecutor(routeOptions);
@@ -623,6 +580,7 @@ export async function moeFeedForwardGPU(
         vendorProfile,
         moeKernelPathProfile,
         hiddenActivation,
+        dequantCache: expertLoader.expertDequantCache ?? null,
       });
     perfLog(`MoE L${layerIdx} expert_exec`, stepStart, { expertIdx, count });
   }
@@ -665,7 +623,7 @@ export async function moeFeedForwardGPU(
     weightsBuffer = null;
 
     if (perfEnabled) {
-      const cacheStats = getDequantCacheStats();
+      const cacheStats = expertLoader.expertDequantCache?.getStats() ?? null;
       trace.perf(`MoE L${layerIdx} done`, {
         numTokens,
         topK,
@@ -674,8 +632,8 @@ export async function moeFeedForwardGPU(
         activeExpertSelection: activeExpertSchedule?.selection ?? null,
         rowsPerExpert,
         maxTokensPerExpert,
-        dequantCacheHits: cacheStats.hits,
-        dequantCacheMisses: cacheStats.misses,
+        dequantCacheHits: cacheStats?.hits ?? null,
+        dequantCacheMisses: cacheStats?.misses ?? null,
         expertCache: typeof expertLoader?.getExpertCacheStats === 'function'
           ? expertLoader.getExpertCacheStats()
           : null,

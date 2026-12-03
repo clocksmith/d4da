@@ -34,14 +34,17 @@ export const PIPELINE_OPERATIONS = Object.freeze({
   projectHiddenStates: 'execution',
   prefillWithEmbedding: 'execution', prefillWithLogits: 'execution',
   prefillWithTokenLogits: 'execution', prefillWithTokenLogitsFromKV: 'execution',
+  prefillWithTargetTokenLogProbs: 'execution',
   embed: 'execution', embedBatch: Object.freeze({ kind: 'execution', context: 'explicit' }), encodeSequence: 'execution',
   embedImage: 'execution', embedAudio: 'execution',
   setLoRAAdapter: 'mutation', setPreloadedWeights: 'mutation', applyKVCacheSnapshot: 'mutation',
   beginDiagnosticSequence: 'mutation', endDiagnosticSequence: 'mutation',
+  replayChannelRotation: 'execution',
+  beginChannelGainRequest: 'mutation', beginChannelRotationRequest: 'mutation',
   createGenerationContext: 'mutation',
   reset: 'reset', resetForBatch: 'reset', resetGenerationState: 'reset', resetToSeqLen: 'reset',
   releaseGPUResources: 'mutation', unload: 'shutdown',
-  getStats: 'inspection', getBatchingStats: 'inspection', getMemoryStats: 'inspection',
+  getStats: 'inspection', getExpertLoadingStats: 'inspection', getBatchingStats: 'inspection', getMemoryStats: 'inspection',
   getKVCacheStats: 'inspection', getBufferPool: 'inspection', getActiveLoRA: 'inspection',
   getKernelCapabilities: 'inspection',
   inferJSON: 'execution', infer: 'execution', scoreRows: 'execution',
@@ -93,7 +96,7 @@ async function runOperation(owner, key, action, explicit = false, signal) {
 }
 
 function streamOperation(owner, key, action, signal) {
-  let iterator, ended = false;
+  let iterator, ended = false, cleanupObserved = false;
   function start() {
     if (!iterator) {
       const release = beginOperation(owner);
@@ -102,7 +105,9 @@ function streamOperation(owner, key, action, signal) {
         return action();
       }), signal);
       owner.streams.add(iterator);
-      iterator.closed.catch(error => { owner.cleanupFailures.add(error); }).finally(() => {
+      iterator.closed.catch(error => {
+        if (!cleanupObserved) owner.cleanupFailures.add(error);
+      }).finally(() => {
         owner.streams.delete(iterator);
         release();
       });
@@ -113,9 +118,10 @@ function streamOperation(owner, key, action, signal) {
     [Symbol.asyncIterator]() { return this; },
     async next(value) { return ended ? { done: true, value: undefined } : start().next(value); },
     async return(value) {
-      if (!iterator) { ended = true; return { done: true, value }; }
+      if (ended || !iterator) { ended = true; return { done: true, value }; }
+      ended = true;
       try { return await iterator.return(value); }
-      catch (error) { owner.cleanupFailures.delete(error); throw error; }
+      catch (error) { cleanupObserved = true; owner.cleanupFailures.delete(error); throw error; }
     },
     async throw(error) { ended = true; if (iterator) return iterator.throw(error); throw error; },
   };

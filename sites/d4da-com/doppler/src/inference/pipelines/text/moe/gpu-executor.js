@@ -16,9 +16,8 @@ import {
   isWeightBuffer,
 } from '../../../../gpu/weight-buffer.js';
 import { trace, isTraceEnabled } from '../../../../debug/index.js';
-import { getCachedDequant, setCachedDequant } from '../moe-cache.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import { assertImplicitDtypeTransitionAllowed } from '../dtype-contract.js';
+import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
 import { QK_K, Q4K_BLOCK_BYTES } from '../../../../config/schema/index.js';
 
 export function resolvePerExpertScaleBuffer(device, value) {
@@ -86,12 +85,16 @@ export async function runGemma4RouteExperts({
   intermediateSize,
   activationDtype,
   swigluLimit,
+  hiddenActivation,
 }) {
   const profileLabel = typeof profile?.label === 'string' && profile.label.length > 0
     ? profile.label
     : 'unknown MoE profile';
   if (activationDtype !== 'f16') {
     throw new Error(`[MoE] topk-route ${profileLabel} path requires f16 activations, got ${activationDtype}.`);
+  }
+  if (hiddenActivation !== 'gelu' && hiddenActivation !== 'silu') {
+    throw new Error(`[MoE] topk-route ${profileLabel} path requires a gelu or silu hiddenActivation, got ${String(hiddenActivation)}.`);
   }
   if (!weights?.gateUp || !weights?.down) {
     throw new Error(`[MoE] topk-route ${profileLabel} path missing packed weights for layer ${layerIdx}.`);
@@ -131,7 +134,7 @@ export async function runGemma4RouteExperts({
     activated = await runSiLURowSplit(gateUpOut, {
       numTokens: numRoutes,
       dim: intermediateSize,
-      activation: 'gelu',
+      activation: hiddenActivation,
       swigluLimit,
     });
     releaseBuffer(gateUpOut.buffer);
@@ -176,26 +179,10 @@ export async function runGemma4RouteExperts({
   }
 }
 
-export async function runGptOssExpert(
-  gathered,
-  expertOutputs,
-  weights,
-  layerIdx,
-  expertIdx,
-  count,
-  inputOffset,
-  outputOffset,
-  hiddenSize,
-  intermediateSize,
-  numExperts,
-  activationDtype,
-  swigluLimit,
-  kernelPath,
-  executionPolicies,
-  modelType,
-  vendorProfile,
-  moeKernelPathProfile
-) {
+export async function runGptOssExpert({
+  gathered, expertOutputs, weights, layerIdx, expertIdx, count, inputOffset, outputOffset, hiddenSize, intermediateSize, numExperts, activationDtype, swigluLimit, kernelPath, executionPolicies, modelType, vendorProfile, moeKernelPathProfile, dequantCache,
+}) {
+  if (!dequantCache) throw new Error('[MoE] GPT-OSS experts require the model loader\'s expertDequantCache.');
   const perfEnabled = isTraceEnabled('perf');
   const perfMark = () => (perfEnabled ? performance.now() : 0);
   const perfLog = (label, start, data) => {
@@ -225,7 +212,7 @@ export async function runGptOssExpert(
   let gateUpWeight;
   let downWeight;
   let stepStart = perfMark();
-  const cached = getCachedDequant(layerIdx, expertIdx, activationDtype);
+  const cached = dequantCache.get(layerIdx, expertIdx, activationDtype);
 
   if (cached) {
     gateUpWeight = cached.gateUp;
@@ -262,7 +249,7 @@ export async function runGptOssExpert(
     );
     gateUpWeight = gateUpTensor.buffer;
     downWeight = downTensor.buffer;
-    setCachedDequant(layerIdx, expertIdx, activationDtype, gateUpWeight, downWeight);
+    dequantCache.set(layerIdx, expertIdx, activationDtype, gateUpWeight, downWeight);
     perfLog(`MoE L${layerIdx} expert ${expertIdx} dequant`, stepStart, {
       hit: false,
       dequantTileShape: vendorProfile.dequantTileShape,
@@ -349,21 +336,11 @@ export async function runGptOssExpert(
   }
 }
 
-export async function runGemma4Expert(
-  gathered,
-  expertOutputs,
-  weights,
-  count,
-  inputOffset,
-  outputOffset,
-  hiddenSize,
-  intermediateSize,
-  activationDtype,
-  swigluLimit,
-  kernelPath,
-  hiddenActivation,
-  matmulRoles
-) {
+export async function runGemma4Expert({
+  gathered, expertOutputs, weights, count, inputOffset, outputOffset, hiddenSize,
+  intermediateSize, activationDtype, swigluLimit, kernelPath, hiddenActivation, moeProfile,
+}) {
+  const matmulRoles = moeProfile.matmulRoles;
   const numExperts = weights.numExperts;
   const expertIdx = weights.expertIdx;
   if (!Number.isFinite(numExperts) || numExperts <= 0) {
@@ -458,78 +435,44 @@ export async function runGemma4Expert(
   }
 }
 
-export async function runMixtralExpert(
-  gathered,
-  expertOutputs,
-  weights,
-  count,
-  inputOffset,
-  outputOffset,
-  hiddenSize,
-  intermediateSize,
-  hiddenActivation,
-  activationDtype,
-  swigluLimit,
-  kernelPath
-) {
-  const gateOut = await runMatmul(
-    gathered,
-    weights.gate,
-    count,
-    intermediateSize,
-    hiddenSize,
-    {
-      transposeB: 'auto',
-      aOffset: inputOffset,
-      outputDtype: activationDtype,
-      role: 'moe_gate',
-      kernelPath,
-    }
-  );
-  const upOut = await runMatmul(
-    gathered,
-    weights.up,
-    count,
-    intermediateSize,
-    hiddenSize,
-    {
-      transposeB: 'auto',
-      aOffset: inputOffset,
-      outputDtype: activationDtype,
-      role: 'moe_up',
-      kernelPath,
-    }
-  );
-
+export async function runMixtralExpert({
+  gathered, expertOutputs, weights, count, inputOffset, outputOffset, hiddenSize, intermediateSize, hiddenActivation, activationDtype, swigluLimit, kernelPath,
+}) {
+  const projection = (weight, role) => runMatmul(gathered, weight, count, intermediateSize, hiddenSize, {
+    transposeB: 'auto', aOffset: inputOffset, outputDtype: activationDtype, role, kernelPath,
+  });
   const activationFn = {
     gelu: runGeLU,
     silu: runSiLU,
   }[selectRuleValue('inference', 'ffn', 'activationOp', { hiddenActivation })];
-  const activated = await activationFn(upOut, {
-    size: count * intermediateSize,
-    gate: gateOut,
-    inputActivation: 'identity',
-    swigluLimit,
-  });
-  releaseBuffer(gateOut.buffer);
-  releaseBuffer(upOut.buffer);
-
-  await runMatmul(
-    activated,
-    weights.down,
-    count,
-    hiddenSize,
-    intermediateSize,
-    {
+  let gateOut = null;
+  let upOut = null;
+  let activated = null;
+  try {
+    gateOut = await projection(weights.gate, 'moe_gate');
+    upOut = await projection(weights.up, 'moe_up');
+    activated = await activationFn(upOut, {
+      size: count * intermediateSize,
+      gate: gateOut,
+      inputActivation: 'identity',
+      swigluLimit,
+    });
+    releaseBuffer(gateOut.buffer);
+    releaseBuffer(upOut.buffer);
+    gateOut = upOut = null;
+    await runMatmul(activated, weights.down, count, hiddenSize, intermediateSize, {
       transposeB: 'auto',
       outputBuffer: expertOutputs,
       cOffset: outputOffset,
       outputDtype: activationDtype,
       role: 'moe_down',
       kernelPath,
+    });
+  } finally {
+    for (const tensor of [gateOut, upOut, activated]) {
+      if (tensor) releaseBuffer(tensor.buffer);
     }
-  );
-  releaseBuffer(activated.buffer);
+  }
 }
 
 

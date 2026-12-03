@@ -17,6 +17,8 @@ export class PipelineState {
 
     this.convLayerStates = new Map();
     this.hyperConnectionSession = null;
+    this.loopSession = null;
+    this.loopSequenceCorrupted = false;
 
     this.moeRouter = null;
 
@@ -53,6 +55,8 @@ export class PipelineState {
     this.disableRecordedLogits = false;
 
     this.disableFusedDecode = false;
+
+    this.prefillSchedulingPolicy = null;
 
     // Model state
 
@@ -140,6 +144,14 @@ export class PipelineState {
       singleTokenReadbackCleanupMs: 0,
       singleTokenReadbackCopyMs: 0,
       singleTokenOrchestrationMs: 0,
+      singleTokenLogitsSteps: 0,
+      singleTokenRecordMs: 0,
+      singleTokenLogitsMs: 0,
+      loopSnapshotMs: 0,
+      loopSnapshotCount: 0,
+      loopSnapshotBytes: 0,
+      loopBindGroupHits: 0,
+      loopBindGroupMisses: 0,
       plePreparedTokenCacheHits: 0,
       plePreparedTokenCacheMisses: 0,
       plePreparedTokenCacheEntries: 0,
@@ -203,6 +215,7 @@ export class PipelineState {
     // LoRA adapter (optional)
 
     this.lora = null;
+    this.channelGainRequest = null;
     this.revocationIdentity = null;
 
     // Vision state (manifest-gated)

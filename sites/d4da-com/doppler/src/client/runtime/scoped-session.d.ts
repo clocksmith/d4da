@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../inference/pipelines/text/chat-format.js';
+import type { ChatMessage } from "../../inference/pipelines/text/generator/request/chat-format.js";
 import type { GenerationCompletion } from '../../config/generation-contract.js';
 import type { SequenceEncodeOptions, SequenceEncodeResult } from '../../inference/pipelines/text/types.d.ts';
 import type {
@@ -17,6 +17,7 @@ export type DopplerCapability =
   | 'stream'
   | 'embed'
   | 'sequence'
+  | 'targetScoring'
   | 'inspect'
   | 'generationContext'
   | 'lora'
@@ -70,7 +71,15 @@ export interface DopplerGenerationResult {
   evidence: DopplerGenerationEvidence;
 }
 
+export type DopplerGenerationPhase = import('../../inference/generation-output.js').GenerationPhase;
+
 export type DopplerGenerationEvent =
+  | {
+    schema: 'doppler.generation-event/v1';
+    type: 'phase';
+    phase: DopplerGenerationPhase;
+    observationPolicyId: DopplerObservationPolicyId;
+  }
   | {
     schema: 'doppler.generation-event/v1';
     type: 'text-delta';
@@ -103,7 +112,7 @@ export interface DopplerScopedModelSession {
   readonly advanced: DopplerModelHandle['advanced'];
   supports(capability: DopplerCapability): boolean;
   require(capability: DopplerCapability): true;
-  createGenerationContext(options: { maxBytes: number }): import('../../inference/pipelines/text/sequence-state.js').GenerationContext;
+  createGenerationContext(options: { maxBytes: number }): import("../../inference/pipelines/text/generator/session/sequence-state.js").GenerationContext;
   generate(input: DopplerPromptInput, options?: DopplerScopedGenerateOptions): Promise<DopplerGenerationResult>;
   stream(input: DopplerPromptInput, options?: DopplerScopedGenerateOptions): AsyncGenerator<DopplerGenerationEvent, void, void>;
   inspect(
@@ -115,6 +124,11 @@ export interface DopplerScopedModelSession {
   ): Promise<DopplerModelInspectionReceipt>;
   embed(input: string, options?: Record<string, unknown>): Promise<DopplerEmbeddingEvidence>;
   encodeSequence(sequence: string, options?: SequenceEncodeOptions): Promise<SequenceEncodeResult>;
+  /** Requires `supports('targetScoring')`; serialized with generation on the loaded pipeline. */
+  scoreTargetSequence(
+    request: import('../../config/target-sequence-scoring.js').TargetSequenceScoringRequest,
+    options?: { signal?: AbortSignal }
+  ): Promise<import('../../config/target-sequence-scoring.js').TargetSequenceScoreResult>;
   loadLoRA(adapter: unknown, options?: Record<string, unknown>): Promise<void>;
   prepareLoRA(adapter: unknown, options?: Record<string, unknown>): Promise<import('./lora.js').DopplerPreparedLoRA>;
   activatePreparedLoRA(prepared: import('./lora.js').DopplerPreparedLoRA): Promise<void>;

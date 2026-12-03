@@ -25,6 +25,8 @@ export interface CreateArtifactStorageContextOptions {
     offset: number,
     length: number | null
   ) => Promise<ArrayBuffer | Uint8Array>;
+  /** Caller-owned range destination for either artifact format; authenticated by the supplied host reader. */
+  readInto?: (path: string, offset: number, destination: Uint8Array) => Promise<number>;
   streamRange?: (
     path: string,
     offset: number,
@@ -39,6 +41,8 @@ export interface CreateArtifactStorageContextOptions {
   tensorsJsonPath?: string | null;
   verifyHashes?: boolean;
   hashesTrusted?: boolean;
+  /** Direct-source reads are authenticated by the supplied host reader; skips only whole-source scans. */
+  sourceHashesTrusted?: boolean;
   verificationBufferBytes?: number;
 }
 

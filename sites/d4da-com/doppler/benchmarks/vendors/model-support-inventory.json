@@ -108,21 +108,21 @@
     }
   },
   "summary": {
-    "catalogModelCount": 31,
+    "catalogModelCount": 33,
     "sourceCheckpointCount": 23,
-    "conversionOnlyConfigCount": 19,
+    "conversionOnlyConfigCount": 22,
     "hfPublishedModelCount": 21,
-    "verifiedModelCount": 28,
+    "verifiedModelCount": 30,
     "benchmarkSelectedSourceCount": 1,
     "benchmarkPendingSourceCount": 22,
     "tierCounts": {
-      "small": 13,
-      "medium": 4,
+      "small": 14,
+      "medium": 3,
       "large": 6,
       "unknown": 0
     },
     "typeClusterCounts": {
-      "text-generators": 17,
+      "text-generators": 19,
       "multimodal-generators": 3,
       "diffusion-language-models": 1,
       "translation-specialists": 2,
@@ -561,7 +561,7 @@
               "tjsModelId": "onnx-community/gemma-3-270m-it-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -683,7 +683,7 @@
               "tjsModelId": "onnx-community/gemma-3-270m-it-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -837,7 +837,7 @@
               "tjsModelId": "onnx-community/embeddinggemma-300m-ONNX",
               "tjsDtype": "q4",
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": "Embedding-specific lane using shared prompt, semantic fixture, and browser WebGPU Transformers.js ONNX baseline."
             },
             "benchmarkComparable": true,
@@ -964,7 +964,7 @@
               "tjsModelId": "LiquidAI/LFM2.5-1.2B-Instruct-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -1230,7 +1230,7 @@
               "tjsModelId": "onnx-community/Qwen3-Reranker-0.6B-ONNX",
               "tjsDtype": "q4",
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": "Hosted clocksmith/rdrr Doppler reranker artifact compared against the browser WebGPU Transformers.js ONNX Qwen3 reranker baseline with identical Qwen yes/no-logit scoring prompts."
             },
             "benchmarkComparable": true,
@@ -1441,7 +1441,7 @@
               "tjsModelId": null,
               "tjsDtype": null,
               "tjsFormat": null,
-              "lane": "capability_only",
+              "lane": "capability-only",
               "laneReason": "No canonical Transformers.js mapping is configured for this bilingual TranslateGemma artifact."
             },
             "benchmarkComparable": false,
@@ -1561,7 +1561,7 @@
               "tjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -1632,20 +1632,105 @@
         "label": "Text generators"
       },
       "tier": "small",
-      "minSizeBytes": 1155348912,
+      "minSizeBytes": 1155350214,
       "minSizeLabel": "1.08 GiB",
       "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
-        "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+        "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
         "architecture": "RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout",
         "evidence": {
-          "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-q4k-ehaf16/2026-05-10T02-22-04.891Z.json",
+          "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-q4k-ef16-af32-vf16/2026-11-21T15-24-41.049Z.json",
           "compareResult": null,
           "summarySvg": null
         }
       },
       "variants": [
+        {
+          "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+          "label": "Qwen 3.5 0.8B (Q4K, F32 activations)",
+          "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
+          "modes": [
+            "text"
+          ],
+          "sizeBytes": 1155350214,
+          "sizeLabel": "1.08 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
+          "weightCapsuleId": "qwen-3-5-0-8b-q4k-ehaf16-wp-6b21b912ed0b",
+          "manifestVariantId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16-mv-4085b42abdaa",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-0-8b-q4k-ef16-af32-vf16.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "q4k",
+            "embeddings": "f16",
+            "lmHead": "q4k",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-11-21",
+            "surfaces": [
+              "node"
+            ]
+          },
+          "hf": {
+            "published": false,
+            "repoId": null,
+            "revision": null,
+            "path": null
+          },
+          "quickstart": true,
+          "compare": {
+            "profile": null,
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "reports/release-claims/qwen-3-5-0-8b-q4k-ef16-af32-vf16/2026-11-21T15-24-41.049Z.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js qwen-3-5-0-8b-q4k-ef16-af32-vf16 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-q4k-ef16-af32-vf16 --dry-run --bootstrap",
+            "compareCommands": [],
+            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-q4k-ef16-af32-vf16 --dry-run --bootstrap"
+          },
+          "missing": [
+            "hf-publish",
+            "compare-profile"
+          ],
+          "nextGate": "hf-publish"
+        },
         {
           "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
           "label": "Qwen 3.5 0.8B (Q4K)",
@@ -1670,7 +1755,7 @@
           "modes": [
             "text"
           ],
-          "sizeBytes": 1155348912,
+          "sizeBytes": 1155351431,
           "sizeLabel": "1.08 GiB",
           "tier": "small",
           "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
@@ -1714,7 +1799,7 @@
               "tjsModelId": "onnx-community/Qwen3.5-0.8B-ONNX-OPT",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -1772,9 +1857,9 @@
           "nextGate": "summary-svg"
         }
       ],
-      "nextAction": "Run compare/bench receipts for qwen-3-5-0-8b-q4k-ehaf16.",
-      "nextGate": "summary-svg",
-      "nextCommand": "node tools/compare-engines.js --model-id qwen-3-5-0-8b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextAction": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-0-8b-q4k-ef16-af32-vf16.",
+      "nextGate": "hf-publish",
+      "nextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-0-8b-q4k-ef16-af32-vf16 --dry-run --bootstrap"
     },
     {
       "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
@@ -1866,7 +1951,7 @@
               "tjsModelId": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
               "tjsDtype": "q4f16",
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": "Hosted clocksmith/rdrr Doppler artifact compared against the browser WebGPU Transformers.js ONNX embedding baseline with the shared semantic fixture."
             },
             "benchmarkComparable": true,
@@ -2022,21 +2107,106 @@
         "id": "text-generators",
         "label": "Text generators"
       },
-      "tier": "medium",
-      "minSizeBytes": 2496068973,
-      "minSizeLabel": "2.32 GiB",
+      "tier": "small",
+      "minSizeBytes": 2087405138,
+      "minSizeLabel": "1.94 GiB",
       "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
-        "modelId": "qwen-3-5-2b-q4k-ehaf16",
+        "modelId": "qwen-3-5-2b-q4k-ef16-af32",
         "architecture": "RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout",
         "evidence": {
-          "runtimeReport": "reports/release-claims/qwen-3-5-2b-q4k-ehaf16/2026-05-03T02-33-21.397Z.json",
+          "runtimeReport": "reports/release-claims/qwen-3-5-2b-q4k-ef16-af32/2026-11-21T15-25-19.225Z.json",
           "compareResult": null,
           "summarySvg": null
         }
       },
       "variants": [
+        {
+          "modelId": "qwen-3-5-2b-q4k-ef16-af32",
+          "label": "Qwen 3.5 2B (Q4K, F32 activations)",
+          "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
+          "modes": [
+            "text"
+          ],
+          "sizeBytes": 2087405138,
+          "sizeLabel": "1.94 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "Qwen/Qwen3.5-2B",
+          "weightCapsuleId": "qwen-3-5-2b-q4k-ehaf16-wp-cb8b019af965",
+          "manifestVariantId": "qwen-3-5-2b-q4k-ef16-af32-mv-41e532684994",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-2b-q4k-ef16-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "q4k",
+            "embeddings": "f16",
+            "lmHead": "q4k",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-11-21",
+            "surfaces": [
+              "node"
+            ]
+          },
+          "hf": {
+            "published": false,
+            "repoId": null,
+            "revision": null,
+            "path": null
+          },
+          "quickstart": true,
+          "compare": {
+            "profile": null,
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "reports/release-claims/qwen-3-5-2b-q4k-ef16-af32/2026-11-21T15-25-19.225Z.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js qwen-3-5-2b-q4k-ef16-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-2b-q4k-ef16-af32 --dry-run --bootstrap",
+            "compareCommands": [],
+            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-2b-q4k-ef16-af32 --dry-run --bootstrap"
+          },
+          "missing": [
+            "hf-publish",
+            "compare-profile"
+          ],
+          "nextGate": "hf-publish"
+        },
         {
           "modelId": "qwen-3-5-2b-q4k-ehaf16",
           "label": "Qwen 3.5 2B (Q4K)",
@@ -2061,9 +2231,9 @@
           "modes": [
             "text"
           ],
-          "sizeBytes": 2496068973,
-          "sizeLabel": "2.32 GiB",
-          "tier": "medium",
+          "sizeBytes": 2087407391,
+          "sizeLabel": "1.94 GiB",
+          "tier": "small",
           "sourceCheckpointId": "Qwen/Qwen3.5-2B",
           "weightCapsuleId": "qwen-3-5-2b-q4k-ehaf16-wp-deed4c707f46",
           "manifestVariantId": "qwen-3-5-2b-q4k-ehaf16-mv-4af4cf72a939",
@@ -2100,12 +2270,12 @@
           "compare": {
             "profile": {
               "kind": "generation",
-              "dopplerSource": "local",
+              "dopplerSource": "quickstart-registry",
               "dopplerFormat": "rdrr",
               "tjsModelId": "onnx-community/Qwen3.5-2B-ONNX-OPT",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -2163,9 +2333,9 @@
           "nextGate": "summary-svg"
         }
       ],
-      "nextAction": "Run compare/bench receipts for qwen-3-5-2b-q4k-ehaf16.",
-      "nextGate": "summary-svg",
-      "nextCommand": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+      "nextAction": "Publish or refresh the Hugging Face manifest/weights for qwen-3-5-2b-q4k-ef16-af32.",
+      "nextGate": "hf-publish",
+      "nextCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-2b-q4k-ef16-af32 --dry-run --bootstrap"
     },
     {
       "sourceCheckpointId": "google/translategemma-4b-it",
@@ -2257,7 +2427,7 @@
               "tjsModelId": "onnx-community/translategemma-text-4b-it-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": null
             },
             "benchmarkComparable": true,
@@ -2412,7 +2582,7 @@
               "tjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": "Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight capsule; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence."
             },
             "benchmarkComparable": true,
@@ -2541,8 +2711,8 @@
               "tjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
-              "laneReason": "Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance_comparable as compute-throughput comparison is meaningful."
+              "lane": "performance-comparable",
+              "laneReason": "Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance-comparable as compute-throughput comparison is meaningful."
             },
             "benchmarkComparable": true,
             "benchmarkEvidenceOk": false
@@ -2668,7 +2838,7 @@
               "tjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "performance_comparable",
+              "lane": "performance-comparable",
               "laneReason": "Doppler and the paired Transformers.js ONNX q4f16 runner both produce coherent Gemma 4 output, but current greedy text is not exact-match; this lane is claimable for compute-throughput comparisons, not correctness-parity claims."
             },
             "benchmarkComparable": true,
@@ -4111,6 +4281,42 @@
       "nextCommand": null
     },
     {
+      "modelBaseId": "qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+      "family": "qwen3",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-3-6-35b-a3b-text-source-q40-hq6k-af32.json",
+      "sourceCheckpointId": "Qwen/Qwen3.6-35B-A3B",
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": "q4_0",
+        "embeddings": "q4_0",
+        "lmHead": "q6k",
+        "computePrecision": "f32",
+        "q4kLayout": "row",
+        "label": "RDRR, q4_0 weights, q4_0 embeddings, q6k LM head, f32 compute, row Q4K layout"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish qwen-3-6-35b-a3b-text-source-q40-hq6k-af32 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
+      "modelBaseId": "qwen-3-8-27b-text-q4k-ef16-af32",
+      "family": "qwen3",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-3-8-27b-text-q4k-ef16-af32.json",
+      "sourceCheckpointId": "Qwen/Qwen3.8-27B",
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": "q4k",
+        "embeddings": "f16",
+        "lmHead": "q4k",
+        "computePrecision": "f32",
+        "q4kLayout": "row",
+        "label": "RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish qwen-3-8-27b-text-q4k-ef16-af32 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
       "modelBaseId": "qwen-3-8-flash-next-text-q4k-ehf16-af32",
       "family": "qwen3",
       "conversionConfig": "src/config/conversion/qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32.json",
@@ -4198,6 +4404,24 @@
       },
       "status": "conversion-ready",
       "nextAction": "Catalog, verify, and publish qwen3.8-27b-text-q4k-ehaf16 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
+      "modelBaseId": "qwen4exp-gguf-source-policy",
+      "family": "qwen3",
+      "conversionConfig": "src/config/conversion/qwen3/qwen4exp-gguf-source-policy.json",
+      "sourceCheckpointId": null,
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": null,
+        "embeddings": null,
+        "lmHead": null,
+        "computePrecision": null,
+        "q4kLayout": null,
+        "label": "RDRR"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish qwen4exp-gguf-source-policy before claiming runtime support.",
       "nextCommand": null
     }
   ]

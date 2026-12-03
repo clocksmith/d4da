@@ -1,6 +1,7 @@
 
 
 import { BaseTokenizer } from './base.js';
+import { decodeByteFallbackTokens, encodeByteFallback } from './bundled/decoders.js';
 import { log } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 
@@ -327,13 +328,13 @@ export class SentencePieceTokenizer extends BaseTokenizer {
         }
       }
 
-      // Byte fallback for single character
+      // Byte fallback for one code point, with a penalty score
       if (best[i + 1] === null) {
-        const charCode = text.charCodeAt(i);
-        const bytes = new TextEncoder().encode(text[i]);
-        // Use byte tokens with a penalty score
-        const byteScore = best[i].score - 10 * bytes.length;
-        best[i + 1] = { score: byteScore, prev: i, tokenLen: 1, isBytes: true, bytes };
+        const { bytes, length } = encodeByteFallback(text, i);
+        if (best[i + length] === null) {
+          const byteScore = best[i].score - 10 * bytes.length;
+          best[i + length] = { score: byteScore, prev: i, tokenLen: length, isBytes: true, bytes };
+        }
       }
     }
 
@@ -428,18 +429,12 @@ export class SentencePieceTokenizer extends BaseTokenizer {
 
       const token = this.#reverseVocab.get(id);
       if (token) {
-        // Handle byte tokens
-        if (token.match(/^<0x[0-9A-Fa-f]{2}>$/)) {
-          const byteVal = parseInt(token.slice(3, 5), 16);
-          tokens.push(String.fromCharCode(byteVal));
-        } else {
-          tokens.push(token);
-        }
+        tokens.push(token);
       }
     }
 
     // Join and convert ▁ back to spaces
-    const result = tokens.join('').replace(/▁/g, ' ');
+    const result = decodeByteFallbackTokens(tokens).replace(/▁/g, ' ');
     return trim ? result.trim() : result;
   }
 }

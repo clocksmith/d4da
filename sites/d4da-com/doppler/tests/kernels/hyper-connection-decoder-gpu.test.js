@@ -6,9 +6,9 @@ import { acquireBuffer, uploadData, readBuffer, releaseBuffer } from '../../src/
 import { createTensor } from '../../src/gpu/tensor.js';
 import { CommandRecorder } from '../../src/gpu/command-recorder.js';
 import { runMatmul, recordMatmul } from '../../src/gpu/kernels/matmul.js';
-import { resolveQwen4ExpSourceContracts } from '../../src/converter/qwen4-exp-source.js';
-import { resolveHyperConnectionsContract } from '../../src/config/schema/hyper-connection-decoder.schema.js';
-import { resolveNgramEmbeddingContract } from '../../src/config/schema/ngram-embedding.schema.js';
+import { resolveQwen4ExpSourceContracts } from '../../src/formats/qwen4-exp-source-contracts.js';
+import { resolveHyperConnectionsContract } from "../../src/config/schema/execution/hyper-connection-decoder.schema.js";
+import { resolveNgramEmbeddingContract } from "../../src/config/schema/execution/ngram-embedding.schema.js";
 import { NgramTokenHistory } from '../../src/inference/pipelines/text/ngram/ngram-addresses.js';
 import { PleConvState, runPleLayer } from '../../src/inference/pipelines/text/ngram/ple-layer.js';
 import { replicateEmbeddings, runHyperConnectionDecoderLayer, runRootMixer } from '../../src/inference/pipelines/text/hyper-connection/decoder-layer.js';
@@ -29,7 +29,7 @@ const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.
 const fixture = await readJson(`${prep}decoder-composition-reference.json`);
 const flashNext = await readJson(`${prep}source/config.json`);
 const source = resolveQwen4ExpSourceContracts(flashNext);
-const hyper = resolveHyperConnectionsContract(source.hyperConnections, { hiddenSize: 2560 });
+const hyper = { ...resolveHyperConnectionsContract(source.hyperConnections, { hiddenSize: 2560 }), normWeightOffset: true };
 const ngram = resolveNgramEmbeddingContract(source.ngramEmbedding,
   { hiddenSize: 2560, numLayers: 48, vocabSize: 248320, layerTypes: flashNext.text_config.layer_types });
 const T = fixture.tokens.length;

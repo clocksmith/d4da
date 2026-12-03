@@ -6,7 +6,7 @@ import { QsaIndexerCache } from '../indexed-attention/qsa-cache.js';
 import { NgramTokenHistory } from '../ngram/ngram-addresses.js';
 import { NgramTableReader } from '../ngram/ngram-table.js';
 import { PleConvState, runPleLayer } from '../ngram/ple-layer.js';
-import { releaseOrTrack } from '../ops.js';
+import { releaseOrTrack } from "../execution/ops.js";
 
 /** @param {string} message @returns {never} */
 function fail(message) { throw new Error(`[HyperConnectionSession] ${message}`); }
@@ -51,9 +51,13 @@ export class HyperConnectionSession {
       signal.throwIfAborted();
       const device = getDevice();
       if (!device) fail('GPU device is unavailable.');
-      const buffer = acquireBuffer(rows.byteLength, undefined, 'ngram_rows');
+      // Q4_0 rows occupy 18 bytes per 32 values; WebGPU uploads require four-byte alignment.
+      const uploadBytes = Math.ceil(rows.byteLength / 4) * 4;
+      const packedRows = uploadBytes === rows.byteLength ? rows : new Uint8Array(uploadBytes);
+      if (packedRows !== rows) packedRows.set(rows);
+      const buffer = acquireBuffer(uploadBytes, undefined, 'ngram_rows');
       try {
-        device.queue.writeBuffer(buffer, 0, rows);
+        device.queue.writeBuffer(buffer, 0, packedRows);
         const result = await runPleLayer(context.recorder ?? null, { streams, rows: buffer, weights,
           state: layer.conv, ngram: this.ngram, hyper: this.hyper, numTokens: tokens.length, project });
         releaseOrTrack(context.recorder, result.gateInput.buffer);
@@ -78,7 +82,7 @@ export class HyperConnectionSession {
       let query = null;
       try {
         query = await cache.append(context.recorder ?? null, layerIdx, { projection,
-          qNormWeight: weights.qNorm, kNormWeight: weights.kNorm,
+          qNormWeight: weights.qNorm, kNormWeight: weights.kNorm, normWeightOffset: this.hyper.normWeightOffset,
           rope: { cos: context.ropeFreqsCos, sin: context.ropeFreqsSin },
           startPos: context.currentSeqLen, numTokens: input.shape[0] });
         const call = { startPos: context.currentSeqLen, numTokens: input.shape[0] };
@@ -200,7 +204,7 @@ export class HyperConnectionSession {
 /** @type {typeof import('./session.js').createHyperConnectionSession} */
 export async function createHyperConnectionSession(config, loader, capacity, layerRange = null) {
   if (!config.hyperConnections) return null;
-  const hyper = config.hyperConnections;
+  const hyper = { ...config.hyperConnections, normWeightOffset: config.rmsNormWeightOffset };
   if (layerRange !== null && (!Array.isArray(layerRange) || layerRange.length !== 2
     || !layerRange.every(Number.isSafeInteger) || layerRange[0] < 0
     || layerRange[1] < layerRange[0] || layerRange[1] >= config.numLayers)) {

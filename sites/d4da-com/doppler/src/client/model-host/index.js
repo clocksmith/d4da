@@ -6,6 +6,7 @@ import { listQuickstartModels } from '../doppler-registry.js';
 import {
   createDefaultNodeLoadProgressLogger,
   fetchManifestPayloadFromBaseUrl,
+  assertRegistryManifest,
   resolveManifestArtifactSource,
   resolveLoadProgressHandlers,
   resolveModelSource,
@@ -28,14 +29,15 @@ import {
 } from '../../storage/registry.js';
 import { isNodeRuntime } from '../../storage/runtime-env.js';
 import { resolveManifestGpuResidentEmbeddingLimitError } from '../../loader/embedding-limit-preflight.js';
+import { compileExecutionV1 } from '../../inference/pipelines/text/execution/execution-v1.js';
 import { createDopplerLoader } from '../../loader/doppler-loader.js';
 import { getKernelCapabilities, getPlatformConfig, initDevice } from '../../gpu/device.js';
 import { runWithShaderSourceScope } from '../../gpu/kernels/shader-source-scope.js';
 import { createDopplerRun } from '../runtime/composition-root.js';
 import { createCapsuleArtifactBacking } from '../runtime/verified-capsule-artifact-store.js';
 import { createCapsuleProgramAdapter } from '../runtime/capsule-program-adapter.js';
-import { createResidentPartitionSession } from '../../inference/pipelines/text/resident-partition.js';
-import { resolveResidentPartitionAllocation } from '../../inference/pipelines/text/resident-partition-contract.js';
+import { createResidentPartitionSession } from "../../inference/pipelines/text/partitions/resident-partition.js";
+import { resolveResidentPartitionAllocation } from "../../inference/pipelines/text/partitions/resident-partition-contract.js";
 import { createCapsuleArtifactSource } from '../runtime/capsule-artifact-source.js';
 import { resolveProgramLoadRuntimeConfig } from '../../config/initial-execution-identity.js';
 import { normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
@@ -124,7 +126,7 @@ export async function resolvePersistentBrowserLoadSource(
     storageModelId,
     storageBaseUrl,
     (event) => emitPersistentCacheProgress(onProgress, event),
-    { expectedManifestHash, signal }
+    { expectedManifestHash, signal, ...(loadSource.manifestUrl ? { manifestUrl: loadSource.manifestUrl } : {}) }
   );
   return {
     ...loadSource,
@@ -151,7 +153,8 @@ async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onPr
   if (!isNodeRuntime()) {
     return null;
   }
-  const { resolveNodeQuickstartCachedSource } = await import('../runtime/node-quickstart-cache.js');
+  const quickstartCacheUrl = new URL('../runtime/node-quickstart-cache.js', import.meta.url).href;
+  const { resolveNodeQuickstartCachedSource } = await import(/* @vite-ignore */ quickstartCacheUrl);
   return resolveNodeQuickstartCachedSource(resolved, manifestPayload, {
     onProgress,
   });
@@ -256,7 +259,8 @@ export function createDopplerRuntimeService({
         }
         return { text, manifest: resolved.manifest, manifestHash };
       })()
-      : await fetchManifestPayloadFromBaseUrl(resolved.baseUrl, options.signal);
+      : await fetchManifestPayloadFromBaseUrl(resolved.baseUrl, options.signal, resolved.manifestUrl);
+    assertRegistryManifest(resolved, manifestPayload);
     const revocationIdentity = Object.freeze({
       logicalModelId: resolved.logicalModelId,
       modelId: manifestPayload.manifest?.modelId ?? resolved.modelId,
@@ -283,10 +287,24 @@ export function createDopplerRuntimeService({
       }
       : await resolveManifestArtifactSource(resolved, manifestPayload, options.signal);
     const gpu = deviceBinding ?? await acquireHostDeviceBinding(options.signal);
+    // Early validation uses the same compiler as pipeline initialization. Never interpret a raw patch as a kernel authority.
+    const embeddingExecution = options.runtimeConfig?.inference?.executionPatch == null ? null : compileExecutionV1({
+      manifestInference: resolvedArtifactSource.manifest.inference,
+      modelId: resolvedArtifactSource.manifest.modelId,
+      numLayers: resolvedArtifactSource.manifest.architecture?.numLayers,
+      headDim: resolvedArtifactSource.manifest.architecture?.headDim,
+      weightDtype: resolvedArtifactSource.manifest.quantizationInfo?.weights ?? null,
+      capabilities: getKernelCapabilities(), platform: getPlatformConfig(),
+      runtimeSession: options.runtimeConfig.inference.session,
+      runtimeCompute: options.runtimeConfig.inference.compute,
+      kernelPathPolicy: options.runtimeConfig.inference.kernelPathPolicy,
+      executionPatch: options.runtimeConfig.inference.executionPatch,
+    });
     const embeddingLimitError = resolveManifestGpuResidentEmbeddingLimitError(
       resolvedArtifactSource.manifest,
       {
         storageManifest: resolvedArtifactSource.storageManifest,
+        resolvedKernelPaths: embeddingExecution ? [embeddingExecution.runtimeInferencePatch.kernelPath] : [],
         runtimeConfig: options.runtimeConfig,
       }
     );
@@ -364,9 +382,17 @@ export function createDopplerRuntimeService({
     return { pipeline, modelHandle };
   }
 
+  function convenienceKey(resolved) {
+    // A pinned registry ID may resolve its manifest and payload from separate
+    // origins or from an explicit local directory.
+    return resolved.expectedManifestHash
+      ? JSON.stringify([resolved.modelId, resolved.baseUrl, resolved.manifestUrl ?? null, resolved.expectedManifestHash])
+      : resolved.modelId;
+  }
+
   async function getCachedModel(model, options = {}) {
     const resolved = await resolveModelSource(model);
-    const cacheKey = resolved.modelId;
+    const cacheKey = convenienceKey(resolved);
     const cached = convenienceModelCache.get(cacheKey);
     if (cached?.loaded) {
       return cached;
@@ -551,12 +577,13 @@ export function createDopplerRuntimeService({
   };
   doppler.evict = async function evict(model) {
     const resolved = await resolveModelSource(model);
-    const cached = convenienceModelCache.get(resolved.modelId);
+    const key = convenienceKey(resolved);
+    const cached = convenienceModelCache.get(key);
     if (!cached) {
       return false;
     }
     await cached.unload();
-    convenienceModelCache.delete(resolved.modelId);
+    convenienceModelCache.delete(key);
     return true;
   };
   doppler.evictAll = async function evictAll() {
@@ -595,6 +622,7 @@ export function createDopplerRuntimeService({
 
   return {
     doppler,
+    getCachedModel,
     load,
     open,
     openCapsule,

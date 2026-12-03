@@ -1,11 +1,12 @@
 import { createTensor } from '../../../../gpu/tensor.js';
 import { isGpuBufferInstance } from '../../../../gpu/weight-buffer.js';
 import { runRootMixer } from './decoder-layer.js';
-import { createHyperConnectionProjection } from './projection.js';
+import { createHyperConnectionProjection, resolveHyperConnectionMixBranch } from './projection.js';
 
 /** @type {typeof import('./logits-input.js').mixHyperConnectionLogitsInput} */
 export async function mixHyperConnectionLogitsInput(recorder, hidden, numTokens, weights, config) {
-  const hyper = config.hyperConnections;
+  if (typeof config.rmsNormWeightOffset !== 'boolean') throw new Error('[HyperConnection] Explicit norm weight convention required.');
+  const hyper = config.hyperConnections ? { ...config.hyperConnections, normWeightOffset: config.rmsNormWeightOffset } : null;
   const mixer = weights.hyperConnectionMixer;
   if (!hyper || !mixer || weights.finalNorm || !isGpuBufferInstance(hidden)
     || config.activationDtype !== 'f32' || config.activationPrecision) {
@@ -16,5 +17,6 @@ export async function mixHyperConnectionLogitsInput(recorder, hidden, numTokens,
   const project = createHyperConnectionProjection({ recorder, kernelPath: config.kernelPath,
     phase: config.executionPhase, layerIdx: 0 });
   return runRootMixer(recorder, { streams: createTensor(hidden, 'f32', [numTokens, width], 'hc_logits_input'),
-    weights: mixer, hyper, numTokens, project });
+    weights: mixer, hyper, numTokens, project, layerIdx: 0,
+    mixBranch: resolveHyperConnectionMixBranch({ kernelPath: config.kernelPath, phase: config.executionPhase, layerIdx: 0 }) });
 }

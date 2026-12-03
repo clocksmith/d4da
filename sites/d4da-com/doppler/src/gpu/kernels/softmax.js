@@ -1,5 +1,5 @@
 
-import { getKernelCapabilities } from '../device.js';
+import { getKernelCapabilities, getDevice } from '../device.js';
 import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../tensor.js';
 import { unifiedKernelWrapper } from './kernel-execution.js';
@@ -10,7 +10,7 @@ import { dispatchKernel } from './dispatch.js';
 import { trace, isTraceEnabled } from '../../debug/index.js';
 import { getKernelThresholdSnapshot } from '../../config/schema/index.js';
 import { selectRuleValue } from './rule-registry.js';
-import { getDevice } from '../device.js';
+
 import { getKernelConfig } from '../../config/kernel-registry-contract.js';
 
 function selectSoftmaxVariant(innerSize) {
@@ -63,10 +63,10 @@ export async function recordSoftmax(recorder, input, axis, options = {}) {
 
 async function softmaxTopK(target, logits, numTokens, numExperts, topK, options = {}) {
   const device = target?.device ?? getDevice();
-  const {
-    normalize = true,
-    modelType = null,
-  } = options;
+  const { normalize, modelType = null } = options;
+  if (typeof normalize !== 'boolean') {
+    throw new Error(`SoftmaxTopK requires options.normalize from the router's normalizeWeights, got ${String(normalize)}.`);
+  }
   const inputDtype = options.inputDtype;
   const weightsDtype = options.weightsDtype;
 
@@ -100,12 +100,12 @@ async function softmaxTopK(target, logits, numTokens, numExperts, topK, options 
       throw new Error(`SoftmaxTopK fused_logit_rank needs subgroups of at least top-${topK} lanes; got ${minSubgroup}.`);
     }
   }
+  // Every top-k variant declares the expert count its workgroup storage holds.
   const limits = getKernelConfig('topk', variant).variantMetadata;
-  if (limits?.maxExperts != null && (typeof limits.maxExperts !== 'number' || typeof limits.maxTopK !== 'number'
-    || !Number.isSafeInteger(limits.maxExperts) || !Number.isSafeInteger(limits.maxTopK))) {
-    throw new Error(`SoftmaxTopK ${variant} requires declared integer expert and top-k limits.`);
+  if (!Number.isSafeInteger(limits?.maxExperts) || !Number.isSafeInteger(limits?.maxTopK)) {
+    throw new Error(`SoftmaxTopK ${variant} requires declared integer variantMetadata.maxExperts and maxTopK.`);
   }
-  if (limits?.maxExperts != null && (numExperts > limits.maxExperts || topK > limits.maxTopK || topK > numExperts)) {
+  if (numExperts > limits.maxExperts || topK > limits.maxTopK || topK > numExperts) {
     throw new Error(`SoftmaxTopK ${variant} supports at most ${limits.maxExperts} experts and top-${limits.maxTopK}; got experts=${numExperts} topK=${topK}.`);
   }
   const pipeline = await createPipeline('topk', variant);

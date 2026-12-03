@@ -5,6 +5,7 @@ import {
   computeHash,
   getStorageBackendType,
 } from '../storage/shard-manager.js';
+import { isCancellation } from '../storage/download/retry.js';
 import { getExpectedShardHash } from '../formats/rdrr/index.js';
 import { formatBytes } from '../storage/quota.js';
 import { log, trace as debugTrace } from '../debug/index.js';
@@ -15,6 +16,8 @@ export class ShardCache {
   #maxEntries;
   #customLoader = null;
   #customRangeLoader = null;
+  #customRangeIntoLoader = null;
+  #rangeLease = null;
   #customStreamLoader = null;
   #verifyHashes;
   #manifest = null;
@@ -34,6 +37,7 @@ export class ShardCache {
     this.#maxEntries = config.maxEntries;
     this.#customLoader = config.customLoader ?? null;
     this.#customRangeLoader = config.customRangeLoader ?? null;
+    this.#customRangeIntoLoader = config.customRangeIntoLoader ?? null;
     this.#customStreamLoader = config.customStreamLoader ?? null;
 
     // verifyHashes is resolved from three sources in priority order:
@@ -68,6 +72,7 @@ export class ShardCache {
     if (config.customRangeLoader !== undefined) {
       this.#customRangeLoader = config.customRangeLoader;
     }
+    if (config.customRangeIntoLoader !== undefined) this.#customRangeIntoLoader = config.customRangeIntoLoader;
     if (config.customStreamLoader !== undefined) {
       this.#customStreamLoader = config.customStreamLoader;
     }
@@ -92,6 +97,14 @@ export class ShardCache {
 
   setCustomLoader(loader, verify = true, options = {}) {
     this.#customLoader = loader;
+    if (options.loadRangeInto != null && typeof options.loadRangeInto !== 'function') {
+      throw new Error('ShardCache loadRangeInto must be a function or null.');
+    }
+    this.#customRangeIntoLoader = options.loadRangeInto ?? null;
+    if (options.rangeLease != null && typeof options.rangeLease.read !== 'function') {
+      throw new Error('ShardCache rangeLease requires an owned range reader.');
+    }
+    this.#rangeLease = options.rangeLease ?? null;
     if (options.loadRange != null && typeof options.loadRange !== 'function') {
       throw new Error(
         'ShardCache.setCustomLoader: options.loadRange must be a function or null/undefined. ' +
@@ -256,6 +269,27 @@ export class ShardCache {
     );
   }
 
+  get rangeLease() { return this.#rangeLease; }
+
+  get hasCustomRangeIntoLoader() { return typeof this.#customRangeIntoLoader === 'function'; }
+
+  async loadRangeInto(shardIndex, offset, destination, options = {}) {
+    if (!(destination instanceof Uint8Array)) throw new Error('ShardCache readInto requires Uint8Array destination.');
+    const start = this.#toRangeOffset(offset);
+    if (this.#customRangeIntoLoader && !this.#cache.has(shardIndex)) {
+      const started = performance.now();
+      const count = await this.#customRangeIntoLoader(shardIndex, start, destination);
+      if (count !== destination.byteLength) throw new Error(`ShardCache readInto short read: ${count} of ${destination.byteLength}.`);
+      this.#setLastSource('custom', (performance.now() - started) / 1000, 'range', 'custom-range');
+      this.#recordCustomRead(shardIndex, count);
+      return count;
+    }
+    const data = await this.loadRange(shardIndex, start, destination.byteLength, options);
+    if (data.byteLength < destination.byteLength) throw new Error('ShardCache readInto fallback returned a short range.');
+    destination.set(new Uint8Array(data, 0, destination.byteLength));
+    return destination.byteLength;
+  }
+
   async loadRange(shardIndex, offset = 0, length = null, options = {}) {
     const start = this.#toRangeOffset(offset);
     const want = length == null ? null : this.#toRangeOffset(length);
@@ -296,7 +330,7 @@ export class ShardCache {
             elapsed,
             'range',
             'backend-range',
-            'custom_range_not_supported'
+            'custom-range-not-supported'
           );
           return data;
         }
@@ -312,8 +346,8 @@ export class ShardCache {
       const view = new Uint8Array(full);
       const end = want == null ? view.length : Math.min(view.length, start + want);
       const fallbackTag = this.#customRangeLoader
-        ? 'custom_range_not_supported'
-        : 'custom_range_unavailable';
+        ? 'custom-range-not-supported'
+        : 'custom-range-unavailable';
       this.#setLastSource('custom', this.lastSource?.elapsed ?? 0, 'range', 'custom-loader-slice', fallbackTag);
       return view.slice(start, end).buffer;
     }
@@ -368,11 +402,12 @@ export class ShardCache {
           }
         }
       } catch (error) {
+        if (isCancellation(error)) throw error;
         const unsupported = this.#isUnsupportedRangeOrStream(error);
         if (!this.#customRangeLoader || (!unsupported && produced <= 0)) {
           throw error;
         }
-        const fallbackReason = unsupported ? 'custom_stream_not_supported' : 'custom_stream_interrupted';
+        const fallbackReason = unsupported ? 'custom-stream-not-supported' : 'custom-stream-interrupted';
         let resumed = 0;
         let emptyRetries = 0;
         while (true) {
@@ -412,7 +447,7 @@ export class ShardCache {
           elapsed,
           'stream',
           'custom-range-fallback',
-          `${fallbackReason}${resumed > 0 ? '_resume' : ''}`
+          `${fallbackReason}${resumed > 0 ? '-resume' : ''}`
         );
         return;
       }
@@ -457,7 +492,7 @@ export class ShardCache {
           elapsed,
           'stream',
           'custom-range-fallback',
-          'custom_stream_partial_resume'
+          'custom-stream-partial-resume'
         );
         return;
       }
@@ -508,7 +543,7 @@ export class ShardCache {
         (performance.now() - rangeStart) / 1000,
         'stream',
         'custom-range',
-        partialRetryUsed ? 'custom_range_partial_retry' : 'none'
+        partialRetryUsed ? 'custom-range-partial-retry' : 'none'
       );
       return;
     }

@@ -1,9 +1,11 @@
+import { assertCanonicalModelId, assertModelIdDescribesFormat } from './model-naming.js';
 import {
   EXECUTION_V1_SCHEMA_ID,
   expandExecutionV1,
 } from '../config/schema/index.js';
 import { validateRequiredInferenceFields } from '../inference/pipelines/text/config.js';
 import {
+  buildModelNameSuffix,
   buildQuantizationInfo,
   normalizeQuantTag,
   resolveManifestQuantization,
@@ -12,6 +14,11 @@ import {
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { resolveManifestMoEConfig, sanitizeModelId } from './core.js';
 import { assertConvertedLinearNormGateActivation } from './linear-norm-gate.js';
+import {
+  assertSupportedInkling2LoopConversion,
+  resolveInkling2LoopSchedule,
+  validateInkling2SourceHeader,
+} from "./inkling2-loop-source.js";
 import { assertConvertedQwen4ExpContracts } from './qwen4-exp-source.js';
 import { resolveTensorRole } from '../formats/rdrr/index.js';
 import { selectRuleValue } from '../rules/rule-registry.js';
@@ -163,6 +170,20 @@ function resolveConversionPlanV1(options) {
   // Validate the execution graph expands correctly (fail fast on bad tuples/kernels)
   expandExecutionV1(execution);
 
+  // For Inkling 2 fixed-loop sources, verify complete 822-tensor source header integrity before weight I/O.
+  if (resolveInkling2LoopSchedule(rawConfig) && tensors.length > 0) {
+    const headerTensors = {};
+    for (const tensor of tensors) {
+      if (tensor && typeof tensor.name === 'string') {
+        headerTensors[tensor.name] = {
+          dtype: String(tensor.dtype ?? ''),
+          shape: Array.isArray(tensor.shape) ? tensor.shape : [],
+        };
+      }
+    }
+    validateInkling2SourceHeader(rawConfig, headerTensors);
+  }
+
   const modelId = converterConfig?.output?.modelBaseId ?? rawConfig?.model_id ?? 'unknown';
   validateV1InferenceFields(inference, modelId);
   assertConvertedLinearNormGateActivation(inference, rawConfig, modelId, options?.establishedLinearNormGateActivation ?? null);
@@ -240,6 +261,8 @@ function resolveConversionPlanV1(options) {
     indexedAttention: inference.indexedAttention ?? null,
     ngramEmbedding: inference.ngramEmbedding ?? null,
     pipeline: inference.pipeline ?? null,
+    executionSchedule: inference.executionSchedule ?? null,
+    loopArchitecture: inference.loopArchitecture ?? null,
     session,
     execution,
   };
@@ -258,6 +281,7 @@ function resolveConversionPlanV1(options) {
 
 
 export function resolveConversionPlan(options) {
+  assertSupportedInkling2LoopConversion(options?.rawConfig, options?.converterConfig ?? null);
   const converterConfig = options?.converterConfig;
   if (converterConfig == null) {
     throw new Error(
@@ -286,9 +310,22 @@ export function resolveConvertedModelId(options) {
   const quantizationInfo = options?.quantizationInfo ?? null;
   const fallbackModelId = options?.fallbackModelId ?? null;
   const sanitizeOnly = options?.sanitizeOnly === true;
+  // Names are lowercase letters, digits and hyphens. A new ID that breaks the rule is refused here, on every
+  // path, before it is written into a manifest and becomes part of an identity. Where the model's format is
+  // known the name must also end with the suffix that format generates; only a direct-source runtime label,
+  // which names no published identity, is excused from that.
+  const nameSuffix = sanitizeOnly || options?.runtimeLabel === true ? '' : buildModelNameSuffix(quantizationInfo);
+  const accept = (modelId) => {
+    if (modelId === null) return null;
+    assertCanonicalModelId(modelId, 'Converted model ID');
+    if (nameSuffix) {
+      assertModelIdDescribesFormat(modelId, nameSuffix, 'Converted model ID');
+    }
+    return modelId;
+  };
 
   if (explicitModelId) {
-    return sanitizeModelId(explicitModelId);
+    return accept(sanitizeModelId(explicitModelId));
   }
 
   const baseModelId = (
@@ -307,7 +344,7 @@ export function resolveConvertedModelId(options) {
     : (
       hasExplicitBaseModelId
         ? baseModelId
-        : resolveModelId(baseModelId, detectedModelId ?? baseModelId, quantizationInfo?.variantTag)
+        : resolveModelId(baseModelId, detectedModelId ?? baseModelId, quantizationInfo?.variantTag, nameSuffix || undefined)
     );
-  return sanitizeModelId(resolved);
+  return accept(sanitizeModelId(resolved));
 }

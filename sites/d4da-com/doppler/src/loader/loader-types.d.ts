@@ -225,6 +225,8 @@ export interface ShardLoadOptions {
 export interface CustomShardLoaderOptions {
   verify?: boolean;
   loadShardRange?: CustomShardRangeLoader;
+  loadShardRangeInto?: CustomShardRangeIntoLoader | null;
+  rangeLease?: import('../storage/verified-piece-gather.js').VerifiedRangeLeasePort | null;
   streamShardRange?: CustomShardStreamLoader;
   loadAuxiliaryFile?: CustomAuxiliaryFileLoader | null;
 }
@@ -239,6 +241,9 @@ export type CustomShardLoader = (
 /**
  * Custom shard range loader function
  */
+/** Fill caller-owned bytes; do not retain or mutate the view after resolution. */
+export type CustomShardRangeIntoLoader = (shardIndex: number, offset: number, destination: Uint8Array) => Promise<number>;
+
 export type CustomShardRangeLoader = (
   shardIndex: number,
   offset: number,
@@ -292,7 +297,7 @@ export interface KernelCapabilities {
  * Q4K loading configuration.
  */
 export interface Q4KConfig {
-  representationPaths?: import('../config/schema/kernel-path.schema.js').KernelPathSchema[];
+  representationPaths?: import("../config/schema/execution/kernel-path.schema.js").KernelPathSchema[];
   /** Use fused Q4K matmul kernels (keeps raw quantized weights) */
   useFusedQ4K: boolean;
   /** Q4K layout: 'row' = fused kernel (fast), 'col' = dequant fallback */
@@ -343,12 +348,12 @@ export interface ShardSourceInfo {
     | 'backend-stream';
   fallback?:
     | 'none'
-    | 'custom_range_unavailable'
-    | 'custom_range_not_supported'
-    | 'custom_stream_not_supported'
-    | 'custom_stream_not_supported_resume'
-    | 'custom_stream_interrupted'
-    | 'custom_stream_interrupted_resume'
-    | 'custom_stream_partial_resume'
-    | 'custom_range_partial_retry';
+    | 'custom-range-unavailable'
+    | 'custom-range-not-supported'
+    | 'custom-stream-not-supported'
+    | 'custom-stream-not-supported-resume'
+    | 'custom-stream-interrupted'
+    | 'custom-stream-interrupted-resume'
+    | 'custom-stream-partial-resume'
+    | 'custom-range-partial-retry';
 }

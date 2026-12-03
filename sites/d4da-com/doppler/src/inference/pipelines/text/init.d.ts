@@ -40,12 +40,13 @@ import type {
   SpeculativeConfigSchema,
   KernelPathSchema,
 } from '../../../config/schema/index.js';
-import type { LoaderDebugConfigSchema } from '../../../config/schema/debug.schema.js';
+import type { LoaderDebugConfigSchema } from "../../../config/schema/runtime/debug.schema.js";
 import type { KernelPathSource } from '../../../config/kernel-path-loader.js';
-import type { ExecutionV1PerLayerInputsSessionSchema } from '../../../config/schema/execution-v1.schema.js';
+import type { ExecutionV1PerLayerInputsSessionSchema } from "../../../config/schema/execution/execution-v1.schema.js";
 import type { DopplerLoader } from '../../../loader/doppler-loader.js';
 
 export interface PipelineStorageContext {
+  rangeLease?: import('../../../storage/verified-piece-gather.js').VerifiedRangeLeasePort;
   preflight?: () => Promise<void>;
   loadShard?: (index: number) => Promise<ArrayBuffer | Uint8Array>;
   loadShardRange?: (
@@ -53,6 +54,7 @@ export interface PipelineStorageContext {
     offset: number,
     length?: number | null
   ) => Promise<ArrayBuffer | Uint8Array>;
+  loadShardRangeInto?: ((index: number, offset: number, destination: Uint8Array) => Promise<number>) | null;
   streamShardRange?: (
     index: number,
     offset?: number,
@@ -184,7 +186,7 @@ export interface KVCacheConfig {
   headDim: number;
   maxSeqLen: number;
   useGPU: boolean;
-  layout: 'contiguous' | 'contiguous_quantized' | 'paged' | 'tiered' | 'bdpa';
+  layout: 'contiguous' | 'contiguous-quantized' | 'paged' | 'tiered' | 'bdpa';
   kvDtype: 'f16' | 'f32';
   pageSize?: number;
   slidingWindow?: number;

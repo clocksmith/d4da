@@ -26,17 +26,17 @@ Invoke qualified models while preserving execution identity.
 
 - Requests honor artifact/execution identities, pins, and authorized alternatives.
 - Declared hosts preserve facade parity. Exports use Capsule names; former Pack names/subpaths are not aliases.
-- `createDopplerRun` retains the runtime names as aliases; `doppler-gpu/runtime` aliases the root.
+- `createDopplerRun` retains the runtime names as aliases; `dopplerx/runtime` aliases the root.
 - Execution consumes verified bytes, never unverified refetches, and reports selected-plan/artifact-closure evidence.
 - V3 receipts distinguish managed eligibility from retained use. Verified denials advance durable checkpoints; unauthenticated histories cannot.
-- `doppler-gpu/host` composes existing ports without choosing trust, upgrades, or bypassing checks.
+- `dopplerx/host` composes existing ports without choosing trust, upgrades, or bypassing checks.
 - Existing observers emit throttled bytes and immediate acquisition/hash/verification/preparation transitions; verified completion requires size/digest success, reuse is honest.
 - Progress preserves private ownership, host-task yielding, cancellation, and verification; it never authorizes execution.
 
 ## Acceptance
 
 - Client contract, provider, and root-facade tests pass.
-- [Local-search progress acceptance](../../GOALS.md#next-product-increment-copy-and-run-local-search) requires corruption, reuse, cancellation, and responsive-task tests; requirements are not completion claims.
+- [Standalone adoption acceptance](../../GOALS.md#standalone-adoption-acceptance) requires corruption, reuse, cancellation, and responsive-task tests; requirements are not completion claims.
 - Evidence: [client tests](../../tests/client).
 
 ## Non-goals

@@ -1,14 +1,16 @@
+import { createArtifactRangeLoaders } from './artifact-range-loaders.js';
 import { createNodeFileAccess } from './node-file-access.js';
 import {
   DIRECT_SOURCE_RUNTIME_MODE,
 } from '../formats/source-runtime.js';
 import { createSourceStorageContext } from './source-storage-context.js';
 import { computeHash, createStreamingHasher } from './shard-manager.js';
+import { bytesToHex } from './shards/integrity.js';
 import { createOpfsStore } from './backends/opfs-store.js';
 import { normalizeModelId } from './normalize-model-id.js';
-import { isNodeRuntime } from '../storage/runtime-env.js';
+import { isNodeRuntime, importNodeModule } from '../storage/runtime-env.js';
 import { toArrayBuffer } from '../formats/array-buffer.js';
-import { resolveShardVerificationBufferBytes } from '../config/schema/loading.schema.js';
+import { resolveShardVerificationBufferBytes } from "../config/schema/runtime/loading.schema.js";
 
 export const ARTIFACT_FORMAT_RDRR = 'rdrr';
 export const ARTIFACT_FORMAT_DIRECT_SOURCE = 'direct-source';
@@ -59,12 +61,6 @@ function normalizeOptionalPositiveInteger(value, fallback = 0) {
 
 function toUint8Chunk(value, label) {
   return value instanceof Uint8Array ? value : new Uint8Array(toArrayBuffer(value, label));
-}
-
-function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map((value) => value.toString(16).padStart(2, '0'))
-    .join('');
 }
 
 function createHttpArtifactFetchError(error, url, offset = null, length = null) {
@@ -173,6 +169,7 @@ function createPathBackedStorageContext(options) {
   if (typeof readRange !== 'function') {
     throw new Error('artifact storage context: readRange(path, offset, length) is required.');
   }
+  const readInto = typeof options?.readInto === 'function' ? options.readInto : null;
 
   const streamRange = typeof options?.streamRange === 'function'
     ? options.streamRange
@@ -296,23 +293,9 @@ function createPathBackedStorageContext(options) {
     await task;
   }
 
-  const loadShardRange = async (index, offset = 0, length = null) => {
-    const descriptor = shardSources[index];
-    if (!descriptor) {
-      throw new Error(`Artifact shard index out of bounds: ${index}`);
-    }
-    const start = normalizePositiveInteger(offset, `artifact shard offset (${index})`);
-    const maxLength = Math.max(0, descriptor.size - start);
-    const requested = length == null
-      ? maxLength
-      : Math.min(maxLength, normalizePositiveInteger(length, `artifact shard length (${index})`));
-    if (requested <= 0) {
-      return new ArrayBuffer(0);
-    }
-    await ensureVerifiedSource(descriptor.path);
-    const payload = await readRange(descriptor.path, start, requested);
-    return toArrayBuffer(payload, `readRange(${descriptor.path})`);
-  };
+  const { loadShardRange, loadShardRangeInto } = createArtifactRangeLoaders({
+    shardSources, readRange, readInto, ensureVerifiedSource
+  });
 
   const loadShard = async (index) => {
     const descriptor = shardSources[index];
@@ -417,6 +400,7 @@ function createPathBackedStorageContext(options) {
     preflight,
     loadShard,
     loadShardRange,
+    loadShardRangeInto,
     streamShardRange,
     loadTokenizerJson: readText && tokenizerJsonPath
       ? async () => {
@@ -492,6 +476,7 @@ export function createArtifactStorageContext(options = {}) {
   return createPathBackedStorageContext({
     shardSources: buildRDRRShardSources(manifest),
     readRange: options.readRange,
+    readInto: options.readInto,
     streamRange: options.streamRange,
     readText: options.readText,
     readBinary: options.readBinary,
@@ -573,7 +558,7 @@ async function resolveArtifactFileReference(root, relativePath) {
     return new URL(normalizedPath, `${root}/`);
   }
   if (isNodeFilesystemPathBaseUrl(root)) {
-    const path = await import('node:path');
+    const path = await importNodeModule('node:path');
     return path.join(root, normalizedPath);
   }
   throw new Error(`Unsupported local artifact root "${root}".`);
@@ -610,7 +595,7 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
         return;
       }
       const fileRef = await resolveArtifactFileReference(root, relativePath);
-      const { createReadStream } = await import('node:fs');
+      const { createReadStream } = await importNodeModule('node:fs');
       const fileSize = await fileAccess.getSize(fileRef);
       const start = Math.max(0, Math.floor(offset));
       const end = Math.min(fileSize, start + Math.floor(length));
@@ -632,12 +617,12 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
     };
     const readText = async (relativePath) => {
       const fileRef = await resolveArtifactFileReference(root, relativePath);
-      const fs = await import('node:fs/promises');
+      const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef, 'utf8');
     };
     const readBinary = async (relativePath) => {
       const fileRef = await resolveArtifactFileReference(root, relativePath);
-      const fs = await import('node:fs/promises');
+      const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef);
     };
 

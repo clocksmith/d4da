@@ -1,4 +1,55 @@
-export const ERROR_CODES = {
+/** Shared local error identity; domain subclasses retain their names, codes and details. */
+export class DopplerErrorBase extends Error {
+  /** @param {string} message @param {ErrorOptions & { code?: string }} [options] */
+  constructor(message, options) {
+    super(message, options);
+    if (options?.code !== undefined) this.code = options.code;
+  }
+}
+
+/** @type {typeof import('./doppler-error.js').createAbortError} */
+export function createAbortError(message = 'operation aborted') {
+  const error = new Error(message);
+  error.name = 'AbortError';
+  return error;
+}
+
+/** @type {typeof import('./doppler-error.js').isAbortError} */
+export function isAbortError(error) {
+  if (!error || typeof error !== 'object') return false;
+  const { name, code } = /** @type {{ name?: unknown, code?: unknown }} */ (error);
+  return name === 'AbortError' || code === 'ABORT_ERR' || code === 20;
+}
+
+// The one test for "the caller stopped this". Callers that see it must not fall back, retry,
+// or record a failure. A caller's deadline or custom reason is recognized through its signal;
+// a timeout raised by a deeper owner is an ordinary failure that may be retried.
+/** @type {typeof import('./doppler-error.js').isCancellation} */
+export function isCancellation(error, signal) {
+  return signal?.aborted === true || isAbortError(error);
+}
+
+// Retry backoff that ends when the caller cancels, instead of sleeping through it.
+/** @type {typeof import('./doppler-error.js').waitUnlessAborted} */
+export function waitUnlessAborted(delayMs, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, delayMs);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+export const ERROR_CODES = Object.freeze({
   CONFIG_INVALID: 'DOPPLER_CONFIG_INVALID',
   GPU_UNAVAILABLE: 'DOPPLER_GPU_UNAVAILABLE',
   GPU_DEVICE_FAILED: 'DOPPLER_GPU_DEVICE_FAILED',
@@ -39,7 +90,7 @@ export const ERROR_CODES = {
   COLLECTIVE_PAYLOAD_INVALID: 'DOPPLER_COLLECTIVE_PAYLOAD_INVALID',
   COLLECTIVE_INTEGRITY_MISMATCH: 'DOPPLER_COLLECTIVE_INTEGRITY_MISMATCH',
   DISTRIBUTED_STAGE_UNRECOVERABLE: 'DOPPLER_DISTRIBUTED_STAGE_UNRECOVERABLE',
-};
+});
 
 // Validate that all error code values are unique at module init time.
 // Duplicate values would cause ambiguous error identification.
@@ -51,11 +102,10 @@ for (const [key, value] of Object.entries(ERROR_CODES)) {
   seenCodeValues.add(value);
 }
 
+/** @type {typeof import('./doppler-error.js').createDopplerError} */
 export function createDopplerError(code, message, options) {
   if (!seenCodeValues.has(code)) {
     throw new Error(`DopplerError: unknown error code "${code}". Register it in ERROR_CODES first.`);
   }
-  const error = new Error(`[${code}] ${message}`, options);
-  error.code = code;
-  return error;
+  return Object.assign(new DopplerErrorBase(`[${code}] ${message}`, options), { code });
 }

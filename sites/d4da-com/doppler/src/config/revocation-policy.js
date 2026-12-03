@@ -1,5 +1,6 @@
+import { DopplerErrorBase } from '../errors/doppler-error.js';
 import { isPlainObject } from '../formats/plain-object.js';
-import { loadJson } from '../formats/load-json.js';
+import rawRevocationRegistry from './revocation-registry.json' with { type: 'json' };
 
 const TARGET_FIELDS = [
   'logicalModelIds',
@@ -138,7 +139,7 @@ function normalizeRevocation(value, index) {
   };
 }
 
-class DopplerRevocationError extends Error {
+class DopplerRevocationError extends DopplerErrorBase {
   constructor(revocation, matches) {
     const hasReplacement = TARGET_FIELDS.some((field) => revocation.replacements[field].length > 0);
     super(
@@ -164,7 +165,10 @@ export function validateRevocationRegistry(value) {
     'trust',
     'revocations',
   ], REGISTRY);
-  if (value.$schema !== 'schema/revocation-registry.schema.json') {
+  if (
+    value.$schema !== 'schema/runtime/revocation-registry.schema.json'
+    && value.$schema !== 'schema/revocation-registry.schema.json'
+  ) {
     throw new Error(`${REGISTRY} $schema is not recognized.`);
   }
   if (value.schemaVersion !== 1) throw new Error(`${REGISTRY} schemaVersion must be 1.`);
@@ -190,17 +194,15 @@ export function validateRevocationRegistry(value) {
 }
 
 export async function loadRevocationRegistry() {
-  registryPromise ??= loadJson(
-    './revocation-registry.json',
-    import.meta.url,
-    'Cannot load Doppler revocations'
-  ).then(validateRevocationRegistry).then((registry) => {
-    if (registry.trust.distribution !== 'bundled-package') {
-      throw new Error('The package revocation registry must use bundled-package trust.');
-    }
-    bundledRegistryValue = registry;
-    return registry;
-  });
+  registryPromise ??= Promise.resolve(rawRevocationRegistry)
+    .then(validateRevocationRegistry)
+    .then((registry) => {
+      if (registry.trust.distribution !== 'bundled-package') {
+        throw new Error('The package revocation registry must use bundled-package trust.');
+      }
+      bundledRegistryValue = registry;
+      return registry;
+    });
   return registryPromise;
 }
 

@@ -1,18 +1,22 @@
-import { ERROR_CODES } from '../errors/doppler-error.js';
+import { ERROR_CODES, isAbortError } from '../errors/doppler-error.js';
+import { canonicalizeLegacyEnumValue } from '../config/legacy-enum-values.js';
 
 // Canonical fine-grained failure class vocabulary. Single taxonomy shared
 // between the classifier, the receipt, and the policy fallbackOn list.
-// Standardized across governed diagnose routing and error receipts.
+// Standardized across governed diagnose routing and error receipts. Values
+// are kebab-case; snake_case spellings from before the rename are read through
+// normalizeFailureClass (for example in a policy fallbackOn list).
 export const FAILURE_CLASSES = Object.freeze({
-  GPU_DEVICE_LOST: 'gpu_device_lost',
-  GPU_OOM: 'gpu_oom',
-  GPU_TIMEOUT: 'gpu_timeout',
-  GPU_UNSUPPORTED: 'gpu_unsupported',
-  GPU_UNAVAILABLE: 'gpu_unavailable',
-  MODEL_LOAD_FAILED: 'model_load_failed',
-  POLICY_DENIED: 'policy_denied',
-  RUNTIME_INTERNAL: 'runtime_internal',
-  FALLBACK_FAILED: 'fallback_failed',
+  CANCELLED: 'cancelled',
+  GPU_DEVICE_LOST: 'gpu-device-lost',
+  GPU_OOM: 'gpu-oom',
+  GPU_TIMEOUT: 'gpu-timeout',
+  GPU_UNSUPPORTED: 'gpu-unsupported',
+  GPU_UNAVAILABLE: 'gpu-unavailable',
+  MODEL_LOAD_FAILED: 'model-load-failed',
+  POLICY_DENIED: 'policy-denied',
+  RUNTIME_INTERNAL: 'runtime-internal',
+  FALLBACK_FAILED: 'fallback-failed',
   UNKNOWN: 'unknown',
 });
 
@@ -31,6 +35,23 @@ const ERROR_CODE_TO_CLASS = {
   [ERROR_CODES.PROVIDER_FALLBACK_FAILED]: FAILURE_CLASSES.FALLBACK_FAILED,
   [ERROR_CODES.PROVIDER_FALLBACK_NOT_CONFIGURED]: FAILURE_CLASSES.FALLBACK_FAILED,
   [ERROR_CODES.PROVIDER_NETWORK_FAILED]: FAILURE_CLASSES.FALLBACK_FAILED,
+  // device-budget.js keeps this bare code for refused allocations.
+  RESOURCE_EXHAUSTED: FAILURE_CLASSES.GPU_OOM,
+  COMMAND_DEVICE_LOST: FAILURE_CLASSES.GPU_DEVICE_LOST,
+  [ERROR_CODES.RESIDENT_PREPARATION_TIMEOUT]: FAILURE_CLASSES.GPU_TIMEOUT,
+  // Peer delivery serves model shards: its timeouts are not GPU timeouts.
+  [ERROR_CODES.DISTRIBUTION_P2P_CONTRACT_UNSUPPORTED]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_UNCONFIGURED]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_UNAVAILABLE]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_TIMEOUT]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_INTEGRITY_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_INTERNAL]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_PAYLOAD_INVALID]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_POLICY_DENIED]: FAILURE_CLASSES.POLICY_DENIED,
+  [ERROR_CODES.DISTRIBUTION_P2P_TRANSPORT_ABORTED]: FAILURE_CLASSES.CANCELLED,
+  [ERROR_CODES.DISTRIBUTION_SHARD_HASH_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_SHARD_SIZE_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
+  [ERROR_CODES.DISTRIBUTION_SHARD_MANIFEST_VERSION_SET_MISMATCH]: FAILURE_CLASSES.MODEL_LOAD_FAILED,
 };
 
 // Regex fallback for thrown errors that do not carry a Doppler error code.
@@ -44,6 +65,10 @@ const MESSAGE_PATTERNS = [
   { pattern: /manifest|shard|load.*model|failed to fetch/i, cls: FAILURE_CLASSES.MODEL_LOAD_FAILED, code: ERROR_CODES.LOADER_MANIFEST_INVALID },
   { pattern: /policy.?denied|not permitted/i, cls: FAILURE_CLASSES.POLICY_DENIED, code: ERROR_CODES.PROVIDER_POLICY_DENIED },
 ];
+
+export function normalizeFailureClass(value) {
+  return canonicalizeLegacyEnumValue(value);
+}
 
 function classifyFromCode(errorCode) {
   if (!errorCode) return null;
@@ -73,7 +98,7 @@ function inferSurface(message, providedSurface) {
   if (providedSurface) return providedSurface;
   const lower = message.toLowerCase();
   if (lower.includes('webgpu') || lower.includes('gpu') || lower.includes('adapter')) return 'webgpu';
-  if (lower.includes('openai') || lower.includes('fallback') || lower.includes('fetch')) return 'openai_compat';
+  if (lower.includes('openai') || lower.includes('fallback') || lower.includes('fetch')) return 'openai-compat';
   return 'unknown';
 }
 
@@ -81,7 +106,8 @@ export function classifyProviderFailure(error, context = {}) {
   const message = error instanceof Error ? error.message : String(error);
   const errorCode = error && typeof error === 'object' && typeof error.code === 'string' ? error.code : null;
 
-  const codeClass = classifyFromCode(errorCode);
+  // An abort's message is the caller's text and says nothing about the failure.
+  const codeClass = isAbortError(error) ? FAILURE_CLASSES.CANCELLED : classifyFromCode(errorCode);
   let failureClass = codeClass;
   let failureCode = errorCode || ERROR_CODES.PROVIDER_LOCAL_FAILED;
 

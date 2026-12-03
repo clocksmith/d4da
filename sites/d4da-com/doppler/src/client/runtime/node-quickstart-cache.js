@@ -2,7 +2,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { getManifestUrl } from '../../formats/rdrr/index.js';
 import { createStreamingHasher } from '../../storage/shard-manager.js';
 import { isNodeRuntime } from '../../storage/runtime-env.js';
 
@@ -299,12 +298,11 @@ export async function resolveNodeQuickstartCachedSource(resolved, manifestPayloa
     return null;
   }
   const baseUrl = normalizeText(resolved?.baseUrl);
-  if (!baseUrl) {
+  if (!baseUrl || baseUrl.startsWith('file://')) {
     return null;
   }
   const manifest = manifestPayload?.manifest;
-  const manifestText = normalizeText(manifestPayload?.text)
-    || JSON.stringify(manifest);
+  const manifestText = manifestPayload?.text ?? JSON.stringify(manifest);
   if (!manifest || typeof manifest !== 'object') {
     return null;
   }

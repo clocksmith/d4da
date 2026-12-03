@@ -18,11 +18,11 @@ import {
   CAPSULE_V2_PROGRAM_SCHEMA_ID,
   buildCapsuleV2,
   signCapsuleV2,
-} from '../config/capsule-v2.js';
+} from "../config/capsule/capsule-v2.js";
 import { sha256Hex } from '../formats/sha256.js';
 import { buildQualificationRecords, promoteQualifiedModelIRV2, normalizeQualificationEvidence } from './forge-qualification.js';
 import { resolveCapsuleEmbeddingContract } from '../config/embedding-contract.js';
-import { assertPairedLinearMechanismClosure, assertPairedQKNormClosure } from '../inference/pipelines/text/paired-execution.js';
+import { assertPairedLinearMechanismClosure, assertPairedQKNormClosure } from "../inference/pipelines/text/execution/paired-execution.js";
 import { evaluateForgeCandidates } from './forge-candidate-evaluation.js';
 
 export const RIG_PIPELINE_VERSION = '2.0.0';
@@ -53,7 +53,7 @@ function artifactId(role, artifactPath, hash) {
 
 function resolveLayerType(layerIndex, layerPattern) {
   if (layerPattern.type === 'uniform') return 'global-attention';
-  if (layerPattern.type === 'every_n') {
+  if (layerPattern.type === 'every-n') {
     const period = requirePositiveInteger(layerPattern.period, 'manifest.inference.layerPattern.period');
     if (!Number.isInteger(layerPattern.offset) || layerPattern.offset < 0 || layerPattern.offset >= period) {
       throw new Error('Rig requires manifest.inference.layerPattern.offset within the declared period.');

@@ -3,7 +3,7 @@ import { applyPipelineContexts, restorePipelineContexts } from '../context.js';
 import { createInitializedPipeline } from '../factory.js';
 import { registerPipeline } from '../registry.js';
 import { InferencePipeline } from '../text/pipeline.js';
-import { initTokenizerFromManifest } from '../text/model-load.js';
+import { initTokenizerFromManifest } from "../text/loading/model-load.js";
 import { parseDiffusionGemmaConfig } from './config.js';
 import { createSeededRandom, denoiseCanvas, denoiseCanvasWithStatsProvider } from './sampling.js';
 
@@ -256,7 +256,7 @@ export class DiffusionGemmaPipeline {
     let prefillTimeMs = 0;
     let decodeTimeMs = 0;
     let prefillTokens = 0;
-    let stopReason = 'max_new_tokens';
+    let stopReason = 'max-new-tokens';
     let stopTokenId = null;
     if (useInternalCore) {
       const prefillStart = performance.now();

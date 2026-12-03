@@ -7,16 +7,17 @@ import type {
   TrainingWorkloadCapsule,
 } from './experimental/training/workloads.js';
 
+export type { TabGPTConfig, TabGPTTrainer } from './experimental/training/trainer.js';
 export { AutogradTape, OpType } from './experimental/training/autograd.js';
 export { buildAttentionSoftmaxCache } from './experimental/training/attention-backward.js';
 export { recordAttentionForward } from './experimental/training/attention-forward.js';
 export { LoraAdapter } from './experimental/training/lora.js';
 export { AdamOptimizer } from './experimental/training/optimizer.js';
-export { trainStep } from './experimental/training/trainer.js';
+export { trainStep, createTabGPTTrainer } from './experimental/training/trainer.js';
 export { crossEntropyLoss } from './experimental/training/loss.js';
 export { clipGradients } from './experimental/training/clip.js';
 export { exportLoRAAdapter, serializeLoRASafetensors } from './experimental/training/export.js';
-export { loadLoRAFromManifest } from './experimental/adapters/lora-loader.js';
+export { loadLoRAFromManifest, parseLoRATensorName } from './experimental/adapters/lora-loader.js';
 export type { LoRAManifest, LoRALoadOptions } from './experimental/adapters/lora-loader.js';
 export { DynamicLossScaler, detectOverflow } from './experimental/training/loss-scaling.js';
 export { TrainingRunner, runTraining } from './experimental/training/runner.js';
@@ -63,7 +64,7 @@ export type {
   TrainingWorkloadCapsule,
 } from './experimental/training/workloads.js';
 
-export type TrainingBackend = 'webgpu_native' | 'external';
+export type TrainingBackend = 'webgpu-native' | 'external';
 
 export interface TrainingBackendCapability {
   id: TrainingBackend;
@@ -73,7 +74,7 @@ export interface TrainingBackendCapability {
 
 export interface TrainingCapabilities {
   schemaVersion: 1;
-  scope: 'completion_masked_sft_lora';
+  scope: 'completion-masked-sft-lora';
   supported: boolean;
   operatorSurfaces: readonly ['browser', 'node', 'bun'];
   runnerKey: string;
@@ -87,7 +88,7 @@ export interface TrainingCapabilities {
   }>;
   adapterExport: Readonly<{
     format: 'safetensors';
-    manifest: 'rdrr_lora_adapter';
+    manifest: 'rdrr-lora-adapter';
     runtimeLoadable: true;
   }>;
   compatibility: ReturnType<typeof import('./experimental/training/lora-pipeline.js').getLoraRunnerCompatibility>;

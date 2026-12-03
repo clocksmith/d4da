@@ -1,7 +1,7 @@
 import { readBuffer } from '../../memory/buffer-pool.js';
 import { isPlainObject } from '../../formats/plain-object.js';
 import { sha256BytesHex } from '../../formats/sha256.js';
-import { resolvePromptInput } from '../../inference/pipelines/text/generator/prompt-input.js';
+import { resolvePromptInput } from "../../inference/pipelines/text/generator/request/prompt-input.js";
 import { isStructuredPromptInput } from './text-input.js';
 
 const EMBEDDING_PREVIEW_LENGTH = 16;
@@ -579,6 +579,14 @@ export function buildGenerationPhaseFromStats(pipeline, durationMs, tokenCount) 
   if (Number.isFinite(stats.singleTokenReadbackCleanupMs)) gpu.singleTokenReadbackCleanupMs = stats.singleTokenReadbackCleanupMs;
   if (Number.isFinite(stats.singleTokenReadbackCopyMs)) gpu.singleTokenReadbackCopyMs = stats.singleTokenReadbackCopyMs;
   if (Number.isFinite(stats.singleTokenOrchestrationMs)) gpu.singleTokenOrchestrationMs = stats.singleTokenOrchestrationMs;
+  if (Number.isFinite(stats.singleTokenLogitsSteps)) gpu.singleTokenLogitsSteps = stats.singleTokenLogitsSteps;
+  if (Number.isFinite(stats.singleTokenRecordMs)) gpu.singleTokenRecordMs = stats.singleTokenRecordMs;
+  if (Number.isFinite(stats.singleTokenLogitsMs)) gpu.singleTokenLogitsMs = stats.singleTokenLogitsMs;
+  if (Number.isFinite(stats.loopSnapshotMs)) gpu.loopSnapshotMs = stats.loopSnapshotMs;
+  if (Number.isFinite(stats.loopSnapshotCount)) gpu.loopSnapshotCount = stats.loopSnapshotCount;
+  if (Number.isFinite(stats.loopSnapshotBytes)) gpu.loopSnapshotBytes = stats.loopSnapshotBytes;
+  if (Number.isFinite(stats.loopBindGroupHits)) gpu.loopBindGroupHits = stats.loopBindGroupHits;
+  if (Number.isFinite(stats.loopBindGroupMisses)) gpu.loopBindGroupMisses = stats.loopBindGroupMisses;
   const gpuPhase = Object.keys(gpu).length > 0 ? gpu : null;
   const batching = {};
   if (Number.isFinite(stats.batching?.batchedForwardCalls)) {
@@ -652,6 +660,7 @@ export function buildGenerationPhaseFromStats(pipeline, durationMs, tokenCount) 
       prefillTokensPerSecTtft,
       decodeTokensPerSec,
       gpu: gpuPhase,
+      orderedReuse: memoryStats.pool?.orderedReuse ?? null,
       prefillProfileSteps: Array.isArray(stats.prefillProfileSteps)
         ? stats.prefillProfileSteps
         : null,
