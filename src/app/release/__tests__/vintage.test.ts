@@ -129,6 +129,38 @@ describe('point-in-time vintage integrity and first-print scoring', () => {
       fetchedAt: '2026-09-12T10:00:00.000Z',
     });
     expect(lateParsed.captureTiming).toBe('late-observation');
+
+    // Exact live wngsr.json shape: YYYY-Mon-DD date + data holding stock levels (not net_change)
+    const realLiveBytes = new TextEncoder().encode(
+      JSON.stringify({
+        release_name: 'Weekly Natural Gas Storage Report',
+        periodicity: 'weekly',
+        release_date: '2026-Dec-03 00:00:00',
+        current_week: '2026-11-27',
+        week_ago: '2026-11-20',
+        year_ago: '2025-11-27',
+        series: [
+          {
+            series_id: 'png.nw2_epg0_swo_r48_bcf.w',
+            units: 'billion cubic feet',
+            calculated: { net_change: -24 },
+            data: [
+              ['2026-11-27', 3834],
+              ['2026-11-20', 3858],
+              ['2025-11-27', 3925],
+            ],
+          },
+        ],
+      }),
+    );
+    const realParsed = await parseLiveEiaWngsr(realLiveBytes, {
+      fetchedAt: '2026-12-03T15:31:00.000Z',
+    });
+    expect(realParsed.releaseDate).toBe('2026-12-03');
+    expect(realParsed.captureTiming).toBe('at-release');
+    expect(realParsed.observations).toEqual([
+      { weekEnding: '2026-11-27', value: -24, stockBcf: 3834 },
+    ]);
   });
 
   it('rejects importing a baseline marked latest-revised-baseline', async () => {

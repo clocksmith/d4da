@@ -31,6 +31,34 @@ function extractCaptureToken(req) {
   return '';
 }
 
+const EIA_MONTH_MAP = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
+function parseEiaReleaseDate(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  const isoMatch = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  if (isoMatch) return isoMatch[1];
+  const monMatch = /^(\d{4})-([A-Za-z]{3})-(\d{2})/.exec(trimmed);
+  if (monMatch) {
+    const mm = EIA_MONTH_MAP[monMatch[2].toLowerCase()];
+    if (mm) return `${monMatch[1]}-${mm}-${monMatch[3]}`;
+  }
+  return null;
+}
+
 function addDaysIso(isoDate, deltaDays) {
   const ms = Date.parse(`${isoDate}T00:00:00.000Z`);
   return new Date(ms + deltaDays * 86400000).toISOString().slice(0, 10);
@@ -124,9 +152,8 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
   }
 
   const releaseDate =
-    typeof parsed.release_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(parsed.release_date)
-      ? parsed.release_date.slice(0, 10)
-      : fetchedAtIso.slice(0, 10) || addDaysIso(parsed.current_week, 6);
+    parseEiaReleaseDate(parsed.release_date) ??
+    (fetchedAtIso.slice(0, 10) || addDaysIso(parsed.current_week, 6));
 
   let captureTiming = 'late-observation';
   try {
@@ -147,21 +174,6 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
 
   const obsMap = new Map();
 
-  if (Array.isArray(lower48.data)) {
-    for (const pair of lower48.data) {
-      if (
-        Array.isArray(pair) &&
-        typeof pair[0] === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(pair[0]) &&
-        typeof pair[1] === 'number' &&
-        Number.isFinite(pair[1]) &&
-        pair[0] <= parsed.current_week
-      ) {
-        obsMap.set(pair[0], { weekEnding: pair[0], value: pair[1] });
-      }
-    }
-  }
-
   const priorNet = lower48.prior_week?.net_change;
   if (
     typeof parsed.prior_week === 'string' &&
@@ -175,12 +187,26 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
     });
   }
 
+  // lower48.data holds total storage stocks (Bcf), NOT weekly net_change
+  let currentStock =
+    typeof lower48.current_week === 'number' && Number.isFinite(lower48.current_week)
+      ? lower48.current_week
+      : undefined;
+  if (currentStock === undefined && Array.isArray(lower48.data)) {
+    const stockPair = lower48.data.find(
+      (pair) =>
+        Array.isArray(pair) &&
+        pair[0] === parsed.current_week &&
+        typeof pair[1] === 'number' &&
+        Number.isFinite(pair[1]),
+    );
+    if (stockPair) currentStock = stockPair[1];
+  }
+
   obsMap.set(parsed.current_week, {
     weekEnding: parsed.current_week,
     value: netChange,
-    ...(typeof lower48.current_week === 'number' && Number.isFinite(lower48.current_week)
-      ? { stockBcf: lower48.current_week }
-      : {}),
+    ...(currentStock !== undefined ? { stockBcf: currentStock } : {}),
   });
 
   const observations = [...obsMap.values()].sort((a, b) =>

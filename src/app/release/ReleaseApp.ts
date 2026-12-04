@@ -384,12 +384,9 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     batch(() => {
       const merged = mergeVintageLists(vintagesSig.get(), res.vintages);
       vintagesSig.set(merged);
-      if (!urlInit.releaseId) {
-        const latestServer = res.vintages[res.vintages.length - 1]!;
-        if (res.vintages.length >= 2) {
-          compareIdSig.set(res.vintages[res.vintages.length - 2]!.id);
-        }
-        nowIdSig.set(latestServer.id);
+      if (!urlInit.releaseId && res.vintages.length >= 2) {
+        compareIdSig.set(res.vintages[res.vintages.length - 2]!.id);
+        nowIdSig.set(res.vintages[res.vintages.length - 1]!.id);
       }
     });
   });
