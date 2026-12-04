@@ -19,3 +19,4 @@
 
 /* Page compositions */
 @import './compositions/main-app.css';
+@import './compositions/release-app.css';

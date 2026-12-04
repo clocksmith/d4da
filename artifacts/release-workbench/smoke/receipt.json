@@ -1,0 +1,22 @@
+{
+  "base": "http://127.0.0.1:5196/",
+  "at": "2026-12-04T21:28:27.114Z",
+  "checks": [
+    "renders three answer strip KPI values above the fold",
+    "notice bar starts hidden",
+    "chart canvas is rendered above the fold",
+    "canvas renders colored traces on initial paint",
+    "blink compare updates canvas pixels to As known then view",
+    "scrubbing updates HUD readout with week details",
+    "clicking a revision row pins it",
+    "persistent URL encodes call receipt id",
+    "reopening persistent URL verifies and restores server receipt",
+    "local note is clearly marked non-shareable and does not duplicate DOM",
+    "Explore view loads cleanly",
+    "Rooms view loads cleanly",
+    "returning from Rooms remounts Release Workbench",
+    "mobile 390px layout has zero horizontal overflow",
+    "zero uncaught page errors"
+  ],
+  "errors": []
+}

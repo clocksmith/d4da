@@ -3,6 +3,7 @@ import preact from '@preact/preset-vite';
 import { resolve } from 'path';
 import { roomSourceMiddleware } from './server/room-source';
 import { createRoomNetworkHandler } from './server/room-network.mjs';
+import { createReleaseReceiptHandler } from './server/release-receipts.mjs';
 import hostingConfig from './firebase.json';
 import { readFileSync } from 'node:fs';
 
@@ -29,6 +30,8 @@ function devRewrites(): Plugin {
   return { name: 'app-rewrites', configureServer: configure, configurePreviewServer: configure };
 }
 
+const receiptHandler = createReleaseReceiptHandler();
+
 export default defineConfig({
   preview: { https: process.env.D4DA_PREVIEW_TLS_CERT && process.env.D4DA_PREVIEW_TLS_KEY ? {
     cert: readFileSync(process.env.D4DA_PREVIEW_TLS_CERT), key: readFileSync(process.env.D4DA_PREVIEW_TLS_KEY),
@@ -36,6 +39,8 @@ export default defineConfig({
     .filter(rule => rule.source === '**').flatMap(rule => rule.headers.map(header => [header.key, header.value]))) },
   worker: { format: 'es' },
   plugins: [
+    { name: 'release-receipts', configureServer: server => { server.middlewares.use(receiptHandler); },
+      configurePreviewServer: server => { server.middlewares.use(receiptHandler); } },
     { name: 'room-network', configureServer: server => { server.middlewares.use(createRoomNetworkHandler()); },
       configurePreviewServer: server => { server.middlewares.use(createRoomNetworkHandler()); } },
     { name: 'room-public-source', configureServer: server => { server.middlewares.use(roomSourceMiddleware); },

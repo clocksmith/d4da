@@ -1,0 +1,361 @@
+/**
+ * Point-in-time vintage comparison, first-print scoring, and live/archive EIA parsing.
+ * Enforces strict separation between archived point-in-time releases and revised baselines.
+ */
+
+import { digestBytes } from '../../lib/signed-record';
+import { createFailure } from '../../vanilla/core/failure';
+import type {
+  FirstPrintResolution,
+  FirstPrintScore,
+  RevisionDelta,
+  StoredCallRecord,
+  VintageDiff,
+  VintageObservation,
+  VintageSnapshot,
+} from './types';
+
+export function assertPointInTime(vintage: VintageSnapshot): void {
+  if (!vintage.isPointInTime || vintage.kind === 'latest-revised-baseline') {
+    throw createFailure(
+      'integrity',
+      `Vintage "${vintage.id}" is a revised baseline (${vintage.kind}) and cannot be used as "as known then".`,
+    );
+  }
+}
+
+export function diffVintages(
+  thenVintage: VintageSnapshot,
+  nowVintage: VintageSnapshot,
+): VintageDiff {
+  assertPointInTime(thenVintage);
+  assertPointInTime(nowVintage);
+
+  const thenMap = new Map<string, number>();
+  for (const obs of thenVintage.observations) {
+    thenMap.set(obs.weekEnding, obs.value);
+  }
+
+  const added: VintageObservation[] = [];
+  const revised: RevisionDelta[] = [];
+  let unchangedCount = 0;
+
+  for (const obs of nowVintage.observations) {
+    const prev = thenMap.get(obs.weekEnding);
+    if (prev === undefined) {
+      added.push(obs);
+    } else if (prev !== obs.value) {
+      revised.push({
+        weekEnding: obs.weekEnding,
+        thenValue: prev,
+        nowValue: obs.value,
+        delta: Math.round((obs.value - prev) * 1000) / 1000,
+      });
+    } else {
+      unchangedCount++;
+    }
+  }
+
+  added.sort((a, b) => a.weekEnding.localeCompare(b.weekEnding));
+  revised.sort((a, b) => b.weekEnding.localeCompare(a.weekEnding));
+
+  return {
+    thenId: thenVintage.id,
+    nowId: nowVintage.id,
+    added,
+    revised,
+    unchangedCount,
+  };
+}
+
+export function resolveFirstPrint(
+  vintages: readonly VintageSnapshot[],
+  targetWeek: string,
+): FirstPrintResolution | null {
+  const ordered = vintages
+    .filter((v) => v.isPointInTime && v.kind !== 'latest-revised-baseline')
+    .slice()
+    .sort((a, b) => a.releaseInstant.localeCompare(b.releaseInstant));
+
+  let firstMatch: { vintage: VintageSnapshot; value: number } | null = null;
+  let latestMatch: { vintage: VintageSnapshot; value: number } | null = null;
+
+  for (const vintage of ordered) {
+    const obs = vintage.observations.find((row) => row.weekEnding === targetWeek);
+    if (!obs) continue;
+    if (!firstMatch) {
+      firstMatch = { vintage, value: obs.value };
+    }
+    latestMatch = { vintage, value: obs.value };
+  }
+
+  if (!firstMatch || !latestMatch) return null;
+
+  return {
+    targetWeek,
+    firstPrint: firstMatch.value,
+    firstPrintReleaseId: firstMatch.vintage.id,
+    firstPrintReleaseDate: firstMatch.vintage.releaseDate,
+    latestValue: latestMatch.value,
+    latestReleaseId: latestMatch.vintage.id,
+    latestReleaseDate: latestMatch.vintage.releaseDate,
+    revisionDelta: Math.round((latestMatch.value - firstMatch.value) * 1000) / 1000,
+  };
+}
+
+export function scoreForecastAgainstFirstPrint(
+  vintages: readonly VintageSnapshot[],
+  call: StoredCallRecord,
+): FirstPrintScore | null {
+  const resolved = resolveFirstPrint(vintages, call.payload.targetWeek);
+  if (!resolved) return null;
+
+  const { point, low, high } = call.payload;
+  const error = Math.round((resolved.firstPrint - point) * 1000) / 1000;
+  return {
+    ...resolved,
+    point,
+    low,
+    high,
+    error,
+    absError: Math.abs(error),
+    covered: low <= resolved.firstPrint && resolved.firstPrint <= high,
+  };
+}
+
+interface RawEiaWngsrSeries {
+  series_id?: string;
+  units?: string;
+  calculated?: { net_change?: number };
+  prior_week?: { net_change?: number };
+  current_week?: number;
+  prior_week_value?: number;
+  data?: Array<[string, number]>;
+}
+
+interface RawEiaWngsr {
+  release_name?: string;
+  periodicity?: string;
+  release_date?: string;
+  current_week?: string;
+  prior_week?: string;
+  series?: RawEiaWngsrSeries[];
+}
+
+function addDaysIso(isoDate: string, deltaDays: number): string {
+  const ms = Date.parse(`${isoDate}T00:00:00.000Z`);
+  return new Date(ms + deltaDays * 86400000).toISOString().slice(0, 10);
+}
+
+export async function parseLiveEiaWngsr(
+  bytes: Uint8Array,
+  metadata: {
+    sourceUrl?: string;
+    fetchedAt?: string;
+    origin?: 'live-capture' | 'imported-archive';
+    kind?: 'captured-live' | 'archived-release';
+    baselineObservations?: readonly VintageObservation[];
+  } = {},
+): Promise<VintageSnapshot> {
+  const text = new TextDecoder().decode(bytes).replace(/^\uFEFF/, '');
+  let parsed: RawEiaWngsr;
+  try {
+    parsed = JSON.parse(text) as RawEiaWngsr;
+  } catch (err) {
+    throw createFailure('validation', 'EIA payload is not valid JSON', { cause: err });
+  }
+
+  const lower48 = parsed.series?.find(
+    (s) => s.series_id === 'png.nw2_epg0_swo_r48_bcf.w',
+  );
+  const netChange = lower48?.calculated?.net_change;
+  if (
+    parsed.release_name !== 'Weekly Natural Gas Storage Report' ||
+    parsed.periodicity !== 'weekly' ||
+    !parsed.current_week ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(parsed.current_week) ||
+    typeof netChange !== 'number' ||
+    !Number.isFinite(netChange) ||
+    lower48?.units !== 'billion cubic feet'
+  ) {
+    throw createFailure('validation', 'EIA release schema or units changed');
+  }
+
+  const releaseDate =
+    typeof parsed.release_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(parsed.release_date)
+      ? parsed.release_date.slice(0, 10)
+      : metadata.fetchedAt?.slice(0, 10) ?? addDaysIso(parsed.current_week, 6);
+
+  const releaseInstant =
+    metadata.fetchedAt ?? `${releaseDate}T14:30:00.000Z`;
+
+  const obsMap = new Map<string, VintageObservation>();
+  if (metadata.baselineObservations) {
+    for (const row of metadata.baselineObservations) {
+      if (row.weekEnding <= parsed.current_week) {
+        obsMap.set(row.weekEnding, { ...row });
+      }
+    }
+  }
+
+  if (Array.isArray(lower48.data)) {
+    for (const pair of lower48.data) {
+      if (
+        Array.isArray(pair) &&
+        typeof pair[0] === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(pair[0]) &&
+        typeof pair[1] === 'number' &&
+        Number.isFinite(pair[1]) &&
+        pair[0] <= parsed.current_week
+      ) {
+        obsMap.set(pair[0], { weekEnding: pair[0], value: pair[1] });
+      }
+    }
+  }
+
+  const priorNetChange = lower48.prior_week?.net_change;
+  if (
+    parsed.prior_week &&
+    /^\d{4}-\d{2}-\d{2}$/.test(parsed.prior_week) &&
+    typeof priorNetChange === 'number' &&
+    Number.isFinite(priorNetChange)
+  ) {
+    obsMap.set(parsed.prior_week, {
+      weekEnding: parsed.prior_week,
+      value: priorNetChange,
+    });
+  }
+
+  obsMap.set(parsed.current_week, {
+    weekEnding: parsed.current_week,
+    value: netChange,
+    stockBcf:
+      typeof lower48.current_week === 'number' && Number.isFinite(lower48.current_week)
+        ? lower48.current_week
+        : undefined,
+  });
+
+  const observations = [...obsMap.values()].sort((a, b) =>
+    a.weekEnding.localeCompare(b.weekEnding),
+  );
+  const hash = await digestBytes(bytes);
+  const origin = metadata.origin ?? 'live-capture';
+  const kind = metadata.kind ?? 'captured-live';
+
+  return {
+    id: `eia-${releaseDate}-${origin === 'imported-archive' ? 'import' : 'live'}`,
+    seriesId: 'eia-natgas',
+    releaseDate,
+    releaseInstant,
+    label: `${releaseDate} (${origin === 'imported-archive' ? 'Imported' : 'Live capture'})`,
+    kind,
+    origin,
+    isPointInTime: true,
+    sourceUrl: metadata.sourceUrl ?? 'https://ir.eia.gov/ngs/wngsr.json',
+    sourceArtifactHash: hash,
+    provenanceNote:
+      origin === 'imported-archive'
+        ? `Imported EIA release bytes (${hash.slice(0, 18)}...)`
+        : `Captured directly from EIA wngsr.json at ${releaseInstant}`,
+    observations,
+  };
+}
+
+export async function parseImportedArchiveJson(text: string): Promise<VintageSnapshot> {
+  const bytes = new TextEncoder().encode(text);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    throw createFailure('validation', 'Imported file is not valid JSON', { cause: err });
+  }
+
+  if (
+    typeof parsed === 'object' &&
+    parsed !== null &&
+    'release_name' in parsed &&
+    (parsed as { release_name?: unknown }).release_name === 'Weekly Natural Gas Storage Report'
+  ) {
+    return parseLiveEiaWngsr(bytes, {
+      origin: 'imported-archive',
+      kind: 'archived-release',
+    });
+  }
+
+  const candidate = parsed as Partial<VintageSnapshot>;
+  if (candidate.kind === 'latest-revised-baseline' || candidate.isPointInTime === false) {
+    throw createFailure(
+      'integrity',
+      'Cannot import a revised latest baseline as a point-in-time vintage snapshot.',
+    );
+  }
+  if (
+    typeof candidate.releaseDate !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(candidate.releaseDate) ||
+    !Array.isArray(candidate.observations) ||
+    candidate.observations.length === 0
+  ) {
+    throw createFailure(
+      'validation',
+      'Imported archive must be an EIA wngsr.json or D4DA point-in-time snapshot JSON.',
+    );
+  }
+
+  const observations: VintageObservation[] = [];
+  for (const row of candidate.observations) {
+    if (
+      !row ||
+      typeof row.weekEnding !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(row.weekEnding) ||
+      typeof row.value !== 'number' ||
+      !Number.isFinite(row.value)
+    ) {
+      throw createFailure('validation', 'Imported vintage contains malformed observation rows');
+    }
+    observations.push({
+      weekEnding: row.weekEnding,
+      value: row.value,
+      stockBcf:
+        typeof row.stockBcf === 'number' && Number.isFinite(row.stockBcf)
+          ? row.stockBcf
+          : undefined,
+    });
+  }
+  observations.sort((a, b) => a.weekEnding.localeCompare(b.weekEnding));
+
+  const hash = await digestBytes(bytes);
+  const releaseInstant =
+    typeof candidate.releaseInstant === 'string' && candidate.releaseInstant.length >= 10
+      ? candidate.releaseInstant
+      : `${candidate.releaseDate}T14:30:00.000Z`;
+
+  return {
+    id:
+      typeof candidate.id === 'string' && candidate.id.trim()
+        ? candidate.id.trim()
+        : `eia-${candidate.releaseDate}-import-${hash.slice(7, 13)}`,
+    seriesId:
+      typeof candidate.seriesId === 'string' && candidate.seriesId.trim()
+        ? candidate.seriesId.trim()
+        : 'eia-natgas',
+    releaseDate: candidate.releaseDate,
+    releaseInstant,
+    label:
+      typeof candidate.label === 'string' && candidate.label.trim()
+        ? candidate.label.trim()
+        : `${candidate.releaseDate} (Archived import)`,
+    kind: 'archived-release',
+    origin: 'imported-archive',
+    isPointInTime: true,
+    sourceUrl:
+      typeof candidate.sourceUrl === 'string' && candidate.sourceUrl
+        ? candidate.sourceUrl
+        : 'local-import://archive.json',
+    sourceArtifactHash: candidate.sourceArtifactHash ?? hash,
+    provenanceNote:
+      typeof candidate.provenanceNote === 'string' && candidate.provenanceNote
+        ? candidate.provenanceNote
+        : `Imported archived vintage (${hash.slice(0, 18)}...)`,
+    observations,
+  };
+}

@@ -177,4 +177,8 @@
   --d4-paint-hex-0f2f0f: #0f2f0f;
   --d4-paint-hex-2f0f0f: #2f0f0f;
   --d4-paint-hex-ff6666: #ff6666;
+  --d4-border-lime-dim: rgba(218, 249, 2, 0.35);
+  --d4-border-cyan-dim: rgba(0, 238, 238, 0.35);
+  --d4-border-warning-soft: rgba(255, 204, 0, 0.25);
+  --d4-bg-row-pinned: rgba(218, 249, 2, 0.1);
 }
