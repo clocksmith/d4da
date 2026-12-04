@@ -3,6 +3,7 @@ import {
   canonicalReleaseCutoff,
   formatCountdown,
   isFridayIso,
+  latestExpectedEiaRelease,
   nextUpcomingEiaRelease,
 } from '../eia-calendar';
 
@@ -54,5 +55,18 @@ describe('canonical America/New_York EIA calendar', () => {
     expect(
       formatCountdown('2026-12-10T15:30:00.000Z', Date.parse('2026-12-10T15:30:00.000Z')),
     ).toBe('cutoff passed');
+  });
+
+  it('resolves latestExpectedEiaRelease across Wed/Thu EST cutoffs', () => {
+    const wed = latestExpectedEiaRelease(Date.parse('2026-12-09T15:31:00.000Z'));
+    expect(wed.targetWeek).toBe('2026-11-27');
+    expect(wed.releaseDate).toBe('2026-12-03');
+
+    const thuBefore = latestExpectedEiaRelease(Date.parse('2026-12-10T15:29:00.000Z'));
+    expect(thuBefore.targetWeek).toBe('2026-11-27');
+
+    const thuAfter = latestExpectedEiaRelease(Date.parse('2026-12-10T15:31:00.000Z'));
+    expect(thuAfter.targetWeek).toBe('2026-12-04');
+    expect(thuAfter.releaseDate).toBe('2026-12-10');
   });
 });

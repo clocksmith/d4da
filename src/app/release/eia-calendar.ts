@@ -238,6 +238,26 @@ export function nextUpcomingEiaRelease(nowMs = Date.now()): CanonicalReleaseSlot
   return canonicalReleaseCutoff('eia-natgas', candidateFriday);
 }
 
+/**
+ * Returns the most recent canonical EIA weekly release whose cutoff is <= nowMs.
+ */
+export function latestExpectedEiaRelease(nowMs = Date.now()): CanonicalReleaseSlot {
+  const nextSlot = nextUpcomingEiaRelease(nowMs);
+  const nowIso = new Date(nowMs).toISOString();
+  let candidateFriday = addDaysIso(nextSlot.targetWeek, -28);
+  let latest: CanonicalReleaseSlot | null = null;
+
+  for (let i = 0; i < 6; i++) {
+    const slot = canonicalReleaseCutoff('eia-natgas', candidateFriday);
+    if (slot.releaseCutoffAt <= nowIso) {
+      latest = slot;
+    }
+    candidateFriday = addDaysIso(candidateFriday, 7);
+  }
+
+  return latest ?? canonicalReleaseCutoff('eia-natgas', addDaysIso(nextSlot.targetWeek, -7));
+}
+
 export function formatCountdown(targetIso: string, nowMs = Date.now()): string {
   const diffMs = Date.parse(targetIso) - nowMs;
   if (!Number.isFinite(diffMs) || diffMs <= 0) {

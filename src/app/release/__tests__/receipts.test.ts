@@ -382,4 +382,107 @@ describe('authoritative server-clock pre-release receipts & archive', () => {
       -48,
     );
   });
+
+  it('returns HTTP 503 for expect=latest when EIA serves last week at 10:31 ET, then archives 201 and dedupes 200 on retry', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'd4da-retry-'));
+    tempDirs.push(dir);
+    const store = createReleaseStore({ storeDir: dir });
+
+    let eiaPublishedDec10 = false;
+    let fetchCount = 0;
+    let clock = Date.parse('2026-12-10T15:31:00.000Z'); // Thu Dec 10 10:31 AM EST
+
+    const mockFetcher = (async () => {
+      fetchCount++;
+      const payload = eiaPublishedDec10
+        ? {
+            release_name: 'Weekly Natural Gas Storage Report',
+            periodicity: 'weekly',
+            release_date: '2026-Dec-10 00:00:00',
+            current_week: '2026-12-04',
+            week_ago: '2026-11-27',
+            series: [
+              {
+                series_id: 'png.nw2_epg0_swo_r48_bcf.w',
+                units: 'billion cubic feet',
+                calculated: { net_change: -58 },
+                data: [['2026-12-04', 3776]],
+              },
+            ],
+          }
+        : {
+            release_name: 'Weekly Natural Gas Storage Report',
+            periodicity: 'weekly',
+            release_date: '2026-Dec-03 00:00:00',
+            current_week: '2026-11-27',
+            week_ago: '2026-11-20',
+            series: [
+              {
+                series_id: 'png.nw2_epg0_swo_r48_bcf.w',
+                units: 'billion cubic feet',
+                calculated: { net_change: -24 },
+                data: [['2026-11-27', 3834]],
+              },
+            ],
+          };
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    const baseUrl = await startMiddlewareServer(
+      createReleaseVintageHandler({
+        store,
+        fetcher: mockFetcher,
+        now: () => clock,
+        minPollIntervalMs: 60_000,
+      }),
+    );
+
+    // 10:31 AM EST: EIA still serves Nov 27 report -> must fail with 503 retryable, zero saved capture
+    const staleTry = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture?expect=latest`, {
+      method: 'POST',
+    });
+    expect(staleTry.status).toBe(503);
+    const staleBody = (await staleTry.json()) as {
+      retryable: boolean;
+      expectedWeek: string;
+      observedWeek: string;
+    };
+    expect(staleBody.retryable).toBe(true);
+    expect(staleBody.expectedWeek).toBe('2026-12-04');
+    expect(staleBody.observedWeek).toBe('2026-11-27');
+    expect(await store.listVintages('eia-natgas')).toHaveLength(0);
+
+    // 10:33 AM EST (2 min later, well within old 60s? No > 15s!): EIA publishes Dec 10 report -> archives 201
+    eiaPublishedDec10 = true;
+    clock = Date.parse('2026-12-10T15:33:00.000Z');
+    const freshTry = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture?expect=latest`, {
+      method: 'POST',
+    });
+    expect(freshTry.status).toBe(201);
+    const freshBody = (await freshTry.json()) as {
+      captured: boolean;
+      expectedWeek: string;
+      observedWeek: string;
+    };
+    expect(freshBody.captured).toBe(true);
+    expect(freshBody.expectedWeek).toBe('2026-12-04');
+    expect(freshBody.observedWeek).toBe('2026-12-04');
+    expect(fetchCount).toBe(2);
+
+    // Subsequent trigger -> 200 alreadyArchived without hitting EIA origin again!
+    const repeatTry = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture?expect=latest`, {
+      method: 'POST',
+    });
+    expect(repeatTry.status).toBe(200);
+    const repeatBody = (await repeatTry.json()) as {
+      captured: boolean;
+      alreadyArchived: boolean;
+    };
+    expect(repeatBody.captured).toBe(false);
+    expect(repeatBody.alreadyArchived).toBe(true);
+    expect(fetchCount).toBe(2);
+  });
 });

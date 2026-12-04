@@ -87,17 +87,27 @@ export function createAnswerStrip(options: { onQuickBlink: () => void }) {
       } catch {
         // Fallback to active schedule
       }
-      const countdown = formatCountdown(targetSlot.releaseCutoffAt);
+      const pastCutoff = Date.now() >= Date.parse(targetSlot.releaseCutoffAt);
       const latestContext = latestObs
         ? `Latest actual: ${formatSignedBcf(latestObs.value)} Bcf (Wk ${latestObs.weekEnding})`
         : 'No prior print loaded';
 
       setText(card1TitleEl, `Next print · Wk ${call.payload.targetWeek}`);
-      card1BadgeEl.className = 'd4-badge d4-badge--cyan';
-      setText(card1BadgeEl, 'PENDING RELEASE');
       card1ValueEl.className = 'd4-release-kpi__value d4-release-kpi__value--compact';
       setText(card1ValueEl, targetSlot.displayEt);
-      setText(card1MetaEl, `In ${countdown} · ${latestContext}`);
+      if (pastCutoff) {
+        card1BadgeEl.className = 'd4-badge d4-badge--warning';
+        setText(card1BadgeEl, 'AWAITING PRINT');
+        setText(
+          card1MetaEl,
+          `Cutoff passed · awaiting EIA print for Wk ${call.payload.targetWeek} · ${latestContext}`,
+        );
+      } else {
+        const countdown = formatCountdown(targetSlot.releaseCutoffAt);
+        card1BadgeEl.className = 'd4-badge d4-badge--cyan';
+        setText(card1BadgeEl, 'PENDING RELEASE');
+        setText(card1MetaEl, `In ${countdown} · ${latestContext}`);
+      }
 
       setText(card2TitleEl, 'Your pending call');
       card2BadgeEl.className = proofMeta.className;

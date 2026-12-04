@@ -87,6 +87,8 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     : loadLocalCalls().at(-1) ?? EIA_SPECIMEN_CALL;
   const activeCallSig = signal<StoredCallRecord | null>(localInitialCall);
   let pendingUrlCallId = urlInit.callId;
+  let userPinnedEditions = Boolean(urlInit.releaseId || urlInit.compareId);
+  let serverVintagesCache: VintageSnapshot[] = [];
   const schedule = nextUpcomingEiaRelease();
 
   function getActiveState() {
@@ -218,8 +220,14 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       pinnedWeek: pinnedWeekSig.get(),
       refreshBusy: refreshBusySig.get(),
     },
-    onSelectNow: (id) => nowIdSig.set(id),
-    onSelectCompare: (id) => compareIdSig.set(id),
+    onSelectNow: (id) => {
+      userPinnedEditions = true;
+      nowIdSig.set(id);
+    },
+    onSelectCompare: (id) => {
+      userPinnedEditions = true;
+      compareIdSig.set(id);
+    },
     onToggleBlink: () => {
       autoBlinkSig.set(false);
       blinkModeSig.update((m) => (m === 'then' ? 'now' : 'then'));
@@ -335,8 +343,8 @@ export function mountReleaseApp(container: HTMLElement): () => void {
 
       writeReleaseUrlState({
         series: 'eia-natgas',
-        releaseId: state.nowVintage.id,
-        compareId: state.thenVintage.id,
+        releaseId: userPinnedEditions ? state.nowVintage.id : null,
+        compareId: userPinnedEditions ? state.thenVintage.id : null,
         callId: state.call?.proofTier === 'server-receipt' ? state.call.id : pendingUrlCallId,
         range: rangeSig.get(),
       });
@@ -375,19 +383,39 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     }
   });
 
+  function selectBestServerEditions(call: StoredCallRecord | null) {
+    if (userPinnedEditions || serverVintagesCache.length === 0) return;
+    if (call) {
+      const covering = serverVintagesCache.filter((v) =>
+        v.observations.some((o) => o.weekEnding === call.payload.targetWeek),
+      );
+      if (covering.length > 0) {
+        const latestCovering = covering[covering.length - 1]!;
+        const idx = serverVintagesCache.indexOf(latestCovering);
+        if (idx > 0) {
+          compareIdSig.set(serverVintagesCache[idx - 1]!.id);
+        }
+        nowIdSig.set(latestCovering.id);
+        return;
+      }
+    }
+    if (serverVintagesCache.length >= 2) {
+      compareIdSig.set(serverVintagesCache[serverVintagesCache.length - 2]!.id);
+      nowIdSig.set(serverVintagesCache[serverVintagesCache.length - 1]!.id);
+    }
+  }
+
   // Non-blocking background hydrations:
   // 1) Server-archived point-in-time vintages (survives browser clears & shared links)
   void loadServerVintages().then((res) => {
     if (scope.disposed) return;
     serverArchiveMetaSig.set({ backend: res.backend, count: res.vintages.length });
     if (res.vintages.length === 0) return;
+    serverVintagesCache = res.vintages;
     batch(() => {
       const merged = mergeVintageLists(vintagesSig.get(), res.vintages);
       vintagesSig.set(merged);
-      if (!urlInit.releaseId && res.vintages.length >= 2) {
-        compareIdSig.set(res.vintages[res.vintages.length - 2]!.id);
-        nowIdSig.set(res.vintages[res.vintages.length - 1]!.id);
-      }
+      selectBestServerEditions(activeCallSig.get());
     });
   });
 
@@ -406,7 +434,10 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       .then((verified) => {
         if (scope.disposed) return;
         pendingUrlCallId = verified.id;
-        activeCallSig.set(verified);
+        batch(() => {
+          activeCallSig.set(verified);
+          selectBestServerEditions(verified);
+        });
         diagnostics.record('receipt-verify', `Verified ${verified.id}`, performance.now() - started);
       })
       .catch((err) => {

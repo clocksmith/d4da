@@ -1,5 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
-import { canonicalReleaseCutoff } from '../src/app/release/eia-calendar.ts';
+import {
+  canonicalReleaseCutoff,
+  isFridayIso,
+  latestExpectedEiaRelease,
+} from '../src/app/release/eia-calendar.ts';
 import { digestBytes } from '../src/lib/signed-record.ts';
 import { EIA_CURRENT_URL } from '../src/rooms/source-requests.ts';
 import { createReleaseStore } from './release-store.mjs';
@@ -272,29 +276,92 @@ export function createReleaseVintageHandler({
         }
       }
 
+      const currentMs = now();
+      const reqUrl = new URL(req.url || pathname, 'http://localhost');
+      const expectParam = reqUrl.searchParams.get('expect');
+      const explicitExpectedWeek = reqUrl.searchParams.get('expectedWeek');
+      let expectedWeek = null;
+      if (explicitExpectedWeek !== null && explicitExpectedWeek !== '') {
+        if (!isFridayIso(explicitExpectedWeek)) {
+          throw httpError(400, 'expectedWeek must be a Friday YYYY-MM-DD');
+        }
+        expectedWeek = explicitExpectedWeek;
+      } else if (expectParam === 'latest') {
+        expectedWeek = latestExpectedEiaRelease(currentMs).targetWeek;
+      } else if (expectParam !== null) {
+        throw httpError(400, 'Unsupported expect parameter');
+      }
+
       const existingVintages = await activeStore.listVintages(SERIES_ID);
       const latest = existingVintages[existingVintages.length - 1] ?? null;
 
-      const currentMs = now();
+      if (expectedWeek) {
+        const alreadyArchived = [...existingVintages]
+          .reverse()
+          .find((v) => v.observations?.some((obs) => obs.weekEnding >= expectedWeek));
+        if (alreadyArchived) {
+          return {
+            status: 200,
+            body: {
+              captured: false,
+              alreadyArchived: true,
+              deduplicated: 'already-archived',
+              expectedWeek,
+              observedWeek: expectedWeek,
+              vintage: alreadyArchived,
+              totalVintages: existingVintages.length,
+            },
+          };
+        }
+      }
+
+      const effectiveCooldownMs = expectedWeek
+        ? Math.min(minPollIntervalMs, 15_000)
+        : minPollIntervalMs;
       if (
-        minPollIntervalMs > 0 &&
-        currentMs - lastCaptureAttemptMs < minPollIntervalMs &&
-        latest
+        effectiveCooldownMs > 0 &&
+        currentMs - lastCaptureAttemptMs < effectiveCooldownMs
       ) {
-        return {
-          status: 200,
-          body: {
-            captured: false,
-            deduplicated: 'cooldown',
-            vintage: latest,
-            totalVintages: existingVintages.length,
-          },
-        };
+        if (expectedWeek) {
+          throw httpError(
+            503,
+            'Expected EIA release cooldown active; retry shortly',
+            { expectedWeek, retryable: true },
+          );
+        }
+        if (latest) {
+          return {
+            status: 200,
+            body: {
+              captured: false,
+              deduplicated: 'cooldown',
+              vintage: latest,
+              totalVintages: existingVintages.length,
+            },
+          };
+        }
       }
       lastCaptureAttemptMs = currentMs;
 
       const bytes = await fetchBoundedEiaBytes(fetcher);
       const hash = await digestBytes(bytes);
+      const fetchedAtIso = new Date(currentMs).toISOString();
+      const snapshot = buildCapturedVintage(bytes, hash, fetchedAtIso);
+      const observedWeek =
+        snapshot.observations[snapshot.observations.length - 1]?.weekEnding ?? '';
+
+      if (expectedWeek && observedWeek < expectedWeek) {
+        throw httpError(
+          503,
+          'Expected EIA release not yet published at origin',
+          {
+            expectedWeek,
+            observedWeek,
+            retryable: true,
+          },
+        );
+      }
+
       const matchByHash = existingVintages.find(
         (v) => v.sourceArtifactHash === hash,
       );
@@ -303,15 +370,15 @@ export function createReleaseVintageHandler({
           status: 200,
           body: {
             captured: false,
+            alreadyArchived: Boolean(expectedWeek),
             deduplicated: 'unchanged-hash',
+            ...(expectedWeek ? { expectedWeek, observedWeek } : {}),
             vintage: matchByHash,
             totalVintages: existingVintages.length,
           },
         };
       }
 
-      const fetchedAtIso = new Date(currentMs).toISOString();
-      const snapshot = buildCapturedVintage(bytes, hash, fetchedAtIso);
       await activeStore.putVintage(SERIES_ID, snapshot);
       const updated = await activeStore.listVintages(SERIES_ID);
 
@@ -320,6 +387,7 @@ export function createReleaseVintageHandler({
         body: {
           captured: true,
           deduplicated: null,
+          ...(expectedWeek ? { expectedWeek, observedWeek } : {}),
           vintage: snapshot,
           totalVintages: updated.length,
         },
