@@ -20,12 +20,27 @@ if (!entries.length || entries.length > 8 || entries.some(url => {
 })) {
   throw new Error('Every advertised TURN URL must name the configured relay host and explicit transport');
 }
+const envPairs = ['D4DA_TURN_HOST=' + host, 'D4DA_TURN_URLS=' + urls];
+if (process.env.D4DA_FIRESTORE_PROJECT) envPairs.push('D4DA_FIRESTORE_PROJECT=' + process.env.D4DA_FIRESTORE_PROJECT);
+if (process.env.D4DA_RECEIPT_RETIRED_PUBKEYS) envPairs.push('D4DA_RECEIPT_RETIRED_PUBKEYS=' + process.env.D4DA_RECEIPT_RETIRED_PUBKEYS);
+if (process.env.D4DA_RECEIPT_ALLOW_EPHEMERAL) envPairs.push('D4DA_RECEIPT_ALLOW_EPHEMERAL=' + process.env.D4DA_RECEIPT_ALLOW_EPHEMERAL);
+
+const secretPairs = ['D4DA_TURN_SHARED_SECRET=' + secret + ':' + version];
+if (process.env.D4DA_RECEIPT_KEY_SECRET && process.env.D4DA_RECEIPT_KEY_VERSION) {
+  const receiptSecret = process.env.D4DA_RECEIPT_KEY_SECRET.replace(/^projects\/binesc\/secrets\//, '');
+  secretPairs.push('D4DA_RECEIPT_KEY_PEM=' + receiptSecret + ':' + process.env.D4DA_RECEIPT_KEY_VERSION);
+}
+if (process.env.D4DA_CAPTURE_TOKEN_SECRET && process.env.D4DA_CAPTURE_TOKEN_VERSION) {
+  const captureSecret = process.env.D4DA_CAPTURE_TOKEN_SECRET.replace(/^projects\/binesc\/secrets\//, '');
+  secretPairs.push('D4DA_CAPTURE_TOKEN=' + captureSecret + ':' + process.env.D4DA_CAPTURE_TOKEN_VERSION);
+}
+
 const args = ['run', 'deploy', 'd4da-room-source', '--source', 'artifacts/forecast-rooms/room-service-package',
   '--region', 'us-central1', '--project', 'binesc', '--no-invoker-iam-check', '--max', '1', '--min', '1', '--max-instances', '1', '--min-instances', '0',
   '--service-account', serviceAccount,
   '--concurrency', '20', '--timeout', '20s', '--memory', '256Mi', '--cpu', '1',
-  '--update-env-vars', '^@^D4DA_TURN_HOST=' + host + '@D4DA_TURN_URLS=' + urls,
-  '--update-secrets', 'D4DA_TURN_SHARED_SECRET=' + secret + ':' + version];
+  '--update-env-vars', '^@^' + envPairs.join('@'),
+  '--update-secrets', secretPairs.join(',')];
 if (process.argv.includes('--check')) console.log(JSON.stringify({ command: 'gcloud', args, published: false }, null, 2));
 else {
   const build = spawnSync(process.execPath, ['scripts/build-room-service.mjs'], { stdio: 'inherit' });

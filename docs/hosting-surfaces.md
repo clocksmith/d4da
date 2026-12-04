@@ -25,6 +25,8 @@ Primary URL map:
 - `/assets/*` -> built JS/CSS chunks
 - `/api/room-network` -> `d4da-room-source` Cloud Run service, `us-central1`
 - `/api/room-sources/{eia-storage,fed-rate,wti,eur-usd,weather,ai-attention,bitcoin-attention}` -> the same fixed-source service (seven exact paths)
+- `/api/release-receipts` (`/public-key`, `/<16-hex>`) -> authoritative server-clock pre-release call receipts (canonical `America/New_York` cutoff verification, ECDSA P-256 signature)
+- `/api/vintages/eia-natgas` (`/capture`) -> immutable point-in-time EIA vintage archive served from the same `d4da-room-source` service
 - `/duckdb/*` -> DuckDB workers and wasm copied from `public/duckdb/`
 - `/test.html`, `/tests.html`, `/e2e-*.html`, `/404.html`, `/favicon.svg`
 
@@ -154,6 +156,12 @@ non-secret deployment settings:
 | `D4DA_TURN_URLS` | Comma-separated, explicitly operating `turn:host:port?transport=udp`, `turn:host:port?transport=tcp` and/or `turns:host:port?transport=tcp` URLs |
 | `D4DA_TURN_SECRET_RESOURCE` | Existing Secret Manager secret name or resource path |
 | `D4DA_TURN_SECRET_VERSION` | Exact numeric version containing the matching shared secret |
+| `D4DA_RECEIPT_KEY_SECRET`, `D4DA_RECEIPT_KEY_VERSION` | Secret Manager ECDSA P-256 PKCS#8 private key PEM mounted as `D4DA_RECEIPT_KEY_PEM` (required on Cloud Run unless `D4DA_RECEIPT_ALLOW_EPHEMERAL=1`) |
+| `D4DA_RECEIPT_RETIRED_PUBKEYS` | Optional comma-separated or JSON array of retired base64 SPKI public keys kept verifiable after key rotation |
+| `D4DA_FIRESTORE_PROJECT` | GCP project ID (e.g. `binesc`) enabling durable Firestore REST persistence for receipts and captured EIA vintages |
+| `D4DA_CAPTURE_TOKEN_SECRET`, `D4DA_CAPTURE_TOKEN_VERSION` | Optional Secret Manager bearer token protecting `POST /api/vintages/eia-natgas/capture` for Cloud Scheduler |
+
+Scheduled capture: configure a Cloud Scheduler HTTP `POST` job to `https://data.d4da.com/api/vintages/eia-natgas/capture` in `America/New_York` (`31 10 * * 3,4` to cover regular Thursday 10:31 AM ET releases and Wednesday holiday shifts) with `X-D4DA-Capture-Token` matching `D4DA_CAPTURE_TOKEN`.
 
 `npm run deploy:source -- --check` prints the reviewed command without publishing.
 `npm run deploy:source` packages and deploys `d4da-room-source` in `binesc`, region

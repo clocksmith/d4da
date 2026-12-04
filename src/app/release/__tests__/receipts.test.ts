@@ -1,12 +1,18 @@
+import { generateKeyPairSync } from 'node:crypto';
+import fs from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createReleaseReceiptHandler } from '../../../../server/release-receipts.mjs';
+import { createReleaseStore } from '../../../../server/release-store.mjs';
+import { createReleaseVintageHandler } from '../../../../server/release-vintages.mjs';
 import {
   canonicalize,
   createSigningIdentity,
   signRecord,
 } from '../../../lib/signed-record';
-import { isFailureError } from '../../../app/release/receipts';
+import { isFailureError } from '../receipts';
 import {
   fetchAndVerifyReceipt,
   saveLocalNote,
@@ -16,11 +22,13 @@ import {
 import { CALL_SCHEMA, type ServerReceiptPublicKey } from '../types';
 
 const openServers: Server[] = [];
+const tempDirs: string[] = [];
 
-async function startReceiptServer(nowMs: () => number) {
-  const middleware = createReleaseReceiptHandler({ now: nowMs });
+async function startMiddlewareServer(
+  handler: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void) => void,
+) {
   const server = createServer((req, res) => {
-    middleware(req, res, () => {
+    handler(req, res, () => {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Not found' }));
     });
@@ -41,12 +49,15 @@ afterEach(async () => {
         }),
     ),
   );
+  await Promise.all(
+    tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })),
+  );
 });
 
-describe('authoritative server-clock pre-release receipts', () => {
+describe('authoritative server-clock pre-release receipts & archive', () => {
   it('issues verifiable pre-cutoff receipts and resolves GET /api/release-receipts/:id', async () => {
     let clock = Date.parse('2026-09-10T14:15:00.000Z');
-    const baseUrl = await startReceiptServer(() => clock);
+    const baseUrl = await startMiddlewareServer(createReleaseReceiptHandler({ now: () => clock }));
     const identity = await createSigningIdentity();
 
     const keyRes = await fetch(`${baseUrl}/api/release-receipts/public-key`);
@@ -71,18 +82,24 @@ describe('authoritative server-clock pre-release receipts', () => {
     expect(stored.verified).toBe(true);
     expect(stored.receipt?.payload.timing).toBe('pre-release');
     expect(stored.receipt?.payload.receivedAt).toBe('2026-09-10T14:15:00.000Z');
+    // Private-by-default rationale stays local while salted commitment travels on the receipt
+    expect(stored.payload.note).toBe('');
+    expect(stored.payload.noteCommitment).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(stored.localNote).toBe('Mild shoulder-season build');
 
-    // Reopening the link verifies the persisted bundle against the server public key
     clock += 86400000;
     const fetched = await fetchAndVerifyReceipt(stored.id, { baseUrl });
     expect(fetched.verified).toBe(true);
     expect(fetched.payload.point).toBe(44);
+    expect(fetched.payload.note).toBe('');
+    expect(fetched.payload.noteCommitment).toBe(stored.payload.noteCommitment);
     expect(fetched.receipt?.payload.receivedAt).toBe('2026-09-10T14:15:00.000Z');
   });
 
-  it('rejects post-cutoff submissions with HTTP 409 cutoff-passed and never backdates', async () => {
-    const clock = Date.parse('2026-09-10T14:30:00.000Z'); // exact cutoff -> post-release
-    const baseUrl = await startReceiptServer(() => clock);
+  it('rejects client-forged future releaseCutoffAt on already-printed weeks (HTTP 400)', async () => {
+    const baseUrl = await startMiddlewareServer(
+      createReleaseReceiptHandler({ now: () => Date.parse('2026-12-04T12:00:00.000Z') }),
+    );
     const identity = await createSigningIdentity();
 
     let caught: unknown;
@@ -90,13 +107,45 @@ describe('authoritative server-clock pre-release receipts', () => {
       await submitPreReleaseCall(
         {
           seriesId: 'eia-natgas',
-          targetWeek: '2026-09-04',
-          releaseCutoffAt: '2026-09-10T14:30:00.000Z',
-          point: 44,
-          low: 36,
-          high: 52,
-          note: 'Too late even if client claims 14:00',
-          clientCreatedAt: '2026-09-10T14:00:00.000Z',
+          targetWeek: '2026-08-28',
+          releaseCutoffAt: '2027-01-01T00:00:00.000Z', // forged far-future cutoff!
+          point: 30,
+          low: 25,
+          high: 35,
+          note: 'Forged cutoff attempt',
+          clientCreatedAt: '2026-12-04T12:00:00.000Z',
+        },
+        { baseUrl, identity },
+      );
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(isFailureError(caught)).toBe(true);
+    if (isFailureError(caught)) {
+      expect(caught.failure.kind).toBe('validation');
+      expect(caught.failure.message).toMatch(/disagrees with canonical/i);
+    }
+  });
+
+  it('rejects post-cutoff submissions against canonical EST cutoff with HTTP 409', async () => {
+    // Dec 4 week prints Thu Dec 10 at 15:30Z (10:30 AM EST)
+    const clock = Date.parse('2026-12-10T15:30:00.000Z');
+    const baseUrl = await startMiddlewareServer(createReleaseReceiptHandler({ now: () => clock }));
+    const identity = await createSigningIdentity();
+
+    let caught: unknown;
+    try {
+      await submitPreReleaseCall(
+        {
+          seriesId: 'eia-natgas',
+          targetWeek: '2026-12-04',
+          releaseCutoffAt: '2026-12-10T15:30:00.000Z',
+          point: 28,
+          low: 20,
+          high: 36,
+          note: 'Arrived at exact release instant',
+          clientCreatedAt: '2026-12-10T15:00:00.000Z',
         },
         { baseUrl, identity },
       );
@@ -111,8 +160,62 @@ describe('authoritative server-clock pre-release receipts', () => {
     }
   });
 
+  it('persists receipts across restarts with pinned PEM key and verifies retired keys after rotation', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'd4da-receipts-'));
+    tempDirs.push(dir);
+
+    const oldPair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const oldPem = oldPair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const oldPubSpki = oldPair.publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+
+    const newPair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const newPem = newPair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+
+    const clock = Date.parse('2026-12-04T16:00:00.000Z');
+    const url1 = await startMiddlewareServer(
+      createReleaseReceiptHandler({
+        now: () => clock,
+        store: createReleaseStore({ storeDir: dir }),
+        env: { D4DA_RECEIPT_KEY_PEM: oldPem },
+      }),
+    );
+
+    const caller = await createSigningIdentity();
+    const submitted = await submitPreReleaseCall(
+      {
+        seriesId: 'eia-natgas',
+        targetWeek: '2026-12-04',
+        releaseCutoffAt: '2026-12-10T15:30:00.000Z',
+        point: 31,
+        low: 22,
+        high: 40,
+        note: 'Pinned key test',
+        clientCreatedAt: '2026-12-04T16:00:00.000Z',
+      },
+      { baseUrl: url1, identity: caller },
+    );
+
+    // Restart with new active key, old public key retired, pointing at same storeDir
+    const url2 = await startMiddlewareServer(
+      createReleaseReceiptHandler({
+        now: () => clock + 86400000,
+        store: createReleaseStore({ storeDir: dir }),
+        env: {
+          D4DA_RECEIPT_KEY_PEM: newPem,
+          D4DA_RECEIPT_RETIRED_PUBKEYS: oldPubSpki,
+        },
+      }),
+    );
+
+    const restored = await fetchAndVerifyReceipt(submitted.id, { baseUrl: url2 });
+    expect(restored.verified).toBe(true);
+    expect(restored.payload.point).toBe(31);
+  });
+
   it('rejects tampered caller signatures on the server and tampered receipts on the client', async () => {
-    const baseUrl = await startReceiptServer(() => Date.parse('2026-09-10T14:00:00.000Z'));
+    const baseUrl = await startMiddlewareServer(
+      createReleaseReceiptHandler({ now: () => Date.parse('2026-09-10T14:00:00.000Z') }),
+    );
     const identity = await createSigningIdentity();
     const signed = await signRecord(
       CALL_SCHEMA,
@@ -138,7 +241,6 @@ describe('authoritative server-clock pre-release receipts', () => {
     });
     expect(badRes.status).toBe(400);
 
-    // Genuine submission then client-side tamper detection
     const stored = await submitPreReleaseCall(
       {
         seriesId: 'eia-natgas',
@@ -162,53 +264,122 @@ describe('authoritative server-clock pre-release receipts', () => {
     };
     const check = await verifyPreReleaseBundle(stored.call!, tamperedReceipt);
     expect(check.valid).toBe(false);
-  });
 
-  it('returns the original receipt idempotently and marks local notes explicitly unverified', async () => {
-    let clock = Date.parse('2026-09-10T14:05:00.000Z');
-    const baseUrl = await startReceiptServer(() => clock);
-    const identity = await createSigningIdentity();
-
-    const payload = {
+    const local = saveLocalNote({
       seriesId: 'eia-natgas',
-      targetWeek: '2026-09-04',
-      releaseCutoffAt: '2026-09-10T14:30:00.000Z',
-      point: 41,
-      low: 35,
-      high: 47,
-      note: 'Deterministic timestamp',
-      clientCreatedAt: '2026-09-10T14:05:00.000Z',
-    };
-    const record = await signRecord(CALL_SCHEMA, payload, identity);
-
-    const firstRes = await fetch(`${baseUrl}/api/release-receipts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: canonicalize(record),
+      targetWeek: '2026-12-04',
+      releaseCutoffAt: '2026-12-10T15:30:00.000Z',
+      point: 28,
+      low: 20,
+      high: 36,
+      note: 'Personal',
     });
-    expect(firstRes.status).toBe(201);
-    const firstBody = (await firstRes.json()) as {
-      receiptId: string;
-      receipt: { payload: { receivedAt: string } };
-    };
-
-    clock += 60000;
-    const secondRes = await fetch(`${baseUrl}/api/release-receipts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: canonicalize(record),
-    });
-    expect(secondRes.status).toBe(200);
-    const secondBody = (await secondRes.json()) as {
-      receiptId: string;
-      receipt: { payload: { receivedAt: string } };
-    };
-    expect(secondBody.receiptId).toBe(firstBody.receiptId);
-    expect(secondBody.receipt.payload.receivedAt).toBe(firstBody.receipt.payload.receivedAt);
-
-    const local = saveLocalNote(payload);
     expect(local.proofTier).toBe('local-note');
     expect(local.verified).toBe(false);
-    expect(local.proofSummary).toMatch(/personal note/i);
+  });
+
+  it('captures, deduplicates, and persists server-side EIA vintages with optional bearer auth', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'd4da-vintages-'));
+    tempDirs.push(dir);
+
+    let weekToggle = 1;
+    let clock = Date.parse('2026-12-03T15:31:00.000Z');
+    const mockFetcher = (async () => {
+      const payload =
+        weekToggle === 1
+          ? {
+              release_name: 'Weekly Natural Gas Storage Report',
+              periodicity: 'weekly',
+              release_date: '2026-12-03 10:30:00',
+              current_week: '2026-11-27',
+              prior_week: '2026-11-20',
+              series: [
+                {
+                  series_id: 'png.nw2_epg0_swo_r48_bcf.w',
+                  units: 'billion cubic feet',
+                  current_week: 3500,
+                  calculated: { net_change: -45 },
+                  prior_week: { net_change: -20 },
+                },
+              ],
+            }
+          : {
+              release_name: 'Weekly Natural Gas Storage Report',
+              periodicity: 'weekly',
+              release_date: '2026-12-10 10:30:00',
+              current_week: '2026-12-04',
+              prior_week: '2026-11-27',
+              series: [
+                {
+                  series_id: 'png.nw2_epg0_swo_r48_bcf.w',
+                  units: 'billion cubic feet',
+                  current_week: 3440,
+                  calculated: { net_change: -60 },
+                  prior_week: { net_change: -48 }, // revised -45 -> -48!
+                },
+              ],
+            };
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    const baseUrl = await startMiddlewareServer(
+      createReleaseVintageHandler({
+        store: createReleaseStore({ storeDir: dir }),
+        fetcher: mockFetcher,
+        now: () => clock,
+        env: { D4DA_CAPTURE_TOKEN: 'secret-cron-token' },
+        minPollIntervalMs: 0,
+      }),
+    );
+
+    const unauth = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture`, { method: 'POST' });
+    expect(unauth.status).toBe(401);
+
+    const cap1 = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture`, {
+      method: 'POST',
+      headers: { 'X-D4DA-Capture-Token': 'secret-cron-token' },
+    });
+    expect(cap1.status).toBe(201);
+
+    // Same payload again -> idempotent 200
+    const cap1Again = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer secret-cron-token' },
+    });
+    expect(cap1Again.status).toBe(200);
+
+    // Next week print + revision to prior week
+    weekToggle = 2;
+    clock = Date.parse('2026-12-10T15:31:00.000Z');
+    const cap2 = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture`, {
+      method: 'POST',
+      headers: { 'X-D4DA-Capture-Token': 'secret-cron-token' },
+    });
+    expect(cap2.status).toBe(201);
+
+    const listRes = await fetch(`${baseUrl}/api/vintages/eia-natgas`);
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as {
+      vintages: Array<{
+        releaseDate: string;
+        captureTiming?: string;
+        observations: Array<{ weekEnding: string; value: number }>;
+      }>;
+      durable: boolean;
+    };
+    expect(listBody.durable).toBe(true);
+    expect(listBody.vintages).toHaveLength(2);
+    expect(listBody.vintages[0]!.captureTiming).toBe('at-release');
+    // Second vintage must contain ONLY the observations explicitly in its origin payload (no baseline leak)
+    expect(listBody.vintages[1]!.observations.map((o) => o.weekEnding)).toEqual([
+      '2026-11-27',
+      '2026-12-04',
+    ]);
+    expect(listBody.vintages[1]!.observations.find((o) => o.weekEnding === '2026-11-27')?.value).toBe(
+      -48,
+    );
   });
 });

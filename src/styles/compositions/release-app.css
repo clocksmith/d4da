@@ -115,6 +115,10 @@
   line-height: var(--d4-leading-snug);
 }
 
+.d4-release-kpi__value--compact {
+  font-size: var(--d4-text-lg);
+}
+
 .d4-release-kpi__meta {
   color: var(--d4-text-muted);
   font-size: var(--d4-text-xs);

@@ -1,18 +1,18 @@
 import { createPrivateKey, createPublicKey, webcrypto } from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { canonicalReleaseCutoff } from '../src/app/release/eia-calendar.ts';
 import {
   createSigningIdentity,
   digestBytes,
+  fromBase64,
   parseCanonical,
   signRecord,
   toBase64,
   verifyRecord,
 } from '../src/lib/signed-record.ts';
 import { validInstant } from '../src/rooms/types.ts';
+import { createReleaseStore } from './release-store.mjs';
 
 const MAX_BODY = 32 * 1024;
-const MAX_ENTRIES = 2048;
 const CALL_SCHEMA = 'd4da.prerelease-call/v1';
 const RECEIPT_SCHEMA = 'd4da.prerelease-receipt/v1';
 const subtle = globalThis.crypto?.subtle ?? webcrypto.subtle;
@@ -27,6 +27,7 @@ async function identityFromKeyPair(keyPair) {
     keyId: await digestBytes(spki),
     publicKey: toBase64(spki),
     privateKey: keyPair.privateKey,
+    ephemeral: false,
   };
 }
 
@@ -46,10 +47,30 @@ async function identityFromPem(pem) {
     keyId: await digestBytes(spki),
     publicKey: toBase64(spki),
     privateKey,
+    ephemeral: false,
   };
 }
 
-function validateCallPayload(payload) {
+async function parseRetiredPublicKeys(rawValue, activeKeyId) {
+  if (!rawValue || typeof rawValue !== 'string' || !rawValue.trim()) return [];
+  const trimmed = rawValue.trim();
+  const candidates = trimmed.startsWith('[')
+    ? JSON.parse(trimmed)
+    : trimmed.split(',').map((item) => item.trim()).filter(Boolean);
+  if (!Array.isArray(candidates)) return [];
+
+  const out = [];
+  for (const b64 of candidates) {
+    if (typeof b64 !== 'string' || !b64) continue;
+    const spki = fromBase64(b64);
+    const keyId = await digestBytes(spki);
+    if (keyId === activeKeyId) continue;
+    out.push({ keyId, publicKey: b64, status: 'retired' });
+  }
+  return out;
+}
+
+function validateAndComputeCanonicalCutoff(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw httpError(400, 'Pre-release call payload must be an object');
   }
@@ -61,6 +82,7 @@ function validateCallPayload(payload) {
     low,
     high,
     note,
+    noteCommitment,
     clientCreatedAt,
   } = payload;
   if (typeof seriesId !== 'string' || seriesId.length < 1 || seriesId.length > 80) {
@@ -90,62 +112,77 @@ function validateCallPayload(payload) {
   if (typeof note !== 'string' || note.length > 280) {
     throw httpError(400, 'Invalid call note');
   }
+  if (
+    noteCommitment !== undefined &&
+    noteCommitment !== null &&
+    (typeof noteCommitment !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(noteCommitment))
+  ) {
+    throw httpError(400, 'Invalid noteCommitment digest');
+  }
+
+  let canonical;
+  try {
+    canonical = canonicalReleaseCutoff(seriesId, targetWeek);
+  } catch (err) {
+    throw httpError(400, err instanceof Error ? err.message : 'Unsupported release week');
+  }
+
+  if (releaseCutoffAt !== canonical.releaseCutoffAt) {
+    throw httpError(
+      400,
+      `Client releaseCutoffAt (${releaseCutoffAt}) disagrees with canonical ${seriesId} schedule (${canonical.releaseCutoffAt}).`,
+      {
+        canonicalCutoffAt: canonical.releaseCutoffAt,
+        clientCutoffAt: releaseCutoffAt,
+      },
+    );
+  }
+
+  return canonical;
 }
 
 /**
  * Authoritative server-clock pre-release receipt service.
- * Issues signed receipts only when server arrival precedes releaseCutoffAt.
+ * Enforces canonical ET release calendar, fail-closed pinned Cloud Run key policy,
+ * retired-key rotation list, and durable receipt storage.
+ * @param {{ now?: () => number; keyPair?: CryptoKeyPair; store?: ReturnType<typeof createReleaseStore>; storeDir?: string; storePath?: string; env?: Record<string, string | undefined> }} [options]
  */
 export function createReleaseReceiptHandler({
   now = () => Date.now(),
   keyPair,
+  store,
+  storeDir,
   storePath,
   env = process.env,
 } = {}) {
-  const entries = new Map();
+  const activeStore =
+    store ??
+    createReleaseStore({
+      env,
+      storeDir,
+      legacyReceiptFile: storePath,
+    });
+
   let identityPromise = null;
-  let loadedStorePromise = null;
 
   function getIdentity() {
     if (!identityPromise) {
       identityPromise = (async () => {
         if (keyPair) return identityFromKeyPair(keyPair);
         if (env.D4DA_RECEIPT_KEY_PEM) return identityFromPem(env.D4DA_RECEIPT_KEY_PEM);
-        return createSigningIdentity();
+        if (env.K_SERVICE && env.D4DA_RECEIPT_ALLOW_EPHEMERAL !== '1') {
+          throw new Error(
+            'D4DA_RECEIPT_KEY_PEM must be provisioned in Cloud Run unless D4DA_RECEIPT_ALLOW_EPHEMERAL=1',
+          );
+        }
+        const ephemeral = await createSigningIdentity();
+        return { ...ephemeral, ephemeral: true };
       })().catch((err) => {
         identityPromise = null;
         throw err;
       });
     }
     return identityPromise;
-  }
-
-  async function ensureStoreLoaded() {
-    if (!storePath) return;
-    if (!loadedStorePromise) {
-      loadedStorePromise = (async () => {
-        try {
-          const text = await fs.readFile(storePath, 'utf8');
-          const parsed = JSON.parse(text);
-          if (Array.isArray(parsed)) {
-            for (const row of parsed.slice(-MAX_ENTRIES)) {
-              if (row && typeof row.receiptId === 'string' && row.call && row.receipt) {
-                entries.set(row.receiptId, row);
-              }
-            }
-          }
-        } catch (err) {
-          if (err && err.code !== 'ENOENT') throw err;
-        }
-      })();
-    }
-    await loadedStorePromise;
-  }
-
-  async function persistStore() {
-    if (!storePath) return;
-    await fs.mkdir(path.dirname(storePath), { recursive: true });
-    await fs.writeFile(storePath, JSON.stringify([...entries.values()], null, 2));
   }
 
   async function readBody(req) {
@@ -166,11 +203,14 @@ export function createReleaseReceiptHandler({
   }
 
   async function handleRequest(req, pathname) {
-    await ensureStoreLoaded();
     const identity = await getIdentity();
 
     if (pathname === '/api/release-receipts/public-key') {
       if (req.method !== 'GET') throw httpError(405, 'Method not allowed');
+      const retired = await parseRetiredPublicKeys(
+        env.D4DA_RECEIPT_RETIRED_PUBKEYS,
+        identity.keyId,
+      );
       return {
         status: 200,
         body: {
@@ -178,6 +218,13 @@ export function createReleaseReceiptHandler({
           publicKey: identity.publicKey,
           algorithm: 'ECDSA-P256-SHA256',
           schema: RECEIPT_SCHEMA,
+          ephemeral: identity.ephemeral,
+          durable: activeStore.durable,
+          backend: activeStore.backend,
+          keys: [
+            { keyId: identity.keyId, publicKey: identity.publicKey, status: 'active' },
+            ...retired,
+          ],
         },
       };
     }
@@ -199,23 +246,23 @@ export function createReleaseReceiptHandler({
       if (!(await verifyRecord(record, CALL_SCHEMA))) {
         throw httpError(400, 'Invalid signed pre-release call record');
       }
-      validateCallPayload(record.payload);
+      const canonical = validateAndComputeCanonicalCutoff(record.payload);
 
       const receivedAt = new Date(now()).toISOString();
-      if (receivedAt >= record.payload.releaseCutoffAt) {
+      if (receivedAt >= canonical.releaseCutoffAt) {
         throw httpError(
           409,
           'Release cutoff has already passed; server cannot issue a pre-release receipt.',
           {
             timing: 'post-release',
             receivedAt,
-            releaseCutoffAt: record.payload.releaseCutoffAt,
+            releaseCutoffAt: canonical.releaseCutoffAt,
           },
         );
       }
 
       const receiptId = record.recordHash.slice('sha256:'.length, 'sha256:'.length + 16);
-      const existing = entries.get(receiptId);
+      const existing = await activeStore.getReceipt(receiptId);
       if (existing) {
         if (existing.call.recordHash !== record.recordHash) {
           throw httpError(409, 'Receipt identifier conflict');
@@ -236,20 +283,15 @@ export function createReleaseReceiptHandler({
         callIssuer: record.issuer,
         seriesId: record.payload.seriesId,
         targetWeek: record.payload.targetWeek,
-        releaseCutoffAt: record.payload.releaseCutoffAt,
+        releaseCutoffAt: canonical.releaseCutoffAt,
         receivedAt,
         timing: 'pre-release',
         externalAnchor: null,
       };
       const receipt = await signRecord(RECEIPT_SCHEMA, receiptPayload, identity);
 
-      if (entries.size >= MAX_ENTRIES) {
-        const oldestKey = entries.keys().next().value;
-        if (oldestKey !== undefined) entries.delete(oldestKey);
-      }
       const stored = { receiptId, call: record, receipt };
-      entries.set(receiptId, stored);
-      await persistStore();
+      await activeStore.putReceipt(receiptId, stored);
 
       return {
         status: 201,
@@ -264,7 +306,7 @@ export function createReleaseReceiptHandler({
       if (!/^[0-9a-f]{16}$/.test(id)) {
         throw httpError(400, 'Invalid receipt identifier');
       }
-      const entry = entries.get(id);
+      const entry = await activeStore.getReceipt(id);
       if (!entry) {
         throw httpError(404, 'Receipt not found');
       }

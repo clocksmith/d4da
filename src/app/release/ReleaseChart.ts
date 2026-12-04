@@ -46,12 +46,16 @@ interface CompiledSeries {
   spineVals: Float64Array;
   yMin: number;
   yMax: number;
+  tMin: number;
+  tMax: number;
   latestCutoffWeek: string;
   firstVintageWeek: string;
   nowMap: Map<string, number>;
   thenMap: Map<string, number>;
   spineMap: Map<string, number>;
 }
+
+const MAX_CONTIGUOUS_GAP_MS = 14 * 86400000;
 
 const RANGE_WEEKS: Record<RangeWindow, number> = {
   '12w': 12,
@@ -202,13 +206,26 @@ export class ReleaseChart {
   }
 
   #nearestIndexAtPixel(px: number): number | null {
-    const { weeks } = this.#compiled;
-    if (weeks.length === 0) return null;
-    if (weeks.length === 1) return 0;
+    const { weeks, weeksMs, tMin, tMax } = this.#compiled;
+    const n = weeks.length;
+    if (n === 0) return null;
+    if (n === 1) return 0;
     const { padLeft, plotW } = this.#layout();
     const frac = Math.max(0, Math.min(1, (px - padLeft) / plotW));
-    const idx = Math.round(frac * (weeks.length - 1));
-    return Math.max(0, Math.min(weeks.length - 1, idx));
+    const targetMs = tMin + frac * (tMax - tMin);
+
+    let lo = 0;
+    let hi = n - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const mv = weeksMs[mid]!;
+      if (mv === targetMs) return mid;
+      if (mv < targetMs) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    if (lo >= n) return n - 1;
+    if (hi < 0) return 0;
+    return Math.abs(weeksMs[lo]! - targetMs) < Math.abs(weeksMs[hi]! - targetMs) ? lo : hi;
   }
 
   #emitActivePoint(): void {
@@ -351,6 +368,14 @@ export class ReleaseChart {
     const span = rawMax - rawMin || 10;
     const pad = Math.max(3, span * 0.14);
 
+    const firstMs = n > 0 ? weeksMs[0]! : 0;
+    const lastMs = n > 0 ? weeksMs[n - 1]! : 1;
+    const hasPendingCallTail = Boolean(
+      state.call && n > 0 && Number.isNaN(nowVals[n - 1]!) && weeks[n - 1] === state.call.payload.targetWeek,
+    );
+    const timeSpan = Math.max(7 * 86400000, lastMs - firstMs);
+    const rightPadMs = hasPendingCallTail ? timeSpan * 0.04 : 0;
+
     return {
       weeks,
       weeksMs,
@@ -359,6 +384,8 @@ export class ReleaseChart {
       spineVals,
       yMin: Math.floor(rawMin - pad),
       yMax: Math.ceil(rawMax + pad),
+      tMin: firstMs,
+      tMax: lastMs + rightPadMs,
       latestCutoffWeek: latestVintageWeek,
       firstVintageWeek,
       nowMap,
@@ -388,12 +415,12 @@ export class ReleaseChart {
     ctx.fillRect(0, 0, this.#width, this.#height);
 
     const { padLeft, padTop, plotW, plotH } = this.#layout();
-    const { weeks, nowVals, thenVals, spineVals, yMin, yMax } = this.#compiled;
+    const { weeks, weeksMs, nowVals, thenVals, spineVals, yMin, yMax, tMin, tMax } = this.#compiled;
     const n = weeks.length;
     if (n === 0) return;
 
     const xOf = (i: number) =>
-      n === 1 ? padLeft + plotW * 0.5 : padLeft + (i / (n - 1)) * plotW;
+      tMax === tMin ? padLeft + plotW * 0.5 : padLeft + ((weeksMs[i]! - tMin) / (tMax - tMin)) * plotW;
     const yOf = (v: number) => padTop + ((yMax - v) / (yMax - yMin || 1)) * plotH;
 
     // 1. Hairline horizontal grid & locked Y-axis labels
@@ -427,14 +454,24 @@ export class ReleaseChart {
       ctx.stroke();
     }
 
-    // X-axis date ticks (start, mid, end)
+    // X-axis date ticks (start, mid printed week when it fits cleanly, end)
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#707070';
-    const xTickIndices = n <= 2 ? [0] : [0, Math.floor((n - 1) / 2), n - 1];
+    let xTickIndices: number[];
+    if (n <= 2) {
+      xTickIndices = [0];
+    } else {
+      const midIdx = Math.floor((n - 1) / 2);
+      const lastIdx = n - 1;
+      const midFits =
+        xOf(midIdx) - xOf(0) >= 78 && xOf(lastIdx) - xOf(midIdx) >= 78;
+      xTickIndices = midFits ? [0, midIdx, lastIdx] : [0, lastIdx];
+    }
     xTickIndices.forEach((idx, pos) => {
+      const tx = xOf(idx);
       ctx.textAlign = pos === 0 ? 'left' : pos === xTickIndices.length - 1 ? 'right' : 'center';
-      ctx.fillText(weeks[idx]!, xOf(idx), this.#height - 8);
+      ctx.fillText(weeks[idx]!, tx, this.#height - 8);
     });
 
     // 2. Context spine (revised history baseline, subtle background context)
@@ -444,20 +481,27 @@ export class ReleaseChart {
     ctx.setLineDash([2, 3]);
     ctx.beginPath();
     let startedSpine = false;
+    let lastSpineMs: number | null = null;
     for (let i = 0; i < n; i++) {
       const sv = spineVals[i]!;
       if (Number.isNaN(sv)) {
         startedSpine = false;
+        lastSpineMs = null;
         continue;
       }
       const x = xOf(i);
       const y = yOf(sv);
-      if (!startedSpine) {
+      if (
+        !startedSpine ||
+        lastSpineMs === null ||
+        weeksMs[i]! - lastSpineMs > MAX_CONTIGUOUS_GAP_MS
+      ) {
         ctx.moveTo(x, y);
         startedSpine = true;
       } else {
         ctx.lineTo(x, y);
       }
+      lastSpineMs = weeksMs[i]!;
     }
     ctx.stroke();
     ctx.restore();
@@ -493,20 +537,23 @@ export class ReleaseChart {
       if (dashed) ctx.setLineDash(dashed);
       ctx.beginPath();
       let started = false;
+      let lastMs: number | null = null;
       for (let i = 0; i < n; i++) {
         const v = vals[i]!;
         if (Number.isNaN(v)) {
           started = false;
+          lastMs = null;
           continue;
         }
         const x = xOf(i);
         const y = yOf(v);
-        if (!started) {
+        if (!started || lastMs === null || weeksMs[i]! - lastMs > MAX_CONTIGUOUS_GAP_MS) {
           ctx.moveTo(x, y);
           started = true;
         } else {
           ctx.lineTo(x, y);
         }
+        lastMs = weeksMs[i]!;
       }
       ctx.stroke();
       ctx.restore();
@@ -576,18 +623,48 @@ export class ReleaseChart {
         const yHigh = yOf(call.payload.high);
         const yPt = yOf(call.payload.point);
 
-        // If targetWeek is ahead of latest print, draw future cutoff divider
+        // If targetWeek is ahead of latest print, mark the cutoff gap clearly
         const nvAtTarget = nowVals[targetIdx]!;
         if (Number.isNaN(nvAtTarget) && targetIdx > 0) {
-          const splitX = Math.round((xOf(targetIdx - 1) + cx) / 2) + 0.5;
-          ctx.save();
-          ctx.strokeStyle = '#444444';
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(splitX, padTop);
-          ctx.lineTo(splitX, padTop + plotH);
-          ctx.stroke();
-          ctx.restore();
+          const prevX = xOf(targetIdx - 1);
+          const gapMs = weeksMs[targetIdx]! - weeksMs[targetIdx - 1]!;
+          if (gapMs > MAX_CONTIGUOUS_GAP_MS) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.fillRect(prevX, padTop, Math.max(0, cx - prevX), plotH);
+            ctx.strokeStyle = '#383838';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(prevX, padTop);
+            ctx.lineTo(prevX, padTop + plotH);
+            ctx.moveTo(cx, padTop);
+            ctx.lineTo(cx, padTop + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (cx - prevX > 90) {
+              ctx.font = '9px "SF Mono", Monaco, Consolas, monospace';
+              ctx.fillStyle = '#666666';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              const gapWeeks = Math.round(gapMs / (7 * 86400000));
+              ctx.fillText(
+                `${gapWeeks}w unprinted gap`,
+                (prevX + cx) / 2,
+                padTop + plotH - 6,
+              );
+            }
+            ctx.restore();
+          } else {
+            const splitX = Math.round((prevX + cx) / 2) + 0.5;
+            ctx.save();
+            ctx.strokeStyle = '#444444';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(splitX, padTop);
+            ctx.lineTo(splitX, padTop + plotH);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
 
         const score = this.#state.score;
@@ -620,14 +697,28 @@ export class ReleaseChart {
         ctx.closePath();
         ctx.fill();
 
+        // Pill-backed CALL label positioned cleanly above the upper whisker (or below lower whisker)
+        const labelText = `CALL ${formatSigned(call.payload.point)}`;
         ctx.font = '10px "SF Mono", Monaco, Consolas, monospace';
-        ctx.textAlign = targetIdx >= n - 2 ? 'right' : 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(
-          `CALL ${formatSigned(call.payload.point)}`,
-          targetIdx >= n - 2 ? cx - 10 : cx + 10,
-          yPt,
+        const textW = ctx.measureText(labelText).width;
+        const labelPadX = 4;
+        const boxW = textW + labelPadX * 2;
+        const boxH = 14;
+        const centerX = Math.max(
+          padLeft + boxW / 2 + 2,
+          Math.min(padLeft + plotW - boxW / 2 - 2, cx),
         );
+        const placeAbove = yHigh - boxH - 6 >= padTop + 14;
+        const labelY = placeAbove
+          ? yHigh - boxH / 2 - 5
+          : Math.min(padTop + plotH - boxH / 2 - 4, yLow + boxH / 2 + 5);
+
+        ctx.fillStyle = '#0a0a0a';
+        ctx.fillRect(centerX - boxW / 2, labelY - boxH / 2, boxW, boxH);
+        ctx.fillStyle = callColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, centerX, labelY);
       }
     }
 

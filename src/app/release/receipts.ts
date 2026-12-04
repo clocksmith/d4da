@@ -33,7 +33,18 @@ export interface CallInput {
   low: number;
   high: number;
   note: string;
+  publicNote?: boolean;
   clientCreatedAt?: string;
+}
+
+function randomSaltHex(byteCount = 16): string {
+  const bytes = new Uint8Array(byteCount);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function commitNote(salt: string, note: string): Promise<string> {
+  return digestBytes(new TextEncoder().encode(`${salt}:${note}`));
 }
 
 export interface SubmitPreReleaseOptions {
@@ -108,6 +119,22 @@ export async function submitPreReleaseCall(
   }
 
   const identity = options.identity ?? (await getSigningIdentity());
+  const trimmedNote = input.note.trim();
+  let wireNote = '';
+  let noteCommitment: string | null = null;
+  let localNote: string | undefined;
+  let localNoteSalt: string | undefined;
+
+  if (trimmedNote) {
+    if (input.publicNote) {
+      wireNote = trimmedNote;
+    } else {
+      localNoteSalt = randomSaltHex(16);
+      noteCommitment = await commitNote(localNoteSalt, trimmedNote);
+      localNote = trimmedNote;
+    }
+  }
+
   const payload: PreReleaseCallPayload = {
     seriesId: input.seriesId,
     targetWeek: input.targetWeek,
@@ -115,7 +142,8 @@ export async function submitPreReleaseCall(
     point: input.point,
     low: input.low,
     high: input.high,
-    note: input.note.trim(),
+    note: wireNote,
+    noteCommitment,
     clientCreatedAt: input.clientCreatedAt ?? new Date().toISOString(),
   };
 
@@ -179,6 +207,7 @@ export async function submitPreReleaseCall(
     call: data.call,
     receipt: data.receipt,
     receiptIssuerPublicKey: data.receipt.publicKey,
+    ...(localNote && localNoteSalt ? { localNote, localNoteSalt } : {}),
   };
   persistCallRecord(stored);
   return stored;
@@ -221,9 +250,30 @@ export async function fetchAndVerifyReceipt(
   const serverKey = (await keyResp.json()) as ServerReceiptPublicKey;
   const bundle = (await recResp.json()) as ReceiptApiResponse;
 
-  const check = await verifyPreReleaseBundle(bundle.call, bundle.receipt, serverKey);
+  const matchedKey =
+    serverKey.keys?.find((entry) => entry.keyId === bundle.receipt.issuer) ??
+    (bundle.receipt.issuer === serverKey.keyId
+      ? { keyId: serverKey.keyId, publicKey: serverKey.publicKey }
+      : { keyId: serverKey.keyId, publicKey: serverKey.publicKey });
+
+  const check = await verifyPreReleaseBundle(bundle.call, bundle.receipt, matchedKey);
   if (!check.valid) {
     throw createFailure('integrity', check.reason || 'Receipt verification failed');
+  }
+
+  const existingLocal = findLocalCallById(bundle.receiptId);
+  let preservedLocalNote: string | undefined;
+  let preservedLocalSalt: string | undefined;
+  if (existingLocal?.localNote && existingLocal.localNoteSalt) {
+    const expectedCommitment = bundle.call.payload.noteCommitment;
+    if (
+      !expectedCommitment ||
+      (await commitNote(existingLocal.localNoteSalt, existingLocal.localNote)) ===
+        expectedCommitment
+    ) {
+      preservedLocalNote = existingLocal.localNote;
+      preservedLocalSalt = existingLocal.localNoteSalt;
+    }
   }
 
   const stored: StoredCallRecord = {
@@ -234,7 +284,10 @@ export async function fetchAndVerifyReceipt(
     payload: bundle.call.payload,
     call: bundle.call,
     receipt: bundle.receipt,
-    receiptIssuerPublicKey: serverKey.publicKey,
+    receiptIssuerPublicKey: matchedKey.publicKey,
+    ...(preservedLocalNote && preservedLocalSalt
+      ? { localNote: preservedLocalNote, localNoteSalt: preservedLocalSalt }
+      : {}),
   };
   persistCallRecord(stored);
   return stored;

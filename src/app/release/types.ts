@@ -34,6 +34,7 @@ export interface VintageSnapshot {
   readonly kind: VintageKind;
   readonly origin: VintageOrigin;
   readonly isPointInTime: boolean;
+  readonly captureTiming?: 'at-release' | 'late-observation';
   readonly sourceUrl: string;
   readonly sourceArtifactHash: string | null;
   readonly provenanceNote: string;
@@ -63,6 +64,7 @@ export interface PreReleaseCallPayload {
   readonly low: number;
   readonly high: number;
   readonly note: string;
+  readonly noteCommitment?: string | null;
   readonly clientCreatedAt: string;
 }
 
@@ -78,13 +80,25 @@ export interface PreReleaseReceiptPayload {
   readonly externalAnchor: string | null;
 }
 
+export type { CanonicalReleaseSlot } from './eia-calendar';
+
 export type ProofTier = 'server-receipt' | 'local-note' | 'specimen';
+
+export interface ServerReceiptKeyEntry {
+  readonly keyId: string;
+  readonly publicKey: string;
+  readonly status: 'active' | 'retired';
+}
 
 export interface ServerReceiptPublicKey {
   readonly keyId: string;
   readonly publicKey: string;
   readonly algorithm: string;
   readonly schema: string;
+  readonly ephemeral?: boolean;
+  readonly durable?: boolean;
+  readonly backend?: string;
+  readonly keys?: readonly ServerReceiptKeyEntry[];
 }
 
 export interface StoredCallRecord {
@@ -96,6 +110,8 @@ export interface StoredCallRecord {
   readonly call?: SignedRecord<PreReleaseCallPayload>;
   readonly receipt?: SignedRecord<PreReleaseReceiptPayload>;
   readonly receiptIssuerPublicKey?: string;
+  readonly localNote?: string;
+  readonly localNoteSalt?: string;
 }
 
 export interface FirstPrintResolution {

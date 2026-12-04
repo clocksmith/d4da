@@ -80,7 +80,7 @@
       ],
       "rewrites": [
         {
-          "regex": "^/api/(room-network|room-sources/(eia-storage|fed-rate|wti|eur-usd|weather|ai-attention|bitcoin-attention))$",
+          "regex": "^/api/(room-network|room-sources/(eia-storage|fed-rate|wti|eur-usd|weather|ai-attention|bitcoin-attention)|release-receipts(/public-key|/[0-9a-f]{16})?|vintages/eia-natgas(/capture)?)$",
           "run": {
             "serviceId": "d4da-room-source",
             "region": "us-central1",

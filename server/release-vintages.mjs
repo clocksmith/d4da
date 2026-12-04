@@ -1,0 +1,335 @@
+import { timingSafeEqual } from 'node:crypto';
+import { canonicalReleaseCutoff } from '../src/app/release/eia-calendar.ts';
+import { digestBytes } from '../src/lib/signed-record.ts';
+import { EIA_CURRENT_URL } from '../src/rooms/source-requests.ts';
+import { createReleaseStore } from './release-store.mjs';
+
+const SERIES_ID = 'eia-natgas';
+const MAX_EIA_BYTES = 100_000;
+const ALLOWED_EIA_PATHS = new Set(['/ngs/wngsr.json', '/secure/ngs/wngsr.json']);
+
+function httpError(status, message, extra = {}) {
+  return Object.assign(new Error(message), { status, extra });
+}
+
+function tokensEqual(provided, expected) {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+function extractCaptureToken(req) {
+  const headerToken = req.headers['x-d4da-capture-token'];
+  if (typeof headerToken === 'string' && headerToken.trim()) {
+    return headerToken.trim();
+  }
+  const auth = req.headers.authorization;
+  if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
+    return auth.slice('Bearer '.length).trim();
+  }
+  return '';
+}
+
+function addDaysIso(isoDate, deltaDays) {
+  const ms = Date.parse(`${isoDate}T00:00:00.000Z`);
+  return new Date(ms + deltaDays * 86400000).toISOString().slice(0, 10);
+}
+
+async function fetchBoundedEiaBytes(fetcher) {
+  const signal = AbortSignal.timeout(15000);
+  let url = EIA_CURRENT_URL;
+  let response = await fetcher(url, {
+    signal,
+    redirect: 'manual',
+    headers: { 'User-Agent': 'D4DA/1.0 (https://data.d4da.com)' },
+  });
+
+  for (let hop = 0; [301, 302, 303, 307, 308].includes(response.status); hop++) {
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (hop >= 2 || !location) throw httpError(502, 'EIA redirect rejected');
+    const next = new URL(location, url);
+    const original = new URL(EIA_CURRENT_URL);
+    if (
+      next.origin !== original.origin ||
+      next.username ||
+      next.password ||
+      !ALLOWED_EIA_PATHS.has(next.pathname)
+    ) {
+      throw httpError(502, 'EIA redirect left the permitted resource');
+    }
+    url = next.href;
+    response = await fetcher(url, { signal, redirect: 'manual' });
+  }
+
+  if (
+    !response.ok ||
+    !response.body ||
+    Number(response.headers.get('content-length')) > MAX_EIA_BYTES
+  ) {
+    await response.body?.cancel();
+    throw httpError(502, `EIA origin returned HTTP ${response.status}`);
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.length;
+      if (total > MAX_EIA_BYTES) {
+        throw httpError(502, 'EIA origin payload exceeded byte limit');
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    await reader.cancel();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+
+function buildCapturedVintage(bytes, hash, fetchedAtIso) {
+  const text = new TextDecoder().decode(bytes).replace(/^\uFEFF/, '');
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw httpError(502, 'EIA origin did not return valid JSON');
+  }
+
+  const lower48 = parsed.series?.find(
+    (s) => s.series_id === 'png.nw2_epg0_swo_r48_bcf.w',
+  );
+  const netChange = lower48?.calculated?.net_change;
+  if (
+    parsed.release_name !== 'Weekly Natural Gas Storage Report' ||
+    parsed.periodicity !== 'weekly' ||
+    typeof parsed.current_week !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(parsed.current_week) ||
+    typeof netChange !== 'number' ||
+    !Number.isFinite(netChange) ||
+    lower48?.units !== 'billion cubic feet'
+  ) {
+    throw httpError(502, 'EIA release schema or units changed');
+  }
+
+  const releaseDate =
+    typeof parsed.release_date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(parsed.release_date)
+      ? parsed.release_date.slice(0, 10)
+      : fetchedAtIso.slice(0, 10) || addDaysIso(parsed.current_week, 6);
+
+  let captureTiming = 'late-observation';
+  try {
+    const slot = canonicalReleaseCutoff(SERIES_ID, parsed.current_week);
+    const cutoffMs = Date.parse(slot.releaseCutoffAt);
+    const fetchedMs = Date.parse(fetchedAtIso);
+    if (
+      Number.isFinite(cutoffMs) &&
+      Number.isFinite(fetchedMs) &&
+      fetchedMs >= cutoffMs &&
+      fetchedMs <= cutoffMs + 60 * 60000
+    ) {
+      captureTiming = 'at-release';
+    }
+  } catch {
+    captureTiming = 'late-observation';
+  }
+
+  const obsMap = new Map();
+
+  if (Array.isArray(lower48.data)) {
+    for (const pair of lower48.data) {
+      if (
+        Array.isArray(pair) &&
+        typeof pair[0] === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(pair[0]) &&
+        typeof pair[1] === 'number' &&
+        Number.isFinite(pair[1]) &&
+        pair[0] <= parsed.current_week
+      ) {
+        obsMap.set(pair[0], { weekEnding: pair[0], value: pair[1] });
+      }
+    }
+  }
+
+  const priorNet = lower48.prior_week?.net_change;
+  if (
+    typeof parsed.prior_week === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(parsed.prior_week) &&
+    typeof priorNet === 'number' &&
+    Number.isFinite(priorNet)
+  ) {
+    obsMap.set(parsed.prior_week, {
+      weekEnding: parsed.prior_week,
+      value: priorNet,
+    });
+  }
+
+  obsMap.set(parsed.current_week, {
+    weekEnding: parsed.current_week,
+    value: netChange,
+    ...(typeof lower48.current_week === 'number' && Number.isFinite(lower48.current_week)
+      ? { stockBcf: lower48.current_week }
+      : {}),
+  });
+
+  const observations = [...obsMap.values()].sort((a, b) =>
+    a.weekEnding.localeCompare(b.weekEnding),
+  );
+
+  return {
+    id: `eia-${releaseDate}-${hash.slice(7, 15)}`,
+    seriesId: SERIES_ID,
+    releaseDate,
+    releaseInstant: fetchedAtIso,
+    label: `${releaseDate} (${captureTiming === 'at-release' ? 'At release' : 'Late capture'} · Wk ${parsed.current_week})`,
+    kind: 'captured-live',
+    origin: 'live-capture',
+    isPointInTime: true,
+    captureTiming,
+    sourceUrl: EIA_CURRENT_URL,
+    sourceArtifactHash: hash,
+    provenanceNote: `Server-captured (${captureTiming}) EIA WNGSR at ${fetchedAtIso} (${hash.slice(0, 18)}...)`,
+    observations,
+  };
+}
+
+/**
+ * Immutable server-side EIA vintage archive handler.
+ * Serves persisted point-in-time captures and handles scheduled/on-demand EIA snapshots.
+ * @param {{ store?: ReturnType<typeof createReleaseStore>; fetcher?: typeof fetch; now?: () => number; env?: Record<string, string | undefined>; minPollIntervalMs?: number }} [options]
+ */
+export function createReleaseVintageHandler({
+  store,
+  fetcher = fetch,
+  now = () => Date.now(),
+  env = process.env,
+  minPollIntervalMs = 60_000,
+} = {}) {
+  const activeStore = store ?? createReleaseStore({ env });
+  let lastCaptureAttemptMs = -Infinity;
+
+  async function handleRequest(req, pathname) {
+    if (pathname === '/api/vintages/eia-natgas') {
+      if (req.method !== 'GET') throw httpError(405, 'Method not allowed');
+      const vintages = await activeStore.listVintages(SERIES_ID);
+      const latest = vintages[vintages.length - 1] ?? null;
+      return {
+        status: 200,
+        body: {
+          seriesId: SERIES_ID,
+          vintages,
+          latestCapturedAt: latest?.releaseInstant ?? null,
+          durable: activeStore.durable,
+          backend: activeStore.backend,
+        },
+      };
+    }
+
+    if (pathname === '/api/vintages/eia-natgas/capture') {
+      if (req.method !== 'POST') throw httpError(405, 'Method not allowed');
+      const expectedToken = env.D4DA_CAPTURE_TOKEN?.trim();
+      if (expectedToken) {
+        const provided = extractCaptureToken(req);
+        if (!provided || !tokensEqual(provided, expectedToken)) {
+          throw httpError(401, 'Unauthorized vintage capture request');
+        }
+      }
+
+      const existingVintages = await activeStore.listVintages(SERIES_ID);
+      const latest = existingVintages[existingVintages.length - 1] ?? null;
+
+      const currentMs = now();
+      if (
+        minPollIntervalMs > 0 &&
+        currentMs - lastCaptureAttemptMs < minPollIntervalMs &&
+        latest
+      ) {
+        return {
+          status: 200,
+          body: {
+            captured: false,
+            deduplicated: 'cooldown',
+            vintage: latest,
+            totalVintages: existingVintages.length,
+          },
+        };
+      }
+      lastCaptureAttemptMs = currentMs;
+
+      const bytes = await fetchBoundedEiaBytes(fetcher);
+      const hash = await digestBytes(bytes);
+      const matchByHash = existingVintages.find(
+        (v) => v.sourceArtifactHash === hash,
+      );
+      if (matchByHash) {
+        return {
+          status: 200,
+          body: {
+            captured: false,
+            deduplicated: 'unchanged-hash',
+            vintage: matchByHash,
+            totalVintages: existingVintages.length,
+          },
+        };
+      }
+
+      const fetchedAtIso = new Date(currentMs).toISOString();
+      const snapshot = buildCapturedVintage(bytes, hash, fetchedAtIso);
+      await activeStore.putVintage(SERIES_ID, snapshot);
+      const updated = await activeStore.listVintages(SERIES_ID);
+
+      return {
+        status: 201,
+        body: {
+          captured: true,
+          deduplicated: null,
+          vintage: snapshot,
+          totalVintages: updated.length,
+        },
+      };
+    }
+
+    throw httpError(404, 'Not found');
+  }
+
+  return function releaseVintageMiddleware(req, res, next) {
+    const pathname = req.url?.split('?')[0];
+    if (
+      pathname !== '/api/vintages/eia-natgas' &&
+      pathname !== '/api/vintages/eia-natgas/capture'
+    ) {
+      next();
+      return;
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', 'application/json');
+
+    void handleRequest(req, pathname)
+      .then((result) => {
+        res.writeHead(result.status);
+        res.end(JSON.stringify(result.body));
+      })
+      .catch((error) => {
+        const status = typeof error?.status === 'number' ? error.status : 500;
+        const payload = {
+          error: String(error?.message || 'Vintage capture failed').slice(0, 500),
+          ...(error?.extra ?? {}),
+        };
+        res.writeHead(status);
+        res.end(JSON.stringify(payload));
+      });
+  };
+}

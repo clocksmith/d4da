@@ -119,9 +119,16 @@ describe('point-in-time vintage integrity and first-print scoring', () => {
     expect(parsed.kind).toBe('captured-live');
     expect(parsed.origin).toBe('live-capture');
     expect(parsed.isPointInTime).toBe(true);
+    expect(parsed.captureTiming).toBe('at-release');
     expect(parsed.sourceArtifactHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(parsed.observations.map((o) => o.weekEnding)).toEqual(['2026-08-28', '2026-09-04']);
     expect(parsed.observations.find((o) => o.weekEnding === '2026-09-04')?.value).toBe(42);
     expect(parsed.observations.find((o) => o.weekEnding === '2026-08-28')?.value).toBe(31);
+
+    const lateParsed = await parseLiveEiaWngsr(bytes, {
+      fetchedAt: '2026-09-12T10:00:00.000Z',
+    });
+    expect(lateParsed.captureTiming).toBe('late-observation');
   });
 
   it('rejects importing a baseline marked latest-revised-baseline', async () => {
@@ -139,15 +146,17 @@ describe('point-in-time vintage integrity and first-print scoring', () => {
     expect(createFailure('validation', 'bad').name).toBe('FailureError');
   });
 
-  it('schedules next upcoming Thursday 14:30Z strictly in the future', () => {
-    // 2026-09-03 is a Thursday; at 14:29Z it should still pick 2026-09-03T14:30:00.000Z
+  it('schedules next upcoming Eastern 10:30 AM cutoff in EDT and EST', () => {
     const before = nextUpcomingEiaRelease(Date.parse('2026-09-03T14:29:00.000Z'));
     expect(before.releaseCutoffAt).toBe('2026-09-03T14:30:00.000Z');
     expect(before.targetWeek).toBe('2026-08-28');
 
-    // At 14:31Z it advances to next Thursday 2026-09-10
     const after = nextUpcomingEiaRelease(Date.parse('2026-09-03T14:31:00.000Z'));
     expect(after.releaseCutoffAt).toBe('2026-09-10T14:30:00.000Z');
     expect(after.targetWeek).toBe('2026-09-04');
+
+    const decEst = nextUpcomingEiaRelease(Date.parse('2026-12-04T16:30:00.000Z'));
+    expect(decEst.targetWeek).toBe('2026-12-04');
+    expect(decEst.releaseCutoffAt).toBe('2026-12-10T15:30:00.000Z');
   });
 });

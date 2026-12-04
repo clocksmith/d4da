@@ -4,7 +4,9 @@ import { inventory, sha256 } from './room-evidence.mjs';
 
 const root = process.cwd(), output = path.resolve('artifacts/forecast-rooms/room-service-package');
 const files = ['server/room-source-server.mjs', 'server/room-source.ts', 'server/room-network.mjs',
+  'server/release-receipts.mjs', 'server/release-vintages.mjs', 'server/release-store.mjs',
   'server/vendor/reploid-turn/turn-credentials.js', 'server/vendor/reploid-turn/LICENSE', 'server/vendor/reploid-turn/provenance.json',
+  'src/app/release/eia-calendar.ts',
   'src/lib/signed-record.ts', 'src/network/room-network-protocol.ts', 'src/rooms/types.ts', 'src/rooms/source-requests.ts', 'src/rooms/starter-catalog.json'];
 await fs.rm(output, { recursive: true, force: true }); await fs.mkdir(output, { recursive: true });
 for (const file of files) {

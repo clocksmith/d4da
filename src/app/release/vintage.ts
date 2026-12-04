@@ -5,6 +5,7 @@
 
 import { digestBytes } from '../../lib/signed-record';
 import { createFailure } from '../../vanilla/core/failure';
+import { canonicalReleaseCutoff } from './eia-calendar';
 import type {
   FirstPrintResolution,
   FirstPrintScore,
@@ -154,7 +155,6 @@ export async function parseLiveEiaWngsr(
     fetchedAt?: string;
     origin?: 'live-capture' | 'imported-archive';
     kind?: 'captured-live' | 'archived-release';
-    baselineObservations?: readonly VintageObservation[];
   } = {},
 ): Promise<VintageSnapshot> {
   const text = new TextDecoder().decode(bytes).replace(/^\uFEFF/, '');
@@ -187,16 +187,26 @@ export async function parseLiveEiaWngsr(
       : metadata.fetchedAt?.slice(0, 10) ?? addDaysIso(parsed.current_week, 6);
 
   const releaseInstant =
-    metadata.fetchedAt ?? `${releaseDate}T14:30:00.000Z`;
+    metadata.fetchedAt ?? `${releaseDate}T15:30:00.000Z`;
+
+  let captureTiming: 'at-release' | 'late-observation' = 'late-observation';
+  try {
+    const slot = canonicalReleaseCutoff('eia-natgas', parsed.current_week);
+    const cutoffMs = Date.parse(slot.releaseCutoffAt);
+    const fetchedMs = Date.parse(releaseInstant);
+    if (
+      Number.isFinite(cutoffMs) &&
+      Number.isFinite(fetchedMs) &&
+      fetchedMs >= cutoffMs &&
+      fetchedMs <= cutoffMs + 60 * 60000
+    ) {
+      captureTiming = 'at-release';
+    }
+  } catch {
+    captureTiming = 'late-observation';
+  }
 
   const obsMap = new Map<string, VintageObservation>();
-  if (metadata.baselineObservations) {
-    for (const row of metadata.baselineObservations) {
-      if (row.weekEnding <= parsed.current_week) {
-        obsMap.set(row.weekEnding, { ...row });
-      }
-    }
-  }
 
   if (Array.isArray(lower48.data)) {
     for (const pair of lower48.data) {
@@ -247,10 +257,11 @@ export async function parseLiveEiaWngsr(
     seriesId: 'eia-natgas',
     releaseDate,
     releaseInstant,
-    label: `${releaseDate} (${origin === 'imported-archive' ? 'Imported' : 'Live capture'})`,
+    label: `${releaseDate} (${origin === 'imported-archive' ? 'Imported' : captureTiming === 'at-release' ? 'At release' : 'Late capture'})`,
     kind,
     origin,
     isPointInTime: true,
+    captureTiming,
     sourceUrl: metadata.sourceUrl ?? 'https://ir.eia.gov/ngs/wngsr.json',
     sourceArtifactHash: hash,
     provenanceNote:

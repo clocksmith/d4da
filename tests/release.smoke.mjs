@@ -43,6 +43,9 @@ try {
   check('renders three answer strip KPI values above the fold', kpiTexts.length === 3 && kpiTexts[0].includes('Bcf'));
   check('notice bar starts hidden', !(await page.locator('.d4-release-notice').isVisible()));
 
+  const vintageResp = await page.request.get(new URL('/api/vintages/eia-natgas', base).href);
+  check('GET /api/vintages/eia-natgas responds 200 JSON', vintageResp.status() === 200 && (await vintageResp.json()).seriesId === 'eia-natgas');
+
   const canvasBox = await page.locator('canvas.d4-release-canvas').boundingBox();
   check('chart canvas is rendered above the fold', Boolean(canvasBox && canvasBox.y < 600 && canvasBox.width > 500));
 
@@ -84,6 +87,10 @@ try {
 
   const persistentUrl = page.url();
   check('persistent URL encodes call receipt id', persistentUrl.includes('call='));
+  const pendingCardTitle = await page.locator('.d4-release-kpi .d4-section-title').first().innerText();
+  const pendingCardValue = await page.locator('.d4-release-kpi__value').first().innerText();
+  check('pending call switches Card 1 to NEXT PRINT schedule instead of stale specimen number',
+    pendingCardTitle.includes('NEXT PRINT') && pendingCardValue.includes('10:30 AM'));
 
   await page.reload();
   await page.locator('canvas.d4-release-canvas').waitFor();

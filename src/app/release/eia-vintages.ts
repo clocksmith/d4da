@@ -124,48 +124,80 @@ export const EIA_SPECIMEN_CALL: StoredCallRecord = {
   },
 };
 
-export interface UpcomingReleaseSchedule {
-  readonly targetWeek: string;
-  readonly releaseDate: string;
-  readonly releaseCutoffAt: string;
+export {
+  canonicalReleaseCutoff,
+  formatCountdown,
+  nextUpcomingEiaRelease,
+  type CanonicalReleaseSlot,
+} from './eia-calendar';
+
+export interface ServerVintagesResponse {
+  readonly vintages: VintageSnapshot[];
+  readonly durable: boolean;
+  readonly backend: string;
+  readonly latestCapturedAt: string | null;
 }
 
-/**
- * Computes the next EIA Thursday 14:30:00.000Z release cutoff strictly after nowMs,
- * paired with the EIA reporting week ending the preceding Friday.
- */
-export function nextUpcomingEiaRelease(nowMs = Date.now()): UpcomingReleaseSchedule {
-  const now = new Date(nowMs);
-  const utcDay = now.getUTCDay(); // 0=Sun ... 4=Thu ... 6=Sat
-  let daysUntilThu = (4 - utcDay + 7) % 7;
-  const candidateToday = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate() + daysUntilThu,
-    14,
-    30,
-    0,
-    0,
-  );
-  if (candidateToday <= nowMs) {
-    daysUntilThu += 7;
+export async function loadServerVintages(
+  fetchImpl: typeof fetch = fetch,
+  baseUrl = '',
+): Promise<ServerVintagesResponse> {
+  try {
+    const prefix = baseUrl.replace(/\/$/, '');
+    const resp = await fetchImpl(`${prefix}/api/vintages/eia-natgas`, {
+      cache: 'no-store',
+    });
+    if (!resp.ok) {
+      return { vintages: [], durable: false, backend: 'unavailable', latestCapturedAt: null };
+    }
+    const data = (await resp.json()) as Partial<ServerVintagesResponse>;
+    const list = Array.isArray(data.vintages)
+      ? data.vintages.filter(
+          (v): v is VintageSnapshot =>
+            typeof v === 'object' &&
+            v !== null &&
+            v.isPointInTime === true &&
+            v.kind !== 'latest-revised-baseline' &&
+            Array.isArray(v.observations),
+        )
+      : [];
+    return {
+      vintages: list,
+      durable: Boolean(data.durable),
+      backend: typeof data.backend === 'string' ? data.backend : 'memory',
+      latestCapturedAt: typeof data.latestCapturedAt === 'string' ? data.latestCapturedAt : null,
+    };
+  } catch {
+    return { vintages: [], durable: false, backend: 'offline', latestCapturedAt: null };
   }
-  const cutoffMs = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate() + daysUntilThu,
-    14,
-    30,
-    0,
-    0,
-  );
-  const releaseDate = new Date(cutoffMs).toISOString().slice(0, 10);
-  const targetWeek = new Date(cutoffMs - 6 * 86400000).toISOString().slice(0, 10);
-  return {
-    targetWeek,
-    releaseDate,
-    releaseCutoffAt: new Date(cutoffMs).toISOString(),
-  };
+}
+
+export async function triggerServerEiaCapture(
+  fetchImpl: typeof fetch = fetch,
+  baseUrl = '',
+): Promise<{ vintage: VintageSnapshot; captured: boolean } | null> {
+  try {
+    const prefix = baseUrl.replace(/\/$/, '');
+    const resp = await fetchImpl(`${prefix}/api/vintages/eia-natgas/capture`, {
+      method: 'POST',
+      cache: 'no-store',
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      captured?: boolean;
+      vintage?: VintageSnapshot;
+    };
+    if (
+      !data.vintage ||
+      data.vintage.isPointInTime !== true ||
+      data.vintage.kind === 'latest-revised-baseline'
+    ) {
+      return null;
+    }
+    return { vintage: data.vintage, captured: Boolean(data.captured) };
+  } catch {
+    return null;
+  }
 }
 
 interface RawHistoryFile {
