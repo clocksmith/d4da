@@ -112,16 +112,29 @@ try {
   await page.getByRole('link', { name: 'Forecast rooms' }).click();
   await page.getByRole('heading', { name: 'Your rooms', exact: true }).waitFor();
   check('forecast room library remains reachable', page.url().includes('#rooms'));
+  await page.getByRole('link', { name: 'EIA Release' }).click();
+  await page.locator('text=/Prints /').waitFor();
+  check('eia release view remains reachable', page.url().includes('#release'));
   await page.getByRole('link', { name: 'Explore', exact: true }).click();
   await settleChart(page);
-  check('return from rooms restores comparison', (await page.locator('.d4-series-legend').innerText()).includes('AI Interest'));
+  check('return from rooms and release restores comparison',
+    (await page.locator('.d4-series-legend').innerText()).includes('AI Interest')
+      && !page.url().includes('eia-natgas')
+      && page.url().includes('ai_interest'));
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(300);
   check('phone layout has no horizontal page overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const headerBox = await page.locator('.d4-main-header').boundingBox();
+  check('phone header fits in a single row', headerBox && headerBox.height <= 68);
   const bounds = await page.locator('canvas').boundingBox();
-  check('phone chart stays in viewport', bounds.x >= 0 && bounds.x + bounds.width <= 390 && bounds.y < 600);
+  check('phone chart stays above the fold', bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844);
+  await page.locator('canvas').click({ position: { x: bounds.width * 0.55, y: bounds.height * 0.5 } });
+  await page.waitForFunction(() => /\d{4}-\d{2}-\d{2}/.test(document.querySelector('.d4-chart-hover')?.textContent || ''));
+  const hoverBox = await page.locator('.d4-chart-hover').boundingBox();
+  check('phone tap readout updates and stays visible above fold',
+    hoverBox && hoverBox.y + hoverBox.height <= 844);
   await page.screenshot({ path: path.join(output, 'phone.png'), fullPage: true });
   check('no browser page exceptions', errors.length === 0);
   await context.close();

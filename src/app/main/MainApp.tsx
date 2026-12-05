@@ -503,7 +503,7 @@ export function MainApp() {
                   <div ref={canvasContainerRef} style={{ width: '100%' }}>
                     <MultiSeriesCanvas
                       width={canvasWidth}
-                      height={canvasWidth < 600 ? 300 : 380}
+                      height={canvasWidth < 600 ? 220 : 380}
                       series={series}
                       onHover={setHoverData}
                       transition={transition}
