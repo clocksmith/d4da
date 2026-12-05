@@ -114,7 +114,7 @@ export async function submitPreReleaseCall(
   ) {
     throw createFailure(
       'validation',
-      'Forecast bounds must be finite numbers with Low <= Point <= High.',
+      'Check your 80% range: Low must be at or below your call, and High at or above it.',
     );
   }
 
@@ -217,6 +217,12 @@ export async function fetchAndVerifyReceipt(
   receiptId: string,
   options: { fetchImpl?: typeof fetch; baseUrl?: string } = {},
 ): Promise<StoredCallRecord> {
+  const trimmedId = receiptId.trim();
+  const notFoundMessage = `We couldn't find that call link ("${trimmedId || receiptId}"). Check the link or lock a new call below.`;
+  if (!/^[0-9a-f]{16}$/i.test(trimmedId)) {
+    throw createFailure('unavailable', notFoundMessage, { retryable: false });
+  }
+
   const fetcher = options.fetchImpl ?? fetch;
   const baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
 
@@ -225,7 +231,7 @@ export async function fetchAndVerifyReceipt(
   try {
     [keyResp, recResp] = await Promise.all([
       fetcher(`${baseUrl}/api/release-receipts/public-key`, { cache: 'no-store' }),
-      fetcher(`${baseUrl}/api/release-receipts/${encodeURIComponent(receiptId)}`, {
+      fetcher(`${baseUrl}/api/release-receipts/${encodeURIComponent(trimmedId)}`, {
         cache: 'no-store',
       }),
     ]);
@@ -236,19 +242,31 @@ export async function fetchAndVerifyReceipt(
   }
 
   if (recResp.status === 404) {
-    throw createFailure('unavailable', `Receipt "${receiptId}" was not found on this server.`, {
+    throw createFailure('unavailable', notFoundMessage, {
       retryable: false,
     });
   }
   if (!keyResp.ok || !recResp.ok) {
     throw createFailure(
       'unavailable',
-      `Failed to fetch receipt "${receiptId}" (HTTP ${recResp.status}).`,
+      `Failed to fetch receipt "${trimmedId}" (HTTP ${recResp.status}).`,
     );
   }
 
-  const serverKey = (await keyResp.json()) as ServerReceiptPublicKey;
-  const bundle = (await recResp.json()) as ReceiptApiResponse;
+  const keyType = keyResp.headers?.get('content-type') ?? 'application/json';
+  const recType = recResp.headers?.get('content-type') ?? 'application/json';
+  if (!keyType.toLowerCase().includes('application/json') || !recType.toLowerCase().includes('application/json')) {
+    throw createFailure('unavailable', notFoundMessage, { retryable: false });
+  }
+
+  let serverKey: ServerReceiptPublicKey;
+  let bundle: ReceiptApiResponse;
+  try {
+    serverKey = (await keyResp.json()) as ServerReceiptPublicKey;
+    bundle = (await recResp.json()) as ReceiptApiResponse;
+  } catch {
+    throw createFailure('unavailable', notFoundMessage, { retryable: false });
+  }
 
   const matchedKey =
     serverKey.keys?.find((entry) => entry.keyId === bundle.receipt.issuer) ??
@@ -303,7 +321,7 @@ export function saveLocalNote(input: CallInput): StoredCallRecord {
   ) {
     throw createFailure(
       'validation',
-      'Note bounds must be finite numbers with Low <= Point <= High.',
+      'Check your 80% range: Low must be at or below your call, and High at or above it.',
     );
   }
 

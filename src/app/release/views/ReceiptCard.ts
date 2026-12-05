@@ -136,7 +136,10 @@ export function createReceiptCard(options: {
       `80% range: ${formatSignedBcf(call.payload.low)} to ${formatSignedBcf(call.payload.high)} Bcf`,
     );
 
-    const latestObs = nowVintage.observations[nowVintage.observations.length - 1];
+    const latestObs =
+      nowVintage.origin !== 'specimen'
+        ? nowVintage.observations[nowVintage.observations.length - 1]
+        : undefined;
     if (score) {
       setText(printLabelEl, 'EIA first print');
       setText(printValueEl, `${formatSignedBcf(score.firstPrint)} Bcf`);

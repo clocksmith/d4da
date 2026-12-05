@@ -327,6 +327,16 @@ export function MainApp() {
           </div>
 
           <nav className="d4-main-nav" aria-label="D4DA">
+            <a
+              href="#release"
+              onClick={(ev) => {
+                ev.preventDefault();
+                window.history.pushState(null, '', `${window.location.pathname}#release`);
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+            >
+              EIA Release
+            </a>
             <a href="#explorer" aria-current="page">Explore</a>
             <a href="#rooms">Forecast rooms</a>
           <button
@@ -435,8 +445,10 @@ export function MainApp() {
             </details>
             {series.length >= 2 && <CorrelationPanel series={series} onHoverPair={(a, b) => setEmphasizedIds(a && b ? new Set([a, b]) : null)} />}
           </> : <div className="d4-empty-state">
-            <h2>{snapshots === null ? 'Opening captured data…' : 'Choose a comparison'}</h2>
-            <button className="d4-btn d4-btn--primary" disabled={!snapshotAvailable} onClick={surprise}>{snapshots === null ? 'Loading snapshots…' : snapshotAvailable ? 'Explore a snapshot' : 'No bundled snapshots available'}</button>
+            <h2>{snapshots === null || isLoadingAny ? 'Loading comparison…' : 'Choose a comparison'}</h2>
+            {snapshots === null || isLoadingAny ? null : (
+              <button className="d4-btn d4-btn--primary" disabled={!snapshotAvailable} onClick={surprise}>{snapshotAvailable ? 'Explore a snapshot' : 'No bundled snapshots available'}</button>
+            )}
           </div>}
         </section>
 

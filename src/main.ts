@@ -6,11 +6,15 @@
  */
 import { mountReleaseApp } from './app/release/ReleaseApp';
 
+type AppRoute = 'rooms' | 'explorer' | 'release';
+
 const rootEl = document.getElementById('app')!;
 let unmountCurrent: (() => void) | null = null;
 let navToken = 0;
+let activeRoute: AppRoute | null = null;
+let activeSearch = '';
 
-function resolveRoute(hash: string): 'rooms' | 'explorer' | 'release' {
+function resolveRoute(hash: string): AppRoute {
   if (/^#rooms(?:\/|$)/.test(hash)) return 'rooms';
   if (/^#explorer(?:\/|$)/.test(hash)) return 'explorer';
   return 'release';
@@ -28,8 +32,18 @@ function renderLoading(message: string): void {
 }
 
 async function mountRoute(): Promise<void> {
-  const token = ++navToken;
   const route = resolveRoute(window.location.hash);
+  const currentSearch = window.location.search;
+  if (
+    route === activeRoute &&
+    (route !== 'release' || currentSearch === activeSearch)
+  ) {
+    return;
+  }
+
+  const token = ++navToken;
+  activeRoute = route;
+  activeSearch = currentSearch;
 
   if (unmountCurrent) {
     unmountCurrent();
@@ -56,6 +70,10 @@ async function mountRoute(): Promise<void> {
 }
 
 window.addEventListener('hashchange', () => {
+  void mountRoute();
+});
+
+window.addEventListener('popstate', () => {
   void mountRoute();
 });
 

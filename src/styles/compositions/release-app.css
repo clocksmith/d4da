@@ -143,6 +143,7 @@
 }
 
 .d4-release-notice[hidden],
+.d4-release-form-error[hidden],
 .d4-release-hud [hidden],
 .d4-release-saved-bar[hidden],
 .d4-release-note-strip[hidden],
@@ -256,6 +257,17 @@
   width: 100%;
   min-height: 48px;
   font-size: var(--d4-text-md);
+}
+
+.d4-release-form-error {
+  padding: var(--d4-space-4) var(--d4-space-6);
+  background: var(--d4-color-error-bg);
+  border: 1px solid var(--d4-color-error-dim);
+  border-radius: var(--d4-radius-md);
+  color: var(--d4-color-error);
+  font-family: var(--d4-font-system);
+  font-size: var(--d4-text-sm);
+  line-height: var(--d4-leading-normal);
 }
 
 .d4-release-disclosure {
@@ -593,6 +605,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--d4-space-4);
+}
+
+.d4-touch-only {
+  display: none;
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .d4-desktop-only {
+    display: none;
+  }
+
+  .d4-touch-only {
+    display: inline;
+  }
 }
 
 @media (max-width: 640px) {

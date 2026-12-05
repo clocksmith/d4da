@@ -10,6 +10,21 @@ import { createActionButton } from '../../../vanilla/ui/controls';
 import type { StoredCallRecord, VintageSnapshot } from '../types';
 import { parseImportedArchiveJson } from '../vintage';
 
+function describeOrigin(origin: VintageSnapshot['origin']): string {
+  switch (origin) {
+    case 'live-capture':
+      return 'Live EIA capture';
+    case 'specimen':
+      return 'Bundled sample archive';
+    case 'imported-archive':
+      return 'Imported archive';
+    case 'context-spine':
+      return 'Revised baseline';
+    default:
+      return 'Archived edition';
+  }
+}
+
 export function createProvenanceDrawer(options: {
   onImportVintage: (vintage: VintageSnapshot) => void;
   onError: (message: string) => void;
@@ -104,18 +119,25 @@ export function createProvenanceDrawer(options: {
           el('div', {
             className: 'd4-mono d4-text-muted',
             text: call.receipt
-              ? `arrived=${call.receipt.payload.receivedAt} · cutoff=${call.receipt.payload.releaseCutoffAt}`
+              ? `Received ${call.receipt.payload.receivedAt} · Cutoff ${call.receipt.payload.releaseCutoffAt}`
               : call.proofSummary,
           }),
           call.payload.noteCommitment
             ? el('div', {
                 className: 'd4-mono d4-text-dim',
-                text: `noteCommitment=${call.payload.noteCommitment}`,
+                text: `Private note commitment: ${call.payload.noteCommitment}`,
               })
             : null,
         ),
       );
     }
+
+    const archiveLabel =
+      serverArchiveBackend === 'checking'
+        ? 'Checking live archive...'
+        : serverArchiveCount > 0
+          ? `${serverArchiveCount} live archive ${serverArchiveCount === 1 ? 'edition' : 'editions'}`
+          : 'No live archive editions yet';
 
     cards.push(
       el(
@@ -124,12 +146,12 @@ export function createProvenanceDrawer(options: {
         el('strong', { text: `Now edition: ${nowVintage.label}` }),
         el('div', {
           className: 'd4-mono d4-text-muted',
-          text: `kind=${nowVintage.kind} · origin=${nowVintage.origin} · serverArchive=${serverArchiveCount} (${serverArchiveBackend})`,
+          text: `${describeOrigin(nowVintage.origin)} · ${archiveLabel}`,
         }),
         nowVintage.sourceArtifactHash
           ? el('div', {
               className: 'd4-mono d4-text-dim',
-              text: `hash=${nowVintage.sourceArtifactHash}`,
+              text: `SHA-256: ${nowVintage.sourceArtifactHash}`,
             })
           : null,
       ),
@@ -143,7 +165,11 @@ export function createProvenanceDrawer(options: {
         }),
         el('div', {
           className: 'd4-mono d4-text-muted',
-          text: `thenKind=${thenVintage.kind} · contextSpine=${contextSpine ? 'latest-revised-baseline' : 'loading'}`,
+          text: `Comparison: ${describeOrigin(thenVintage.origin)} · ${
+            contextSpine
+              ? `${contextSpine.observations.length}-week revised baseline`
+              : 'Loading revised baseline...'
+          }`,
         }),
         el('div', {
           className: 'd4-text-secondary',

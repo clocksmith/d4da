@@ -171,6 +171,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
 
   async function handleSubmitServerReceipt(draft: CallDraft): Promise<void> {
     if (lockBusySig.get()) return;
+    callFormPanel.setError(null);
     lockBusySig.set(true);
     const started = performance.now();
     try {
@@ -186,7 +187,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         'success',
       );
     } catch (err) {
-      noticeBar.show(formatFailure(err), 'error');
+      callFormPanel.setError(formatFailure(err));
     } finally {
       lockBusySig.set(false);
     }
@@ -357,9 +358,12 @@ export function mountReleaseApp(container: HTMLElement): () => void {
           description: subtitle,
         });
       } else {
-        const lastPrintText = latestObs
-          ? ` Last print: ${formatSignedBcf(latestObs.value)} Bcf (Wk ${latestObs.weekEnding}).`
-          : '';
+        let lastPrintText = '';
+        if (latestObs && state.nowVintage.origin !== 'specimen') {
+          lastPrintText = ` Last print: ${formatSignedBcf(latestObs.value)} Bcf (Wk ${latestObs.weekEnding}).`;
+        } else if (archiveMeta.backend !== 'checking' && latestObs) {
+          lastPrintText = ` Sample archive: ${formatSignedBcf(latestObs.value)} Bcf (Wk ${latestObs.weekEnding}).`;
+        }
         heroHeading.update({
           eyebrow: 'EIA WEEKLY NATURAL GAS STORAGE',
           title: `Prints ${schedule.displayEt}`,
@@ -462,6 +466,15 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     if (serverVintagesCache.length >= 2) {
       compareIdSig.set(serverVintagesCache[serverVintagesCache.length - 2]!.id);
       nowIdSig.set(serverVintagesCache[serverVintagesCache.length - 1]!.id);
+    } else {
+      const latestServer = serverVintagesCache[serverVintagesCache.length - 1]!;
+      const fallbackCompare =
+        vintagesSig
+          .get()
+          .filter((v) => v.id !== latestServer.id)
+          .at(-1) ?? latestServer;
+      compareIdSig.set(fallbackCompare.id);
+      nowIdSig.set(latestServer.id);
     }
   }
 
@@ -514,6 +527,13 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         className: 'd4-btn d4-btn--ghost d4-btn--sm',
         text: 'Explorer',
         attrs: { href: '#explorer' },
+        on: {
+          click: (ev) => {
+            ev.preventDefault();
+            window.history.pushState(null, '', `${window.location.pathname}#explorer`);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          },
+        },
       }),
     ],
     children: [

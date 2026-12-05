@@ -59,12 +59,13 @@ export function createChartPanel(options: {
     on: { change: () => options.onSelectCompare(compareSelect.value) },
   });
 
-    const blinkBtn = createActionButton({
-    label: 'Blink (Space)',
+  const blinkBtn = createActionButton({
+    label: 'Blink',
     size: 'sm',
     title: 'Hold Space or click to toggle between Now and As known then',
     onClick: options.onToggleBlink,
   });
+  blinkBtn.appendChild(el('span', { className: 'd4-desktop-only', text: ' (Space)' }));
 
   const overlayBtn = createActionButton({
     label: 'Overlay Δ',
@@ -143,7 +144,10 @@ export function createChartPanel(options: {
           ? `${diff.revised.length} prior revisions`
           : 'No prior revisions',
       );
-      setText(scrubCallEl, 'Hover or ←/→ step · Click to pin week');
+      setChildren(scrubCallEl, [
+        el('span', { className: 'd4-desktop-only', text: 'Hover or ←/→ step · Click to pin week' }),
+        el('span', { className: 'd4-touch-only', text: 'Tap chart to inspect week' }),
+      ]);
       clearPinBtn.hidden = true;
       return;
     }

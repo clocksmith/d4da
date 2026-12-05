@@ -465,7 +465,7 @@ export class ReleaseChart {
       const midIdx = Math.floor((n - 1) / 2);
       const lastIdx = n - 1;
       const midFits =
-        xOf(midIdx) - xOf(0) >= 78 && xOf(lastIdx) - xOf(midIdx) >= 78;
+        xOf(midIdx) - xOf(0) >= 104 && xOf(lastIdx) - xOf(midIdx) >= 104;
       xTickIndices = midFits ? [0, midIdx, lastIdx] : [0, lastIdx];
     }
     xTickIndices.forEach((idx, pos) => {

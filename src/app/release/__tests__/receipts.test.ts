@@ -485,4 +485,49 @@ describe('authoritative server-clock pre-release receipts & archive', () => {
     expect(repeatBody.alreadyArchived).toBe(true);
     expect(fetchCount).toBe(2);
   });
+
+  it('rejects malformed receipt IDs and HTML SPA fallbacks with plain-English unavailability errors', async () => {
+    let badCaught: unknown;
+    try {
+      await fetchAndVerifyReceipt('does-not-exist', { baseUrl: 'http://127.0.0.1:9' });
+    } catch (err) {
+      badCaught = err;
+    }
+    expect(isFailureError(badCaught)).toBe(true);
+    if (isFailureError(badCaught)) {
+      expect(badCaught.failure.kind).toBe('unavailable');
+      expect(badCaught.failure.message).toContain("couldn't find that call link");
+      expect(badCaught.failure.message).not.toMatch(/SyntaxError|<!DOCTYPE/i);
+    }
+
+    const htmlFallbackFetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/public-key')) {
+        return new Response(JSON.stringify({ keyId: 'k1', publicKey: 'pk' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('<!DOCTYPE html><html><body>SPA fallback</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    }) as typeof fetch;
+
+    let htmlCaught: unknown;
+    try {
+      await fetchAndVerifyReceipt('0123456789abcdef', {
+        baseUrl: 'https://example.test',
+        fetchImpl: htmlFallbackFetch,
+      });
+    } catch (err) {
+      htmlCaught = err;
+    }
+    expect(isFailureError(htmlCaught)).toBe(true);
+    if (isFailureError(htmlCaught)) {
+      expect(htmlCaught.failure.kind).toBe('unavailable');
+      expect(htmlCaught.failure.message).toContain("couldn't find that call link");
+      expect(htmlCaught.failure.message).not.toMatch(/SyntaxError|<!DOCTYPE/i);
+    }
+  });
 });
