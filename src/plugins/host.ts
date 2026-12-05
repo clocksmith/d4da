@@ -135,8 +135,9 @@ export class PluginHost {
     this.callbacks = options.callbacks ?? {};
   }
 
-  setDatabase(service: DatabaseService): void {
+  setDatabase(service: DatabaseService): () => void {
     this.database = service;
+    return () => { if (this.database === service) this.database = undefined; };
   }
 
   // ---------------------------------------------------------------------------

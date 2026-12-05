@@ -281,7 +281,7 @@ export class IntentSearchIndex {
       const lexicalScore = lexicalOverlap(queryTokens, entry.tokens);
       const score = EMBED_WEIGHT * embedScore + LEXICAL_WEIGHT * lexicalScore;
 
-      scored.push({ entry, score, embedScore, lexicalScore });
+      if (lexicalScore > 0) scored.push({ entry, score, embedScore, lexicalScore });
     }
 
     // Sort descending by score, break ties alphabetically
@@ -345,76 +345,4 @@ function lexicalOverlap(queryTokens: Set<string>, candidateTokens: Set<string>):
   if (overlap <= 0) return 0;
   // Normalize by geometric mean of set sizes (Jaccard-like)
   return overlap / Math.sqrt(queryTokens.size * candidateTokens.size);
-}
-
-// =============================================================================
-// Convenience: Build index from bootstrap feeds
-// =============================================================================
-
-import type { FeedMetadata } from '../catalog/types';
-
-/**
- * Build an IntentSearchIndex from bootstrap feeds.
- * Uses the same ID generation as controller.ts buildDataSources().
- */
-export function buildSearchIndex(feeds: FeedMetadata[]): IntentSearchIndex {
-  const index = new IntentSearchIndex();
-
-  for (const feed of feeds) {
-    const provider = feed.source.provider?.toLowerCase() ?? 'unknown';
-    const meta = (feed.source.metadata ?? {}) as Record<string, unknown>;
-    const id = feed.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_|_$/g, '')
-      .slice(0, 30);
-
-    // Extract provider-specific params (mirrors controller.ts buildDataSources)
-    let params: Record<string, unknown> = {};
-    if (provider.includes('fred') || provider.includes('federal reserve economic data')) {
-      const urlMatch = feed.source.url?.match(/\/series\/([A-Z0-9]+)/);
-      params = { seriesId: (meta.seriesId as string) ?? urlMatch?.[1] ?? 'DFF' };
-    } else if (provider.includes('coinbase')) {
-      const urlMatch = feed.source.url?.match(/\/products\/([^/]+)\/candles/i);
-      params = { productId: meta.productId ?? urlMatch?.[1] ?? 'BTC-USD', days: meta.days ?? 365 };
-    } else if (provider.includes('npm')) {
-      params = { packageName: meta.packageName };
-    } else if (provider.includes('wikipedia') || provider.includes('wikimedia')) {
-      params = { article: meta.article ?? 'Bitcoin', days: meta.days ?? 90 };
-    } else if (provider.includes('github')) {
-      params = { repoPath: meta.repoPath ?? 'bitcoin/bitcoin' };
-    }
-
-    // Normalize provider key
-    let providerKey = 'unknown';
-    if (provider.includes('fred') || provider.includes('federal reserve economic data')) providerKey = 'fred';
-    else if (provider.includes('coinbase')) providerKey = 'coinbase';
-    else if (provider.includes('coingecko')) providerKey = 'coingecko';
-    else if (provider.includes('npm')) providerKey = 'npm';
-    else if (provider.includes('wikipedia') || provider.includes('wikimedia')) providerKey = 'wikipedia';
-    else if (provider.includes('github')) providerKey = 'github';
-    else if (provider === 'noaa ncei' || provider.includes('noaa')) providerKey = 'noaa';
-    else if (provider.includes('open-meteo') || provider.includes('openmeteo')) providerKey = 'openmeteo';
-    else if (provider.includes('alternative.me')) providerKey = 'feargreed';
-    else if (provider.includes('defi llama') || provider.includes('defillama')) providerKey = 'defillama';
-    else if (provider.includes('frankfurter') || provider.includes('ecb')) providerKey = 'frankfurter';
-    else if (provider.includes('usgs')) providerKey = 'usgs';
-    else if (provider === 'cdc') providerKey = 'cdc';
-    else if (provider.includes('epa') || provider.includes('airnow')) providerKey = 'epa';
-    else if (provider.includes('bls')) providerKey = 'bls';
-    else if (provider.includes('world bank')) providerKey = 'worldbank';
-    else if (provider.includes('manifold')) providerKey = 'manifold';
-    else if (provider.includes('polymarket')) providerKey = 'polymarket';
-
-    index.addEntry(
-      id,
-      feed.name,
-      providerKey,
-      params,
-      feed.description,
-      feed.tags ?? [],
-    );
-  }
-
-  return index;
 }

@@ -1,38 +1,34 @@
 import type { DataSource, LicenseInfo, DataSourceDef, SeriesData, SourceMetadata } from './types';
 export type { DataSource, LicenseInfo, DataSourceDef, SeriesData, SourceMetadata } from './types';
 import { SERIES_COLORS, EXAMPLE_QUESTIONS } from './presentation';
-import { buildDataSources, sourceLicense, normalizeNoaaStationId } from '../../data/source-registry';
+import { buildDataSources, sourceLicense } from '../../data/source-registry';
 import { fetchExplorerSeries } from '../../data/fetchers/registry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { DatabaseService, type NetworkStatsSnapshot, type PeerHistoryRecord } from '../../lib/db';
 import { attachContentDatabase } from '../../lib/content-store';
 import { pluginHost } from '../../plugins/host';
-import { preventDefaults, handleFileDrop } from '../../lib/ingest';
+import { preventDefaults, parseExplorerCsv } from '../../lib/ingest';
 import { generateTransitionDelays, type TransitionState } from '../../lib/renderer';
-import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, type PeerId } from '../../network';
-import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
+import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId } from '../../network';
 import { getBootstrapFeeds } from '../../data/bootstrap';
 import { getBundledSnapshots, type SeedEntry } from '../../data/seedLoader';
 
 import { createVerifiedData, verifiedDataRegistry } from '../../network/verified-data';
 import { SeriesExchange } from '../../network/series-exchange';
 import { getApiKey, isApiKeyProvider } from '../../lib/api-keys';
-import { buildSearchIndex, type SearchResult } from '../../lib/intent-search';
+import { IntentSearchIndex, type SearchResult } from '../../lib/intent-search';
 import { trackProductEvent } from '../../lib/product-analytics';
 import { shouldPersistFetchedSeries } from './data-policy';
 
 const P2P_INVENTORY_ANNOUNCE_MS = 15000;
+let explorerNetwork: ReturnType<typeof bootstrapNetwork> | undefined;
 
-function normalizeTags(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((item) => String(item).trim().toLowerCase()).filter(Boolean);
-}
-
-function sameNormalizedArray(left: unknown, right: unknown): boolean {
-  const leftNorm = normalizeTags(left);
-  const rightNorm = normalizeTags(right);
-  if (leftNorm.length !== rightNorm.length) return false;
-  return leftNorm.every((value, index) => value === rightNorm[index]);
+export function getLocalSource(id: string): DataSourceDef | undefined {
+  if (!/^file:[0-9a-f-]{36}$/.test(id)) return;
+  try {
+    const label = sessionStorage.getItem(`d4da:${id}`);
+    if (label) return { id, label, provider: 'file_upload', params: {}, supported: true };
+  } catch { /* Session storage can be restricted. */ }
 }
 
 function cleanSnapshotNote(data: SeedEntry): string {
@@ -62,31 +58,16 @@ function capturedSeries(source: DataSourceDef, data: SeedEntry, colorIndex: numb
 
 export function useMainController() {
   const exchangeRef = useRef<SeriesExchange | null>(null);
-  // Services (singleton per hook lifetime)
-  const db = useMemo(() => {
-    const service = new DatabaseService();
-    attachContentDatabase(service);
-    pluginHost.setDatabase(service);
-    return service;
-  }, []);
-
-  // Bootstrap network once after initial paint settles so snapshot cold load stays unblocked.
-  useEffect(() => () => { void db.close().catch(error => console.error('[Main] Database close failed', error)); }, [db]);
+  const db = useMemo(() => new DatabaseService(), []);
   useEffect(() => {
-    let active = true;
-    const startNetwork = () => {
-      if (!active) return;
-      bootstrapNetwork()
-        .then(() => { if (active) exposeNetworkForDashboard(); })
-        .catch((err) => console.warn('[Main] Network bootstrap failed (offline mode):', err));
+    const detachContent = attachContentDatabase(db);
+    const detachPlugins = pluginHost.setDatabase(db);
+    return () => {
+      detachPlugins();
+      detachContent();
+      void db.close().catch(error => console.error('[Main] Database close failed', error));
     };
-    if (typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(startNetwork, { timeout: 1500 });
-      return () => { active = false; window.cancelIdleCallback(idleId); };
-    }
-    const timer = window.setTimeout(startNetwork, 300);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, []);
+  }, [db]);
 
   const bootstrapFeeds = useMemo(() => getBootstrapFeeds(), []);
   const dataSources = useMemo(() => buildDataSources(bootstrapFeeds), [bootstrapFeeds]);
@@ -103,19 +84,29 @@ export function useMainController() {
       } satisfies SourceMetadata] as const;
     }),
   ), [bootstrapFeeds, dataSources]);
-  const searchIndex = useMemo(() => buildSearchIndex(bootstrapFeeds), [bootstrapFeeds]);
+  const sourcesById = useMemo(() => new Map(dataSources.map(source => [source.id, source])), [dataSources]);
+  const searchIndex = useMemo(() => {
+    const index = new IntentSearchIndex();
+    dataSources.forEach((source, position) => {
+      if (source.supported) index.addEntry(
+        source.id, source.label, source.provider, source.params, bootstrapFeeds[position]!.description, source.tags,
+      );
+    });
+    return index;
+  }, [bootstrapFeeds, dataSources]);
 
   const [series, setSeries] = useState<SeriesData[]>([]);
-  const [status, setStatus] = useState('Initializing Worker...');
+  const seriesRef = useRef<SeriesData[]>([]);
+  const [status, setStatus] = useState('');
+  const [importing, setImporting] = useState(false);
+  const importInFlight = useRef(false);
   const [notices, setNotices] = useState<string[]>([]);
   const [highlightedSourceIds, setHighlightedSourceIds] = useState<Set<string>>(new Set());
-  const [previewSourceIds, setPreviewSourceIds] = useState<Set<string>>(new Set());
   const [isDragOver, setDragOver] = useState(false);
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
   const [hoverData, setHoverData] = useState<{ date: string; values: { label: string; unit?: string; value: number; color: string }[] } | null>(null);
 
-  const [isDemo, setIsDemo] = useState(false);
   const [snapshots, setSnapshots] = useState<Map<string, SeedEntry> | null>(null);
   const comparisonRevision = useRef(0);
   const pendingFetches = useRef(new Map<string, symbol>());
@@ -123,11 +114,6 @@ export function useMainController() {
 
   // Transition animation state
   const [transition, setTransition] = useState<TransitionState | null>(null);
-  const seriesValuesRef = useRef<Float64Array>(new Float64Array(0));
-  useEffect(() => {
-    if (series.length > 0 && series[0]?.values) seriesValuesRef.current = series[0].values;
-  }, [series]);
-
   const animRunIdRef = useRef(0);
   const animTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const clearAnimTimeouts = useCallback(() => {
@@ -167,41 +153,23 @@ export function useMainController() {
       return out;
     };
 
-    const dropPerSeries = oldSeries.map(s => ({
-      fromValues: sample(s.values),
-      toValues: new Float64Array(animPoints),
-    }));
-    const risePerSeries = newSeries.map(s => ({
+    const risePerSeries = newSeries.map(entry => ({
       fromValues: new Float64Array(animPoints),
-      toValues: sample(s.values),
+      toValues: sample(entry.values),
     }));
 
-    setTransition({ progress: 0, phase: 'drop', delays, perSeries: dropPerSeries });
-
-    const t1 = setTimeout(() => {
-      if (animRunIdRef.current !== runId) return;
-      setSeries(newSeries);
-      seriesRef.current = newSeries;
-      setTransition({ progress: 0, phase: 'rise', delays, perSeries: risePerSeries });
-
-      const t2 = setTimeout(() => {
-        if (animRunIdRef.current !== runId) return;
-        setTransition(null);
-      }, ANIM_PHASE_MS);
-      animTimeoutsRef.current.push(t2);
-    }, ANIM_PHASE_MS);
-    animTimeoutsRef.current.push(t1);
+    seriesRef.current = newSeries;
+    setSeries(newSeries);
+    setTransition({ progress: 0, phase: 'rise', delays, perSeries: risePerSeries });
+    animTimeoutsRef.current.push(setTimeout(() => {
+      if (animRunIdRef.current === runId) setTransition(null);
+    }, ANIM_PHASE_MS));
   }, [clearAnimTimeouts]);
 
-  const stopDemo = useCallback(() => {
+  const stopTransition = useCallback(() => {
     clearAnimTimeouts();
     setTransition(null);
-    setIsDemo(false);
   }, [clearAnimTimeouts]);
-
-  // Wallet state
-  const [walletState, setWalletState] = useState<WalletState>('disconnected');
-  const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
 
   const reportSeriesLoaded = useCallback((seriesId: string, source: DataSource, points: number) => {
     trackProductEvent('series_loaded', {
@@ -227,57 +195,73 @@ export function useMainController() {
     };
   }, []);
 
+  const loadLocalSeries = useCallback(async (id: string, label: string, colorIndex: number): Promise<SeriesData> => {
+    const { timestamps, values } = await db.querySeries(id);
+    if (!timestamps.length) throw new Error('The file has no numeric observations.');
+    return {
+      id, label, timestamps, values, color: SERIES_COLORS[colorIndex % SERIES_COLORS.length]!,
+      source: 'file', provider: 'file_upload', license: { type: 'unknown', shareable: false },
+      pointCount: timestamps.length, loadedAt: Date.now(), note: 'Imported on this device.',
+    };
+  }, [db]);
+
   const ingestFiles = useCallback(async (files: FileList) => {
-    if (!files.length) return;
+    if (!files.length || importInFlight.current) return;
+    importInFlight.current = true;
     const revision = ++comparisonRevision.current;
-    stopDemo();
-    await handleFileDrop(db, files, setStatus);
+    stopTransition();
+    setStatus('');
+    setNotices([]);
+    setImporting(true);
 
-    const lastFile = files[0]!;
-    const seriesId = lastFile.name
-      .replace(/\.[^/.]+$/, '')
-      .toLowerCase()
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/g, '');
-
+    const added: SeriesData[] = [];
+    const errors: string[] = [];
     try {
-      const res = await db.querySeries(seriesId);
-      if (revision !== comparisonRevision.current) return;
-      {
-        const filtered = seriesRef.current.filter((s) => s.id !== seriesId);
-        const newSeries: SeriesData = {
-          id: seriesId,
-          label: lastFile.name,
-          timestamps: res.timestamps,
-          values: res.values,
-          color: SERIES_COLORS[filtered.length % SERIES_COLORS.length]!,
-          source: 'cache',
-          provider: 'file_upload',
-          license: { type: 'unknown', shareable: false },
-          pointCount: res.timestamps.length,
-          loadedAt: Date.now(),
-          note: '☛ Local file ingest',
-        };
-        replaceSeriesAnimated([...filtered, newSeries]);
+      for (const file of Array.from(files)) {
+        if (revision !== comparisonRevision.current) break;
+        const id = `file:${crypto.randomUUID()}`;
+        const extension = file.name.split('.').at(-1)?.toLowerCase();
+        try {
+          if (!file.size) throw new Error('Choose a file with data rows.');
+          if (extension === 'csv') {
+            if (file.size > 16 * 1024 * 1024) throw new Error('Choose a CSV smaller than 16 MiB.');
+            const points = parseExplorerCsv(await file.text(), id, Date.now());
+            if (points && !points.length) throw new Error('The file has no numeric observations.');
+            if (points) await db.insertPoints(points, id);
+            else await db.ingestFile(file, id);
+          } else if (extension === 'parquet' || extension === 'json') {
+            await db.ingestFile(file, id);
+          } else {
+            throw new Error('Choose a CSV, Parquet, or JSON file.');
+          }
+          const entry = await loadLocalSeries(id, file.name, seriesRef.current.length + added.length);
+          if (revision !== comparisonRevision.current) break;
+          try { sessionStorage.setItem(`d4da:${id}`, file.name); } catch { /* Optional route restore. */ }
+          added.push(entry);
+        } catch (error) {
+          console.warn('Explorer import failed', error);
+          const detail = error instanceof Error && !/Binder Error|Catalog Error|RuntimeError|Worker error/i.test(error.message)
+            ? error.message : 'Check the file format and try again. CSV files can use date,value headers.';
+          errors.push(`Could not import ${file.name}. ${detail}`);
+        }
       }
-      setStatus(`Loaded ${res.timestamps.length.toLocaleString()} points`);
-    } catch (err) {
-      console.error('Could not query dropped series:', err);
-      setStatus(`☒ Could not visualize ${seriesId}: ${err instanceof Error ? err.message : String(err)}`);
+      if (revision !== comparisonRevision.current) return;
+      errors.forEach(addNotice);
+      if (added.length) {
+        replaceSeriesAnimated([...seriesRef.current, ...added]);
+        setStatus(added.length === 1 ? `Imported ${added[0]!.label}.` : `Imported ${added.length} files.`);
+      }
+    } finally {
+      importInFlight.current = false;
+      setImporting(false);
     }
-  }, [db, replaceSeriesAnimated, stopDemo]);
+  }, [addNotice, db, loadLocalSeries, replaceSeriesAnimated, stopTransition]);
 
   const onDrop = useCallback(async (e: DragEvent) => {
     setDragOver(false);
     if (!e.dataTransfer?.files?.length) return;
     await ingestFiles(e.dataTransfer.files);
   }, [ingestFiles]);
-
-  // Track series for P2P replies (UI state -> refs)
-  const seriesRef = useRef<SeriesData[]>([]);
-  useEffect(() => {
-    seriesRef.current = series;
-  }, [series]);
 
   const localDataRef = useRef<Set<string>>(new Set());
 
@@ -305,45 +289,31 @@ export function useMainController() {
     announceLocalData();
   }, [announceLocalData]);
 
-  // P2P request/response handlers
   useEffect(() => {
-    let handlersSetUp = false;
-
-    const setupP2PHandlers = () => {
-      if (handlersSetUp) return;
-      const mesh = getNetworkMesh();
-      if (!mesh) return;
-      const myPeerId = getNetworkPeerId();
-      if (!myPeerId) return;
-      handlersSetUp = true;
-      exchangeRef.current = new SeriesExchange(mesh, myPeerId, seriesId => {
-        const source = dataSources.find(source => source.id === seriesId);
-        return !!source && sourceLicense(source).shareable;
-      }, verifiedDataRegistry, seriesId => localDataRef.current.has(seriesId));
-
-      // Announce what we have as soon as a new peer connects.
-      const originalOnPeerConnected = mesh['handlers'].onPeerConnected;
-      mesh['handlers'].onPeerConnected = (peerId: PeerId) => {
-        originalOnPeerConnected?.(peerId);
-        announceLocalData();
-      };
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    const startNetwork = () => {
+      explorerNetwork ??= bootstrapNetwork().catch(error => { explorerNetwork = undefined; throw error; });
+      void explorerNetwork.then(({ mesh, peerId }) => {
+        if (!active) return;
+        exposeNetworkForDashboard();
+        if (!mesh) return;
+        exchangeRef.current = new SeriesExchange(mesh, peerId, seriesId => {
+          const source = dataSources.find(source => source.id === seriesId);
+          return !!source && sourceLicense(source).shareable;
+        }, verifiedDataRegistry, seriesId => localDataRef.current.has(seriesId));
+        unsubscribe = mesh.subscribePeerConnections(announceLocalData);
+      }).catch(error => console.warn('[Main] Network bootstrap failed (offline mode):', error));
     };
-
-    setupP2PHandlers();
-    let attempts = 0;
-    const fastInterval = setInterval(() => {
-      if (attempts++ < 20) setupP2PHandlers();
-    }, 100);
-    const slowInterval = setInterval(setupP2PHandlers, 1000);
-    const timeout = setTimeout(() => {
-      clearInterval(fastInterval);
-      clearInterval(slowInterval);
-    }, 30000);
-
+    const idle = typeof window.requestIdleCallback === 'function';
+    const timer = idle ? window.requestIdleCallback(startNetwork, { timeout: 1500 }) : window.setTimeout(startNetwork, 300);
     return () => {
-      clearInterval(fastInterval);
-      clearInterval(slowInterval);
-      clearTimeout(timeout);
+      active = false;
+      if (idle) window.cancelIdleCallback(timer);
+      else window.clearTimeout(timer);
+      unsubscribe?.();
+      exchangeRef.current?.close();
+      exchangeRef.current = null;
     };
   }, [announceLocalData, dataSources]);
 
@@ -409,8 +379,6 @@ export function useMainController() {
     db.init()
       .then(() => {
         if (!alive) return;
-        setStatus(previous => previous === 'Initializing Worker...' ? 'Ready' : previous);
-
         // Initial sample (best-effort; network can be offline).
         recordNetworkStats().catch(() => {});
 
@@ -421,8 +389,7 @@ export function useMainController() {
       })
       .catch((err) => {
         if (!alive) return;
-        console.error('Initialization failed:', err);
-        setStatus(`☒ Initialization failed: ${err.message}`);
+        console.warn('Explorer storage initialization failed:', err);
       });
 
     return () => {
@@ -440,28 +407,6 @@ export function useMainController() {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => () => { exchangeRef.current?.close(); exchangeRef.current = null; }, []);
-
-  const connectWallet = useCallback(async () => {
-    const wallet = getWallet();
-    setWalletState('connecting');
-    const result = await wallet.connect();
-    if (result.ok) {
-      setWalletState('connected');
-      setWalletInfo(result.value);
-    } else {
-      setWalletState('error');
-      console.error('Wallet connection failed:', result.error);
-    }
-  }, []);
-
-  const disconnectWallet = useCallback(() => {
-    const wallet = getWallet();
-    wallet.disconnect();
-    setWalletState('disconnected');
-    setWalletInfo(null);
-  }, []);
-
   const fetchSeries = useCallback(async (
     query: DataSourceDef,
     colorIndex?: number,
@@ -472,14 +417,16 @@ export function useMainController() {
     }: { allowDemoFallback?: boolean; bypassLocalCache?: boolean } = {},
   ) => {
     if (!query.supported) {
-      addNotice(`☡ ${query.label}: not supported in this client yet`);
+      addNotice(`${query.label} is unavailable in this browser.`);
       return;
     }
 
+    if (pendingFetches.current.has(query.id)) return;
+
     // Direct UI click (no onResult) should stop demo; batch calls from runQuestion skip this
-    // since runQuestion handles stopDemo itself.
+    // since runQuestion handles stopTransition itself.
     if (!onResult) {
-      stopDemo();
+      stopTransition();
     }
 
     const revision = onResult ? comparisonRevision.current : ++comparisonRevision.current;
@@ -489,7 +436,10 @@ export function useMainController() {
     const accept = (entry: SeriesData) => {
       if (!current()) return;
       if (onResult) onResult(entry);
-      else replaceSeriesAnimated([...seriesRef.current.filter(s => s.id !== query.id), entry]);
+      else {
+        replaceSeriesAnimated([...seriesRef.current.filter(s => s.id !== query.id), entry]);
+        setStatus(`Added ${query.label}.`);
+      }
     };
     setLoadingIds((prev) => new Set([...prev, query.id]));
 
@@ -500,7 +450,6 @@ export function useMainController() {
         const cached = await db.querySeries(query.id);
         if (cached.timestamps.length > 0) {
           reportSeriesLoaded(query.id, 'cache', cached.timestamps.length);
-          if (current()) setStatus(`★ ${query.label} (cache)`);
 
           const license = sourceLicense(query);
           {
@@ -530,11 +479,9 @@ export function useMainController() {
       // 2) P2P
       const mesh = getNetworkMesh();
       if (mesh && mesh.getStats().directPeers > 0) {
-        if (current()) setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
         const p2pResult = await exchangeRef.current?.request(query.id, { timeoutMs: 5000 });
         if (p2pResult) {
           reportSeriesLoaded(query.id, 'p2p', p2pResult.timestamps.length);
-          if (current()) setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
 
           await db.insertPoints(
             p2pResult.timestamps.map((ts, i) => ({ seriesId: query.id, eventTime: ts, ingestTime: Date.now(), value: p2pResult.values[i]! })),
@@ -567,7 +514,6 @@ export function useMainController() {
       }
 
       // 3) API fallback (last resort)
-      if (current()) setStatus(`☁ Fetching ${query.label} from API...`);
 
       const { points, source, note } = await fetchExplorerSeries(query,
         isApiKeyProvider(query.provider) ? getApiKey(query.provider) ?? undefined : undefined);
@@ -629,10 +575,9 @@ export function useMainController() {
       }
 
       addToLocalData(query.id, license);
-      if (current()) setStatus(`★ ${query.label}`);
     } catch (err) {
       console.error('Fetch failed:', err);
-      if (current()) setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
+      if (current()) addNotice(`Couldn't load ${query.label}. Try again or choose a historical snapshot.`);
     } finally {
       if (pendingFetches.current.get(query.id) === token) {
         pendingFetches.current.delete(query.id);
@@ -643,137 +588,30 @@ export function useMainController() {
         });
       }
     }
-  }, [addNotice, addToLocalData, db, reportSeriesLoaded, replaceSeriesAnimated, stopDemo]);
+  }, [addNotice, addToLocalData, db, reportSeriesLoaded, replaceSeriesAnimated, stopTransition]);
 
-  const findMatchingSource = useCallback((dataset: { provider: string; params: Record<string, unknown> }): DataSourceDef | null => {
-    const normalizeWikipediaTitle = (t: unknown) =>
-      String(t ?? '')
-        .replace(/_/g, ' ')
-        .trim()
-        .toLowerCase();
+  const getQuestionSources = useCallback((question: (typeof EXAMPLE_QUESTIONS)[0]): DataSourceDef[] =>
+    [...new Set(question.datasets.map(source => source.id))].flatMap(id => {
+      const source = sourcesById.get(id) ?? getLocalSource(id);
+      return source?.supported ? [source] : [];
+    }), [sourcesById]);
 
-    return dataSources.find((src) => {
-      if (src.provider !== dataset.provider) return false;
-      switch (dataset.provider) {
-        case 'coinbase': return src.params.productId === dataset.params.productId;
-        case 'coingecko': return src.params.coinId === dataset.params.coinId;
-        case 'wikipedia': return normalizeWikipediaTitle(src.params.article) === normalizeWikipediaTitle(dataset.params.article);
-        case 'github': return src.params.repoPath === dataset.params.repoPath;
-        case 'fred': return src.params.seriesId === dataset.params.seriesId;
-        case 'manifold': return src.params.topicSlug === dataset.params.topicSlug;
-        case 'polymarket':
-          return src.params.category === dataset.params.category || sameNormalizedArray(src.params.tags, dataset.params.tags);
-        case 'cdc':
-          return src.params.datasetType === dataset.params.datasetType
-            && (dataset.params.region === undefined || src.params.region === dataset.params.region)
-            && (dataset.params.state === undefined || src.params.state === dataset.params.state)
-            && (dataset.params.jurisdiction === undefined || src.params.jurisdiction === dataset.params.jurisdiction);
-        case 'usgs':
-          return src.params.queryType === dataset.params.queryType;
-        case 'epa':
-          return src.params.queryType === dataset.params.queryType && src.params.zipCode === dataset.params.zipCode;
-        case 'bls':
-          return src.params.seriesId === dataset.params.seriesId;
-        case 'noaa':
-          return src.params.queryType === dataset.params.queryType
-            && normalizeNoaaStationId(src.params.stationId) === normalizeNoaaStationId(dataset.params.stationId);
-        case 'worldbank':
-          return src.params.indicatorType === dataset.params.indicatorType && src.params.countryCode === dataset.params.countryCode;
-        case 'openmeteo': {
-          const srcLoc = src.params.location as { lat: number; lon: number } | undefined;
-          const dsLoc = dataset.params.location as { lat: number; lon: number } | undefined;
-          return !!srcLoc && !!dsLoc && Math.abs(srcLoc.lat - dsLoc.lat) < 0.1 && Math.abs(srcLoc.lon - dsLoc.lon) < 0.1;
-        }
-        case 'frankfurter':
-          return src.params.currency === dataset.params.currency;
-        case 'feargreed':
-          return true; // Only one Fear & Greed index
-        case 'defillama':
-          return src.params.target === dataset.params.target;
-        case 'npm':
-          return src.params.packageName === dataset.params.packageName;
-        case 'blockchain':
-          return src.params.metric === dataset.params.metric;
-        case 'pypi':
-          return src.params.packageName === dataset.params.packageName;
-        case 'arxiv':
-          return src.params.category === dataset.params.category;
-        case 'co2':
-          return true;  // Single global CO2 series
-        case 'ecb_sdw':
-          return src.params.seriesKey === dataset.params.seriesKey;
-        case 'solar':
-          return true;  // Single solar activity series
-        case 'hackernews':
-          return src.params.keyword === dataset.params.keyword;
-        case 'imf':
-          return src.params.indicator === dataset.params.indicator && src.params.countryCode === dataset.params.countryCode;
-        case 'crates':
-          return src.params.crateName === dataset.params.crateName;
-        case 'yahoo': return src.params.symbol === dataset.params.symbol;
-        case 'eia': return src.params.fuelType === dataset.params.fuelType;
-        case 'methane': return true; // Single global series
-        case 'mta': return src.params.series === dataset.params.series;
-        case 'kpindex': return true; // Single global series
-        case 'fao': return src.params.commodity === dataset.params.commodity;
-        default: return false;
-      }
-    }) ?? null;
-  }, [dataSources]);
-
-  const getQuestionSources = useCallback((question: (typeof EXAMPLE_QUESTIONS)[0]): DataSourceDef[] => {
-    const resolved: DataSourceDef[] = [];
-
-    for (const ds of question.datasets) {
-      const match = dataSources.find(source => source.id === ds.id) ?? findMatchingSource(ds);
-      if (match) {
-        resolved.push(match);
-        continue;
-      }
-
-
-    }
-
-    // De-dupe by id while preserving order.
-    const uniq: DataSourceDef[] = [];
-    const seen = new Set<string>();
-    for (const s of resolved) {
-      if (seen.has(s.id)) continue;
-      seen.add(s.id);
-      uniq.push(s);
-    }
-
-
-    return uniq;
-  }, [dataSources, findMatchingSource]);
-
-  const previewQuestionSources = useCallback((question: (typeof EXAMPLE_QUESTIONS)[0]) => {
-    const sources = getQuestionSources(question);
-    setPreviewSourceIds(new Set(sources.map((s) => s.id)));
-  }, [getQuestionSources]);
-
-  const clearPreviewQuestionSources = useCallback(() => {
-    setPreviewSourceIds(new Set());
-  }, []);
-
-  /**
-   * Search datasets by free-text query (Tier 1: BoW + lexical).
-   * Returns matching DataSourceDefs ranked by relevance.
-   */
-  const searchDatasets = useCallback((query: string): SearchResult[] => {
-    return searchIndex.searchCorrelation(query, 1).filter(result =>
-      dataSources.some(source => source.id === result.entry.id && source.supported)).slice(0, 3);
-  }, [searchIndex, dataSources]);
+  const searchDatasets = useCallback((query: string): SearchResult[] =>
+    searchIndex.searchCorrelation(query, 1).slice(0, 3), [searchIndex]);
 
   const runQuestion = useCallback(async (
     question: (typeof EXAMPLE_QUESTIONS)[0],
-    selectedIds?: Set<string>,
     { snapshot = false, preferSnapshots = false }: { snapshot?: boolean; preferSnapshots?: boolean } = {},
   ) => {
     const revision = ++comparisonRevision.current;
-    stopDemo();
-    const matchedSources = getQuestionSources(question).filter(s => !selectedIds?.size || selectedIds.has(s.id));
-    if (!matchedSources.length) { addNotice('No supported sources match this comparison.'); return; }
+    stopTransition();
+    setStatus('');
+    setNotices([]);
+    const matchedSources = getQuestionSources(question);
+    if (matchedSources.length !== new Set(question.datasets.map(source => source.id)).size || !matchedSources.length) {
+      addNotice('Some series in this comparison are unavailable. Choose another comparison or search the catalog.');
+      return;
+    }
     setHighlightedSourceIds(new Set(matchedSources.map(s => s.id)));
     const collected: SeriesData[] = [];
     if (snapshot) {
@@ -788,64 +626,48 @@ export function useMainController() {
         collected.push(capturedSeries(source, available.get(source.id)!, i));
       }
     } else {
-      setStatus(`Loading: ${question.question}`);
       // Preserve documented retrieval order: local cache, authorized peers, origin.
       await Promise.all(matchedSources.map((source, i) => {
+        if (source.provider === 'file_upload') return loadLocalSeries(source.id, source.label, i)
+          .then(entry => { collected[i] = entry; })
+          .catch(error => { console.warn('Could not reopen local series', error); });
         const captured = preferSnapshots ? snapshots?.get(source.id) : null;
         if (captured) { collected[i] = capturedSeries(source, captured, i); return; }
         return fetchSeries(source, i, entry => { collected[i] = entry; });
       }));
       if (revision !== comparisonRevision.current) return;
       if (collected.filter(Boolean).length !== matchedSources.length) {
-        addNotice('Not all requested sources could be loaded. Previous chart preserved; inspect System → Log or configure origin keys in Settings.');
+        addNotice("Not all requested sources could be loaded. Try again, pick a snapshot, or check the source’s key under API keys.");
         return;
       }
     }
     if (revision !== comparisonRevision.current) return;
-    setIsDemo(collected.every(entry => entry.source === 'demo'));
     setNotices([]);
     replaceSeriesAnimated(collected);
-    setStatus(question.question);
-  }, [addNotice, fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo, snapshots]);
+
+  }, [addNotice, fetchSeries, getQuestionSources, loadLocalSeries, replaceSeriesAnimated, stopTransition, snapshots]);
 
   const exploreSource = useCallback(async (source: DataSourceDef) => {
+    setStatus('');
+    setNotices([]);
     if (!snapshots?.has(source.id)) return fetchSeries(source);
     ++comparisonRevision.current;
-    stopDemo();
+    stopTransition();
     const data = snapshots.get(source.id)!;
     const previous = seriesRef.current.filter(s => s.id !== source.id);
     replaceSeriesAnimated([...previous, capturedSeries(source, data, previous.length)]);
-  }, [fetchSeries, snapshots, stopDemo, replaceSeriesAnimated]);
+    setStatus(`Added ${source.label}.`);
+  }, [fetchSeries, snapshots, stopTransition, replaceSeriesAnimated]);
 
   const removeSeries = useCallback((id: string) => {
     ++comparisonRevision.current;
-    stopDemo();
-    setSeries(previous => previous.filter(s => s.id !== id));
-  }, [stopDemo]);
-
-  /**
-   * Run a free-text query as if it were a question card.
-   * Searches for matching datasets, then fetches and displays them.
-   */
-  const runSearchQuery = useCallback(async (query: string) => {
-    const results = searchDatasets(query);
-    if (!results.length) { addNotice('No supported datasets match this search. Try a source from the catalog.'); return; }
-
-    const datasets = results.map(r => ({
-      id: r.entry.id,
-      label: r.entry.label,
-      provider: r.entry.provider,
-      params: r.entry.params,
-    }));
-
-    const syntheticQuestion = {
-      question: query,
-      description: `Search: ${results.map(r => r.entry.label).join(' vs ')}`,
-      datasets,
-    };
-
-    await runQuestion(syntheticQuestion, undefined, { preferSnapshots: true });
-  }, [searchDatasets, snapshots, runQuestion, addNotice]);
+    stopTransition();
+    const removed = seriesRef.current.find(entry => entry.id === id);
+    const remaining = seriesRef.current.filter(entry => entry.id !== id);
+    seriesRef.current = remaining;
+    setSeries(remaining);
+    if (removed) setStatus(`Removed ${removed.label}.`);
+  }, [stopTransition]);
 
   return {
     dataSources,
@@ -854,13 +676,10 @@ export function useMainController() {
     getQuestionSources,
 
     series,
-    setSeries,
     status,
+    importing,
     notices,
     highlightedSourceIds,
-    previewSourceIds,
-    previewQuestionSources,
-    clearPreviewQuestionSources,
 
     isDragOver,
     setDragOver,
@@ -875,24 +694,14 @@ export function useMainController() {
     setHoverData,
     transition,
 
-    isDemo,
     snapshots,
     snapshotAvailable: Boolean(snapshots?.size),
 
     clearNotices: () => setNotices([]),
 
-    walletState,
-    walletInfo,
-    connectWallet,
-    disconnectWallet,
-
-    fetchSeries,
     exploreSource,
     removeSeries,
     runQuestion,
     searchDatasets,
-    runSearchQuery,
-    searchIndex,
-    stopDemo,
   };
 }

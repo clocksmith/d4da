@@ -3,7 +3,7 @@
  *
  * Tests for the file ingestion utilities in src/lib/ingest.ts.
  * These are pure unit tests focusing on:
- * - Series ID generation from filenames
+ * - Explorer CSV formats and validation
  * - Demo data generation (waveforms)
  * - Data validation and structure
  * - Constants and type exports
@@ -14,91 +14,30 @@ import { describe, it, expect } from 'vitest';
 import {
   generateDemoData,
   preventDefaults,
+  parseExplorerCsv,
   DEMO_WAVEFORMS,
   WAVEFORM_LABELS,
   type DemoWaveform,
 } from '../ingest';
 
-// =============================================================================
-// Helpers
-// =============================================================================
-
-/**
- * Helper to generate series ID from filename (mirrors handleFileDrop logic)
- * Exported here for testing since handleFileDrop requires DatabaseService
- */
-function generateSeriesIdFromFilename(filename: string): string {
-  return filename
-    .replace(/\.[^/.]+$/, '')
-    .toLowerCase()
-    .replace(/\s+/g, '_')
-    .replace(/[^a-z0-9_]/g, '');
-}
-
-// =============================================================================
-// Series ID Generation Tests
-// =============================================================================
-
-describe('Series ID Generation', () => {
-  it('removes file extension', () => {
-    const result = generateSeriesIdFromFilename('data.csv');
-    expect(result).toBe('data');
+describe('Explorer CSV import', () => {
+  it('reads CSV dates as UTC and preserves an explicit source release', () => {
+    expect(parseExplorerCsv('date,value,source_release\r\n"2025-01-01","2.5",2025-01-03\r\n2025-01-02,,', 'local', 42))
+      .toEqual([{ seriesId: 'local', eventTime: Date.UTC(2025, 0, 1), ingestTime: 42, value: 2.5,
+        sourceReleaseTime: Date.UTC(2025, 0, 3, 23, 59, 59, 999) }]);
   });
 
-  it('handles multiple extensions', () => {
-    const result = generateSeriesIdFromFilename('data.backup.csv');
-    expect(result).toBe('databackup');
+  it('keeps the legacy DuckDB timestamp format available', () => {
+    expect(parseExplorerCsv('t_event,t_ingest,value\n1,2,3', 'local', 42)).toBeNull();
   });
 
-  it('converts to lowercase', () => {
-    const result = generateSeriesIdFromFilename('MyDataFile.parquet');
-    expect(result).toBe('mydatafile');
-  });
-
-  it('replaces spaces with underscores', () => {
-    const result = generateSeriesIdFromFilename('my data file.json');
-    expect(result).toBe('my_data_file');
-  });
-
-  it('removes special characters', () => {
-    const result = generateSeriesIdFromFilename('data@2024#test!.csv');
-    expect(result).toBe('data2024test');
-  });
-
-  it('handles hyphens', () => {
-    const result = generateSeriesIdFromFilename('btc-usd-price.csv');
-    expect(result).toBe('btcusdprice');
-  });
-
-  it('handles dots in name', () => {
-    const result = generateSeriesIdFromFilename('price.v2.data.csv');
-    expect(result).toBe('pricev2data');
-  });
-
-  it('handles unicode characters', () => {
-    const result = generateSeriesIdFromFilename('data_test.csv');
-    expect(result).toBe('data_test');
-  });
-
-  it('handles empty filename', () => {
-    const result = generateSeriesIdFromFilename('.csv');
-    expect(result).toBe('');
-  });
-
-  it('handles filename without extension', () => {
-    const result = generateSeriesIdFromFilename('mydata');
-    expect(result).toBe('mydata');
-  });
-
-  it('handles numbers', () => {
-    const result = generateSeriesIdFromFilename('data_2024_01_15.csv');
-    expect(result).toBe('data_2024_01_15');
-  });
-
-  it('handles consecutive spaces', () => {
-    const result = generateSeriesIdFromFilename('my   data   file.csv');
-    // Consecutive spaces are collapsed to a single underscore by /\s+/g replacement
-    expect(result).toBe('my_data_file');
+  it.each([
+    ['color,shape\nblue,square', 'date,value headers'],
+    ['date,value\n2025-02-30,1', 'Row 2 needs a date'],
+    ['date,value\n2025-02-28,Infinity', 'finite numeric value'],
+    ['date,value\n2025-02-28,1\n2025-02-28,2', 'Row 3 repeats a date'],
+  ])('rejects an invalid import without returning partial rows', (text, message) => {
+    expect(() => parseExplorerCsv(text, 'local', 42)).toThrow(message);
   });
 });
 

@@ -55,17 +55,22 @@ export const API_KEY_DEFS: Record<ApiKeyProvider, ApiKeyDef> = {
 function loadKeys(): Record<string, string> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    const decoded: unknown = raw ? JSON.parse(raw) : null;
+    if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) return {};
+    return Object.fromEntries(Object.entries(decoded).filter(([provider, key]) =>
+      isApiKeyProvider(provider) && typeof key === 'string',
+    ));
   } catch {
     return {};
   }
 }
 
-function saveKeys(keys: Record<string, string>): void {
+function saveKeys(keys: Record<string, string>): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+    return true;
   } catch {
-    // ignore quota/security errors
+    return false;
   }
 }
 
@@ -78,7 +83,7 @@ export function isApiKeyProvider(provider: string): provider is ApiKeyProvider {
   return Object.hasOwn(API_KEY_DEFS, provider);
 }
 
-export function setApiKey(provider: ApiKeyProvider, key: string): void {
+export function setApiKey(provider: ApiKeyProvider, key: string): boolean {
   const keys = loadKeys();
   const trimmed = key.trim();
   if (trimmed) {
@@ -86,13 +91,13 @@ export function setApiKey(provider: ApiKeyProvider, key: string): void {
   } else {
     delete keys[provider];
   }
-  saveKeys(keys);
+  return saveKeys(keys);
 }
 
-export function clearApiKey(provider: ApiKeyProvider): void {
+export function clearApiKey(provider: ApiKeyProvider): boolean {
   const keys = loadKeys();
   delete keys[provider];
-  saveKeys(keys);
+  return saveKeys(keys);
 }
 
 /** Returns a snapshot of all currently configured providers. */

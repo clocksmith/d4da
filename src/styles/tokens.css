@@ -4,12 +4,9 @@
  */
 
 :root {
-  --d4-z-system-scrim: 900;
-  --d4-z-system-panel: 901;
   --d4-system-scrim: rgba(0, 0, 0, 0.5);
   --d4-system-panel-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
   --d4-system-panel-width: min(520px, 90vw);
-  --d4-system-panel-transition: transform 0.25s ease;
   /* ==========================================================================
      Colors - Primary
      ========================================================================== */

@@ -40,6 +40,7 @@ export const ApiKeyManager: FunctionComponent<{
   highlightProvider?: string | null;
 }> = ({ onKeysChange, defaultOpen = true, highlightProvider = null }) => {
   const [open, setOpen] = useState(defaultOpen);
+  const [storageError, setStorageError] = useState('');
   const [rows, setRows] = useState<Record<ApiKeyProvider, RowState>>(initRowState);
 
   const configuredCount = PROVIDERS.filter((p) => rows[p]!.saved).length;
@@ -51,22 +52,32 @@ export const ApiKeyManager: FunctionComponent<{
   const handleSave = useCallback((provider: ApiKeyProvider) => {
     const draft = rows[provider]!.draft.trim();
     if (!draft) return;
-    setApiKey(provider, draft);
+    if (!setApiKey(provider, draft)) {
+      setStorageError('Could not save this key. Allow local storage in your browser and try again.');
+      return;
+    }
+    setStorageError('');
     updateRow(provider, { saved: true });
     onKeysChange?.();
   }, [rows, updateRow, onKeysChange]);
 
   const handleClear = useCallback((provider: ApiKeyProvider) => {
-    clearApiKey(provider);
+    if (!clearApiKey(provider)) {
+      setStorageError('Could not remove this key. Allow local storage in your browser and try again.');
+      return;
+    }
+    setStorageError('');
     updateRow(provider, { draft: '', saved: false, visible: false });
     onKeysChange?.();
   }, [updateRow, onKeysChange]);
 
   return (
     <div style={{ marginTop: 'var(--d4-space-6)' }}>
-      <div
-        className="d4-section-title"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none' }}
+      <button
+        type="button"
+        aria-expanded={open}
+        className="d4-btn d4-btn--ghost d4-section-title"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
         onClick={() => setOpen((v) => !v)}
       >
         <span>
@@ -80,8 +91,9 @@ export const ApiKeyManager: FunctionComponent<{
         <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
           {open ? 'Hide' : 'Show'}
         </span>
-      </div>
+      </button>
 
+      {storageError && <p role="alert">{storageError}</p>}
       {open && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--d4-space-4)' }}>
           {PROVIDERS.map((provider) => {
@@ -130,6 +142,7 @@ export const ApiKeyManager: FunctionComponent<{
                   <input
                     type={row.visible ? 'text' : 'password'}
                     className={`d4-input d4-input--sm ${row.saved ? 'd4-input--success' : ''}`}
+                    aria-label={`${def.label} API key`}
                     placeholder={row.saved ? '(key saved)' : 'Paste key here...'}
                     value={row.draft}
                     onInput={(e) => updateRow(provider, { draft: (e.target as HTMLInputElement).value, saved: false })}
@@ -140,7 +153,7 @@ export const ApiKeyManager: FunctionComponent<{
                   <button
                     className="d4-btn d4-btn--sm d4-btn--ghost"
                     onClick={() => updateRow(provider, { visible: !row.visible })}
-                    title={row.visible ? 'Hide' : 'Show'}
+                    aria-label={`${row.visible ? 'Hide' : 'Show'} ${def.label} key`}
                     style={{ flexShrink: 0 }}
                   >
                     {row.visible ? '⊖' : '⊕'}
@@ -158,7 +171,7 @@ export const ApiKeyManager: FunctionComponent<{
                       className="d4-btn d4-btn--sm d4-btn--ghost"
                       onClick={() => handleClear(provider)}
                       style={{ flexShrink: 0, color: 'var(--d4-color-error)' }}
-                      title="Remove key"
+                      aria-label={`Remove ${def.label} key`}
                     >
                       ✄
                     </button>

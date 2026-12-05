@@ -71,7 +71,7 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
     anchor.download = `${safeFileName(series.id) || 'series'}-receipt.json`;
     anchor.click();
     URL.revokeObjectURL(url);
-    trackProductEvent('receipt_downloaded', {
+    if (series.source !== 'file') trackProductEvent('receipt_downloaded', {
       series_id: series.id,
       route: series.source,
     });
@@ -86,7 +86,7 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
       onToggle={(event) => {
         const nextOpen = (event.currentTarget as HTMLDetailsElement).open;
         setOpen(nextOpen);
-        if (nextOpen) {
+        if (nextOpen && series.source !== 'file') {
           trackProductEvent('provenance_opened', {
             series_id: series.id,
             route: series.source,
@@ -97,7 +97,7 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
       <summary>Provenance and receipt</summary>
       <dl className="d4-provenance__grid">
         <dt>Route</dt>
-        <dd>{series.source === 'demo' ? 'Captured snapshot' : series.source.toUpperCase()}{series.peerId ? ` via peer ${series.peerId.slice(0, 12)}` : ''}</dd>
+        <dd>{series.source === 'demo' ? 'Captured snapshot' : series.source === 'file' ? 'Local file' : series.source.toUpperCase()}{series.peerId ? ` via peer ${series.peerId.slice(0, 12)}` : ''}</dd>
         <dt>Provider</dt>
         <dd>{metadata?.provider ?? series.provider}</dd>
         <dt>Coverage</dt>

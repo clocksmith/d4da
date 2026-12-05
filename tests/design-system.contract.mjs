@@ -51,11 +51,8 @@ test('the data application composes controls and binds its panel to design token
   assert.ok(files.some(row => row.file === 'src/styles/base.css'));
   assert.ok(files.some(row => row.file === 'src/styles/components/buttons.css'));
   assert.ok(files.some(row => row.file === 'src/styles/compositions/main-app.css'));
-  const app = read('src/app/main/MainApp.tsx');
-  assert.match(app, /className="d4-system-scrim"/);
-  assert.match(app, /data-open=\{panelView !== null/);
   const panel = read('src/styles/compositions/main-app.css');
-  assert.match(panel, /\.d4-system-panel\[data-open='true'\]/);
+  assert.match(panel, /\.d4-system-panel::backdrop\s*\{[^}]*var\(--d4-system-scrim\)/);
   assert.match(panel, /var\(--d4-system-panel-shadow\)/);
   const tokens = read('src/styles/tokens.css');
   for (const {file, text} of files.filter(row => row.file !== 'src/styles/tokens.css')) {

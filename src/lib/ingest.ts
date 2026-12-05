@@ -2,36 +2,48 @@
  * File ingestion utilities for drag-and-drop interface
  * Phase 1: Air-gap bridge for Parquet/CSV/JSON files
  */
-import { DatabaseService } from './db';
+import { parseCsvFields } from './csv';
+import type { BiTemporalPoint } from './types';
 
-export async function handleFileDrop(
-  db: DatabaseService,
-  fileList: FileList,
-  onStatus: (msg: string) => void
-): Promise<void> {
-  for (let i = 0; i < fileList.length; i++) {
-    const file = fileList[i];
+/** Return null for the supported legacy format, which still goes through DuckDB. */
+export function parseExplorerCsv(text: string, seriesId: string, ingestTime: number): BiTemporalPoint[] | null {
+  const [header, ...rows] = parseCsvFields(text);
+  const columns = header?.map(value => value.trim());
+  if (columns?.includes('t_event') && columns.includes('t_ingest') && columns.includes('value')) return null;
 
-    // Generate a series ID from filename
-    // Remove extension and convert to snake_case
-    const seriesId = file.name
-      .replace(/\.[^/.]+$/, '')
-      .toLowerCase()
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/g, '');
-
-    onStatus(`Ingesting ${file.name} as series: ${seriesId}...`);
-
-    try {
-      const start = performance.now();
-      await db.ingestFile(file, seriesId);
-      const duration = performance.now() - start;
-      onStatus(`★ Ingested ${file.name} in ${duration.toFixed(0)}ms (series: ${seriesId})`);
-    } catch (err) {
-      console.error(`Failed to ingest ${file.name}:`, err);
-      onStatus(`☒ Failed to ingest ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
-    }
+  if (columns?.join(',') !== 'date,value' && columns?.join(',') !== 'date,value,source_release') {
+    throw new Error('Use a CSV with date,value headers (for example, 2025-01-01,42).');
   }
+  if (!rows.length || rows.length > 100_000) throw new Error('Use a CSV with 1 to 100,000 data rows.');
+  const dates = new Set<number>();
+  return rows.flatMap((fields, index) => {
+    const row = index + 2;
+    if (fields.length !== columns.length) throw new Error(`Row ${row} has the wrong number of columns.`);
+    const [date, rawValue, release] = fields.map(value => value.trim());
+    const eventTime = csvTime(date);
+    if (!Number.isFinite(eventTime)) throw new Error(`Row ${row} needs a date such as 2025-01-01 or a timestamp with a time zone.`);
+    if (!rawValue) return [];
+    const value = Number(rawValue);
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(rawValue) || !Number.isFinite(value)) {
+      throw new Error(`Row ${row} needs a finite numeric value.`);
+    }
+    if (dates.has(eventTime)) throw new Error(`Row ${row} repeats a date. Use one value per date.`);
+    dates.add(eventTime);
+    const sourceReleaseTime = release ? csvTime(release, true) : null;
+    if (sourceReleaseTime !== null && !Number.isFinite(sourceReleaseTime)) {
+      throw new Error(`Row ${row} needs a valid source release date or timestamp with a time zone.`);
+    }
+    return { seriesId, eventTime, ingestTime, value, sourceReleaseTime };
+  });
+}
+
+function csvTime(value: string, endOfDay = false): number {
+  const day = value.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (!day || !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day) return NaN;
+  if (value === day) return Date.parse(day + (endOfDay ? 'T23:59:59.999Z' : 'T00:00:00.000Z'));
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
+    ? Date.parse(value)
+    : NaN;
 }
 
 export function preventDefaults(e: Event): void {

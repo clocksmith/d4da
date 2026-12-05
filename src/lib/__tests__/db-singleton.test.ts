@@ -91,3 +91,27 @@ describe('Singleton Pattern Integrity', () => {
     expect(service1 === service2).toBe(true);
   });
 });
+
+it('seals new work immediately and shares a single detach between callers', async () => {
+  const messages: { id: string; type: string }[] = [];
+  let reply: (data: unknown) => void = () => {};
+  vi.stubGlobal('Worker', class {
+    onmessage: ((event: { data: unknown }) => void) | null = null;
+    onerror = null;
+    constructor() { reply = data => this.onmessage?.({ data }); }
+    postMessage(message: { id: string; type: string }) { messages.push(message); }
+    terminate() {}
+  });
+  const client = new DatabaseService();
+  try {
+    const closing = client.close();
+    expect(client.close()).toBe(closing);
+    await expect(client.init()).rejects.toThrow('closed');
+    await expect(client.flush()).rejects.toThrow('closed');
+    expect(messages.map(message => message.type)).toEqual(['detach']);
+    reply({ id: messages[0]!.id, type: 'detached' });
+    await closing;
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -99,7 +99,7 @@ export class DatabaseInternal {
 
     this.isReady = true;
     } catch (error) {
-      await this.close();
+      await this.close().catch(cleanupError => console.warn('Failed to close uninitialized DuckDB', cleanupError));
       throw error;
     }
   }
@@ -307,40 +307,26 @@ export class DatabaseInternal {
   async ingestFile(buffer: Uint8Array, fileName: string, seriesId: string): Promise<number> {
     if (!this.db || !this.conn) throw new Error('DB not connected');
 
-    // Register file in virtual filesystem
-    await this.db.registerFileBuffer(fileName, buffer);
-
-    try {
-      // Detect type and insert (using safe parameterization)
-      if (fileName.endsWith('.parquet')) {
-        // Use prepared statement for safe insertion
-        const stmt = await this.conn.prepare(`
-          INSERT INTO points (series_id, t_event, t_ingest, value)
-          SELECT ?, t_event, t_ingest, value
-          FROM read_parquet(?);
-        `);
-        try { await stmt.query(seriesId, fileName); } finally { await stmt.close(); }
-      } else if (fileName.endsWith('.csv')) {
-        const stmt = await this.conn.prepare(`
-          INSERT INTO points (series_id, t_event, t_ingest, value)
-          SELECT ?, t_event, t_ingest, value
-          FROM read_csv_auto(?);
-        `);
-        try { await stmt.query(seriesId, fileName); } finally { await stmt.close(); }
-      } else {
-        // Fallback JSON
-        const stmt = await this.conn.prepare(`
-          INSERT INTO points (series_id, t_event, t_ingest, value)
-          SELECT ?, t_event, t_ingest, value FROM read_json_auto(?);
-        `);
-        try { await stmt.query(seriesId, fileName); } finally { await stmt.close(); }
-      }
-
-      return 1; // Success
-    } finally {
-      // Clean up virtual file
-      await this.db.registerFileBuffer(fileName, new Uint8Array(0));
+    const extension = fileName.split('.').at(-1)?.toLowerCase();
+    const reader = extension === 'parquet' ? 'read_parquet' : extension === 'csv' ? 'read_csv_auto' : 'read_json_auto';
+    const path = `upload-${crypto.randomUUID()}`;
+    // withDatabase releases registered files after closing the connection.
+    await this.db.registerFileBuffer(path, buffer);
+    const stmt = await this.conn.prepare(`
+      INSERT INTO points (series_id, t_event, t_ingest, value)
+      SELECT ?, t_event, t_ingest, value FROM ${reader}(?);
+    `);
+    const result = await stmt.query(seriesId, path).then(
+      () => ({ ok: true as const }),
+      error => ({ ok: false as const, error }),
+    );
+    try { await stmt.close(); }
+    catch (error) {
+      if (result.ok) throw error;
+      console.warn('Failed to close the file ingestion statement', error);
     }
+    if (!result.ok) throw result.error;
+    return 1;
   }
 
   async querySeries(
@@ -470,6 +456,7 @@ export class DatabaseInternal {
       if (!this.db) throw new Error('Database engine is closed');
       let phase = performance.now();
       this.lastRequestTiming = { acquireMs: phase - start, openMs: 0, actionMs: 0, checkpointMs: 0, releaseMs: 0 };
+      let outcome: { ok: true; result: T } | { ok: false; error: unknown };
       try {
         const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('d4da', { create: true });
         // Explicitly register the empty WAL too. The installed DuckDB implicit
@@ -486,20 +473,37 @@ export class DatabaseInternal {
         this.lastRequestTiming.actionMs = performance.now() - phase; phase = performance.now();
         await this.flush();
         this.lastRequestTiming.checkpointMs = performance.now() - phase;
-        return result;
-      } finally {
-        phase = performance.now();
-        try {
-          await this.conn?.close();
-          await this.db.reset();
-          await this.db.dropFiles();
-        } finally { this.conn = null; this.lastRequestTiming.releaseMs = performance.now() - phase; }
+        outcome = { ok: true, result };
+      } catch (error) {
+        outcome = { ok: false, error };
       }
+
+      phase = performance.now();
+      const engine = this.db;
+      const conn = this.conn;
+      this.conn = null;
+      const cleanupErrors: unknown[] = [];
+      for (const release of [() => conn?.close(), () => engine.reset(), () => engine.dropFiles()]) {
+        try { await release(); } catch (error) { cleanupErrors.push(error); }
+      }
+      if (cleanupErrors.length) {
+        await this.close().catch(error => cleanupErrors.push(error));
+        const error = new AggregateError(cleanupErrors, 'Failed to release DuckDB request resources');
+        if (outcome.ok) throw error;
+        console.warn(error);
+      }
+      this.lastRequestTiming.releaseMs = performance.now() - phase;
+      if (!outcome.ok) throw outcome.error;
+      return outcome.result;
     });
   }
 
   async close(): Promise<void> {
-    await this.db?.terminate(); this.db = null; this.isReady = false;
+    const engine = this.db;
+    this.db = null;
+    this.isReady = false;
+    this.schemaReady = false;
+    await engine?.terminate();
   }
 
   /**

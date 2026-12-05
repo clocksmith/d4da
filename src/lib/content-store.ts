@@ -36,8 +36,9 @@ export class ContentStore {
   private db: DatabaseService | null = null;
   private announceFn: AnnounceFn | null = null;
 
-  attachDatabase(service: DatabaseService): void {
+  attachDatabase(service: DatabaseService): () => void {
     this.db = service;
+    return () => { if (this.db === service) this.db = null; };
   }
 
   onAnnounce(fn: AnnounceFn): void {
@@ -103,8 +104,8 @@ export class ContentStore {
 export const contentStore = new ContentStore();
 
 /** Convenience helpers for dependency injection. */
-export function attachContentDatabase(service: DatabaseService): void {
-  contentStore.attachDatabase(service);
+export function attachContentDatabase(service: DatabaseService): () => void {
+  return contentStore.attachDatabase(service);
 }
 
 export function registerContentAnnouncer(fn: AnnounceFn): void {

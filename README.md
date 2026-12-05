@@ -14,7 +14,10 @@ The app opens the cross-domain Data Explorer: captured historical comparisons,
 calendar-aligned charts, source search and local import. Forecasting rooms remain
 under `#rooms` (existing `#rooms/<id>` links are preserved). Examples are labeled
 snapshots, not live source retrievals, and are never inserted into the archive
-cache as if downloaded from their origin.
+cache as if downloaded from their origin. Explorer CSV imports accept
+`date,value` with ISO dates or timestamps and an optional `source_release`
+column. Imported series stay on the device, with their filenames held in the
+current browser session so the comparison can reopen there.
 
 ## Current state
 

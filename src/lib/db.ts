@@ -55,7 +55,7 @@ export interface ContentStats {
 
 export class DatabaseService {
   private worker: Worker;
-  private closed = false;
+  private closePromise: Promise<void> | null = null;
   private pending = new Map<string, {
     resolve: (value: unknown) => void;
     reject: (reason?: unknown) => void;
@@ -89,7 +89,7 @@ export class DatabaseService {
   }
 
   private send<T>(type: string, payload: any = {}, transfer: Transferable[] = []): Promise<T> {
-    if (this.closed) return Promise.reject(new Error('Database client is closed'));
+    if (this.closePromise) return Promise.reject(new Error('Database client is closed'));
     const id = crypto.randomUUID();
     return new Promise((resolve, reject) => {
       this.pending.set(id, {
@@ -106,6 +106,7 @@ export class DatabaseService {
   }
 
   async init(): Promise<void> {
+    if (this.closePromise) throw new Error('Database client is closed');
     if (!this.initPromise) {
       this.initPromise = this.send<void>('init').catch(error => { this.initPromise = null; throw error; });
     }
@@ -176,14 +177,13 @@ export class DatabaseService {
     await this.ready(); return this.send('owner_info');
   }
 
-  async close(): Promise<void> {
-    if (this.closed) return;
-    try { await this.send('detach'); }
-    finally {
-      this.closed = true; this.worker.terminate();
+  close(): Promise<void> {
+    this.closePromise ??= this.send<void>('detach').finally(() => {
+      this.worker.terminate();
       for (const pending of this.pending.values()) pending.reject(new Error('Database client closed'));
       this.pending.clear();
-    }
+    });
+    return this.closePromise;
   }
 
   async getStorageInfo(): Promise<{ used: number; quota: number; percentUsed: number } | null> {

@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { formatExactValue } from '../format';
 
 export type TableSeries = {
@@ -28,47 +28,42 @@ function asOfValue(series: TableSeries, t: number): number | null {
   return values[lo] ?? null;
 }
 
-function escapeCsvCell(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+function escapeCsvHeader(value: string): string {
+  const literal = /^[\s]*[=+@-]|^[\t\r]/.test(value) ? "'" + value : value;
+  return /[",\r\n]/.test(literal) ? `"${literal.replace(/"/g, '""')}"` : literal;
 }
 
 export const SeriesTable: FunctionComponent<{
   series: TableSeries[];
   maxRows?: number;
 }> = ({ series, maxRows = 100 }) => {
-  const [showAll, setShowAll] = useState(false);
-
-  useEffect(() => {
-    setShowAll(false);
+  const [page, setPage] = useState(0);
+  const timestamps = useMemo(() => {
+    const times = new Set<number>();
+    for (const item of series) for (const time of item.timestamps) times.add(time);
+    return [...times].sort((a, b) => a - b);
   }, [series]);
 
-  if (series.length === 0) return null;
+  useEffect(() => setPage(0), [series]);
 
-  const primary = series[0]!;
-  const totalRows = primary.timestamps.length;
-  const rowCount = showAll ? totalRows : Math.min(totalRows, maxRows);
+  if (!timestamps.length) return null;
 
-  let dailyMidnightOnly = true;
-  for (let i = 0; i < totalRows; i++) {
-    if (primary.timestamps[i]! % 86_400_000 !== 0) {
-      dailyMidnightOnly = false;
-      break;
-    }
-  }
+  const start = Math.min(page * maxRows, Math.floor((timestamps.length - 1) / maxRows) * maxRows);
+  const end = Math.min(start + maxRows, timestamps.length);
+  const dailyMidnightOnly = timestamps.every(time => time % 86_400_000 === 0);
 
   const formatTimestamp = (t: number) =>
     dailyMidnightOnly
       ? new Date(t).toISOString().slice(0, 10)
-      : new Date(t).toISOString().replace('T', ' ').replace('.000Z', '');
+      : new Date(t).toISOString();
 
   const downloadCsv = () => {
     const header = [
       dailyMidnightOnly ? 'date_utc' : 'timestamp_utc',
-      ...series.map((s) => escapeCsvCell(s.unit ? `${s.label} (${s.unit})` : s.label)),
+      ...series.map((s) => escapeCsvHeader(s.unit ? `${s.label} (${s.unit})` : s.label)),
     ].join(',');
     const rows: string[] = [header];
-    for (let i = 0; i < totalRows; i++) {
-      const t = primary.timestamps[i]!;
+    for (const t of timestamps) {
       const cols = [
         formatTimestamp(t),
         ...series.map((s) => {
@@ -91,45 +86,43 @@ export const SeriesTable: FunctionComponent<{
     <div>
       <div className="d4-table-meta">
         <span className="d4-text-muted">
-          Showing {rowCount === totalRows ? `all ${totalRows.toLocaleString()}` : `1–${rowCount.toLocaleString()} of ${totalRows.toLocaleString()}`} rows
+          Rows {start + 1}–{end} of {timestamps.length.toLocaleString()} · Latest available value on each date
         </span>
         <div className="d4-table-meta__actions">
-          {totalRows > maxRows && !showAll && (
-            <button
-              type="button"
-              className="d4-btn d4-btn--sm"
-              onClick={() => setShowAll(true)}
-            >
-              Show all {totalRows.toLocaleString()} rows
-            </button>
+          {timestamps.length > maxRows && (
+            <>
+              <button type="button" className="d4-btn d4-btn--sm" disabled={start === 0}
+                onClick={() => setPage(previous => previous - 1)}>Previous</button>
+              <button type="button" className="d4-btn d4-btn--sm" disabled={end === timestamps.length}
+                onClick={() => setPage(previous => previous + 1)}>Next</button>
+            </>
           )}
           <button
             type="button"
             className="d4-btn d4-btn--sm d4-btn--ghost"
             onClick={downloadCsv}
           >
-            Download CSV
+            Download comparison CSV
           </button>
         </div>
       </div>
 
-      <div className="d4-table-container" style={{ maxHeight: '420px', overflowY: 'auto' }}>
+      <div className="d4-table-container d4-comparison-table" role="region" aria-label="Comparison values" tabIndex={0}>
         <table className="d4-table">
           <thead>
             <tr style={{ position: 'sticky', top: 0, background: 'var(--d4-bg-surface)' }}>
-              <th style={{ width: '150px' }}>{dailyMidnightOnly ? 'Date (UTC)' : 'Time (UTC)'}</th>
+              <th scope="col">{dailyMidnightOnly ? 'Date (UTC)' : 'Time (UTC)'}</th>
               {series.map((s) => (
-                <th key={s.id} className="d4-th--right" style={{ color: s.color }}>
+                <th scope="col" key={s.id} className="d4-th--right" style={{ color: s.color }}>
                   {s.label}{s.unit ? ` (${s.unit})` : ''}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: rowCount }).map((_, i) => {
-              const t = primary.timestamps[i]!;
+            {timestamps.slice(start, end).map((t) => {
               return (
-                <tr key={i}>
+                <tr key={t}>
                   <td className="d4-td--mono d4-text-muted">
                     {formatTimestamp(t)}
                   </td>

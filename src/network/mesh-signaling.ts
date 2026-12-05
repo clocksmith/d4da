@@ -280,6 +280,13 @@ export class MeshSignaling {
   }
 
   /** Application protocols share the established channels, not mesh handlers. */
+  private peerConnectionListeners = new Set<(peer: PeerId) => void>();
+
+  subscribePeerConnections(listener: (peer: PeerId) => void): () => void {
+    this.peerConnectionListeners.add(listener);
+    return () => this.peerConnectionListeners.delete(listener);
+  }
+
   subscribeMessages(listener: (from: PeerId, data: ArrayBuffer | string) => void): () => void {
     this.applicationListeners.add(listener);
     return () => this.applicationListeners.delete(listener);
@@ -822,6 +829,7 @@ export class MeshSignaling {
     // Only notify if this is a genuinely new peer
     if (isNew) {
       this.handlers.onPeerConnected?.(peerId);
+      for (const listener of this.peerConnectionListeners) listener(peerId);
     }
     this.updateStats();
   }
