@@ -116,19 +116,29 @@ export const ProvenancePanel: FunctionComponent<ProvenancePanelProps> = ({
           {series.capturedSource.capturedAt && <><dt>Source captured</dt><dd>{series.capturedSource.capturedAt}</dd></>}
         </>}
       </dl>
-      {(series.capturedSource?.url ?? metadata?.sourceUrl) && (
-        <a href={series.capturedSource?.url ?? metadata?.sourceUrl} target="_blank" rel="noopener noreferrer">
-          Open original source
-        </a>
-      )}
-      <button
-        type="button"
-        className="d4-btn d4-btn--sm"
-        disabled={!contentHash}
-        onClick={downloadReceipt}
-      >
-        Download receipt
-      </button>
+      <div className="d4-provenance__actions">
+        {(series.capturedSource?.url ?? metadata?.sourceUrl) && (
+          <a href={series.capturedSource?.url ?? metadata?.sourceUrl} target="_blank" rel="noopener noreferrer">
+            Open original source
+          </a>
+        )}
+        {series.license.url && (
+          <a href={series.license.url} target="_blank" rel="noopener noreferrer">
+            License ({series.license.type})
+          </a>
+        )}
+        {contentHash ? (
+          <button
+            type="button"
+            className="d4-btn d4-btn--sm"
+            onClick={downloadReceipt}
+          >
+            Download receipt
+          </button>
+        ) : !hashError ? (
+          <span className="d4-text-muted">Preparing receipt…</span>
+        ) : null}
+      </div>
     </details>
   );
 };

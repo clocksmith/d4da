@@ -8,6 +8,7 @@ export type { LicenseInfo, DataSourceDef } from '../../data/source-registry';
 export type SeriesData = {
   id: string;
   label: string;
+  unit?: string;
   timestamps: Float64Array;
   values: Float64Array;
   color: string;

@@ -82,15 +82,29 @@ function readDeviceTabInventories(nowMs: number): Set<string> {
   return available;
 }
 
+function cleanSnapshotNote(data: SeedEntry): string {
+  const parts: string[] = [];
+  if (data.t.length > 0) {
+    parts.push(`Captured through ${new Date(data.t.at(-1)!).toISOString().slice(0, 10)}`);
+  }
+  const cleanedNote = data.note
+    ?.replace(/,\s*agent=user\b/gi, '')
+    .replace(/\bagent=user\b/gi, '')
+    .replace(/\.+$/, '')
+    .trim();
+  if (cleanedNote) parts.push(cleanedNote);
+  const cleanedAttr = data.attribution?.replace(/\.+$/, '').trim();
+  if (cleanedAttr) parts.push(cleanedAttr);
+  return parts.length > 0 ? `${parts.join('. ')}.` : '';
+}
+
 function capturedSeries(source: DataSourceDef, data: SeedEntry, colorIndex: number): SeriesData {
-  return { id: source.id, label: source.label,
+  return { id: source.id, label: source.label, unit: source.unit,
     timestamps: new Float64Array(data.t), values: new Float64Array(data.v),
     color: SERIES_COLORS[colorIndex % SERIES_COLORS.length]!, source: 'demo',
     provider: source.provider, license: sourceLicense(source), pointCount: data.t.length,
     loadedAt: Date.now(), capturedSource: data.sourceHash ? { hash: data.sourceHash, url: data.sourceUrl, capturedAt: data.capturedAt, transformation: data.note } : undefined,
-    note: 'Captured through ' + new Date(data.t.at(-1)!).toISOString().slice(0, 10)
-      + '. ' + (data.note ?? '')
-      + '. ' + (data.attribution ?? '') + (data.licenseUrl ? ' · ' + data.licenseUrl : '') };
+    note: cleanSnapshotNote(data) };
 }
 
 export function useMainController() {
@@ -138,7 +152,7 @@ export function useMainController() {
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
   const [currentQuery, setCurrentQuery] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
-  const [hoverData, setHoverData] = useState<{ date: string; values: { label: string; value: number; color: string }[] } | null>(null);
+  const [hoverData, setHoverData] = useState<{ date: string; values: { label: string; unit?: string; value: number; color: string }[] } | null>(null);
 
   // Tagline cycling state
   const [taglineIndex, setTaglineIndex] = useState(0);
@@ -790,6 +804,7 @@ export function useMainController() {
             const entry: SeriesData = {
               id: query.id,
               label: query.label,
+              unit: query.unit,
               timestamps: cached.timestamps,
               values: cached.values,
               color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
@@ -830,6 +845,7 @@ export function useMainController() {
             const entry: SeriesData = {
               id: query.id,
               label: query.label,
+              unit: query.unit,
               timestamps: new Float64Array(p2pResult.timestamps),
               values: new Float64Array(p2pResult.values),
               color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
@@ -857,7 +873,7 @@ export function useMainController() {
 
       if (source === 'demo' && !allowDemoFallback) {
         throw new Error(
-          'Origin data is unavailable. Choose “Use bundled snapshot” explicitly to continue with example data.',
+          'Live origin data is unavailable from this browser right now.',
         );
       }
       if (points.length === 0) throw new Error('No data returned');
@@ -899,6 +915,7 @@ export function useMainController() {
         const entry: SeriesData = {
           id: query.id,
           label: query.label,
+          unit: query.unit,
           timestamps: res.timestamps,
           values: res.values,
           color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,

@@ -11,6 +11,7 @@ export type DataSourceDef = {
   params: Record<string, unknown>;
   category?: string;
   tags?: string[];
+  unit?: string;
   supported: boolean;
   license?: LicenseInfo;
   sourceUrl?: string;
@@ -21,6 +22,7 @@ export interface SourceDescription {
     name?: string;
     category?: string;
     tags?: string[];
+    unit?: string;
     source: { provider?: string; url?: string; metadata?: Record<string, unknown> };
     license?: { type: string; redistributionAllowed: boolean; url?: string };
 }
@@ -516,7 +518,7 @@ export function buildDataSources(feeds: SourceDescription[]): DataSourceDef[] {
         const feed = feeds[index];
         const asserted = Object.hasOwn(PROVIDER_LICENSES, source.provider) ? PROVIDER_LICENSES[source.provider] : undefined;
         const compatible = asserted && feed.license?.type === asserted.type;
-        return { ...source, sourceUrl: feed.source.url,
+        return { ...source, unit: feed.unit, sourceUrl: feed.source.url,
             license: compatible ? { type: asserted.type, shareable: asserted.shareable && feed.license?.redistributionAllowed === true,
                 url: feed.license?.url } : { type: 'unknown', shareable: false, url: feed.license?.url } };
     });

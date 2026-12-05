@@ -1,10 +1,10 @@
 /**
  * D4DA Pure Vanilla Entry Point
  *
- * Mounts the zero-Preact Release Workbench immediately at `/` while keeping
- * `#explorer` and `#rooms` dynamically loaded on demand.
+ * Mounts Data Explorer directly at `/` (and preserves `?call=<id>` / `#release`
+ * and `#rooms` routes on demand).
  */
-import { mountReleaseApp } from './app/release/ReleaseApp';
+import { mountExplorer } from './app/main/mount-explorer';
 
 type AppRoute = 'rooms' | 'explorer' | 'release';
 
@@ -14,10 +14,10 @@ let navToken = 0;
 let activeRoute: AppRoute | null = null;
 let activeSearch = '';
 
-function resolveRoute(hash: string): AppRoute {
+function resolveRoute(hash: string, search: string): AppRoute {
   if (/^#rooms(?:\/|$)/.test(hash)) return 'rooms';
-  if (/^#explorer(?:\/|$)/.test(hash)) return 'explorer';
-  return 'release';
+  if (/^#release(?:\/|$)/.test(hash) || new URLSearchParams(search).has('call')) return 'release';
+  return 'explorer';
 }
 
 function renderLoading(message: string): void {
@@ -32,8 +32,8 @@ function renderLoading(message: string): void {
 }
 
 async function mountRoute(): Promise<void> {
-  const route = resolveRoute(window.location.hash);
   const currentSearch = window.location.search;
+  const route = resolveRoute(window.location.hash, currentSearch);
   if (
     route === activeRoute &&
     (route !== 'release' || currentSearch === activeSearch)
@@ -50,23 +50,25 @@ async function mountRoute(): Promise<void> {
     unmountCurrent = null;
   }
 
-  if (route === 'release') {
-    unmountCurrent = mountReleaseApp(rootEl);
+  if (route === 'explorer') {
+    unmountCurrent = mountExplorer(rootEl);
     return;
   }
 
-  renderLoading(route === 'rooms' ? 'Opening rooms...' : 'Opening Data Explorer...');
+  renderLoading(route === 'rooms' ? 'Opening Forecast rooms...' : 'Opening EIA Release...');
 
   if (route === 'rooms') {
     const { mountRooms } = await import('./app/rooms/mount-rooms');
     if (token !== navToken) return;
+    rootEl.replaceChildren();
     unmountCurrent = mountRooms(rootEl);
     return;
   }
 
-  const { mountExplorer } = await import('./app/main/mount-explorer');
+  const { mountReleaseApp } = await import('./app/release/ReleaseApp');
   if (token !== navToken) return;
-  unmountCurrent = mountExplorer(rootEl);
+  rootEl.replaceChildren();
+  unmountCurrent = mountReleaseApp(rootEl);
 }
 
 window.addEventListener('hashchange', () => {

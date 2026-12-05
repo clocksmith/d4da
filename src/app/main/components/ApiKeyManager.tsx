@@ -34,8 +34,12 @@ function initRowState(): Record<ApiKeyProvider, RowState> {
   return out;
 }
 
-export const ApiKeyManager: FunctionComponent<{ onKeysChange?: () => void }> = ({ onKeysChange }) => {
-  const [open, setOpen] = useState(false);
+export const ApiKeyManager: FunctionComponent<{
+  onKeysChange?: () => void;
+  defaultOpen?: boolean;
+  highlightProvider?: string | null;
+}> = ({ onKeysChange, defaultOpen = true, highlightProvider = null }) => {
+  const [open, setOpen] = useState(defaultOpen);
   const [rows, setRows] = useState<Record<ApiKeyProvider, RowState>>(initRowState);
 
   const configuredCount = PROVIDERS.filter((p) => rows[p]!.saved).length;
@@ -59,22 +63,22 @@ export const ApiKeyManager: FunctionComponent<{ onKeysChange?: () => void }> = (
   }, [updateRow, onKeysChange]);
 
   return (
-    <div style={{ marginTop: 'var(--d4-space-10)' }}>
+    <div style={{ marginTop: 'var(--d4-space-6)' }}>
       <div
         className="d4-section-title"
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none' }}
         onClick={() => setOpen((v) => !v)}
       >
         <span>
-          <span className="d4-text-lime">$</span> keys --configure
+          Data provider keys
           {configuredCount > 0 && (
             <span className="d4-badge d4-badge--success" style={{ marginLeft: 'var(--d4-space-4)' }}>
-              {configuredCount}/{PROVIDERS.length} set
+              {configuredCount}/{PROVIDERS.length} saved
             </span>
           )}
         </span>
         <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-          {open ? '▲ collapse' : '▼ show all'}
+          {open ? 'Hide' : 'Show'}
         </span>
       </div>
 
@@ -83,18 +87,25 @@ export const ApiKeyManager: FunctionComponent<{ onKeysChange?: () => void }> = (
           {PROVIDERS.map((provider) => {
             const def = API_KEY_DEFS[provider];
             const row = rows[provider]!;
+            const highlighted = highlightProvider === provider;
             return (
               <div
                 key={provider}
                 className="d4-card d4-card--elevated"
-                style={{ padding: 'var(--d4-space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--d4-space-4)' }}
+                style={{
+                  padding: 'var(--d4-space-6)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--d4-space-4)',
+                  borderColor: highlighted ? 'var(--d4-color-lime)' : undefined,
+                }}
               >
                 {/* Header row */}
                 <div className="d4-flex d4-items-center d4-justify-between">
                   <div className="d4-flex d4-items-center" style={{ gap: 'var(--d4-space-4)' }}>
                     <span style={{ color: 'var(--d4-text-primary)', fontWeight: 600 }}>{def.label}</span>
                     {row.saved && (
-                      <span className="d4-badge d4-badge--success">configured</span>
+                      <span className="d4-badge d4-badge--success">saved</span>
                     )}
                   </div>
                   <a
@@ -105,7 +116,7 @@ export const ApiKeyManager: FunctionComponent<{ onKeysChange?: () => void }> = (
                     style={{ fontSize: 'var(--d4-text-sm)' }}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    ☛ Get key
+                    Get free key
                   </a>
                 </div>
 

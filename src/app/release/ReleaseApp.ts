@@ -518,23 +518,41 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       });
   }
 
+  function navigateClean(hash: '' | '#explorer' | '#rooms' | '#release') {
+    const target = `${window.location.pathname}${hash}`;
+    window.history.pushState(null, '', target);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  function navLink(label: string, hash: '' | '#explorer' | '#rooms' | '#release', active = false) {
+    return el('a', {
+      className: 'd4-vs-nav-link',
+      text: label,
+      attrs: {
+        href: hash || '#explorer',
+        'aria-current': active ? 'page' : null,
+      },
+      on: {
+        click: (ev) => {
+          ev.preventDefault();
+          if (active) return;
+          navigateClean(hash);
+        },
+      },
+    });
+  }
+
   const root = createPageSurface({
     brand: 'D4DA',
-    brandHref: '#release',
-    subtitle: 'See what was known then',
+    brandHref: '#explorer',
+    onBrandClick: (ev) => {
+      ev.preventDefault();
+      navigateClean('');
+    },
     actions: [
-      el('a', {
-        className: 'd4-btn d4-btn--ghost d4-btn--sm',
-        text: 'Explorer',
-        attrs: { href: '#explorer' },
-        on: {
-          click: (ev) => {
-            ev.preventDefault();
-            window.history.pushState(null, '', `${window.location.pathname}#explorer`);
-            window.dispatchEvent(new PopStateEvent('popstate'));
-          },
-        },
-      }),
+      navLink('Explore', ''),
+      navLink('Forecast rooms', '#rooms'),
+      navLink('EIA Release', '#release', true),
     ],
     children: [
       noticeBar.element,

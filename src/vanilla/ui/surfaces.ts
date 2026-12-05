@@ -67,6 +67,7 @@ export function createActionGroup(children: Child | readonly Child[]): HTMLDivEl
 export function createPageSurface(options: {
   brand: string;
   brandHref?: string;
+  onBrandClick?: (ev: MouseEvent) => void;
   subtitle?: string;
   actions?: Child | readonly Child[];
   children: Child | readonly Child[];
@@ -74,7 +75,8 @@ export function createPageSurface(options: {
   const brandNode = el('a', {
     className: 'd4-vs-brand',
     text: options.brand,
-    attrs: { href: options.brandHref ?? '#release' },
+    attrs: { href: options.brandHref ?? '#explorer' },
+    on: options.onBrandClick ? { click: options.onBrandClick } : undefined,
   });
 
   const leftWrap = options.subtitle

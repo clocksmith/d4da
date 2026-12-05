@@ -18,7 +18,7 @@ import { DataPicker } from './DataPicker';
 import { StreamComparison } from './StreamComparison';
 import { addLibraryData, openComparisonRoom, type ComparisonRoom, type DataChoice } from '../../rooms/data-library';
 import { openStarterRoom, type StarterRoom } from '../../rooms/starters';
-import { RotatingFour, LoadingFour } from '../../components/RotatingFour';
+import { LoadingFour } from '../../components/RotatingFour';
 import { RoomSharing, type RoomPeerSession } from './RoomSharing';
 import { RoomJobs } from '../../rooms/jobs';
 import { RoomReview } from './RoomReview';
@@ -268,13 +268,28 @@ export function RoomApp() {
   const closePanel = () => setPanel(null);
   const plainPanel = panel !== null && panel !== 'share' && panel !== 'join' && panel !== 'automation';
 
+  const navigateClean = (hash: '' | '#rooms' | '#release') => (event: Event) => {
+    if (busy) {
+      event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    window.history.pushState(null, '', `${window.location.pathname}${hash}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
   return <main className="room-app">
     <header className="room-header">
-      <a href="#rooms" className="room-brand" aria-label="D4DA rooms" onClick={event => { if (busy) event.preventDefault(); }}>
-        <span aria-hidden="true">d<RotatingFour size={0.85} />da</span></a>
-      {room && <a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>Your rooms</a>}
-      <span className="room-local">Saved in this browser</span>
-      <a className="room-explorer-link" href="#explorer" onClick={event => { if (busy) event.preventDefault(); }}>Data Explorer</a>
+      <a href="#explorer" className="room-brand" aria-label="D4DA home" onClick={navigateClean('')}>
+        D4DA
+      </a>
+      <nav className="room-nav" aria-label="D4DA">
+        <a href="#explorer" onClick={navigateClean('')}>Explore</a>
+        <a href="#rooms" aria-current="page" onClick={event => {
+          if (busy) event.preventDefault();
+        }}>Forecast rooms</a>
+        <a href="#release" onClick={navigateClean('#release')}>EIA Release</a>
+      </nav>
     </header>
     <div className="room-layout room-layout-empty"><section className="room-workspace">
       {panel === null && feedback}
@@ -322,7 +337,7 @@ export function RoomApp() {
           <button className="room-quiet" disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import room file</button>
         </section>
       </> : <>
-        <div className="room-titlebar"><div><h1>{room.room.payload.title}</h1><p className="room-question">{room.room.payload.question}</p></div>
+        <div className="room-titlebar"><div><a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>&larr; Your rooms</a><h1>{room.room.payload.title}</h1><p className="room-question">{room.room.payload.question}</p></div>
           <div className="room-title-actions"><button className="room-quiet" disabled={!!busy} onClick={() => setPanel('share')}>Share</button>
             <button className="room-quiet" disabled={!!busy} onClick={() => setPanel('more')} aria-label="More room options">More</button></div></div>
         <div className="room-viewbar"><nav className="room-tabs" aria-label="Room views">

@@ -56,7 +56,24 @@
 .d4-vs-bar__nav {
   display: flex;
   align-items: center;
-  gap: var(--d4-space-4);
+  flex-wrap: wrap;
+  gap: var(--d4-space-6);
+}
+
+.d4-vs-nav-link {
+  color: var(--d4-text-muted);
+  font-size: var(--d4-text-sm);
+  text-decoration: none;
+  padding: var(--d4-space-3) 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.d4-vs-nav-link:hover,
+.d4-vs-nav-link[aria-current='page'] {
+  color: var(--d4-color-lime);
+  text-decoration: none;
 }
 
 .d4-vs-main {

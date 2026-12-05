@@ -383,6 +383,15 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
     return () => { cancelled = true; };
   }, [series]);
 
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  // Reset highlighted/selected pair cleanly whenever the loaded series list changes
+  useEffect(() => {
+    setSelectedPair(null);
+    selectedCorrRef.current = null;
+    onHoverPair?.(null, null);
+  }, [series, onHoverPair]);
+
   // Sort and filter correlations
   const sortedCorrelations = useMemo(() => {
     let filtered = correlations;
@@ -408,233 +417,240 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
   // Plain-English interpretation of a correlation result
   const interpret = useCallback((c: CorrelationResult): string => {
     const abs = Math.abs(c.correlation);
-    const dir = c.correlation >= 0 ? 'positively correlated' : 'inversely correlated';
+    const dir = c.correlation >= 0 ? 'positively associated' : 'inversely associated';
     const strength = abs >= 0.7 ? 'Strongly' : abs >= 0.4 ? 'Moderately' : 'Weakly';
-    const sig = c.pValue < 0.05 ? ` (statistically significant, p=${c.pValue < 0.001 ? '<0.001' : c.pValue.toFixed(3)})` : ' (not statistically significant)';
+    const sig = c.pValue < 0.05
+      ? ` (statistically significant, ${c.pValue < 0.001 ? 'p < 0.001' : `p = ${c.pValue.toFixed(3)}`})`
+      : ' (not statistically significant)';
     const lagPart = c.lag !== 0
-      ? ` The strongest shifted association places ${c.lag > 0 ? c.labelA : c.labelB} ${Math.abs(c.lag)} observation periods earlier.`
+      ? ` Strongest shifted match places ${c.lag > 0 ? c.labelA : c.labelB} ${Math.abs(c.lag)} periods earlier.`
       : '';
-    return `${strength} ${dir}; the zero-lag linear fit has R² ${(c.r2).toFixed(2)}.${lagPart}${sig}`;
+    return `${strength} ${dir}; linear fit R² = ${c.r2.toFixed(2)}.${lagPart}${sig}`;
   }, []);
 
-  // Shortened label for display
-  const short = (label: string, max = 22) =>
+  const topSummary = useMemo(() => {
+    if (correlations.length === 0) return null;
+    const top = [...correlations].sort((a, b) => Math.abs(b.correlation) - Math.abs(a.correlation))[0]!;
+    const abs = Math.abs(top.correlation);
+    const strength = abs >= 0.7 ? 'Strong' : abs >= 0.4 ? 'Moderate' : 'Weak';
+    const dir = top.correlation >= 0 ? 'positive' : 'inverse';
+    const rText = `${top.correlation >= 0 ? '+' : ''}${top.correlation.toFixed(2)}`;
+    if (correlations.length === 1) {
+      return `${strength} ${dir} association (r = ${rText} across ${top.n.toLocaleString()} points · association ≠ causation)`;
+    }
+    return `Strongest pair: ${top.labelA} vs ${top.labelB} (r = ${rText}) · ${correlations.length} pairs · association ≠ causation`;
+  }, [correlations]);
+
+  // Shortened label for display without needlessly clipping readable titles
+  const short = (label: string, max = 44) =>
     label.length > max ? label.slice(0, max - 1) + '…' : label;
 
   // Color for r value
   const rColor = (r: number) => {
     const abs = Math.abs(r);
     if (abs < 0.3) return 'var(--d4-text-muted)';
-    if (r > 0) return abs > 0.7 ? '#00ff00' : '#7fff7f';
-    return abs > 0.7 ? '#ff5555' : '#ff9f9f';
+    if (r > 0) return abs > 0.7 ? 'var(--d4-color-lime)' : 'var(--d4-color-success)';
+    return abs > 0.7 ? 'var(--d4-color-error)' : 'var(--d4-color-warning)';
   };
 
   if (series.length < 2) {
-    return (
-      <div className="d4-card" style={{ padding: '16px' }}>
-        <div className="d4-section-title" style={{ marginBottom: '6px' }}>Correlation Analysis</div>
-        <p className="d4-text-muted" style={{ margin: 0, fontSize: '12px' }}>
-          Load at least 2 data series to see how they move together.
-        </p>
-      </div>
-    );
+    return null;
   }
 
+  const pairCountLabel = `${sortedCorrelations.length} ${sortedCorrelations.length === 1 ? 'pair' : 'pairs'}`;
+
   return (
-    <section className="d4-card" aria-labelledby="correlation-title" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <section className="d4-correlation-block" aria-labelledby="correlation-title">
+      <div className="d4-correlation-summary-row">
+        <p id="correlation-title" className="d4-correlation-takeaway">
+          {topSummary ?? 'Computing association across overlapping dates…'}
+        </p>
+        {correlations.length > 0 && (
+          <button
+            type="button"
+            className="d4-btn d4-btn--sm d4-btn--ghost"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((open) => !open)}
+          >
+            {detailsOpen ? 'Hide details ▾' : 'Correlation details ▸'}
+          </button>
+        )}
+      </div>
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-        <div>
-          <span id="correlation-title" className="d4-section-title" style={{ display: 'inline' }}>Correlation Analysis</span>
-          <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginLeft: '8px' }}>
-            {correlations.length} pair{correlations.length !== 1 ? 's' : ''} · aligned by LOCF · {correlations.filter(c => c.pValue < 0.05).length} significant
-          </span>
-        </div>
+      {detailsOpen && (
+        <div className="d4-card d4-correlation-panel">
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div>
+              <span className="d4-section-title" style={{ display: 'inline' }}>Correlation details</span>
+              <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginLeft: '8px' }}>
+                {correlations.length} {correlations.length === 1 ? 'pair' : 'pairs'} · {correlations.filter(c => c.pValue < 0.05).length} significant
+              </span>
+            </div>
 
-        {/* Controls */}
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(
-              (e.target as HTMLSelectElement).value as 'correlation' | 'surprise' | 'lag',
+            {correlations.length > 1 && (
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(
+                    (e.target as HTMLSelectElement).value as 'correlation' | 'surprise' | 'lag',
+                  )}
+                  className="d4-mono"
+                  style={{
+                    padding: '4px 8px', fontSize: '12px',
+                    backgroundColor: 'var(--d4-bg-elevated)',
+                    border: '1px solid var(--d4-border-subtle)',
+                    borderRadius: 'var(--d4-radius-sm)',
+                    color: 'var(--d4-text-primary)', cursor: 'pointer',
+                  }}
+                >
+                  <option value="correlation">Sort: strongest r</option>
+                  <option value="surprise">Sort: cross-category</option>
+                  <option value="lag">Sort: longest lag</option>
+                </select>
+
+                <label
+                  title="Only show pairs where p < 0.05 and |r| > 0.3"
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--d4-text-muted)', cursor: 'pointer', userSelect: 'none' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showOnlySignificant}
+                    onChange={(e) => setShowOnlySignificant((e.target as HTMLInputElement).checked)}
+                  />
+                  p &lt; 0.05 only
+                </label>
+              </div>
             )}
-            className="d4-mono"
-            style={{
-              padding: '3px 6px', fontSize: '11px',
-              backgroundColor: 'var(--d4-bg-elevated)',
-              border: '1px solid var(--d4-border-subtle)',
-              borderRadius: 'var(--d4-radius-sm)',
-              color: 'var(--d4-text-primary)', cursor: 'pointer',
-            }}
-          >
-            <option value="correlation">Sort: strongest r</option>
-            <option value="surprise">Sort: cross-category</option>
-            <option value="lag">Sort: longest lag</option>
-          </select>
+          </div>
 
-          <label
-            title="Only show pairs where p < 0.05 and |r| > 0.3"
-            style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--d4-text-muted)', cursor: 'pointer', userSelect: 'none' }}
-          >
-            <input
-              type="checkbox"
-              checked={showOnlySignificant}
-              onChange={(e) => setShowOnlySignificant((e.target as HTMLInputElement).checked)}
-            />
-            p &lt; 0.05 only
-          </label>
-        </div>
-      </div>
+          <div className="d4-analysis-disclosure" role="note">
+            <strong>Association, not causation.</strong> Aligned on overlapping dates using the prior
+            observation where needed. Open a pair for lag, sample size, and shared-trend checks.
+          </div>
 
-      <div className="d4-analysis-disclosure" role="note">
-        <strong>Association, not causation.</strong> Values are aligned to the sparser series using
-        last-observation-carried-forward. Open a pair to inspect its overlap, observation count,
-        trend warning, and exact-length lag result.
-      </div>
+          {/* Bar axis legend */}
+          <div style={{ position: 'relative', height: '16px', fontSize: '10px', color: 'var(--d4-text-dim)', userSelect: 'none' }}>
+            <span style={{ position: 'absolute', left: 0 }}>−1 inverse</span>
+            <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>0 none</span>
+            <span style={{ position: 'absolute', right: 0 }}>+1 in sync</span>
+          </div>
 
-      {/* Bar axis legend */}
-      <div style={{ position: 'relative', height: '14px', fontSize: '9px', color: 'var(--d4-text-dim)', userSelect: 'none' }}>
-        <span style={{ position: 'absolute', left: 0 }}>−1 inverse</span>
-        <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>0 no relation</span>
-        <span style={{ position: 'absolute', right: 0 }}>+1 in sync</span>
-      </div>
+          {/* Pair list */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '360px', overflowY: 'auto', overflowX: 'hidden' }}>
+            {sortedCorrelations.length === 0 ? (
+              <p className="d4-text-muted" style={{ margin: 0, fontSize: '12px' }}>No pairs match the current filter.</p>
+            ) : sortedCorrelations.slice(0, 20).map((c) => {
+              const pairKey = `${c.seriesA}:${c.seriesB}`;
+              const isSelected = selectedPair === pairKey;
+              const col = rColor(c.correlation);
 
-      {/* Pair list */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '360px', overflowY: 'auto', overflowX: 'hidden' }}>
-        {sortedCorrelations.length === 0 ? (
-          <p className="d4-text-muted" style={{ margin: 0, fontSize: '12px' }}>No pairs match the current filter.</p>
-        ) : sortedCorrelations.slice(0, 20).map((c) => {
-          const pairKey = `${c.seriesA}:${c.seriesB}`;
-          const isSelected = selectedPair === pairKey;
-          const col = rColor(c.correlation);
-
-          return (
-            <button
-              type="button"
-              key={pairKey}
-              onClick={() => {
-                const nowSelected = !isSelected;
-                setSelectedPair(nowSelected ? pairKey : null);
-                selectedCorrRef.current = nowSelected ? c : null;
-                onSelectPair?.(c.seriesA, c.seriesB);
-                onHoverPair?.(nowSelected ? c.seriesA : null, nowSelected ? c.seriesB : null);
-              }}
-              onMouseEnter={() => onHoverPair?.(c.seriesA, c.seriesB)}
-              onMouseLeave={() => {
-                // snap back to selected pair, or clear if nothing is selected
-                const sel = selectedCorrRef.current;
-                onHoverPair?.(sel ? sel.seriesA : null, sel ? sel.seriesB : null);
-              }}
-              style={{
-                width: '100%',
-                textAlign: 'left',
-                padding: '8px 10px',
-                color: 'inherit',
-                font: 'inherit',
-                backgroundColor: isSelected ? 'rgba(218,249,2,0.07)' : 'var(--d4-bg-elevated)',
-                border: `1px solid ${isSelected ? 'var(--d4-color-lime)' : 'transparent'}`,
-                borderRadius: 'var(--d4-radius-sm)',
-                cursor: 'pointer',
-              }}
-              aria-expanded={isSelected}
-            >
-              {/* Row 1: names + r value */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '5px' }}>
-                <span style={{ fontSize: '11px', color: 'var(--d4-text-primary)', fontWeight: 500 }} title={`${c.labelA} vs ${c.labelB}`}>
-                  {short(c.labelA)} <span className="d4-text-muted">vs</span> {short(c.labelB)}
-                </span>
-                <span title="Pearson r — linear correlation coefficient (−1 to +1). Values near 0 mean no linear relationship; ±1 means perfect linear co-movement." style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'monospace', color: col, marginLeft: '8px', flexShrink: 0, cursor: 'help' }}>
-                  r = {(c.correlation >= 0 ? '+' : '') + c.correlation.toFixed(2)}
-                </span>
-              </div>
-
-              {/* Bar: −1 ←── 0 ──→ +1 */}
-              <div style={{ position: 'relative', height: '6px', backgroundColor: 'var(--d4-bg-base)', borderRadius: '3px', marginBottom: '6px', overflow: 'hidden' }}>
-                {/* center tick */}
-                <div style={{ position: 'absolute', left: '50%', top: 0, width: '1px', height: '100%', backgroundColor: 'var(--d4-border-subtle)' }} />
-                {/* fill */}
-                <div style={{
-                  position: 'absolute',
-                  top: 0, height: '100%',
-                  backgroundColor: col,
-                  left: c.correlation < 0 ? `${50 - Math.abs(c.correlation) * 50}%` : '50%',
-                  width: `${Math.abs(c.correlation) * 50}%`,
-                  borderRadius: '2px',
-                }} />
-              </div>
-
-              {/* Row 2: compact stats with tooltips */}
-              <div style={{ display: 'flex', gap: '12px', fontSize: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span title="R² for the zero-lag linear fit (0–1). It does not establish causation." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
-                  R² <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.r2.toFixed(2)}</span>
-                </span>
-                <span title="Spearman rank correlation — measures monotonic association (robust to outliers and non-linear monotonic relationships, but not arbitrary non-linear ones)." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
-                  Sp <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{(c.spearman >= 0 ? '+' : '') + c.spearman.toFixed(2)}</span>
-                </span>
-                <span title="p-value (two-tailed t-test). p < 0.05 = significant. * p<0.05  ** p<0.01  *** p<0.001" style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
-                  p <span style={{ fontFamily: 'monospace', color: c.pValue < 0.001 ? '#00bfff' : c.pValue < 0.05 ? '#7fff7f' : 'var(--d4-text-dim)' }}>
-                    {c.pValue < 0.001 ? '<0.001***' : c.pValue < 0.01 ? c.pValue.toFixed(3) + '**' : c.pValue < 0.05 ? c.pValue.toFixed(3) + '*' : c.pValue.toFixed(3)}
-                  </span>
-                </span>
-                <span title="Number of paired observations used (after LOCF alignment to the sparser series)." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
-                  n <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.n}</span>
-                </span>
-                {c.trendWarning && (
-                  <span
-                    title="Both series are monotonically trending. The correlation may be spurious — driven by a shared upward/downward trend rather than a real relationship. Consider detrending."
-                    style={{ color: '#ff9f1c', cursor: 'help', fontWeight: 600 }}
-                  >
-                    ⚠ trend
-                  </span>
-                )}
-              </div>
-
-              {/* Row 3: detail — shown when selected */}
-              {isSelected && (
-                <div style={{ marginTop: '8px', padding: '6px 8px', backgroundColor: 'rgba(218,249,2,0.04)', borderLeft: '2px solid var(--d4-color-lime)', fontSize: '11px', color: 'var(--d4-text-secondary)', lineHeight: 1.5 }}>
-                  {interpret(c)}
-                  <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginTop: '6px', fontSize: '10px' }}>
-                    <span title={`β (OLS slope, zero-lag) — when ${short(c.labelA, 16)} moves 1 unit, ${short(c.labelB, 16)} moves β units on average at the same observation time.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
-                      β <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.slope.toFixed(3)}</span>
+              return (
+                <button
+                  type="button"
+                  key={pairKey}
+                  onClick={() => {
+                    const nowSelected = !isSelected;
+                    setSelectedPair(nowSelected ? pairKey : null);
+                    selectedCorrRef.current = nowSelected ? c : null;
+                    onSelectPair?.(c.seriesA, c.seriesB);
+                    onHoverPair?.(nowSelected ? c.seriesA : null, nowSelected ? c.seriesB : null);
+                  }}
+                  onMouseEnter={() => onHoverPair?.(c.seriesA, c.seriesB)}
+                  onMouseLeave={() => {
+                    const sel = selectedCorrRef.current;
+                    onHoverPair?.(sel ? sel.seriesA : null, sel ? sel.seriesB : null);
+                  }}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '10px 12px',
+                    color: 'inherit',
+                    font: 'inherit',
+                    backgroundColor: isSelected ? 'var(--d4-color-lime-glow)' : 'var(--d4-bg-elevated)',
+                    border: `1px solid ${isSelected ? 'var(--d4-color-lime)' : 'var(--d4-border-subtle)'}`,
+                    borderRadius: 'var(--d4-radius-sm)',
+                    cursor: 'pointer',
+                  }}
+                  aria-expanded={isSelected}
+                >
+                  {/* Row 1: names + r value */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--d4-text-primary)', fontWeight: 500 }} title={`${c.labelA} vs ${c.labelB}`}>
+                      {short(c.labelA)} <span className="d4-text-muted">vs</span> {short(c.labelB)}
                     </span>
-                    {c.lag !== 0 && (
-                      <span title={`Strongest shifted association: ${c.lag > 0 ? c.labelA : c.labelB} is placed ${Math.abs(c.lag)} observation periods earlier. A period is one step on the sparser series; it is not necessarily one day. r at this lag = ${c.lagCorrelation.toFixed(3)}.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
-                        lag <span style={{ color: '#ff9f1c', fontFamily: 'monospace' }}>{c.lag > 0 ? `+${c.lag}` : c.lag}</span>
-                        <span style={{ color: 'var(--d4-text-dim)', marginLeft: '3px' }}>
-                          ({c.lag > 0 ? short(c.labelA, 10) : short(c.labelB, 10)} earlier)
-                        </span>
+                    <span title="Pearson r linear correlation (−1 to +1)" style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'var(--d4-font-mono)', color: col, flexShrink: 0 }}>
+                      r = {(c.correlation >= 0 ? '+' : '') + c.correlation.toFixed(2)}
+                    </span>
+                  </div>
+
+                  {/* Bar: −1 ←── 0 ──→ +1 */}
+                  <div style={{ position: 'relative', height: '6px', backgroundColor: 'var(--d4-bg-base)', borderRadius: '3px', marginBottom: '8px', overflow: 'hidden' }}>
+                    <div style={{ position: 'absolute', left: '50%', top: 0, width: '1px', height: '100%', backgroundColor: 'var(--d4-border-subtle)' }} />
+                    <div style={{
+                      position: 'absolute',
+                      top: 0, height: '100%',
+                      backgroundColor: col,
+                      left: c.correlation < 0 ? `${50 - Math.abs(c.correlation) * 50}%` : '50%',
+                      width: `${Math.abs(c.correlation) * 50}%`,
+                      borderRadius: '2px',
+                    }} />
+                  </div>
+
+                  {/* Row 2: compact stats */}
+                  <div style={{ display: 'flex', gap: '12px', fontSize: '11px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span title="R² for the zero-lag linear fit (0–1)" style={{ color: 'var(--d4-text-muted)' }}>
+                      R² <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'var(--d4-font-mono)' }}>{c.r2.toFixed(2)}</span>
+                    </span>
+                    <span title="Spearman rank correlation" style={{ color: 'var(--d4-text-muted)' }}>
+                      Spearman <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'var(--d4-font-mono)' }}>{(c.spearman >= 0 ? '+' : '') + c.spearman.toFixed(2)}</span>
+                    </span>
+                    <span title="Two-tailed p-value" style={{ color: 'var(--d4-text-muted)' }}>
+                      <span style={{ fontFamily: 'var(--d4-font-mono)', color: c.pValue < 0.05 ? 'var(--d4-color-cyan)' : 'var(--d4-text-dim)' }}>
+                        {c.pValue < 0.001 ? 'p < 0.001' : `p = ${c.pValue.toFixed(3)}`}
+                      </span>
+                    </span>
+                    <span title="Overlapping observations" style={{ color: 'var(--d4-text-muted)' }}>
+                      {c.n.toLocaleString()} pts
+                    </span>
+                    {c.trendWarning && (
+                      <span
+                        title="Both series have strong time trends; shared trend may inflate correlation."
+                        style={{ color: 'var(--d4-color-warning)', fontWeight: 600 }}
+                      >
+                        shared trend
                       </span>
                     )}
                   </div>
-                  {c.trendWarning && (
-                    <span style={{ display: 'block', marginTop: '4px', color: '#ff9f1c' }}>
-                      ⚠ Both series are trending over this window — the correlation may be a shared trend, not a real relationship.
-                    </span>
-                  )}
-                  {c.overlapStart > 0 && (
-                    <span className="d4-text-dim" style={{ display: 'block', marginTop: '3px', fontSize: '10px' }}>
-                      Period: {new Date(c.overlapStart).toISOString().slice(0, 10)} — {new Date(c.overlapEnd).toISOString().slice(0, 10)}
-                    </span>
-                  )}
-                  <span className="d4-text-dim" style={{ display: 'block', marginTop: '3px', fontSize: '10px' }}>
-                    Cadence: {c.observationPeriodMs > 0 ? `${(c.observationPeriodMs / 86_400_000).toFixed(2)} days/period` : 'irregular'}
-                    {' · '}LOCF-filled: {c.locfFillCount}/{c.n}
-                    {' · '}Dropped before alignment: {c.droppedCount}
-                    {' · '}Detrending: not applied
-                  </span>
-                </div>
-              )}
-            </button>
-          );
-        })}
-      </div>
 
-      {/* Footer */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--d4-text-dim)', borderTop: '1px solid var(--d4-border-subtle)', paddingTop: '8px' }}>
-        <span>{sortedCorrelations.length} pairs · LOCF alignment · sparser series as spine</span>
-        <span>{correlations.filter(c => Math.abs(c.correlation) > 0.7).length} strong (|r| &gt; 0.7)</span>
-      </div>
+                  {/* Row 3: detail — shown when selected */}
+                  {isSelected && (
+                    <div style={{ marginTop: '8px', padding: '8px 10px', backgroundColor: 'var(--d4-bg-base)', borderLeft: '2px solid var(--d4-color-lime)', fontSize: '12px', color: 'var(--d4-text-secondary)', lineHeight: 1.5 }}>
+                      {interpret(c)}
+                      {c.lag !== 0 && (
+                        <div style={{ marginTop: '4px', fontSize: '11px', color: 'var(--d4-text-muted)' }}>
+                          Best shifted match: <strong style={{ color: 'var(--d4-color-warning)' }}>{c.lag > 0 ? `+${c.lag}` : c.lag} periods</strong> ({c.lag > 0 ? short(c.labelA, 28) : short(c.labelB, 28)} earlier, r = {c.lagCorrelation.toFixed(2)})
+                        </div>
+                      )}
+                      {c.overlapStart > 0 && (
+                        <div className="d4-text-dim" style={{ marginTop: '4px', fontSize: '11px' }}>
+                          Overlap: {new Date(c.overlapStart).toISOString().slice(0, 10)} to {new Date(c.overlapEnd).toISOString().slice(0, 10)}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Footer */}
+          <div className="d4-correlation-footer">
+            <span>{pairCountLabel} · overlapping dates</span>
+            <span>{correlations.filter(c => Math.abs(c.correlation) > 0.7).length} strong (|r| &gt; 0.7)</span>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
