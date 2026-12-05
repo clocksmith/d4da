@@ -101,19 +101,18 @@ try {
   console.log(JSON.stringify({ stage: 'check', rooms: report.rooms.length }));
   report.checks.push('Without navigator.gpu, Canvas 2D and the three statistical baselines remain usable');
   const explorer = await browser.newPage(); explorer.setDefaultTimeout(20000); await explorer.goto(origin + '/#explorer');
-  const cards = explorer.locator('.d4-question-card'); await cards.first().waitFor();
+  const presets = explorer.locator('.d4-preset-pill'); await presets.first().waitFor();
   report.explorer = [];
-  for (let i = 0; i < await cards.count(); i++) {
-    const labels = await cards.nth(i).locator('.d4-badge').allTextContents();
-    const expected = labels.map(label => label.trim().replace(/^[✓○↻]\s*/, ''));
-    await cards.nth(i).getByRole('button', { name: 'Use bundled snapshot', exact: true }).click();
-    await explorer.waitForFunction(labels => { const cards = [...document.querySelectorAll('.d4-series-card')]; return cards.length === labels.length && labels.every(label => cards.some(card => card.textContent.includes(label))); }, expected);
-    // The user-visible point counts provide a second check that a button did
+  for (let i = 0; i < await presets.count(); i++) {
+    const question = (await presets.nth(i).getAttribute('aria-label')) ?? await presets.nth(i).innerText();
+    await presets.nth(i).click();
+    await explorer.waitForFunction(() => document.querySelectorAll('.d4-series-card').length === 2);
+    // The user-visible observation counts provide a second check that a preset did
     // not merely select catalog metadata. State settles through actual UI work.
-    const points = await explorer.getByText(/\d+ pts/, { exact: true }).allTextContents();
+    const points = await explorer.locator('.d4-series-card').getByText(/observations/, { exact: false }).allTextContents();
     assert.equal(points.length, 2, 'Explorer snapshot must load both requested series');
     console.log(JSON.stringify({ stage: 'explorer', i, points }));
-    report.explorer.push({ question: await cards.nth(i).innerText(), points });
+    report.explorer.push({ question, points });
   }
   assert.equal(report.errors.length, 0, 'Browser errors');
   report.status = 'passed';

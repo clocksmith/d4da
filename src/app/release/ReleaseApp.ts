@@ -9,6 +9,7 @@ import { el, setChildren } from '../../vanilla/dom/dom';
 import { batch, effect, Scope, signal } from '../../vanilla/dom/lifecycle';
 import { createActionButton, createNoticeBar } from '../../vanilla/ui/controls';
 import { createPageSurface, createSectionHeading } from '../../vanilla/ui/surfaces';
+import { navigateRoute } from '../../lib/route-navigation';
 import { canonicalReleaseCutoff } from './eia-calendar';
 import {
   EIA_SPECIMEN_VINTAGES,
@@ -518,12 +519,6 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       });
   }
 
-  function navigateClean(hash: '' | '#explorer' | '#rooms' | '#release') {
-    const target = `${window.location.pathname}${hash}`;
-    window.history.pushState(null, '', target);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  }
-
   function navLink(label: string, hash: '' | '#explorer' | '#rooms' | '#release', active = false) {
     return el('a', {
       className: 'd4-vs-nav-link',
@@ -536,7 +531,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         click: (ev) => {
           ev.preventDefault();
           if (active) return;
-          navigateClean(hash);
+          navigateRoute(hash);
         },
       },
     });
@@ -547,7 +542,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     brandHref: '#explorer',
     onBrandClick: (ev) => {
       ev.preventDefault();
-      navigateClean('');
+      navigateRoute('');
     },
     actions: [
       navLink('Explore', ''),

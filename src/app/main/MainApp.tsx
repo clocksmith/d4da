@@ -9,6 +9,7 @@ import { getApiKey, type ApiKeyProvider } from '../../lib/api-keys';
 import { formatDate, formatExactValue } from './format';
 import { chartTimeDomain } from './chart-time';
 import { trackProductEvent } from '../../lib/product-analytics';
+import { navigateRoute } from '../../lib/route-navigation';
 
 const KEY_REQUIRED_PROVIDERS = new Set<string>(['noaa', 'epa', 'fred', 'bls', 'eia']);
 
@@ -262,8 +263,7 @@ export function MainApp() {
 
   const navigateClean = (hash: '' | '#rooms' | '#release') => (ev: Event) => {
     ev.preventDefault();
-    window.history.pushState(null, '', `${window.location.pathname}${hash}`);
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    navigateRoute(hash);
   };
 
   const handleCatalogClick = (src: (typeof dataSources)[number]) => {

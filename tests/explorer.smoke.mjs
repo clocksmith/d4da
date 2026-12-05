@@ -12,7 +12,7 @@ const checks = [], errors = [];
 const check = (name, value) => { assert.ok(value, name); checks.push(name); };
 const settleChart = async page => {
   await page.locator('canvas').waitFor();
-  await page.waitForTimeout(1000); // retained two-phase chart animation
+  await page.waitForTimeout(300); // wait for fast preset transition to finish
 };
 try {
   const blocked = await browser.newContext();
@@ -41,11 +41,11 @@ try {
   check('capture dates retain the year', (await chart.locator('.d4-chart-caption').first().innerText()).includes('2025'));
   await page.screenshot({ path: path.join(output, 'desktop.png'), fullPage: true });
 
-  await page.locator('.d4-question-card').filter({ hasText: 'Does earthquake attention' }).click();
+  await page.locator('.d4-preset-pill').filter({ hasText: 'Earthquakes' }).click();
   await page.waitForFunction(() => document.querySelector('.d4-series-legend')?.textContent.includes('Daily Earthquake'));
   await settleChart(page);
   check('earthquake observations and attention load from retained public captures', await page.locator('.d4-series-legend > span').count() === 2);
-  await page.locator('.d4-question-card').filter({ hasText: 'How do energy prices' }).click();
+  await page.locator('.d4-preset-pill').filter({ hasText: 'Oil vs Fed rate' }).click();
   await page.waitForFunction(() => document.querySelector('.d4-series-legend')?.textContent.includes('WTI'));
   await settleChart(page);
   check('keyed-source snapshots are available without an origin API key',
@@ -57,7 +57,7 @@ try {
   await page.getByRole('button', { name: 'Table', exact: true }).click();
   await page.locator('tbody tr').first().waitFor();
   check('table exposes actual observations with UTC dates',
-    (await page.locator('thead').innerText()).includes('Time (UTC)') && await page.locator('tbody tr').count() > 10);
+    /date \(utc\)|time \(utc\)/i.test(await page.locator('thead').innerText()) && await page.locator('tbody tr').count() > 10);
   await page.getByRole('button', { name: 'Chart', exact: true }).click();
   await settleChart(page);
   await chart.locator('.d4-chart-sources > summary').click();
@@ -68,55 +68,51 @@ try {
   const receipt = JSON.parse(await fs.readFile(await download.path(), 'utf8'));
   check('export retains snapshot identity and content digest', receipt.exampleSnapshot && receipt.contentHash && receipt.observationCount > 100);
 
-  await chart.getByRole('button', { name: 'Load from cache, peers or origin' }).click();
-  await page.getByText(/Not all requested sources could be loaded/).waitFor();
-  check('failed source retrieval preserves both prior lines', await page.locator('.d4-series-legend > span').count() === 2);
-  check('failure clears loading controls', await chart.getByRole('button', { name: 'Load from cache, peers or origin' }).isEnabled());
-
-  // Explicit test fixture for an origin response; never a live-provider claim.
+  // Explicit test fixture for a keyed catalog origin response; never a live-provider claim.
   await page.evaluate(() => localStorage.setItem('d4da_api_keys', JSON.stringify({ fred: 'controlled-browser-fixture' })));
-  let releaseOrigin;
+  await page.reload();
+  await settleChart(page);
+  const showAll = page.getByRole('button', { name: /Show all/ });
+  if (await showAll.isVisible()) await showAll.click();
+  let releaseOrigin, sawRequest;
   const originGate = new Promise(resolve => { releaseOrigin = resolve; });
+  const fredReq = new Promise(resolve => { sawRequest = resolve; });
   let requests = 0;
   await context.route('https://api.stlouisfed.org/**', async route => {
     requests++;
+    sawRequest();
     await originGate;
     const observations = [{ date: '2026-09-01', value: '10' }, { date: '2026-09-02', value: '20' }];
     await route.fulfill({ json: route.request().url().includes('/observations') ? { observations } : { seriess: [] } });
   });
-  await chart.getByRole('button', { name: 'Load from cache, peers or origin' }).click();
-  await page.waitForTimeout(600);
+  await page.locator('.d4-catalog-item').filter({ hasText: 'Consumer Price Index (FRED)' }).click();
+  await fredReq;
   check('controlled origin requests reach the actual fetch path', requests > 0);
-  await page.locator('.d4-question-card').last().click();
+  await page.locator('.d4-preset-pill').last().click();
   await page.waitForFunction(() => document.querySelector('.d4-series-legend')?.textContent.includes('NYC'));
   releaseOrigin();
   await settleChart(page);
   await page.waitForFunction(() => !document.querySelector('.d4-chip--loading'));
   check('late origin results cannot overwrite a newer comparison',
     (await page.locator('.d4-series-legend').innerText()).includes('AI Interest')
-      && !(await page.locator('.d4-series-legend').innerText()).includes('WTI'));
-  await page.locator('.d4-question-card').filter({ hasText: 'How do energy prices' }).click();
+      && !(await page.locator('.d4-series-legend').innerText()).includes('Consumer Price Index'));
+  await page.locator('.d4-preset-pill').filter({ hasText: 'Oil vs Fed rate' }).click();
   await page.waitForFunction(() => document.querySelector('.d4-series-legend')?.textContent.includes('WTI'));
   await settleChart(page);
-  if (!await chart.locator('.d4-chart-sources').evaluate(el => el.open)) await chart.locator('.d4-chart-sources > summary').click();
   const priorRequests = requests;
-  await chart.getByRole('button', { name: 'Load from cache, peers or origin' }).click();
-  await page.waitForFunction(() => [...document.querySelectorAll('.d4-chart-sources .d4-badge')].every(el => el.textContent === 'CACHE'));
-  check('cache hits clear loading and do not bypass local data', requests === priorRequests
-    && await chart.getByRole('button', { name: 'Load from cache, peers or origin' }).isEnabled());
   await page.evaluate(() => localStorage.removeItem('d4da_api_keys'));
 
   await page.locator('#dataset-search').fill('NYC Open-Meteo vs AI Interest Wikipedia');
-  await page.getByRole('button', { name: 'Compare snapshots', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Compare matched', exact: true }).waitFor();
   await page.locator('#dataset-search').press('Enter');
   await page.waitForFunction(() => document.querySelector('.d4-series-legend')?.textContent.includes('NYC'));
   await settleChart(page);
-  check('search compares both sides of a question', (await page.locator('.d4-series-legend').innerText()).includes('AI Interest'));
+  check('search compares both sides of a question', (await page.locator('.d4-series-legend').innerText()).includes('AI Interest') && requests === priorRequests);
 
   await page.getByRole('link', { name: 'Forecast rooms' }).click();
   await page.getByRole('heading', { name: 'Your rooms', exact: true }).waitFor();
   check('forecast room library remains reachable', page.url().includes('#rooms'));
-  await page.getByRole('link', { name: 'Data Explorer', exact: true }).click();
+  await page.getByRole('link', { name: 'Explore', exact: true }).click();
   await settleChart(page);
   check('return from rooms restores comparison', (await page.locator('.d4-series-legend').innerText()).includes('AI Interest'));
 

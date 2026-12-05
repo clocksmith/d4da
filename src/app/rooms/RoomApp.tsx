@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getSigningIdentity } from '../../lib/signed-record';
+import { navigateRoute } from '../../lib/route-navigation';
 import { RoomService, snapshot, utcNow } from '../../rooms/room';
 import { IndexedRoomStore } from '../../rooms/store';
 import { roomSource, refreshRoomSource } from '../../rooms/source-updates';
@@ -274,8 +275,7 @@ export function RoomApp() {
       return;
     }
     event.preventDefault();
-    window.history.pushState(null, '', `${window.location.pathname}${hash}`);
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    navigateRoute(hash);
   };
 
   return <main className="room-app">

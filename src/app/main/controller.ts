@@ -1,6 +1,6 @@
-import type { DataSource, LicenseInfo, DataSourceDef, SeriesData, FetchLogEntry, PeerStatus, SourceMetadata } from './types';
-export type { DataSource, LicenseInfo, DataSourceDef, SeriesData, FetchLogEntry, PeerStatus, SourceMetadata } from './types';
-import { SERIES_COLORS, EXAMPLE_QUESTIONS, SEARCH_PLACEHOLDERS, D4DA_TAGLINES, TAGLINE_NO_REPEAT, pickNextTagline } from './presentation';
+import type { DataSource, LicenseInfo, DataSourceDef, SeriesData, SourceMetadata } from './types';
+export type { DataSource, LicenseInfo, DataSourceDef, SeriesData, SourceMetadata } from './types';
+import { SERIES_COLORS, EXAMPLE_QUESTIONS } from './presentation';
 import { buildDataSources, sourceLicense, normalizeNoaaStationId } from '../../data/source-registry';
 import { fetchExplorerSeries } from '../../data/fetchers/registry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -9,7 +9,7 @@ import { attachContentDatabase } from '../../lib/content-store';
 import { pluginHost } from '../../plugins/host';
 import { preventDefaults, handleFileDrop } from '../../lib/ingest';
 import { generateTransitionDelays, type TransitionState } from '../../lib/renderer';
-import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, getNetworkSignaling, type PeerId } from '../../network';
+import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, type PeerId } from '../../network';
 import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
 import { getBootstrapFeeds } from '../../data/bootstrap';
 import { getBundledSnapshots, type SeedEntry } from '../../data/seedLoader';
@@ -17,20 +17,10 @@ import { getBundledSnapshots, type SeedEntry } from '../../data/seedLoader';
 import { createVerifiedData, verifiedDataRegistry } from '../../network/verified-data';
 import { SeriesExchange } from '../../network/series-exchange';
 import { getApiKey, isApiKeyProvider } from '../../lib/api-keys';
-import { buildSearchIndex, type IntentSearchIndex, type SearchResult } from '../../lib/intent-search';
+import { buildSearchIndex, type SearchResult } from '../../lib/intent-search';
 import { trackProductEvent } from '../../lib/product-analytics';
 import { shouldPersistFetchedSeries } from './data-policy';
 
-type TabInventoryRecord = {
-  updatedAt: number;
-  seriesIds: string[];
-};
-
-const TAB_INVENTORY_PREFIX = 'd4da_local_data_tab:';
-// Note: background tabs throttle timers heavily; keep TTL large enough to avoid
-// "flapping" availability when a tab is not in the foreground.
-const TAB_INVENTORY_HEARTBEAT_MS = 10000;
-const TAB_INVENTORY_TTL_MS = 5 * 60 * 1000;
 const P2P_INVENTORY_ANNOUNCE_MS = 15000;
 
 function normalizeTags(value: unknown): string[] {
@@ -43,43 +33,6 @@ function sameNormalizedArray(left: unknown, right: unknown): boolean {
   const rightNorm = normalizeTags(right);
   if (leftNorm.length !== rightNorm.length) return false;
   return leftNorm.every((value, index) => value === rightNorm[index]);
-}
-
-// P2P Data sharing: pending requests waiting for responses
-function calcSize(timestamps: { length: number }, values: { length: number }) {
-  return (timestamps.length + values.length) * 8;
-}
-
-function getOrCreateTabId(): string {
-  try {
-    const key = 'd4da_tab_id';
-    const existing = sessionStorage.getItem(key);
-    if (existing) return existing;
-    const created = crypto.randomUUID();
-    sessionStorage.setItem(key, created);
-    return created;
-  } catch {
-    return crypto.randomUUID();
-  }
-}
-
-function readDeviceTabInventories(nowMs: number): Set<string> {
-  const available = new Set<string>();
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith(TAB_INVENTORY_PREFIX)) continue;
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const record = JSON.parse(raw) as TabInventoryRecord;
-      if (!record?.updatedAt || !Array.isArray(record.seriesIds)) continue;
-      if (nowMs - record.updatedAt > TAB_INVENTORY_TTL_MS) continue;
-      record.seriesIds.forEach((id) => available.add(id));
-    }
-  } catch {
-    // Ignore malformed or inaccessible storage.
-  }
-  return available;
 }
 
 function cleanSnapshotNote(data: SeedEntry): string {
@@ -117,12 +70,22 @@ export function useMainController() {
     return service;
   }, []);
 
-  // Bootstrap network once
+  // Bootstrap network once after initial paint settles so snapshot cold load stays unblocked.
   useEffect(() => () => { void db.close().catch(error => console.error('[Main] Database close failed', error)); }, [db]);
   useEffect(() => {
-    bootstrapNetwork()
-      .then(() => exposeNetworkForDashboard())
-      .catch((err) => console.warn('[Main] Network bootstrap failed (offline mode):', err));
+    let active = true;
+    const startNetwork = () => {
+      if (!active) return;
+      bootstrapNetwork()
+        .then(() => { if (active) exposeNetworkForDashboard(); })
+        .catch((err) => console.warn('[Main] Network bootstrap failed (offline mode):', err));
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(startNetwork, { timeout: 1500 });
+      return () => { active = false; window.cancelIdleCallback(idleId); };
+    }
+    const timer = window.setTimeout(startNetwork, 300);
+    return () => { active = false; window.clearTimeout(timer); };
   }, []);
 
   const bootstrapFeeds = useMemo(() => getBootstrapFeeds(), []);
@@ -141,7 +104,6 @@ export function useMainController() {
     }),
   ), [bootstrapFeeds, dataSources]);
   const searchIndex = useMemo(() => buildSearchIndex(bootstrapFeeds), [bootstrapFeeds]);
-  const tabId = useMemo(() => getOrCreateTabId(), []);
 
   const [series, setSeries] = useState<SeriesData[]>([]);
   const [status, setStatus] = useState('Initializing Worker...');
@@ -150,17 +112,8 @@ export function useMainController() {
   const [previewSourceIds, setPreviewSourceIds] = useState<Set<string>>(new Set());
   const [isDragOver, setDragOver] = useState(false);
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
-  const [currentQuery, setCurrentQuery] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
   const [hoverData, setHoverData] = useState<{ date: string; values: { label: string; unit?: string; value: number; color: string }[] } | null>(null);
-
-  // Tagline cycling state
-  const [taglineIndex, setTaglineIndex] = useState(0);
-  const [displayedText, setDisplayedText] = useState(D4DA_TAGLINES[0].text);
-  const [taglineVisible, setTaglineVisible] = useState(true);
-  const [fourAnimKey, setFourAnimKey] = useState(0);
-  const taglineHistoryRef = useRef<number[]>([0]);
-  const [searchPlaceholder, setSearchPlaceholder] = useState(SEARCH_PLACEHOLDERS[0]!);
 
   const [isDemo, setIsDemo] = useState(false);
   const [snapshots, setSnapshots] = useState<Map<string, SeedEntry> | null>(null);
@@ -182,29 +135,25 @@ export function useMainController() {
     animTimeoutsRef.current = [];
   }, []);
 
-  const ANIM_PHASE_MS = 433;
+  const ANIM_PHASE_MS = 120;
 
   // Animate out old series, swap in newSeries, animate in.
-  // Per-series transitions: every line gets its own drop/rise animation.
+  // Cold first load renders immediately so chart interaction is never delayed.
   const replaceSeriesAnimated = useCallback((newSeries: typeof series) => {
     clearAnimTimeouts();
     const runId = ++animRunIdRef.current;
     const oldSeries = seriesRef.current;
-    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setTransition(null); setSeries(newSeries); seriesRef.current = newSeries; return;
+    if (oldSeries.length === 0 || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setTransition(null);
+      setSeries(newSeries);
+      seriesRef.current = newSeries;
+      return;
     }
-    const animT0 = performance.now();
 
-    console.log(`[Anim] replaceSeriesAnimated: runId=${runId}, old=${oldSeries.length} series, new=${newSeries.length} series`);
-
-    // Animation resolution from all involved series
     const allLens = [...oldSeries.map(s => s.values.length), ...newSeries.map(s => s.values.length)];
     const animPoints = Math.min(2000, Math.max(...allLens, 100));
     const delays = generateTransitionDelays(animPoints);
 
-    // Sample a Float64Array to animPoints using proportional mapping.
-    // Must match the canvas index mapping: animIdx = floor((i / (N-1)) * animPoints)
-    // so that at progress=1, animated values exactly equal actual data values.
     const sample = (values: Float64Array): Float64Array => {
       const out = new Float64Array(animPoints);
       if (values.length > 1) {
@@ -218,7 +167,6 @@ export function useMainController() {
       return out;
     };
 
-    // Per-series data for each phase
     const dropPerSeries = oldSeries.map(s => ({
       fromValues: sample(s.values),
       toValues: new Float64Array(animPoints),
@@ -228,47 +176,21 @@ export function useMainController() {
       toValues: sample(s.values),
     }));
 
-    if (oldSeries.length > 0) {
-      // Drop old, then rise new
-      console.log(`[Anim] DROP start: runId=${runId}, ${oldSeries.length} series, ${animPoints} pts at +${Math.round(performance.now() - animT0)}ms`);
-      setTransition({ progress: 0, phase: 'drop', delays, perSeries: dropPerSeries });
+    setTransition({ progress: 0, phase: 'drop', delays, perSeries: dropPerSeries });
 
-      const t1 = setTimeout(() => {
-        if (animRunIdRef.current !== runId) {
-          console.log(`[Anim] DROP->RISE skipped: runId=${runId} stale (current=${animRunIdRef.current})`);
-          return;
-        }
-        console.log(`[Anim] RISE start: runId=${runId}, ${newSeries.length} series at +${Math.round(performance.now() - animT0)}ms`);
-        setSeries(newSeries);
-        setTransition({ progress: 0, phase: 'rise', delays, perSeries: risePerSeries });
-
-        const t2 = setTimeout(() => {
-          if (animRunIdRef.current !== runId) {
-            console.log(`[Anim] RISE->DONE skipped: runId=${runId} stale (current=${animRunIdRef.current})`);
-            return;
-          }
-          console.log(`[Anim] DONE: runId=${runId} at +${Math.round(performance.now() - animT0)}ms`);
-          setTransition(null);
-        }, ANIM_PHASE_MS);
-        animTimeoutsRef.current.push(t2);
-      }, ANIM_PHASE_MS);
-      animTimeoutsRef.current.push(t1);
-    } else {
-      // Nothing to drop — rise immediately
-      console.log(`[Anim] RISE (no drop): runId=${runId}, ${newSeries.length} series, ${animPoints} pts`);
+    const t1 = setTimeout(() => {
+      if (animRunIdRef.current !== runId) return;
       setSeries(newSeries);
+      seriesRef.current = newSeries;
       setTransition({ progress: 0, phase: 'rise', delays, perSeries: risePerSeries });
 
-      const t1 = setTimeout(() => {
-        if (animRunIdRef.current !== runId) {
-          console.log(`[Anim] RISE->DONE skipped: runId=${runId} stale (current=${animRunIdRef.current})`);
-          return;
-        }
-        console.log(`[Anim] DONE: runId=${runId} at +${Math.round(performance.now() - animT0)}ms`);
+      const t2 = setTimeout(() => {
+        if (animRunIdRef.current !== runId) return;
         setTransition(null);
       }, ANIM_PHASE_MS);
-      animTimeoutsRef.current.push(t1);
-    }
+      animTimeoutsRef.current.push(t2);
+    }, ANIM_PHASE_MS);
+    animTimeoutsRef.current.push(t1);
   }, [clearAnimTimeouts]);
 
   const stopDemo = useCallback(() => {
@@ -281,51 +203,16 @@ export function useMainController() {
   const [walletState, setWalletState] = useState<WalletState>('disconnected');
   const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
 
-  // P2P / peer status
-  const [peerStatus, setPeerStatus] = useState<PeerStatus>({
-    peerId: 'Not connected',
-    meshConnected: false,
-    meshPeers: 0,
-    dhtReady: false,
-    signalingConnected: false,
-    networkPeers: 0,
-    networkPeerList: [],
-  });
-
-  // Fetch activity log
-  const [fetchLog, setFetchLog] = useState<FetchLogEntry[]>([]);
-  const [p2pAvailableIds, setP2PAvailableIds] = useState<Set<string>>(new Set());
-
-  const logFetch = useCallback((entry: Omit<FetchLogEntry, 'id' | 'timestamp'>) => {
-    setFetchLog((prev) => [
-      {
-        ...entry,
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        timestamp: Date.now(),
-      },
-      ...prev,
-    ]);
+  const reportSeriesLoaded = useCallback((seriesId: string, source: DataSource, points: number) => {
     trackProductEvent('series_loaded', {
-      series_id: entry.seriesId,
-      route: entry.source,
-      points: entry.points,
+      series_id: seriesId,
+      route: source,
+      points,
     });
   }, []);
 
   const addNotice = useCallback((message: string) => {
     setNotices((prev) => (prev.includes(message) ? prev : [message, ...prev].slice(0, 3)));
-  }, []);
-
-  // Easter egg: 4 clicks within 4 seconds navigates to /d4da
-  const easterEggClicks = useRef<number[]>([]);
-  const handleLogoClick = useCallback(() => {
-    const now = Date.now();
-    easterEggClicks.current = easterEggClicks.current.filter((t) => now - t < 4000);
-    easterEggClicks.current.push(now);
-    if (easterEggClicks.current.length >= 4) {
-      easterEggClicks.current = [];
-      window.location.href = '/d4da';
-    }
   }, []);
 
   // Drag/drop ingestion
@@ -386,112 +273,13 @@ export function useMainController() {
     await ingestFiles(e.dataTransfer.files);
   }, [ingestFiles]);
 
-  // Peer status polling
-  useEffect(() => {
-    const updatePeerStatus = () => {
-      const peerId = getNetworkPeerId();
-      const signaling = getNetworkSignaling();
-      const manager = getNetworkManagerInstance();
-      const mesh = getNetworkMesh();
-
-      const stats = manager?.getStats?.();
-      const meshStats = mesh?.getStats?.();
-      const meshPeers = meshStats?.directPeers || 0;
-      const meshConnected = mesh?.isReady?.() || false;
-      const networkPeerList: string[] = mesh?.getConnectedPeers?.() || [];
-
-      setPeerStatus({
-        peerId: peerId || 'Not connected',
-        meshConnected,
-        meshPeers,
-        dhtReady: !!peerId,
-        signalingConnected: signaling?.isReady?.() || false,
-        networkPeers: meshPeers || (stats?.discovery?.connectedPeers || 0),
-        networkPeerList,
-      });
-    };
-
-    updatePeerStatus();
-    const interval = setInterval(updatePeerStatus, 2000);
-    return () => clearInterval(interval);
-  }, []);
-
   // Track series for P2P replies (UI state -> refs)
   const seriesRef = useRef<SeriesData[]>([]);
   useEffect(() => {
     seriesRef.current = series;
   }, [series]);
 
-  // Track peer->content map (for replication heuristics)
-  const peerDataMapRef = useRef<Map<string, Set<string>>>(new Map());
-
   const localDataRef = useRef<Set<string>>(new Set());
-  const writeTabInventory = useCallback(() => {
-    try {
-      const key = `${TAB_INVENTORY_PREFIX}${tabId}`;
-      const record: TabInventoryRecord = {
-        updatedAt: Date.now(),
-        seriesIds: Array.from(localDataRef.current),
-      };
-      localStorage.setItem(key, JSON.stringify(record));
-    } catch {
-      // Ignore
-    }
-  }, [tabId]);
-
-  const recomputeP2PAvailable = useCallback(() => {
-    const now = Date.now();
-    const fromTabs = readDeviceTabInventories(now);
-
-    // Prune stale peer inventories if they're no longer connected.
-    const mesh = getNetworkMesh();
-    const connectedPeers = new Set<string>(mesh?.getConnectedPeers?.() ?? []);
-    for (const peerId of peerDataMapRef.current.keys()) {
-      if (!connectedPeers.has(peerId)) {
-        peerDataMapRef.current.delete(peerId);
-      }
-    }
-
-    // Merge in what connected peers have announced (best-effort; may be stale until next announce).
-    for (const peerSeries of peerDataMapRef.current.values()) {
-      peerSeries.forEach((id) => fromTabs.add(id));
-    }
-
-    setP2PAvailableIds(fromTabs);
-  }, []);
-
-  useEffect(() => {
-    // Seed initial view immediately.
-    recomputeP2PAvailable();
-
-    // Heartbeat keeps "current state" accurate per tab.
-    writeTabInventory();
-    const interval = setInterval(() => {
-      writeTabInventory();
-      recomputeP2PAvailable();
-    }, TAB_INVENTORY_HEARTBEAT_MS);
-
-    const onStorage = (e: StorageEvent) => {
-      if (!e.key) return;
-      if (e.key.startsWith(TAB_INVENTORY_PREFIX)) recomputeP2PAvailable();
-    };
-    window.addEventListener('storage', onStorage);
-
-    const onBeforeUnload = () => {
-      try {
-        localStorage.removeItem(`${TAB_INVENTORY_PREFIX}${tabId}`);
-      } catch {
-        // Ignore
-      }
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-    };
-  }, [recomputeP2PAvailable, tabId, writeTabInventory]);
 
   const announceLocalData = useCallback(() => {
     const mesh = getNetworkMesh();
@@ -515,9 +303,7 @@ export function useMainController() {
     if (localDataRef.current.has(seriesId)) return;
     localDataRef.current.add(seriesId);
     announceLocalData();
-    writeTabInventory();
-    recomputeP2PAvailable();
-  }, [announceLocalData, recomputeP2PAvailable, writeTabInventory]);
+  }, [announceLocalData]);
 
   // P2P request/response handlers
   useEffect(() => {
@@ -535,27 +321,11 @@ export function useMainController() {
         return !!source && sourceLicense(source).shareable;
       }, verifiedDataRegistry, seriesId => localDataRef.current.has(seriesId));
 
-      mesh['handlers'].onDataHave = (from: string, seriesIds: string[]) => {
-        if (!peerDataMapRef.current.has(from)) peerDataMapRef.current.set(from, new Set());
-        const peerSet = peerDataMapRef.current.get(from)!;
-        seriesIds.forEach((id) => peerSet.add(id));
-        recomputeP2PAvailable();
-      };
-
-      // Announce what we have as soon as a new peer connects, so other tabs/devices
-      // don't need to wait for a later fetch or periodic heartbeat.
+      // Announce what we have as soon as a new peer connects.
       const originalOnPeerConnected = mesh['handlers'].onPeerConnected;
       mesh['handlers'].onPeerConnected = (peerId: PeerId) => {
         originalOnPeerConnected?.(peerId);
         announceLocalData();
-      };
-
-      // Best-effort cleanup (prevents permanently stale peer inventory).
-      const originalOnPeerDisconnected = mesh['handlers'].onPeerDisconnected;
-      mesh['handlers'].onPeerDisconnected = (peerId: PeerId) => {
-        originalOnPeerDisconnected?.(peerId);
-        peerDataMapRef.current.delete(peerId);
-        recomputeP2PAvailable();
       };
     };
 
@@ -575,7 +345,7 @@ export function useMainController() {
       clearInterval(slowInterval);
       clearTimeout(timeout);
     };
-  }, [db]);
+  }, [announceLocalData, dataSources]);
 
   // Persist lightweight network stats for /dash charts.
   const recordNetworkStats = useCallback(async () => {
@@ -631,6 +401,7 @@ export function useMainController() {
     }
   }, [db]);
 
+  // Database is needed for uploads and archive retrieval, not captured charts.
   useEffect(() => {
     let alive = true;
     let interval: ReturnType<typeof setInterval> | null = null;
@@ -638,79 +409,27 @@ export function useMainController() {
     db.init()
       .then(() => {
         if (!alive) return;
+        setStatus(previous => previous === 'Initializing Worker...' ? 'Ready' : previous);
 
         // Initial sample (best-effort; network can be offline).
         recordNetworkStats().catch(() => {});
 
         interval = setInterval(() => {
+          if (!alive) return;
           recordNetworkStats().catch(() => {});
         }, 30000);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!alive) return;
+        console.error('Initialization failed:', err);
+        setStatus(`☒ Initialization failed: ${err.message}`);
+      });
 
     return () => {
       alive = false;
       if (interval) clearInterval(interval);
     };
   }, [db, recordNetworkStats]);
-
-  // Tagline and search-hint cycling.
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setDisplayedText(D4DA_TAGLINES[0]!.text);
-      setSearchPlaceholder(SEARCH_PLACEHOLDERS[0]!);
-      setTaglineVisible(true);
-      return;
-    }
-
-    let typewriterInterval: ReturnType<typeof setInterval> | null = null;
-    let localTickCount = 0; // local counter for placeholder cycling
-
-    const tick = async () => {
-      if (document.hidden) return;
-
-      // --- Tagline + search placeholder (always runs, even if demo data isn't ready yet) ---
-      const nextIdx = pickNextTagline(taglineHistoryRef.current);
-      taglineHistoryRef.current = [...taglineHistoryRef.current, nextIdx].slice(-TAGLINE_NO_REPEAT);
-      setTaglineIndex(nextIdx);
-      setFourAnimKey((prev) => prev + 1);
-
-      // Typewriter — both tagline and placeholder type in sync on the same 30ms clock
-      if (typewriterInterval) clearInterval(typewriterInterval);
-      const newText = D4DA_TAGLINES[nextIdx]!.text;
-      const newPlaceholder = SEARCH_PLACEHOLDERS[localTickCount % SEARCH_PLACEHOLDERS.length]!;
-      localTickCount++;
-      let charIndex = 0;
-      setDisplayedText('');
-      setTaglineVisible(true);
-      setSearchPlaceholder('');
-      typewriterInterval = setInterval(() => {
-        charIndex++;
-        setDisplayedText(newText.slice(0, charIndex));
-        setSearchPlaceholder(newPlaceholder.slice(0, charIndex));
-        if (charIndex >= newText.length && charIndex >= newPlaceholder.length) {
-          clearInterval(typewriterInterval!);
-          typewriterInterval = null;
-        }
-      }, 30);
-
-    };
-
-    tick();
-
-    const cycleInterval = setInterval(tick, 4444);
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) setFourAnimKey((prev) => prev + 1);
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      clearInterval(cycleInterval);
-      if (typewriterInterval) clearInterval(typewriterInterval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []);
 
   // Examples render immediately; database/network initialization is independent.
   useEffect(() => {
@@ -720,18 +439,6 @@ export function useMainController() {
     });
     return () => { active = false; };
   }, []);
-
-  // Database is needed for uploads and archive retrieval, not captured charts.
-  useEffect(() => {
-    db.init()
-      .then(() => {
-        setStatus(previous => previous === 'Initializing Worker...' ? 'Ready' : previous);
-      })
-      .catch((err) => {
-        console.error('Initialization failed:', err);
-        setStatus(`☒ Initialization failed: ${err.message}`);
-      });
-  }, [db]);
 
   useEffect(() => () => { exchangeRef.current?.close(); exchangeRef.current = null; }, []);
 
@@ -784,9 +491,7 @@ export function useMainController() {
       if (onResult) onResult(entry);
       else replaceSeriesAnimated([...seriesRef.current.filter(s => s.id !== query.id), entry]);
     };
-    const startTime = performance.now();
     setLoadingIds((prev) => new Set([...prev, query.id]));
-    setCurrentQuery(query.id);
 
     try {
       // 1) Cache
@@ -794,9 +499,7 @@ export function useMainController() {
         if (bypassLocalCache) throw new Error('Explicit network fetch');
         const cached = await db.querySeries(query.id);
         if (cached.timestamps.length > 0) {
-          const latencyMs = Math.round(performance.now() - startTime);
-          const sizeBytes = calcSize(cached.timestamps, cached.values);
-          logFetch({ seriesId: query.id, label: query.label, source: 'cache', points: cached.timestamps.length, latencyMs, sizeBytes, note: '☛ Cache hit' });
+          reportSeriesLoaded(query.id, 'cache', cached.timestamps.length);
           if (current()) setStatus(`★ ${query.label} (cache)`);
 
           const license = sourceLicense(query);
@@ -830,9 +533,7 @@ export function useMainController() {
         if (current()) setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
         const p2pResult = await exchangeRef.current?.request(query.id, { timeoutMs: 5000 });
         if (p2pResult) {
-          const latencyMs = Math.round(performance.now() - startTime);
-          const sizeBytes = calcSize(p2pResult.timestamps, p2pResult.values);
-          logFetch({ seriesId: query.id, label: query.label, source: 'p2p', peerId: p2pResult.peerId, points: p2pResult.timestamps.length, latencyMs, sizeBytes, note: '☛ P2P fetch' });
+          reportSeriesLoaded(query.id, 'p2p', p2pResult.timestamps.length);
           if (current()) setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
 
           await db.insertPoints(
@@ -889,9 +590,7 @@ export function useMainController() {
         res = await db.querySeries(query.id);
       }
 
-      const latencyMs = Math.round(performance.now() - startTime);
-      const sizeBytes = points.length * 16;
-      logFetch({ seriesId: query.id, label: query.label, source, points: points.length, latencyMs, sizeBytes, note });
+      reportSeriesLoaded(query.id, source, points.length);
 
       const license = sourceLicense(query);
 
@@ -942,10 +641,9 @@ export function useMainController() {
           next.delete(query.id);
           return next;
         });
-        setCurrentQuery((prev) => (prev === query.id ? null : prev));
       }
     }
-  }, [addNotice, addToLocalData, db, logFetch, replaceSeriesAnimated, stopDemo]);
+  }, [addNotice, addToLocalData, db, reportSeriesLoaded, replaceSeriesAnimated, stopDemo]);
 
   const findMatchingSource = useCallback((dataset: { provider: string; params: Record<string, unknown> }): DataSourceDef | null => {
     const normalizeWikipediaTitle = (t: unknown) =>
@@ -1170,7 +868,6 @@ export function useMainController() {
     ingestFiles,
 
     loadingIds,
-    currentQuery,
 
     viewMode,
     setViewMode,
@@ -1178,21 +875,10 @@ export function useMainController() {
     setHoverData,
     transition,
 
-    taglineVisible,
-    setTaglineVisible,
-    displayedText,
-    fourAnimKey,
-    handleLogoClick,
-    searchPlaceholder,
     isDemo,
     snapshots,
     snapshotAvailable: Boolean(snapshots?.size),
 
-    peerStatus,
-
-    fetchLog,
-    clearFetchLog: () => setFetchLog([]),
-    p2pAvailableIds,
     clearNotices: () => setNotices([]),
 
     walletState,

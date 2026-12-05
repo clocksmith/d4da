@@ -246,7 +246,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
   }, [height, series, width, pixelRatio]);
 
   const animStartRef = useRef<number>(0);
-  const phaseDuration = 433;
+  const phaseDuration = 120;
 
   useEffect(() => {
     let isActive = true;
@@ -278,7 +278,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
   }, [transition?.phase, transition, draw]);
 
   useEffect(() => {
-    if (transition) return;
+    if (transition?.phase === 'drop') return;
     const layout = draw(null);
     const canvas = canvasRef.current;
     if (!canvas || series.length === 0) return;

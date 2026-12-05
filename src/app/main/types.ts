@@ -22,29 +22,6 @@ export type SeriesData = {
   capturedSource?: { hash: string; url?: string; capturedAt?: string; transformation?: string };
 };
 
-export type FetchLogEntry = {
-  id: string;
-  seriesId: string;
-  label: string;
-  source: DataSource;
-  peerId?: string;
-  points: number;
-  latencyMs: number;
-  sizeBytes: number;
-  timestamp: number;
-  note?: string;
-};
-
-export type PeerStatus = {
-  peerId: string;
-  meshConnected: boolean;
-  meshPeers: number;
-  dhtReady: boolean;
-  signalingConnected: boolean;
-  networkPeers: number;
-  networkPeerList: string[];
-};
-
 export type SourceMetadata = {
   sourceUrl?: string;
   provider?: string;
