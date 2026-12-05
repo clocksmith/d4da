@@ -59,19 +59,11 @@ export function createChartPanel(options: {
     on: { change: () => options.onSelectCompare(compareSelect.value) },
   });
 
-  const blinkBtn = createActionButton({
+    const blinkBtn = createActionButton({
     label: 'Blink (Space)',
     size: 'sm',
     title: 'Hold Space or click to toggle between Now and As known then',
     onClick: options.onToggleBlink,
-  });
-
-  const autoBlinkBtn = createActionButton({
-    label: 'Auto',
-    variant: 'ghost',
-    size: 'sm',
-    title: 'Toggle steady blink comparison (B)',
-    onClick: options.onToggleAutoBlink,
   });
 
   const overlayBtn = createActionButton({
@@ -245,7 +237,6 @@ export function createChartPanel(options: {
         'div',
         { className: 'd4-release-actions' },
         blinkBtn,
-        autoBlinkBtn,
         overlayBtn,
         rangeControl.element,
         refreshEiaBtn,
@@ -288,29 +279,34 @@ export function createChartPanel(options: {
 
     blinkBtn.classList.toggle('d4-btn--primary', next.blinkMode === 'then');
     blinkBtn.setAttribute('aria-pressed', next.blinkMode === 'then' ? 'true' : 'false');
-    autoBlinkBtn.classList.toggle('d4-btn--primary', next.autoBlink);
-    autoBlinkBtn.setAttribute('aria-pressed', next.autoBlink ? 'true' : 'false');
     overlayBtn.classList.toggle('d4-btn--primary', next.blinkMode === 'overlay');
     overlayBtn.setAttribute('aria-pressed', next.blinkMode === 'overlay' ? 'true' : 'false');
     rangeControl.setActive(next.range);
     refreshEiaBtn.disabled = next.refreshBusy;
     refreshEiaBtn.textContent = next.refreshBusy ? 'Refreshing...' : 'Refresh EIA';
 
+    drawChart();
+  }
+
+  function drawChart(): void {
     chart.setState({
-      nowVintage: next.nowVintage,
-      thenVintage: next.thenVintage,
-      contextSpine: next.contextSpine,
-      call: next.call,
-      score: next.score,
-      range: next.range,
-      blinkMode: next.blinkMode,
-      pinnedWeek: next.pinnedWeek,
+      nowVintage: current.nowVintage,
+      thenVintage: current.thenVintage,
+      contextSpine: current.contextSpine,
+      call: current.call,
+      score: current.score,
+      range: current.range,
+      blinkMode: current.blinkMode,
+      pinnedWeek: current.pinnedWeek,
     });
   }
 
   return {
     element,
     update,
+    redraw: () => {
+      window.requestAnimationFrame(() => drawChart());
+    },
     stepScrub: (dir: -1 | 1) => chart.stepScrub(dir),
   };
 }

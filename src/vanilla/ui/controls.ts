@@ -128,6 +128,12 @@ export function createNoticeBar(): {
 export function createCopyLinkButton(
   scope: Scope,
   getUrl: () => string = () => window.location.href,
+  options?: {
+    label?: string;
+    copiedLabel?: string;
+    variant?: 'default' | 'primary' | 'ghost';
+    size?: 'sm' | 'md';
+  },
 ): HTMLButtonElement {
   let resetTimer: number | null = null;
   scope.onDispose(() => {
@@ -137,9 +143,16 @@ export function createCopyLinkButton(
     }
   });
 
+  const baseLabel = options?.label ?? 'Copy link';
+  const copiedLabel = options?.copiedLabel ?? 'Copied link';
+  const classes = ['d4-btn'];
+  if (options?.variant === 'primary') classes.push('d4-btn--primary');
+  else if (options?.variant === 'ghost') classes.push('d4-btn--ghost');
+  if ((options?.size ?? 'sm') === 'sm') classes.push('d4-btn--sm');
+
   const btn = el('button', {
-    className: 'd4-btn d4-btn--sm',
-    text: 'Copy link',
+    className: classes.join(' '),
+    text: baseLabel,
     title: 'Copy persistent link to this release & comparison',
     attrs: { type: 'button' },
   });
@@ -147,10 +160,10 @@ export function createCopyLinkButton(
   btn.addEventListener('click', () => {
     const url = getUrl();
     const confirmCopied = () => {
-      btn.textContent = 'Copied link';
+      btn.textContent = copiedLabel;
       if (resetTimer !== null) window.clearTimeout(resetTimer);
       resetTimer = window.setTimeout(() => {
-        if (!scope.disposed) btn.textContent = 'Copy link';
+        if (!scope.disposed) btn.textContent = baseLabel;
         resetTimer = null;
       }, 1800);
     };

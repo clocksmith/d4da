@@ -1,13 +1,13 @@
 /**
- * Collapsible provenance & vintage integrity drawer view module.
- * Surfaces active vintage hashes, server persistence backend, context-spine separation,
- * and local archive JSON import.
+ * Provenance & audit section inside the inspect drawer.
+ * Displays active receipt signature details, vintage hashes, context-spine separation,
+ * receipt download, and local archive JSON import.
  */
 
 import { formatFailure } from '../../../vanilla/core/failure';
 import { el, setChildren } from '../../../vanilla/dom/dom';
 import { createActionButton } from '../../../vanilla/ui/controls';
-import type { VintageSnapshot } from '../types';
+import type { StoredCallRecord, VintageSnapshot } from '../types';
 import { parseImportedArchiveJson } from '../vintage';
 
 export function createProvenanceDrawer(options: {
@@ -15,6 +15,8 @@ export function createProvenanceDrawer(options: {
   onError: (message: string) => void;
 }) {
   const provenanceGridEl = el('div', { className: 'd4-release-provenance-grid' });
+  let currentCall: StoredCallRecord | null = null;
+
   const archiveFileInput = el('input', {
     className: 'd4-visually-hidden',
     attrs: { id: 'd4-archive-import', type: 'file', accept: '.json' },
@@ -34,6 +36,25 @@ export function createProvenanceDrawer(options: {
     },
   });
 
+  const downloadReceiptBtn = createActionButton({
+    label: 'Download receipt JSON',
+    variant: 'ghost',
+    size: 'sm',
+    onClick: () => {
+      if (!currentCall) return;
+      const blob = new Blob([JSON.stringify(currentCall, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `d4da-call-${currentCall.id}.json`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  });
+  downloadReceiptBtn.hidden = true;
+
   const importBtn = createActionButton({
     label: 'Import archive JSON',
     variant: 'ghost',
@@ -42,14 +63,22 @@ export function createProvenanceDrawer(options: {
   });
 
   const element = el(
-    'details',
-    { className: 'd4-card d4-release-provenance' },
-    el('summary', {
-      className: 'd4-release-provenance__summary',
-      text: 'Vintage integrity, source receipts & archive import',
-    }),
+    'section',
+    { className: 'd4-card d4-release-panel' },
+    el(
+      'div',
+      { className: 'd4-release-panel__head' },
+      el('h2', { className: 'd4-section-title', text: 'Cryptographic provenance' }),
+      el('span', { className: 'd4-text-dim d4-mono', text: 'SHA-256 · ECDSA P-256' }),
+    ),
     provenanceGridEl,
-    el('div', { className: 'd4-release-provenance__actions' }, importBtn, archiveFileInput),
+    el(
+      'div',
+      { className: 'd4-release-provenance__actions' },
+      downloadReceiptBtn,
+      importBtn,
+      archiveFileInput,
+    ),
   );
 
   function update(input: {
@@ -58,19 +87,45 @@ export function createProvenanceDrawer(options: {
     contextSpine: VintageSnapshot | null;
     serverArchiveBackend: string;
     serverArchiveCount: number;
+    call: StoredCallRecord | null;
   }): void {
-    const { nowVintage, thenVintage, contextSpine, serverArchiveBackend, serverArchiveCount } =
+    const { nowVintage, thenVintage, contextSpine, serverArchiveBackend, serverArchiveCount, call } =
       input;
-    setChildren(provenanceGridEl, [
+    currentCall = call;
+    downloadReceiptBtn.hidden = !call;
+
+    const cards: HTMLElement[] = [];
+    if (call) {
+      cards.push(
+        el(
+          'div',
+          { className: 'd4-release-prov-card' },
+          el('strong', { text: `Receipt: ${call.id}` }),
+          el('div', {
+            className: 'd4-mono d4-text-muted',
+            text: call.receipt
+              ? `arrived=${call.receipt.payload.receivedAt} · cutoff=${call.receipt.payload.releaseCutoffAt}`
+              : call.proofSummary,
+          }),
+          call.payload.noteCommitment
+            ? el('div', {
+                className: 'd4-mono d4-text-dim',
+                text: `noteCommitment=${call.payload.noteCommitment}`,
+              })
+            : null,
+        ),
+      );
+    }
+
+    cards.push(
       el(
         'div',
         { className: 'd4-release-prov-card' },
-        el('strong', { text: `Now: ${nowVintage.label}` }),
+        el('strong', { text: `Now edition: ${nowVintage.label}` }),
         el('div', {
           className: 'd4-mono d4-text-muted',
-          text: `kind=${nowVintage.kind} · origin=${nowVintage.origin} · pointInTime=${String(nowVintage.isPointInTime)}`,
+          text: `kind=${nowVintage.kind} · origin=${nowVintage.origin} · serverArchive=${serverArchiveCount} (${serverArchiveBackend})`,
         }),
-        el('div', { className: 'd4-text-secondary', text: nowVintage.provenanceNote }),
         nowVintage.sourceArtifactHash
           ? el('div', {
               className: 'd4-mono d4-text-dim',
@@ -81,37 +136,25 @@ export function createProvenanceDrawer(options: {
       el(
         'div',
         { className: 'd4-release-prov-card' },
-        el('strong', { text: `As known then: ${thenVintage.label}` }),
-        el('div', {
-          className: 'd4-mono d4-text-muted',
-          text: `kind=${thenVintage.kind} · origin=${thenVintage.origin} · pointInTime=${String(thenVintage.isPointInTime)}`,
-        }),
-        el('div', { className: 'd4-text-secondary', text: thenVintage.provenanceNote }),
-        el('div', {
-          className: 'd4-mono d4-text-dim',
-          text: `serverArchive=${serverArchiveCount} snapshots (${serverArchiveBackend})`,
-        }),
-      ),
-      el(
-        'div',
-        { className: 'd4-release-prov-card' },
         el('strong', {
           text: contextSpine
-            ? `Context spine: ${contextSpine.observations.length} weeks`
-            : 'Context spine: loading...',
+            ? `Then: ${thenVintage.label} · Context: ${contextSpine.observations.length}w`
+            : `Then: ${thenVintage.label}`,
         }),
         el('div', {
           className: 'd4-mono d4-text-muted',
-          text: 'kind=latest-revised-baseline · isPointInTime=false',
+          text: `thenKind=${thenVintage.kind} · contextSpine=${contextSpine ? 'latest-revised-baseline' : 'loading'}`,
         }),
         el('div', {
           className: 'd4-text-secondary',
           text:
             contextSpine?.provenanceNote ??
-            '585-week latest revised history is kept strictly for seasonal context and never used as "as known then".',
+            'Revised history spine is kept strictly for context and never used as "as known then".',
         }),
       ),
-    ]);
+    );
+
+    setChildren(provenanceGridEl, cards);
   }
 
   return { element, update };

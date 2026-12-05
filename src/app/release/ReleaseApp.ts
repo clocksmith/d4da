@@ -1,16 +1,16 @@
 /**
- * D4DA Release Workbench — Thin Vanilla Orchestrator.
- * Composes AnswerStrip, ChartPanel, RevisionsTable, CallFormPanel, and ProvenanceDrawer,
- * synchronizing URL state, server vintage archives, and pre-release receipts.
+ * D4DA Release Workbench — Clean Single-Task Orchestrator.
+ * Focused landing call form -> verifiable receipt card -> collapsed chart & provenance drawer.
  */
 
 import { DiagnosticsLog } from '../../vanilla/core/diagnostics';
 import { formatFailure } from '../../vanilla/core/failure';
-import { el } from '../../vanilla/dom/dom';
+import { el, setChildren } from '../../vanilla/dom/dom';
 import { batch, effect, Scope, signal } from '../../vanilla/dom/lifecycle';
-import { createCopyLinkButton, createNoticeBar } from '../../vanilla/ui/controls';
+import { createActionButton, createNoticeBar } from '../../vanilla/ui/controls';
+import { createPageSurface, createSectionHeading } from '../../vanilla/ui/surfaces';
+import { canonicalReleaseCutoff } from './eia-calendar';
 import {
-  EIA_SPECIMEN_CALL,
   EIA_SPECIMEN_VINTAGES,
   loadEiaContextSpine,
   loadSavedVintages,
@@ -23,7 +23,6 @@ import {
   fetchAndVerifyReceipt,
   findLocalCallById,
   loadLocalCalls,
-  saveLocalNote,
   submitPreReleaseCall,
 } from './receipts';
 import type { BlinkMode } from './ReleaseChart';
@@ -36,10 +35,11 @@ import type {
 } from './types';
 import { readReleaseUrlState, writeReleaseUrlState } from './url-state';
 import { diffVintages, parseLiveEiaWngsr, scoreForecastAgainstFirstPrint } from './vintage';
-import { createAnswerStrip } from './views/AnswerStrip';
 import { createCallFormPanel, type CallDraft } from './views/CallFormPanel';
 import { createChartPanel } from './views/ChartPanel';
+import { formatSignedBcf } from './views/format';
 import { createProvenanceDrawer } from './views/ProvenanceDrawer';
+import { createReceiptCard } from './views/ReceiptCard';
 import { createRevisionsTable } from './views/RevisionsTable';
 
 function mergeVintageLists(
@@ -82,10 +82,17 @@ export function mountReleaseApp(container: HTMLElement): () => void {
   const refreshBusySig = signal<boolean>(false);
   const lockBusySig = signal<boolean>(false);
 
-  const localInitialCall = urlInit.callId
-    ? findLocalCallById(urlInit.callId)
-    : loadLocalCalls().at(-1) ?? EIA_SPECIMEN_CALL;
+  const localInitialCall = urlInit.callId ? findLocalCallById(urlInit.callId) : null;
+  const needsRemoteVerify = Boolean(
+    urlInit.callId &&
+      !localInitialCall &&
+      !urlInit.callId.startsWith('local-') &&
+      !urlInit.callId.startsWith('specimen-'),
+  );
   const activeCallSig = signal<StoredCallRecord | null>(localInitialCall);
+  const loadingCallSig = signal<boolean>(needsRemoteVerify);
+  const latestLocalSig = signal<StoredCallRecord | null>(loadLocalCalls().at(-1) ?? null);
+
   let pendingUrlCallId = urlInit.callId;
   let userPinnedEditions = Boolean(urlInit.releaseId || urlInit.compareId);
   let serverVintagesCache: VintageSnapshot[] = [];
@@ -106,13 +113,10 @@ export function mountReleaseApp(container: HTMLElement): () => void {
   }
 
   const noticeBar = createNoticeBar();
-  const initialState = getActiveState();
-
-  const answerStrip = createAnswerStrip({
-    onQuickBlink: () => {
-      autoBlinkSig.set(false);
-      blinkModeSig.update((m) => (m === 'then' ? 'now' : 'then'));
-    },
+  const heroHeading = createSectionHeading({
+    eyebrow: 'EIA WEEKLY NATURAL GAS STORAGE',
+    title: `Prints ${schedule.displayEt}`,
+    description: 'Lock your expected change before release, then reopen the link after to check first print and revisions.',
   });
 
   async function handleRefreshEia(): Promise<void> {
@@ -152,12 +156,12 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       });
       diagnostics.record('source-refresh', `Captured ${captured.id}`, performance.now() - started);
       noticeBar.show(
-        `Captured live EIA edition ${captured.releaseDate} (${captured.sourceArtifactHash?.slice(0, 18)}...).`,
+        `Captured live EIA edition ${captured.releaseDate}.`,
         'success',
       );
     } catch (err) {
       noticeBar.show(
-        `Could not capture live EIA release: ${err instanceof Error ? err.message : String(err)}. Retained existing editions.`,
+        `Could not capture live EIA release: ${err instanceof Error ? err.message : String(err)}.`,
         'warning',
       );
     } finally {
@@ -172,14 +176,13 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     try {
       const stored = await submitPreReleaseCall(draft);
       pendingUrlCallId = stored.id;
-      activeCallSig.set(stored);
-      diagnostics.record(
-        'receipt-submit',
-        `Issued receipt ${stored.id} for ${stored.payload.targetWeek}`,
-        performance.now() - started,
-      );
+      batch(() => {
+        activeCallSig.set(stored);
+        latestLocalSig.set(stored);
+      });
+      diagnostics.record('receipt-submit', `Receipt ${stored.id}`, performance.now() - started);
       noticeBar.show(
-        `Server receipt ${stored.id} locked before cutoff (${stored.payload.releaseCutoffAt}). Link updated.`,
+        'Call locked with server timestamp. Copy the permanent link below to reopen later.',
         'success',
       );
     } catch (err) {
@@ -189,19 +192,43 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     }
   }
 
-  function handleSaveLocalNote(draft: CallDraft): void {
-    try {
-      const noteRecord = saveLocalNote(draft);
+  const initialState = getActiveState();
+  const callFormPanel = createCallFormPanel({
+    schedule,
+    onSubmitServer: (draft) => void handleSubmitServerReceipt(draft),
+  });
+
+  const receiptCard = createReceiptCard({
+    scope,
+    getShareUrl: () => window.location.href,
+    onNewCall: () => {
       pendingUrlCallId = null;
-      activeCallSig.set(noteRecord);
-      noticeBar.show(
-        'Saved personal local note (browser clock only — not shareable pre-release proof).',
-        'warning',
-      );
-    } catch (err) {
-      noticeBar.show(formatFailure(err), 'error');
-    }
-  }
+      noticeBar.clear();
+      batch(() => {
+        loadingCallSig.set(false);
+        activeCallSig.set(null);
+      });
+    },
+  });
+
+  const primarySlotEl = el('div', { className: 'd4-release-primary-slot' });
+
+  const savedCallTextEl = el('span', { className: 'd4-release-saved-bar__text' });
+  const savedCallOpenBtn = createActionButton({
+    label: 'View receipt',
+    variant: 'ghost',
+    size: 'sm',
+    onClick: () => {
+      const saved = latestLocalSig.get();
+      if (saved) activeCallSig.set(saved);
+    },
+  });
+  const savedCallBarEl = el(
+    'div',
+    { className: 'd4-release-saved-bar', attrs: { hidden: true } },
+    savedCallTextEl,
+    savedCallOpenBtn,
+  );
 
   const chartPanel = createChartPanel({
     scope,
@@ -210,7 +237,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       vintages: initialState.list,
       nowVintage: initialState.nowVintage,
       thenVintage: initialState.thenVintage,
-      contextSpine: contextSpineSig.get(),
+      contextSpine: null,
       diff: initialState.diff,
       call: initialState.call,
       score: initialState.score,
@@ -237,7 +264,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       autoBlinkSig.set(false);
       blinkModeSig.update((m) => (m === 'overlay' ? 'now' : 'overlay'));
     },
-    onSelectRange: (next) => rangeSig.set(next),
+    onSelectRange: (nextRange) => rangeSig.set(nextRange),
     onRefreshEia: () => void handleRefreshEia(),
     onPinWeek: (week) => pinnedWeekSig.set(week),
   });
@@ -249,12 +276,6 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       pinnedWeekSig.update((prev) => (prev === week ? null : week)),
   });
 
-  const callFormPanel = createCallFormPanel({
-    schedule,
-    onSubmitServer: (draft) => void handleSubmitServerReceipt(draft),
-    onSaveLocal: handleSaveLocalNote,
-  });
-
   const provenanceDrawer = createProvenanceDrawer({
     onImportVintage: (imported) => {
       saveCustomVintage(imported);
@@ -263,20 +284,35 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         compareIdSig.set(imported.id);
       });
       noticeBar.show(
-        `Imported point-in-time vintage ${imported.releaseDate} (${imported.observations.length} observations).`,
+        `Imported point-in-time vintage ${imported.releaseDate}.`,
         'success',
       );
     },
     onError: (msg) => noticeBar.show(msg, 'error'),
   });
 
-  effect(scope, [autoBlinkSig], () => {
-    if (!autoBlinkSig.get()) return;
-    const timer = window.setInterval(() => {
-      blinkModeSig.update((m) => (m === 'then' ? 'now' : 'then'));
-    }, 1150);
-    return () => window.clearInterval(timer);
-  });
+  const inspectDrawerEl = el(
+    'details',
+    {
+      className: 'd4-card d4-release-inspect',
+      on: {
+        toggle: () => {
+          if (inspectDrawerEl.open) chartPanel.redraw();
+        },
+      },
+    },
+    el('summary', {
+      className: 'd4-release-inspect__summary',
+      text: 'Inspect chart, revisions & cryptographic proof',
+    }),
+    el(
+      'div',
+      { className: 'd4-release-inspect__body' },
+      chartPanel.element,
+      revisionsTable.element,
+      provenanceDrawer.element,
+    ),
+  );
 
   effect(
     scope,
@@ -290,6 +326,8 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       blinkModeSig,
       autoBlinkSig,
       activeCallSig,
+      loadingCallSig,
+      latestLocalSig,
       pinnedWeekSig,
       refreshBusySig,
       lockBusySig,
@@ -297,15 +335,56 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     () => {
       const state = getActiveState();
       const archiveMeta = serverArchiveMetaSig.get();
+      const loading = loadingCallSig.get();
+      const call = state.call;
+      const latestObs = state.nowVintage.observations[state.nowVintage.observations.length - 1];
 
-      answerStrip.update({
-        nowVintage: state.nowVintage,
-        thenVintage: state.thenVintage,
-        diff: state.diff,
-        call: state.call,
+      if (call) {
+        let slot = schedule;
+        try {
+          slot = canonicalReleaseCutoff(call.payload.seriesId, call.payload.targetWeek);
+        } catch {
+          // Fallback to active slot
+        }
+        const subtitle = state.score
+          ? `Scored against the EIA first print for Wk ${call.payload.targetWeek}.`
+          : Date.now() >= Date.parse(slot.releaseCutoffAt)
+            ? `Cutoff passed for Wk ${call.payload.targetWeek}; waiting for EIA release bytes.`
+            : `Locked before cutoff (${slot.displayEt}). Reopen this link after release to see first print.`;
+        heroHeading.update({
+          eyebrow: 'EIA WEEKLY NATURAL GAS STORAGE',
+          title: `Wk ${call.payload.targetWeek} call receipt`,
+          description: subtitle,
+        });
+      } else {
+        const lastPrintText = latestObs
+          ? ` Last print: ${formatSignedBcf(latestObs.value)} Bcf (Wk ${latestObs.weekEnding}).`
+          : '';
+        heroHeading.update({
+          eyebrow: 'EIA WEEKLY NATURAL GAS STORAGE',
+          title: `Prints ${schedule.displayEt}`,
+          description: `Lock your call before release, then reopen the same link afterward to check first print and revisions.${lastPrintText}`,
+        });
+      }
+
+      const showReceipt = loading || call !== null;
+      setChildren(primarySlotEl, [showReceipt ? receiptCard.element : callFormPanel.element]);
+      receiptCard.update({
+        call,
         score: state.score,
+        nowVintage: state.nowVintage,
         schedule,
+        loading,
       });
+      callFormPanel.update({ busy: lockBusySig.get() });
+
+      const lastLocal = latestLocalSig.get();
+      if (!showReceipt && lastLocal) {
+        savedCallBarEl.hidden = false;
+        savedCallTextEl.textContent = `Saved on this device: ${formatSignedBcf(lastLocal.payload.point)} Bcf (Wk ${lastLocal.payload.targetWeek})`;
+      } else {
+        savedCallBarEl.hidden = true;
+      }
 
       chartPanel.update({
         vintages: state.list,
@@ -313,7 +392,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         thenVintage: state.thenVintage,
         contextSpine: contextSpineSig.get(),
         diff: state.diff,
-        call: state.call,
+        call,
         score: state.score,
         range: rangeSig.get(),
         blinkMode: blinkModeSig.get(),
@@ -328,58 +407,41 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         pinnedWeek: pinnedWeekSig.get(),
       });
 
-      callFormPanel.update({
-        call: state.call,
-        busy: lockBusySig.get(),
-      });
-
       provenanceDrawer.update({
         nowVintage: state.nowVintage,
         thenVintage: state.thenVintage,
         contextSpine: contextSpineSig.get(),
         serverArchiveBackend: archiveMeta.backend,
         serverArchiveCount: archiveMeta.count,
+        call,
       });
 
       writeReleaseUrlState({
         series: 'eia-natgas',
         releaseId: userPinnedEditions ? state.nowVintage.id : null,
         compareId: userPinnedEditions ? state.thenVintage.id : null,
-        callId: state.call?.proofTier === 'server-receipt' ? state.call.id : pendingUrlCallId,
+        callId: call?.proofTier === 'server-receipt' ? call.id : pendingUrlCallId,
         range: rangeSig.get(),
       });
     },
   );
 
-  // Scoped keyboard shortcuts
+  // Scoped keyboard shortcuts when drawer chart is visible
   scope.listen(window, 'keydown', (ev) => {
+    if (!inspectDrawerEl.open) return;
     const tag = (ev.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
     if (ev.code === 'Space' && !ev.repeat) {
       ev.preventDefault();
       autoBlinkSig.set(false);
-      blinkModeSig.set('then');
-    } else if (ev.key === 'b' || ev.key === 'B') {
-      autoBlinkSig.update((v) => !v);
+      blinkModeSig.update((m) => (m === 'then' ? 'now' : 'then'));
     } else if (ev.key === 'd' || ev.key === 'D') {
       autoBlinkSig.set(false);
       blinkModeSig.update((m) => (m === 'overlay' ? 'now' : 'overlay'));
     } else if (ev.key === 'ArrowLeft') {
-      ev.preventDefault();
       chartPanel.stepScrub(-1);
     } else if (ev.key === 'ArrowRight') {
-      ev.preventDefault();
       chartPanel.stepScrub(1);
-    } else if (ev.key === 'Escape') {
-      pinnedWeekSig.set(null);
-    }
-  });
-
-  scope.listen(window, 'keyup', (ev) => {
-    const tag = (ev.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
-    if (ev.code === 'Space' && !autoBlinkSig.get()) {
-      blinkModeSig.set('now');
     }
   });
 
@@ -392,9 +454,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       if (covering.length > 0) {
         const latestCovering = covering[covering.length - 1]!;
         const idx = serverVintagesCache.indexOf(latestCovering);
-        if (idx > 0) {
-          compareIdSig.set(serverVintagesCache[idx - 1]!.id);
-        }
+        if (idx > 0) compareIdSig.set(serverVintagesCache[idx - 1]!.id);
         nowIdSig.set(latestCovering.id);
         return;
       }
@@ -405,8 +465,6 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     }
   }
 
-  // Non-blocking background hydrations:
-  // 1) Server-archived point-in-time vintages (survives browser clears & shared links)
   void loadServerVintages().then((res) => {
     if (scope.disposed) return;
     serverArchiveMetaSig.set({ backend: res.backend, count: res.vintages.length });
@@ -419,7 +477,6 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     });
   });
 
-  // 2) 585-week revised baseline spine (strictly background context)
   void loadEiaContextSpine().then((spine) => {
     if (!scope.disposed && spine) {
       diagnostics.record('vintage-load', `Spine loaded (${spine.observations.length}w)`);
@@ -427,14 +484,14 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     }
   });
 
-  // 3) Reopen-link cryptographic receipt verification
-  if (urlInit.callId && !urlInit.callId.startsWith('local-') && !urlInit.callId.startsWith('specimen-')) {
+  if (needsRemoteVerify && urlInit.callId) {
     const started = performance.now();
     void fetchAndVerifyReceipt(urlInit.callId)
       .then((verified) => {
         if (scope.disposed) return;
         pendingUrlCallId = verified.id;
         batch(() => {
+          loadingCallSig.set(false);
           activeCallSig.set(verified);
           selectBestServerEditions(verified);
         });
@@ -443,51 +500,35 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       .catch((err) => {
         if (scope.disposed) return;
         pendingUrlCallId = null;
+        loadingCallSig.set(false);
         noticeBar.show(formatFailure(err), 'warning');
       });
   }
 
-  const root = el(
-    'div',
-    { className: 'd4-page' },
-    el(
-      'div',
-      { className: 'd4-container d4-release-shell' },
-      el(
-        'header',
-        { className: 'd4-release-header' },
-        el(
-          'div',
-          { className: 'd4-release-brand-wrap' },
-          el('a', { className: 'd4-release-brand', text: 'D4DA', attrs: { href: '#release' } }),
-          el('span', {
-            className: 'd4-release-series-title',
-            text: 'See what was known then · EIA Lower 48 Natural Gas Storage (Bcf)',
-          }),
-        ),
-        el(
-          'nav',
-          { className: 'd4-main-nav', attrs: { 'aria-label': 'D4DA views' } },
-          el('a', { text: 'Release', attrs: { href: '#release', 'aria-current': 'page' } }),
-          el('a', { text: 'Explore', attrs: { href: '#explorer' } }),
-          el('a', { text: 'Rooms', attrs: { href: '#rooms' } }),
-          createCopyLinkButton(scope),
-        ),
-      ),
+  const root = createPageSurface({
+    brand: 'D4DA',
+    brandHref: '#release',
+    subtitle: 'See what was known then',
+    actions: [
+      el('a', {
+        className: 'd4-btn d4-btn--ghost d4-btn--sm',
+        text: 'Explorer',
+        attrs: { href: '#explorer' },
+      }),
+    ],
+    children: [
       noticeBar.element,
-      answerStrip.element,
-      chartPanel.element,
-      el('section', { className: 'd4-release-grid' }, revisionsTable.element, callFormPanel.element),
-      provenanceDrawer.element,
-    ),
-  );
-
-  container.replaceChildren(root);
-  scope.onDispose(() => {
-    container.replaceChildren();
+      heroHeading.element,
+      primarySlotEl,
+      savedCallBarEl,
+      inspectDrawerEl,
+    ],
   });
+
+  setChildren(container, [root]);
 
   return () => {
     scope.dispose();
+    setChildren(container, []);
   };
 }
