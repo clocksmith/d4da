@@ -46,6 +46,14 @@ test('search, API key focus, and local CSV recovery work on a narrow Explorer', 
   await page.reload();
   await expect(page.getByRole('columnheader', { name: 'audit.csv' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('columnheader', { name: /Geomagnetic Index/ })).toBeVisible();
+
+  const catalog = page.getByRole('region', { name: 'Data catalog' });
+  const expand = catalog.getByRole('button', { name: /Show all/ });
+  const shown = catalog.locator('.d4-catalog-item');
+  const advertised = Number((await expand.innerText()).match(/\d+/)?.[0]);
+  const collapsed = await shown.count();
+  await expand.click();
+  await expect(shown).toHaveCount(collapsed + advertised);
   await page.getByRole('link', { name: 'Forecast rooms' }).click();
   await expect(page.getByRole('heading', { name: 'Your rooms' })).toBeVisible();
   await page.goBack();

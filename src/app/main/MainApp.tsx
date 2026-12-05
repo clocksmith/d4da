@@ -137,10 +137,7 @@ export function MainApp() {
     let hidden = 0;
 
     for (const item of scored) {
-      if (!item.src.supported && !item.isActive) {
-        hidden++;
-        continue;
-      }
+      if (!item.src.supported && !item.isActive) continue;
       const important =
         item.isActive ||
         item.isLoading ||
