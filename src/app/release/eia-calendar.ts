@@ -59,18 +59,6 @@ export const EIA_HOLIDAY_OVERRIDES: Readonly<Record<string, HolidayOverride>> = 
     minuteEt: 0,
     reason: 'Thanksgiving week shift to Wednesday 12:00 PM EST',
   },
-  '2026-12-18': {
-    releaseDate: '2026-12-23',
-    hourEt: 10,
-    minuteEt: 30,
-    reason: 'Christmas week shift to Wednesday 10:30 AM EST',
-  },
-  '2026-12-25': {
-    releaseDate: '2026-12-30',
-    hourEt: 10,
-    minuteEt: 30,
-    reason: 'New Year week shift to Wednesday 10:30 AM EST',
-  },
   '2027-11-19': {
     releaseDate: '2027-11-24',
     hourEt: 12,

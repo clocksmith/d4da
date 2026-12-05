@@ -63,9 +63,9 @@ function parseEiaReleaseDate(raw) {
   return null;
 }
 
-function addDaysIso(isoDate, deltaDays) {
-  const ms = Date.parse(`${isoDate}T00:00:00.000Z`);
-  return new Date(ms + deltaDays * 86400000).toISOString().slice(0, 10);
+function publicVintage(vintage) {
+  const { originBodyBase64, ...summary } = vintage;
+  return summary;
 }
 
 async function fetchBoundedEiaBytes(fetcher) {
@@ -130,7 +130,7 @@ async function fetchBoundedEiaBytes(fetcher) {
   return bytes;
 }
 
-function buildCapturedVintage(bytes, hash, fetchedAtIso) {
+function buildCapturedVintage(bytes, hash, startedAtMs, fetchedAtIso) {
   const text = new TextDecoder().decode(bytes).replace(/^\uFEFF/, '');
   let parsed;
   try {
@@ -147,7 +147,7 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
     parsed.release_name !== 'Weekly Natural Gas Storage Report' ||
     parsed.periodicity !== 'weekly' ||
     typeof parsed.current_week !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(parsed.current_week) ||
+    !isFridayIso(parsed.current_week) ||
     typeof netChange !== 'number' ||
     !Number.isFinite(netChange) ||
     lower48?.units !== 'billion cubic feet'
@@ -155,26 +155,19 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
     throw httpError(502, 'EIA release schema or units changed');
   }
 
-  const releaseDate =
-    parseEiaReleaseDate(parsed.release_date) ??
-    (fetchedAtIso.slice(0, 10) || addDaysIso(parsed.current_week, 6));
-
-  let captureTiming = 'late-observation';
-  try {
-    const slot = canonicalReleaseCutoff(SERIES_ID, parsed.current_week);
-    const cutoffMs = Date.parse(slot.releaseCutoffAt);
-    const fetchedMs = Date.parse(fetchedAtIso);
-    if (
-      Number.isFinite(cutoffMs) &&
-      Number.isFinite(fetchedMs) &&
-      fetchedMs >= cutoffMs &&
-      fetchedMs <= cutoffMs + 60 * 60000
-    ) {
-      captureTiming = 'at-release';
-    }
-  } catch {
-    captureTiming = 'late-observation';
-  }
+  const publisherReleaseDate = parseEiaReleaseDate(parsed.release_date);
+  const releaseDate = publisherReleaseDate ?? fetchedAtIso.slice(0, 10);
+  const slot = canonicalReleaseCutoff(SERIES_ID, parsed.current_week);
+  const cutoffMs = Date.parse(slot.releaseCutoffAt);
+  const fetchedMs = Date.parse(fetchedAtIso);
+  // A matching publisher edition, fetched entirely in the release window.
+  // This is a timed observation, not a publisher-signed first-byte timestamp.
+  const captureTiming =
+    publisherReleaseDate === slot.releaseDate &&
+    startedAtMs >= cutoffMs && fetchedMs >= startedAtMs &&
+    fetchedMs < cutoffMs + 60 * 60000
+      ? 'at-release'
+      : 'late-observation';
 
   const obsMap = new Map();
 
@@ -218,7 +211,7 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
   );
 
   return {
-    id: `eia-${releaseDate}-${hash.slice(7, 15)}`,
+    id: `eia-${releaseDate}-${hash.slice(7, 23)}`,
     seriesId: SERIES_ID,
     releaseDate,
     releaseInstant: fetchedAtIso,
@@ -229,6 +222,8 @@ function buildCapturedVintage(bytes, hash, fetchedAtIso) {
     captureTiming,
     sourceUrl: EIA_CURRENT_URL,
     sourceArtifactHash: hash,
+    issueWeek: parsed.current_week,
+    originBodyBase64: Buffer.from(bytes).toString('base64'),
     provenanceNote: `Server-captured (${captureTiming}) EIA WNGSR at ${fetchedAtIso} (${hash.slice(0, 18)}...)`,
     observations,
   };
@@ -258,7 +253,7 @@ export function createReleaseVintageHandler({
         status: 200,
         body: {
           seriesId: SERIES_ID,
-          vintages,
+          vintages: vintages.map(publicVintage),
           latestCapturedAt: latest?.releaseInstant ?? null,
           durable: activeStore.durable,
           backend: activeStore.backend,
@@ -295,10 +290,11 @@ export function createReleaseVintageHandler({
       const existingVintages = await activeStore.listVintages(SERIES_ID);
       const latest = existingVintages[existingVintages.length - 1] ?? null;
 
-      if (expectedWeek) {
+      const expectedSlot = expectedWeek ? canonicalReleaseCutoff(SERIES_ID, expectedWeek) : null;
+      if (expectedSlot) {
         const alreadyArchived = [...existingVintages]
           .reverse()
-          .find((v) => v.observations?.some((obs) => obs.weekEnding >= expectedWeek));
+          .find((v) => v.issueWeek === expectedWeek && v.releaseDate === expectedSlot.releaseDate);
         if (alreadyArchived) {
           return {
             status: 200,
@@ -308,7 +304,7 @@ export function createReleaseVintageHandler({
               deduplicated: 'already-archived',
               expectedWeek,
               observedWeek: expectedWeek,
-              vintage: alreadyArchived,
+              vintage: publicVintage(alreadyArchived),
               totalVintages: existingVintages.length,
             },
           };
@@ -335,7 +331,7 @@ export function createReleaseVintageHandler({
             body: {
               captured: false,
               deduplicated: 'cooldown',
-              vintage: latest,
+              vintage: publicVintage(latest),
               totalVintages: existingVintages.length,
             },
           };
@@ -344,11 +340,10 @@ export function createReleaseVintageHandler({
       lastCaptureAttemptMs = currentMs;
 
       const bytes = await fetchBoundedEiaBytes(fetcher);
+      const fetchedAtIso = new Date(now()).toISOString();
       const hash = await digestBytes(bytes);
-      const fetchedAtIso = new Date(currentMs).toISOString();
-      const snapshot = buildCapturedVintage(bytes, hash, fetchedAtIso);
-      const observedWeek =
-        snapshot.observations[snapshot.observations.length - 1]?.weekEnding ?? '';
+      const snapshot = buildCapturedVintage(bytes, hash, currentMs, fetchedAtIso);
+      const observedWeek = snapshot.issueWeek;
 
       if (expectedWeek && observedWeek < expectedWeek) {
         throw httpError(
@@ -362,8 +357,25 @@ export function createReleaseVintageHandler({
         );
       }
 
+      if (expectedWeek && observedWeek > expectedWeek) {
+        throw httpError(409, 'EIA origin has advanced past the requested edition', {
+          expectedWeek,
+          observedWeek,
+          retryable: false,
+        });
+      }
+
+      if (expectedSlot && (
+        snapshot.releaseDate !== expectedSlot.releaseDate ||
+        currentMs < Date.parse(expectedSlot.releaseCutoffAt)
+      )) {
+        throw httpError(503, 'Expected EIA edition could not be verified at origin', {
+          expectedWeek, observedWeek, retryable: true,
+        });
+      }
+
       const matchByHash = existingVintages.find(
-        (v) => v.sourceArtifactHash === hash,
+        (v) => v.sourceArtifactHash === hash && v.issueWeek === observedWeek,
       );
       if (matchByHash) {
         return {
@@ -373,7 +385,7 @@ export function createReleaseVintageHandler({
             alreadyArchived: Boolean(expectedWeek),
             deduplicated: 'unchanged-hash',
             ...(expectedWeek ? { expectedWeek, observedWeek } : {}),
-            vintage: matchByHash,
+            vintage: publicVintage(matchByHash),
             totalVintages: existingVintages.length,
           },
         };
@@ -388,7 +400,7 @@ export function createReleaseVintageHandler({
           captured: true,
           deduplicated: null,
           ...(expectedWeek ? { expectedWeek, observedWeek } : {}),
-          vintage: snapshot,
+          vintage: publicVintage(snapshot),
           totalVintages: updated.length,
         },
       };

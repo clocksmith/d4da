@@ -390,6 +390,7 @@ describe('authoritative server-clock pre-release receipts & archive', () => {
 
     let eiaPublishedDec10 = false;
     let fetchCount = 0;
+    let latestOriginBody = '';
     let clock = Date.parse('2026-12-10T15:31:00.000Z'); // Thu Dec 10 10:31 AM EST
 
     const mockFetcher = (async () => {
@@ -425,7 +426,9 @@ describe('authoritative server-clock pre-release receipts & archive', () => {
               },
             ],
           };
-      return new Response(JSON.stringify(payload), {
+      latestOriginBody = JSON.stringify(payload, null, 2) + '\n';
+      clock += 4000; // The origin response completes after the request started.
+      return new Response(latestOriginBody, {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -466,10 +469,20 @@ describe('authoritative server-clock pre-release receipts & archive', () => {
       captured: boolean;
       expectedWeek: string;
       observedWeek: string;
+      vintage: { issueWeek: string; releaseInstant: string; originBodyBase64?: string };
     };
     expect(freshBody.captured).toBe(true);
     expect(freshBody.expectedWeek).toBe('2026-12-04');
     expect(freshBody.observedWeek).toBe('2026-12-04');
+    expect(freshBody.vintage.issueWeek).toBe('2026-12-04');
+    expect(freshBody.vintage.releaseInstant).toBe('2026-12-10T15:33:04.000Z');
+    expect(freshBody.vintage).not.toHaveProperty('originBodyBase64');
+    const reopenedStore = createReleaseStore({ storeDir: dir });
+    const [durableVintage] = await reopenedStore.listVintages('eia-natgas');
+    expect(Buffer.from(durableVintage.originBodyBase64, 'base64').toString()).toBe(latestOriginBody);
+    expect(durableVintage.releaseInstant).toBe(freshBody.vintage.releaseInstant);
+    const publicArchive = await fetch(`${baseUrl}/api/vintages/eia-natgas`).then((res) => res.json());
+    expect(publicArchive.vintages[0]).not.toHaveProperty('originBodyBase64');
     expect(fetchCount).toBe(2);
 
     // Subsequent trigger -> 200 alreadyArchived without hitting EIA origin again!
@@ -484,6 +497,20 @@ describe('authoritative server-clock pre-release receipts & archive', () => {
     expect(repeatBody.captured).toBe(false);
     expect(repeatBody.alreadyArchived).toBe(true);
     expect(fetchCount).toBe(2);
+
+    // A newer archived issue is not proof that the earlier edition was captured.
+    clock += 30_000;
+    const missed = await fetch(`${baseUrl}/api/vintages/eia-natgas/capture?expectedWeek=2026-11-27`, {
+      method: 'POST',
+    });
+    expect(missed.status).toBe(409);
+    expect(await missed.json()).toMatchObject({
+      expectedWeek: '2026-11-27',
+      observedWeek: '2026-12-04',
+      retryable: false,
+    });
+    expect(fetchCount).toBe(3);
+    expect(await store.listVintages('eia-natgas')).toHaveLength(1);
   });
 
   it('rejects malformed receipt IDs and HTML SPA fallbacks with plain-English unavailability errors', async () => {

@@ -69,38 +69,62 @@ export function diffVintages(
   };
 }
 
+function serverObservations(vintages: readonly VintageSnapshot[], targetWeek: string) {
+  return vintages
+    .filter((v) =>
+      v.seriesId === 'eia-natgas' && v.isPointInTime &&
+      v.kind === 'captured-live' && v.origin === 'live-capture' &&
+      /^sha256:[0-9a-f]{64}$/.test(v.sourceArtifactHash ?? '') &&
+      Number.isFinite(Date.parse(v.releaseInstant)),
+    )
+    .flatMap((vintage) => {
+      const obs = vintage.observations.find((row) => row.weekEnding === targetWeek);
+      return obs && Number.isFinite(obs.value) ? [{ vintage, value: obs.value }] : [];
+    })
+    .sort((a, b) => Date.parse(a.vintage.releaseInstant) - Date.parse(b.vintage.releaseInstant));
+}
+
+export function resolveFirstObserved(
+  serverVintages: readonly VintageSnapshot[],
+  targetWeek: string,
+): { value: number; capturedAt: string } | null {
+  const first = serverObservations(serverVintages, targetWeek)[0];
+  return first ? { value: first.value, capturedAt: first.vintage.releaseInstant } : null;
+}
+
 export function resolveFirstPrint(
-  vintages: readonly VintageSnapshot[],
+  serverVintages: readonly VintageSnapshot[],
   targetWeek: string,
 ): FirstPrintResolution | null {
-  const ordered = vintages
-    .filter((v) => v.isPointInTime && v.kind !== 'latest-revised-baseline')
-    .slice()
-    .sort((a, b) => a.releaseInstant.localeCompare(b.releaseInstant));
-
-  let firstMatch: { vintage: VintageSnapshot; value: number } | null = null;
-  let latestMatch: { vintage: VintageSnapshot; value: number } | null = null;
-
-  for (const vintage of ordered) {
-    const obs = vintage.observations.find((row) => row.weekEnding === targetWeek);
-    if (!obs) continue;
-    if (!firstMatch) {
-      firstMatch = { vintage, value: obs.value };
-    }
-    latestMatch = { vintage, value: obs.value };
+  let slot;
+  try {
+    slot = canonicalReleaseCutoff('eia-natgas', targetWeek);
+  } catch {
+    return null;
   }
-
-  if (!firstMatch || !latestMatch) return null;
+  const cutoffMs = Date.parse(slot.releaseCutoffAt);
+  const matches = serverObservations(serverVintages, targetWeek);
+  const first = matches.find(({ vintage }) => {
+    const fetchedMs = Date.parse(vintage.releaseInstant);
+    return vintage.issueWeek === targetWeek &&
+      vintage.releaseDate === slot.releaseDate &&
+      vintage.captureTiming === 'at-release' &&
+      fetchedMs >= cutoffMs && fetchedMs < cutoffMs + 60 * 60000;
+  });
+  if (!first) return null;
+  const latest = matches.filter(({ vintage }) =>
+    Date.parse(vintage.releaseInstant) >= Date.parse(first.vintage.releaseInstant),
+  ).at(-1)!;
 
   return {
     targetWeek,
-    firstPrint: firstMatch.value,
-    firstPrintReleaseId: firstMatch.vintage.id,
-    firstPrintReleaseDate: firstMatch.vintage.releaseDate,
-    latestValue: latestMatch.value,
-    latestReleaseId: latestMatch.vintage.id,
-    latestReleaseDate: latestMatch.vintage.releaseDate,
-    revisionDelta: Math.round((latestMatch.value - firstMatch.value) * 1000) / 1000,
+    firstPrint: first.value,
+    firstPrintReleaseId: first.vintage.id,
+    firstPrintReleaseDate: first.vintage.releaseDate,
+    latestValue: latest.value,
+    latestReleaseId: latest.vintage.id,
+    latestReleaseDate: latest.vintage.releaseDate,
+    revisionDelta: Math.round((latest.value - first.value) * 1000) / 1000,
   };
 }
 
@@ -108,6 +132,7 @@ export function scoreForecastAgainstFirstPrint(
   vintages: readonly VintageSnapshot[],
   call: StoredCallRecord,
 ): FirstPrintScore | null {
+  if (call.proofTier === 'specimen' || call.payload.seriesId !== 'eia-natgas') return null;
   const resolved = resolveFirstPrint(vintages, call.payload.targetWeek);
   if (!resolved) return null;
 

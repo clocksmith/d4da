@@ -46,7 +46,7 @@ function createFirestoreClient({ projectId, databaseId = '(default)', fetcher = 
   }
 
   function collectionUrl(collection) {
-    return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/${encodeURIComponent(collection)}?pageSize=300`;
+    return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/${encodeURIComponent(collection)}?pageSize=300&mask.fieldPaths=json`;
   }
 
   return {
@@ -63,7 +63,7 @@ function createFirestoreClient({ projectId, databaseId = '(default)', fetcher = 
       return typeof jsonStr === 'string' ? JSON.parse(jsonStr) : null;
     },
 
-    async putDoc(collection, docId, payload) {
+    async putDoc(collection, docId, payload, originBodyBase64) {
       const token = await getAccessToken();
       const resp = await fetcher(docUrl(collection, docId), {
         method: 'PATCH',
@@ -74,6 +74,7 @@ function createFirestoreClient({ projectId, databaseId = '(default)', fetcher = 
         body: JSON.stringify({
           fields: {
             json: { stringValue: JSON.stringify(payload) },
+            ...(originBodyBase64 ? { originBody: { bytesValue: originBodyBase64 } } : {}),
             updatedAt: { timestampValue: new Date().toISOString() },
           },
         }),
@@ -243,7 +244,8 @@ export function createReleaseStore({
       trimMap(map, MAX_VINTAGES);
 
       if (backend === 'firestore') {
-        await fsClient.putDoc('d4da_release_vintages', `${seriesId}__${vintage.id}`, vintage);
+        const { originBodyBase64, ...summary } = vintage;
+        await fsClient.putDoc('d4da_release_vintages', `${seriesId}__${vintage.id}`, summary, originBodyBase64);
         return;
       }
       const vPath = vintagesFilePath(seriesId);

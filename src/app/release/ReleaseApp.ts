@@ -35,7 +35,7 @@ import type {
   VintageSnapshot,
 } from './types';
 import { readReleaseUrlState, writeReleaseUrlState } from './url-state';
-import { diffVintages, parseLiveEiaWngsr, scoreForecastAgainstFirstPrint } from './vintage';
+import { diffVintages, parseLiveEiaWngsr, resolveFirstObserved, scoreForecastAgainstFirstPrint } from './vintage';
 import { createCallFormPanel, type CallDraft } from './views/CallFormPanel';
 import { createChartPanel } from './views/ChartPanel';
 import { formatSignedBcf } from './views/format';
@@ -108,9 +108,12 @@ export function mountReleaseApp(container: HTMLElement): () => void {
     const diff: VintageDiff = diffVintages(thenVintage, nowVintage);
     const call = activeCallSig.get();
     const score: FirstPrintScore | null = call
-      ? scoreForecastAgainstFirstPrint(list, call)
+      ? scoreForecastAgainstFirstPrint(serverVintagesCache, call)
       : null;
-    return { list, nowVintage, thenVintage, diff, call, score };
+    const firstObserved = call && !score && call.proofTier !== 'specimen'
+      ? resolveFirstObserved(serverVintagesCache, call.payload.targetWeek)
+      : null;
+    return { list, nowVintage, thenVintage, diff, call, score, firstObserved };
   }
 
   const noticeBar = createNoticeBar();
@@ -129,6 +132,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       let captured: VintageSnapshot;
       if (serverCapture) {
         captured = serverCapture.vintage;
+        serverVintagesCache = mergeVintageLists(serverVintagesCache, [captured]);
         serverArchiveMetaSig.update((m) => ({
           backend: m.backend,
           count: m.count + (serverCapture.captured ? 1 : 0),
@@ -348,11 +352,10 @@ export function mountReleaseApp(container: HTMLElement): () => void {
         } catch {
           // Fallback to active slot
         }
-        const subtitle = state.score
-          ? `Scored against the EIA first print for Wk ${call.payload.targetWeek}.`
-          : Date.now() >= Date.parse(slot.releaseCutoffAt)
-            ? `Cutoff passed for Wk ${call.payload.targetWeek}; waiting for EIA release bytes.`
-            : `Locked before cutoff (${slot.displayEt}). Reopen this link after release to see first print.`;
+        let subtitle = `Locked before cutoff (${slot.displayEt}). Reopen this link after release.`;
+        if (state.score) subtitle = 'Scored against the EIA release capture.';
+        else if (state.firstObserved) subtitle = 'The original release was not verified. No score.';
+        else if (Date.now() >= Date.parse(slot.releaseCutoffAt)) subtitle = 'Cutoff passed. Waiting for EIA release data.';
         heroHeading.update({
           eyebrow: 'EIA WEEKLY NATURAL GAS STORAGE',
           title: `Wk ${call.payload.targetWeek} call receipt`,
@@ -377,6 +380,7 @@ export function mountReleaseApp(container: HTMLElement): () => void {
       receiptCard.update({
         call,
         score: state.score,
+        firstObserved: state.firstObserved,
         nowVintage: state.nowVintage,
         schedule,
         loading,

@@ -34,6 +34,8 @@ export interface VintageSnapshot {
   readonly kind: VintageKind;
   readonly origin: VintageOrigin;
   readonly isPointInTime: boolean;
+  /** Publisher's current reporting week, not a historical row. Set by server capture. */
+  readonly issueWeek?: string;
   readonly captureTiming?: 'at-release' | 'late-observation';
   readonly sourceUrl: string;
   readonly sourceArtifactHash: string | null;

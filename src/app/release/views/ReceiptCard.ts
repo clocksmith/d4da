@@ -19,6 +19,7 @@ import { formatSignedBcf } from './format';
 export interface ReceiptCardInput {
   readonly call: StoredCallRecord | null;
   readonly score: FirstPrintScore | null;
+  readonly firstObserved: { value: number; capturedAt: string } | null;
   readonly nowVintage: VintageSnapshot;
   readonly schedule: CanonicalReleaseSlot;
   readonly loading: boolean;
@@ -28,12 +29,16 @@ function statusBadge(
   call: StoredCallRecord,
   score: FirstPrintScore | null,
   pastCutoff: boolean,
+  hasObservation: boolean,
 ): { label: string; className: string } {
   if (call.proofTier === 'local-note') {
     return { label: 'LOCAL NOTE · THIS DEVICE', className: 'd4-badge d4-badge--warning' };
   }
   if (score) {
-    return { label: 'SCORED VS. FIRST PRINT', className: 'd4-badge d4-badge--success' };
+    return { label: 'SCORED VS. RELEASE CAPTURE', className: 'd4-badge d4-badge--success' };
+  }
+  if (hasObservation) {
+    return { label: 'FIRST OBSERVED · UNSCORED', className: 'd4-badge d4-badge--warning' };
   }
   if (pastCutoff) {
     return { label: 'AWAITING EIA PRINT', className: 'd4-badge d4-badge--warning' };
@@ -117,7 +122,7 @@ export function createReceiptCard(options: {
     bodyEl.hidden = input.loading || !input.call;
     if (input.loading || !input.call) return;
 
-    const { call, score, nowVintage, schedule } = input;
+    const { call, score, firstObserved, nowVintage, schedule } = input;
     let slot = schedule;
     try {
       slot = canonicalReleaseCutoff(call.payload.seriesId, call.payload.targetWeek);
@@ -125,7 +130,7 @@ export function createReceiptCard(options: {
       // Fall back to active upcoming slot
     }
     const pastCutoff = Date.now() >= Date.parse(slot.releaseCutoffAt);
-    const badge = statusBadge(call, score, pastCutoff);
+    const badge = statusBadge(call, score, pastCutoff, Boolean(firstObserved));
     badgeEl.className = badge.className;
     setText(badgeEl, badge.label);
     setText(weekTagEl, `Wk ${call.payload.targetWeek}`);
@@ -141,7 +146,7 @@ export function createReceiptCard(options: {
         ? nowVintage.observations[nowVintage.observations.length - 1]
         : undefined;
     if (score) {
-      setText(printLabelEl, 'EIA first print');
+      setText(printLabelEl, 'EIA release capture');
       setText(printValueEl, `${formatSignedBcf(score.firstPrint)} Bcf`);
       const bandText = score.covered ? 'Inside 80% range' : 'Outside 80% range';
       const revText =
@@ -152,6 +157,13 @@ export function createReceiptCard(options: {
         printMetaEl,
         `Off by ${formatSignedBcf(score.error)} Bcf · ${bandText} · ${revText}`,
       );
+    } else if (firstObserved) {
+      setText(printLabelEl, 'EIA first observed');
+      setText(printValueEl, `${formatSignedBcf(firstObserved.value)} Bcf`);
+      const observedAt = new Date(firstObserved.capturedAt).toLocaleString('en-US', {
+        timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short',
+      });
+      setText(printMetaEl, `Observed ${observedAt} ET · Original release not verified; no score`);
     } else if (pastCutoff) {
       setText(printLabelEl, 'EIA first print');
       setText(printValueEl, 'Waiting...');

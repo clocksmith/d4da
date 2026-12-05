@@ -32,6 +32,14 @@ describe('canonical America/New_York EIA calendar', () => {
     expect(thanks.holidayNote).toMatch(/Thanksgiving/i);
   });
 
+  it.each([
+    ['2026-12-18', '2026-12-24'],
+    ['2026-12-25', '2026-12-31'],
+  ])('uses the published Thursday schedule for week ending %s', (week, day) => {
+    expect(canonicalReleaseCutoff('eia-natgas', week).releaseCutoffAt).toBe(`${day}T15:30:00.000Z`);
+    expect(latestExpectedEiaRelease(Date.parse(`${day}T15:31:00Z`)).targetWeek).toBe(week);
+  });
+
   it('rejects non-Friday reporting weeks and unsupported series IDs', () => {
     expect(isFridayIso('2026-12-04')).toBe(true);
     expect(isFridayIso('2026-12-03')).toBe(false);

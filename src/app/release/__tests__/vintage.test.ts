@@ -11,6 +11,7 @@ import {
   diffVintages,
   parseImportedArchiveJson,
   parseLiveEiaWngsr,
+  resolveFirstObserved,
   resolveFirstPrint,
   scoreForecastAgainstFirstPrint,
 } from '../vintage';
@@ -55,43 +56,62 @@ describe('point-in-time vintage integrity and first-print scoring', () => {
     expect(diff.unchangedCount).toBe(11);
   });
 
-  it('scores forecasts strictly against first print even when later editions revise the week', () => {
+  it('scores only an on-time server capture of the target edition, not a later revision', () => {
+    const targetWeek = '2026-12-04';
     const call: StoredCallRecord = {
-      id: 'call-aug14',
-      proofTier: 'local-note',
-      verified: false,
-      proofSummary: 'local note',
+      ...EIA_SPECIMEN_CALL,
+      proofTier: 'server-receipt',
+      verified: true,
       payload: {
-        seriesId: 'eia-natgas',
-        targetWeek: '2026-08-14',
-        releaseCutoffAt: '2026-08-20T14:30:00.000Z',
-        point: 12,
-        low: 8,
-        high: 15,
-        note: 'test',
-        clientCreatedAt: '2026-08-19T12:00:00.000Z',
+        ...EIA_SPECIMEN_CALL.payload,
+        targetWeek,
+        releaseCutoffAt: '2026-12-10T15:30:00.000Z',
+        point: -51,
+        low: -60,
+        high: -45,
       },
     };
-
-    const resolved = resolveFirstPrint(EIA_SPECIMEN_VINTAGES, '2026-08-14');
-    expect(resolved).not.toBeNull();
-    expect(resolved?.firstPrint).toBe(13);
-    expect(resolved?.latestValue).toBe(16);
-    expect(resolved?.revisionDelta).toBe(3);
-
-    const score = scoreForecastAgainstFirstPrint(EIA_SPECIMEN_VINTAGES, call)!;
-    expect(score.firstPrint).toBe(13);
-    expect(score.error).toBe(1);
-    expect(score.covered).toBe(true); // 13 is inside [8, 15], even though revised 16 is outside!
-    expect(score.latestValue).toBe(16);
-
-    const specimenScore = scoreForecastAgainstFirstPrint(
-      EIA_SPECIMEN_VINTAGES,
-      EIA_SPECIMEN_CALL,
-    )!;
-    expect(specimenScore.firstPrint).toBe(30);
-    expect(specimenScore.error).toBe(5);
-    expect(specimenScore.covered).toBe(true);
+    const first: VintageSnapshot = {
+      ...EIA_SPECIMEN_VINTAGES[0]!,
+      id: 'original',
+      origin: 'live-capture',
+      kind: 'captured-live',
+      issueWeek: targetWeek,
+      releaseDate: '2026-12-10',
+      releaseInstant: '2026-12-10T15:33:04.000Z',
+      captureTiming: 'at-release',
+      sourceArtifactHash: 'sha256:' + 'a'.repeat(64),
+      observations: [{ weekEnding: targetWeek, value: -58 }],
+    };
+    const revision: VintageSnapshot = {
+      ...first,
+      id: 'later',
+      issueWeek: '2026-12-11',
+      releaseDate: '2026-12-17',
+      releaseInstant: '2026-12-17T15:31:00.000Z',
+      observations: [{ weekEnding: targetWeek, value: -42 }],
+    };
+    const late: VintageSnapshot = {
+      ...first, id: 'late', captureTiming: 'late-observation',
+      releaseInstant: '2026-12-10T17:00:00.000Z',
+    };
+    expect(scoreForecastAgainstFirstPrint([revision, first], call)).toMatchObject({
+      firstPrint: -58, latestValue: -42, revisionDelta: 16, error: -7, covered: true,
+    });
+    for (const invalid of [
+      revision, late, { ...first, issueWeek: undefined },
+      { ...first, releaseDate: revision.releaseDate },
+      { ...first, releaseInstant: '2026-12-10T15:29:00.000Z' },
+      { ...first, origin: 'specimen' as const },
+      { ...first, origin: 'imported-archive' as const },
+      { ...first, kind: 'latest-revised-baseline' as const },
+    ]) expect(scoreForecastAgainstFirstPrint([invalid], call)).toBeNull();
+    expect(resolveFirstObserved([revision], targetWeek)).toEqual({
+      value: -42, capturedAt: revision.releaseInstant,
+    });
+    expect(resolveFirstObserved([late, revision], targetWeek)?.value).toBe(-58);
+    expect(resolveFirstObserved([{ ...first, origin: 'specimen' }], targetWeek)).toBeNull();
+    expect(resolveFirstPrint(EIA_SPECIMEN_VINTAGES, '2026-08-14')).toBeNull();
   });
 
   it('parses live EIA wngsr.json bytes into a captured-live point-in-time vintage', async () => {
