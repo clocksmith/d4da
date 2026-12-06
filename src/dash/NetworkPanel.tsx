@@ -17,7 +17,7 @@ import { StatsChart } from './components/StatsChart';
 import { StorageTabHost } from './storage/StorageTabHost';
 import { ActivityTabHost } from './activity/ActivityTabHost';
 import { useNetworkStats } from './hooks/useNetworkStats';
-import { DatabaseService } from '../lib/db';
+import { getDatabaseService } from '../lib/db-singleton';
 import type { PeerInfo } from '../network/types';
 
 type Tab = 'peers' | 'activity' | 'transfers' | 'content' | 'receipts' | 'charts' | 'storage';
@@ -34,12 +34,13 @@ export function NetworkPanel({ showTitle = true }: { showTitle?: boolean } = {})
   const [dbReady, setDbReady] = useState(false);
 
   const { stats, isLoading, error } = useNetworkStats(2000);
-  const db = useMemo(() => new DatabaseService(), []);
+  // The page's shared stats database; a second engine would race it for the same OPFS lock.
+  const db = getDatabaseService();
 
   useEffect(() => {
     let alive = true;
     db.init().then(() => { if (alive) setDbReady(true); }).catch(() => {});
-    return () => { alive = false; void db.close().catch(error => console.error('[NetworkPanel] Database close failed', error)); };
+    return () => { alive = false; };
   }, [db]);
 
   const refreshKey = stats?.timestamp ?? 0;

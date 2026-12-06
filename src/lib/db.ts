@@ -59,6 +59,8 @@ export class DatabaseService {
   private pending = new Map<string, {
     resolve: (value: unknown) => void;
     reject: (reason?: unknown) => void;
+    type: string;
+    sentAt: number;
   }>();
   private initPromise: Promise<void> | null = null;
 
@@ -95,6 +97,8 @@ export class DatabaseService {
       this.pending.set(id, {
         resolve: (value: unknown) => resolve(value as T),
         reject,
+        type,
+        sentAt: performance.now(),
       });
       try {
         this.worker.postMessage({ id, type, payload }, transfer as any);
@@ -111,6 +115,17 @@ export class DatabaseService {
       this.initPromise = this.send<void>('init').catch(error => { this.initPromise = null; throw error; });
     }
     return this.initPromise;
+  }
+
+  /**
+   * Requests the worker has not answered yet, oldest first, with how long each has waited. For
+   * diagnosing a stalled database: an old `init` points at engine start-up or the OPFS lock.
+   */
+  pendingRequests(): { type: string; waitedMs: number }[] {
+    const now = performance.now();
+    return [...this.pending.values()]
+      .map(({ type, sentAt }) => ({ type, waitedMs: Math.round(now - sentAt) }))
+      .sort((a, b) => b.waitedMs - a.waitedMs);
   }
 
   /** Wait for DB to be ready */

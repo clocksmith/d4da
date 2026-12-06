@@ -190,7 +190,9 @@ function NetworkDashboard() {
 
   const { stats, isLoading, error } = useNetworkStats(2000); // 2s polling
 
-  const db = useMemo(() => new DatabaseService(), []);
+  // One stats database per page: every tab and the data collector share this engine. A second
+  // engine compiled DuckDB again and raced the first for the same OPFS database lock.
+  const db = getDatabaseService();
 
   useEffect(() => {
     let alive = true;
@@ -202,9 +204,9 @@ function NetworkDashboard() {
       .catch((err) => {
         console.warn('[Dashboard] DB init failed:', err);
       });
+    // The shared engine outlives this view; closing it here would break the other tabs.
     return () => {
       alive = false;
-      void db.close().catch(error => console.error('[Dashboard] Database close failed', error));
     };
   }, [db]);
 

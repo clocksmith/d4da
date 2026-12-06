@@ -28,6 +28,14 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status === testInfo.expectedStatus) return;
+  // Where a stalled stats database is waiting: unanswered requests, and who holds the OPFS lock.
+  const database = await page.evaluate(async (modulePath) => {
+    const { getDatabaseService } = (await import(/* @vite-ignore */ modulePath)) as {
+      getDatabaseService(): { pendingRequests(): unknown };
+    };
+    return { pending: getDatabaseService().pendingRequests(), locks: await navigator.locks.query() };
+  }, '/src/lib/db-singleton.ts').catch((error: unknown) => ({ unavailable: String(error) }));
+  pageLog.get(page)?.push(`[database] ${JSON.stringify(database)}`);
   const log = pageLog.get(page)?.join('\n') ?? '';
   console.log(`=== Page log: ${testInfo.title} ===\n${log}`);
   await testInfo.attach('page-log', { body: log, contentType: 'text/plain' });
