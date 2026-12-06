@@ -29,6 +29,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Pinned starter copy
+        run: npm run verify:vanilla-starter
+
       - name: Unit and integration tests
         run: npm test
 
