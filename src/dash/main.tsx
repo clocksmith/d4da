@@ -17,7 +17,7 @@ import { TransferHistory } from './components/TransferHistory';
 import { ContentMap } from './components/ContentMap';
 import { ReceiptManager } from './components/ReceiptManager';
 import { StatsChart } from './components/StatsChart';
-import { StorageManager } from './components/StorageManager';
+import { StorageTabHost } from './storage/StorageTabHost';
 import { PeerActivityTimeline } from './components/PeerActivityTimeline';
 import { useNetworkStats } from './hooks/useNetworkStats';
 import { bootstrapNetwork, exposeNetworkForDashboard, initTransferLogger, getPersistentReceiptStorage } from '../network';
@@ -313,7 +313,7 @@ function NetworkDashboard() {
 
         {activeTab === 'charts' && <StatsChart refreshKey={refreshKey} db={dbReady ? db : undefined} />}
 
-        {activeTab === 'storage' && <StorageManager refreshKey={refreshKey} />}
+        {activeTab === 'storage' && <StorageTabHost refreshKey={refreshKey} />}
       </div>
 
       {/* Peer Detail Modal */}

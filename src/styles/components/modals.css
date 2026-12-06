@@ -226,3 +226,28 @@
     width: calc(100vw - var(--d4-space-8));
   }
 }
+
+/* ==========================================================================
+   Confirmation (native <dialog>)
+   ========================================================================== */
+
+dialog.d4-confirm {
+  color: inherit;
+  padding: var(--d4-space-10) var(--d4-space-12);
+  gap: var(--d4-space-8);
+}
+
+/* .d4-modal sets display, which would show a closed dialog. */
+dialog.d4-confirm:not([open]) {
+  display: none;
+}
+
+dialog.d4-confirm::backdrop {
+  background: var(--d4-bg-overlay);
+}
+
+.d4-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--d4-space-4);
+}

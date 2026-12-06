@@ -10,6 +10,8 @@ export default tseslint.config(
       'dist/**',
       'public/**',
       'contracts/**',
+      // Pinned copy of vanilla-web-starter; checked by hash (npm run verify:vanilla-starter), changed upstream.
+      'src/vendor/**',
       '*.config.js',
       '*.config.mjs',
       '*.config.mts',

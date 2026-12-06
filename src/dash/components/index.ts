@@ -5,4 +5,3 @@ export { TransferHistory } from './TransferHistory';
 export { ContentMap } from './ContentMap';
 export { ReceiptManager } from './ReceiptManager';
 export { StatsChart } from './StatsChart';
-export { StorageManager } from './StorageManager';
