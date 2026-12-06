@@ -11,7 +11,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1, // Single worker for P2P tests
-  reporter: [['html'], ['./scripts/e2e-reporter.ts']],
+  // `list` puts each test and its failure in the CI log; `html` is uploaded as an artifact.
+  reporter: [['list'], ['html', { open: 'never' }], ['./scripts/e2e-reporter.ts']],
   // Keep Playwright's .last-run.json, traces and attachments inside a distinct attempt.
   outputDir: `artifacts/e2e-output/${new Date().toISOString().replaceAll(':', '-')}-${process.pid}`,
 
