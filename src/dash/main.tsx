@@ -18,7 +18,7 @@ import { ContentMap } from './components/ContentMap';
 import { ReceiptManager } from './components/ReceiptManager';
 import { StatsChart } from './components/StatsChart';
 import { StorageTabHost } from './storage/StorageTabHost';
-import { PeerActivityTimeline } from './components/PeerActivityTimeline';
+import { ActivityTabHost } from './activity/ActivityTabHost';
 import { useNetworkStats } from './hooks/useNetworkStats';
 import { bootstrapNetwork, exposeNetworkForDashboard, initTransferLogger, getPersistentReceiptStorage } from '../network';
 import { initStatsCollector, getStatsCollector } from './lib/stats-collector';
@@ -303,7 +303,7 @@ function NetworkDashboard() {
           />
         )}
 
-        {activeTab === 'activity' && <PeerActivityTimeline refreshKey={refreshKey} />}
+        {activeTab === 'activity' && <ActivityTabHost refreshKey={refreshKey} />}
 
         {activeTab === 'transfers' && <TransferHistory refreshKey={refreshKey} />}
 

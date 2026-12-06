@@ -15,7 +15,7 @@ import { ContentMap } from './components/ContentMap';
 import { ReceiptManager } from './components/ReceiptManager';
 import { StatsChart } from './components/StatsChart';
 import { StorageTabHost } from './storage/StorageTabHost';
-import { PeerActivityTimeline } from './components/PeerActivityTimeline';
+import { ActivityTabHost } from './activity/ActivityTabHost';
 import { useNetworkStats } from './hooks/useNetworkStats';
 import { DatabaseService } from '../lib/db';
 import type { PeerInfo } from '../network/types';
@@ -112,7 +112,7 @@ export function NetworkPanel({ showTitle = true }: { showTitle?: boolean } = {})
         )}
 
         {activeTab === 'peers' && <PeerList stats={stats} onSelectPeer={setSelectedPeer} refreshKey={refreshKey} />}
-        {activeTab === 'activity' && <PeerActivityTimeline refreshKey={refreshKey} />}
+        {activeTab === 'activity' && <ActivityTabHost refreshKey={refreshKey} />}
         {activeTab === 'transfers' && <TransferHistory refreshKey={refreshKey} />}
         {activeTab === 'content' && <ContentMap stats={stats} refreshKey={refreshKey} />}
         {activeTab === 'receipts' && <ReceiptManager refreshKey={refreshKey} />}
