@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'preact/hooks';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { getLocalSource, useMainController } from './controller';
 import { MultiSeriesCanvas } from './components/MultiSeriesCanvas';
 import { SeriesTable } from './components/SeriesTable';
@@ -207,7 +207,9 @@ export function MainApp() {
       preferSnapshots: true }).finally(() => setUrlRestored(true));
   }, [snapshots, dataSources, exampleQuestions, runQuestion, setViewMode]);
 
-  useEffect(() => {
+  // Write the URL in the same commit that shows the change: a passive effect runs after paint, so a
+  // reload right after the Table view appears could still read the old view.
+  useLayoutEffect(() => {
     if (!urlRestored) return;
     const url = new URL(window.location.href);
     if (series.length > 0) {

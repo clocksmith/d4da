@@ -14,7 +14,10 @@ test('search, API key focus, and local CSV recovery work on a narrow Explorer', 
   const presets = page.getByRole('group', { name: 'Quick comparisons' }).getByRole('button');
   await expect(presets).toHaveCount(6);
   await expect(presets.last()).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  // No horizontal overflow. Compare with the page's own width: a Linux page scrollbar takes 10 px
+  // of the 390, a macOS overlay scrollbar none.
+  const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(width.scroll).toBe(width.client);
 
   const search = page.getByRole('textbox', { name: 'Search or add a time series' });
   await search.fill('oil');
@@ -42,8 +45,11 @@ test('search, API key focus, and local CSV recovery work on a narrow Explorer', 
   await page.getByRole('button', { name: 'Table', exact: true }).press('Enter');
   await expect(page.getByRole('row').filter({ hasText: '2024-12-31' })).toContainText('42');
   expect(page.url()).not.toContain('audit.csv');
+  // Reload as soon as the table shows: the URL must already carry the view.
+  expect(new URL(page.url()).searchParams.get('view')).toBe('table');
 
   await page.reload();
+  await expect(page.getByRole('button', { name: 'Table', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('columnheader', { name: 'audit.csv' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('columnheader', { name: /Geomagnetic Index/ })).toBeVisible();
 
