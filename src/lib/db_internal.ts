@@ -924,19 +924,23 @@ export class DatabaseInternal {
   }
 
   /**
-   * Prune old stats data.
+   * Deletes stats, peer history and transfer log rows older than `olderThan` and returns how many
+   * rows were deleted. DuckDB answers a DELETE with one row holding the deleted-row count.
    */
   async pruneNetworkStats(olderThan: number): Promise<number> {
     if (!this.conn) throw new Error('DB not connected');
 
-    const stmt1 = await this.conn.prepare(`DELETE FROM network_stats WHERE timestamp < ?;`);
-    await stmt1.query(olderThan);
-    const stmt2 = await this.conn.prepare(`DELETE FROM peer_history WHERE timestamp < ?;`);
-    await stmt2.query(olderThan);
-    const stmt3 = await this.conn.prepare(`DELETE FROM transfer_log WHERE timestamp < ?;`);
-    await stmt3.query(olderThan);
-
-    return 0; // DuckDB doesn't easily return affected rows
+    let deleted = 0;
+    for (const table of ['network_stats', 'peer_history', 'transfer_log']) {
+      const stmt = await this.conn.prepare(`DELETE FROM ${table} WHERE timestamp < ?;`);
+      try {
+        const result = await stmt.query(olderThan);
+        deleted += Number(result.getChildAt(0)?.get(0) ?? 0);
+      } finally {
+        await stmt.close();
+      }
+    }
+    return deleted;
   }
 
   /**

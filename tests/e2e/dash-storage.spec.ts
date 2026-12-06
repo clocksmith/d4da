@@ -37,6 +37,37 @@ async function receiptIds(page: Page): Promise<string[]> {
   }, RECEIPT_MODULE);
 }
 
+// The network monitor's stats database (DuckDB in a worker, stored in OPFS), through the app's module.
+const STATS_MODULE = '/src/lib/db-singleton.ts';
+type StatsModule = {
+  getDatabaseService(): {
+    insertNetworkStats(stats: unknown): Promise<void>;
+    getStatsCount(): Promise<{ networkStats: number }>;
+  };
+};
+
+async function storeNetworkStats(page: Page, ageDays: number): Promise<void> {
+  await page.evaluate(async ({ timestamp, modulePath }) => {
+    const { getDatabaseService } = (await import(/* @vite-ignore */ modulePath)) as StatsModule;
+    await getDatabaseService().insertNetworkStats({
+      timestamp,
+      peers: { total: 1, active: 1, connected: 1 },
+      dht: { routingSize: 0, contentHashes: 0, providers: 0 },
+      mesh: { direct: 0, known: 0, relayed: 0 },
+      transfer: { requests: 0, success: 0, failed: 0, bytes: 0 },
+      storage: { items: 0, bytes: 0 },
+      receipts: { total: 0, settled: 0 },
+    });
+  }, { timestamp: Date.now() - ageDays * DAY, modulePath: STATS_MODULE });
+}
+
+async function networkStatsCount(page: Page): Promise<number> {
+  return page.evaluate(async (modulePath) => {
+    const { getDatabaseService } = (await import(/* @vite-ignore */ modulePath)) as StatsModule;
+    return (await getDatabaseService().getStatsCount()).networkStats;
+  }, STATS_MODULE);
+}
+
 async function openStorage(page: Page) {
   await page.goto('/dash');
   await storeReceipt(page, 'age-03', 3);
@@ -74,6 +105,11 @@ test('a typed retention value, its focus and its caret survive refreshes that ch
 });
 
 test('prune shows the typed number, deletes nothing until confirmed, then deletes by exactly that number', async ({ page }) => {
+  // Two stats rows on either side of the cutoff. openStorage loads the page again, so the prune
+  // below meets a stats database that is still starting (several seconds in Firefox).
+  await page.goto('/dash');
+  await storeNetworkStats(page, 20);
+  await storeNetworkStats(page, 1);
   const { field, total } = await openStorage(page);
   await field.fill('7');
   await page.getByRole('button', { name: 'Prune Old Data' }).click();
@@ -88,8 +124,9 @@ test('prune shows the typed number, deletes nothing until confirmed, then delete
   expect(await receiptIds(page)).toEqual(['age-00', 'age-03', 'age-10', 'age-40']);
 
   await dialog.locator('[data-confirm-accept]').click();
-  // Where the stats database never answers (Firefox here), the tab stops waiting after five seconds.
-  await expect(page.locator('[data-storage-message]')).toHaveText('Pruned 2 records older than 7 days', { timeout: 15_000 });
+  // Two receipts and the 20-day stats row. The tab waits for the stats database to start.
+  await expect(page.locator('[data-storage-message]')).toHaveText('Pruned 3 records older than 7 days', { timeout: 30_000 });
+  expect(await networkStatsCount(page)).toBe(1);
   // 7 days removes the 10- and 40-day receipts. The old default of 30 would have kept age-10.
   expect(await receiptIds(page)).toEqual(['age-00', 'age-03']);
   await expect(total).toHaveText('2');

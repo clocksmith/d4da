@@ -58,10 +58,12 @@ type Message = { readonly success: boolean; readonly text: string } | null;
 
 const MESSAGE_MS = 5000;
 /**
- * How long a delete waits for the stats database. Its calls wait for initialisation, which in some
- * browsers never finishes; without a limit a prune would delete the receipts and then never report.
+ * How long a delete waits for the stats database before reporting without it. The first call starts
+ * DuckDB, which compiles a 33 MB WebAssembly module: about 1 s in Chromium and 3 to 7 s in Firefox
+ * (measured 2026-12-06). The limit is for a worker that never answers, not a start-up budget; a
+ * shorter one reported a prune without the stats rows it was still deleting.
  */
-const STATS_DEADLINE_MS = 5000;
+const STATS_DEADLINE_MS = 30_000;
 
 /** Rejects if `work` has not settled within `ms`. The work itself is not cancelled. */
 function withDeadline<T>(scope: Scope, work: Promise<T>, ms: number): Promise<T> {
@@ -135,8 +137,8 @@ function buildStorageTab(scope: Scope, services: StorageServices): { element: HT
   };
 
   // A refresh arrives every two seconds and reads can overlap; only the latest one asked for is shown.
-  // Receipts and the stats database are read separately: the database can take a long time to
-  // answer, or never answer while it is not initialised, and receipts must not wait behind it.
+  // Receipts and the stats database are read separately: the database takes seconds to start in
+  // some browsers, or may fail to start, and receipts must not wait behind it.
   let counts: StatsCounts = { networkStats: 0, peerHistory: 0, transferLog: 0 };
   let receiptStats: ReceiptStats = EMPTY_STORAGE.receipts;
   let countsInFlight = false;
