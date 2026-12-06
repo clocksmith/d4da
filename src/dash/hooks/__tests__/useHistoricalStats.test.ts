@@ -406,3 +406,24 @@ describe('Edge Cases', () => {
     expect(values.length).toBe(1000);
   });
 });
+
+describe('latestOnly', () => {
+  it('accepts only the most recently started request, whatever order they finish in', async () => {
+    const { latestOnly } = await import('../useHistoricalStats');
+    const requests = latestOnly();
+    const allTime = requests.begin();
+    const lastHour = requests.begin();
+    // "All Time" was asked first and answers last: it must be ignored.
+    expect(lastHour()).toBe(true);
+    expect(allTime()).toBe(false);
+  });
+
+  it('rejects everything once cancelled', async () => {
+    const { latestOnly } = await import('../useHistoricalStats');
+    const requests = latestOnly();
+    const pending = requests.begin();
+    requests.cancel();
+    expect(pending()).toBe(false);
+    expect(requests.begin()()).toBe(true);
+  });
+});

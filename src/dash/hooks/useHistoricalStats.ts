@@ -43,6 +43,23 @@ function getTimeRangeMs(range: TimeRange): number {
   }
 }
 
+/**
+ * Lets only the most recently started request report back.
+ * `begin()` returns a check that is true until a newer request begins or `cancel()` runs.
+ */
+export function latestOnly(): { begin(): () => boolean; cancel(): void } {
+  let current = 0;
+  return {
+    begin() {
+      const mine = ++current;
+      return () => mine === current;
+    },
+    cancel() {
+      current += 1;
+    },
+  };
+}
+
 export function useHistoricalStats(options: UseHistoricalStatsOptions) {
   const { db, refreshInterval = 30000, initialTimeRange = '24h' } = options;
 
@@ -56,8 +73,13 @@ export function useHistoricalStats(options: UseHistoricalStatsOptions) {
 
   const refreshRef = useRef<ReturnType<typeof setInterval>>();
 
+  const requests = useRef(latestOnly()).current;
+
   const fetchStats = useCallback(async (range: TimeRange) => {
-    setState(s => ({ ...s, loading: true, error: null }));
+    const isLatest = requests.begin();
+    // The range is recorded when it is asked for, so the selector, the auto-refresh and a
+    // failed read all agree on it. Only the first read shows the loading block.
+    setState(s => ({ ...s, timeRange: range, loading: s.counts === null, error: null }));
 
     try {
       const now = Date.now();
@@ -69,21 +91,26 @@ export function useHistoricalStats(options: UseHistoricalStatsOptions) {
         db.getStatsCount(),
       ]);
 
+      // A slower read for a range the user has since left must not replace the newer one.
+      if (!isLatest()) return;
       setState(s => ({
         ...s,
         networkStats,
         counts,
         loading: false,
-        timeRange: range,
       }));
     } catch (error) {
+      if (!isLatest()) return;
       setState(s => ({
         ...s,
         loading: false,
         error: error instanceof Error ? error.message : 'Failed to fetch stats',
       }));
     }
-  }, [db]);
+  }, [db, requests]);
+
+  // Results that arrive after the chart is gone are dropped.
+  useEffect(() => () => requests.cancel(), [requests]);
 
   // Initial fetch
   useEffect(() => {

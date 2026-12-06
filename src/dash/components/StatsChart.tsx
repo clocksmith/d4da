@@ -6,6 +6,7 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { DatabaseService } from '../../lib/db';
 import { useHistoricalStats, extractMetricSeries, AVAILABLE_METRICS, type TimeRange, type MetricId } from '../hooks/useHistoricalStats';
+import { formatBytes } from '../lib/format';
 
 // =============================================================================
 // Types
@@ -34,13 +35,7 @@ const METRIC_GROUPS = [
 ];
 
 function formatValue(value: number, metricId: MetricId): string {
-  if (metricId.includes('bytes')) {
-    if (value === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(value) / Math.log(k));
-    return `${(value / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
-  }
+  if (metricId.includes('bytes')) return formatBytes(value);
   if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
   if (value >= 1000) return `${(value / 1000).toFixed(1)}K`;
   return value.toFixed(0);

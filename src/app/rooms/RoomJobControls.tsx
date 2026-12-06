@@ -17,14 +17,17 @@ export function RoomJobControls({ room, service, jobs, action, busy }: {
   const publicRoom = currentPolicy(room).payload.visibility === 'public';
   const modelReady = !!room.models?.length;
   const providers = [...jobs.providers.values()].filter(p => p.advert.body.availability.acceptingJobs && Date.parse(p.advert.expiresAt) > Date.now());
+  // A provider that disconnected or expired loses its checkbox. It must also lose its place in the
+  // selection, or the room would authorize and count a key the owner can no longer see or untick.
+  const chosen = selected.filter(id => providers.some(provider => provider.advert.fromPeerId === id));
   async function run(signal: AbortSignal) {
     const policy = currentPolicy(await service.get(room.room.payload.id)).payload;
     const members = new Map(policy.members.map(member => [member.keyId, member]));
-    for (const keyId of selected) members.set(keyId, { keyId,
+    for (const keyId of chosen) members.set(keyId, { keyId,
       actions: [...new Set<RoomAction>([...members.get(keyId)?.actions ?? [], 'read', 'execute'])] });
     await service.setPolicy(room.room.payload.id, { visibility: 'public', publicRead: policy.publicRead,
       publicServe: policy.publicServe, allowJobs: true, members: [...members.values()] });
-    const result = await jobs.run(room.room.payload.id, selected, replicas, signal);
+    const result = await jobs.run(room.room.payload.id, chosen, replicas, signal);
     setStatus('Accepted complete forecast from ' + replicas + ' provider keys. ' + Math.round(result.payload.costs.durationMs) + ' ms including coordination.');
   }
   return <div className="room-jobs"><h3>Optional complete forecasts</h3>
@@ -41,7 +44,7 @@ export function RoomJobControls({ room, service, jobs, action, busy }: {
         Provider <code>{provider.advert.fromPeerId.slice(7, 23)}</code> · {provider.advert.body.availability.activeJobs} active jobs</label>)}
       <label>Complete replicas<select aria-label="Complete replicas" value={replicas} onChange={event => setReplicas(Number(event.currentTarget.value))}>
         {[1, 2, 3].map(n => <option value={n} key={n}>{n}</option>)}</select></label>
-      <button disabled={busy || !publicRoom || !modelReady || selected.length < replicas} onClick={() => action('Comparing complete peer forecasts', run)}>
+      <button disabled={busy || !publicRoom || !modelReady || chosen.length < replicas} onClick={() => action('Comparing complete peer forecasts', run)}>
         Authorize selected providers and forecast</button>
       <button disabled={busy || !room.poolday?.length} onClick={() => action('Reproducing the frozen peer forecast locally', async signal => {
         const result = await jobs.reproduce(room.room.payload.id, signal);

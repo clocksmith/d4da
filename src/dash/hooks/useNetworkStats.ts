@@ -94,7 +94,7 @@ declare global {
         servedContent: number;
       };
       getMeshStats?: () => MeshStats;
-      getReceiptStats?: () => ReceiptStats;
+      getReceiptStats?: () => ReceiptStats | Promise<ReceiptStats>;
       getStorageStats?: () => Promise<StorageStats>;
       getPeers?: () => Array<{
         id: string;
@@ -113,11 +113,32 @@ declare global {
 // Hook Implementation
 // =============================================================================
 
+type NetworkSource = NonNullable<Window['__D4DA_NETWORK__']>;
+
+/**
+ * Reads one complete stats sample. The base counters are read after the slow
+ * storage and receipt reads so they are as recent as the timestamp claims.
+ */
+export async function readNetworkStats(network: NetworkSource): Promise<NetworkStats> {
+  const [receipts, storage] = await Promise.all([
+    network.getReceiptStats?.(),
+    network.getStorageStats?.(),
+  ]);
+  return {
+    ...network.getStats(),
+    mesh: network.getMeshStats?.(),
+    receipts,
+    storage,
+    timestamp: Date.now(),
+  };
+}
+
 export function useNetworkStats(pollInterval: number = 2000): UseNetworkStatsResult {
   const [stats, setStats] = useState<NetworkStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const mountedRef = useRef(true);
+  const inFlightRef = useRef(false);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -135,19 +156,19 @@ export function useNetworkStats(pollInterval: number = 2000): UseNetworkStatsRes
         return;
       }
 
-      const baseStats = network.getStats();
-      const meshStats = network.getMeshStats?.();
-      const receiptStats = network.getReceiptStats?.();
-      const storageStats = await network.getStorageStats?.();
+      // A storage scan can outlast the poll interval. Starting another on top of it let an older
+      // reading land after a newer one, so a tick is skipped while one is still running.
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      let next: NetworkStats;
+      try {
+        next = await readNetworkStats(network);
+      } finally {
+        inFlightRef.current = false;
+      }
 
       if (mountedRef.current) {
-        setStats({
-          ...baseStats,
-          mesh: meshStats,
-          receipts: receiptStats,
-          storage: storageStats,
-          timestamp: Date.now(),
-        });
+        setStats(next);
         setError(null);
         setIsLoading(false);
       }

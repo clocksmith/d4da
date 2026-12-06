@@ -8,6 +8,7 @@
 import { useState, useEffect, useMemo } from 'preact/hooks';
 import type { TransferReceipt } from '../../catalog/types';
 import { getPersistentReceiptStorage } from '../../network/persistent-receipts';
+import { formatBytes } from '../lib/format';
 
 // =============================================================================
 // Types
@@ -26,14 +27,6 @@ type SettlementFilter = 'all' | 'settled' | 'unsettled';
 function truncateHash(hash: string): string {
   if (hash.length <= 16) return hash;
   return `${hash.slice(0, 8)}...${hash.slice(-6)}`;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 }
 
 function formatTime(timestamp: number): string {

@@ -3,6 +3,7 @@
  */
 
 import type { NetworkStats } from '../hooks/useNetworkStats';
+import { formatBytes } from '../lib/format';
 
 // =============================================================================
 // Types
@@ -42,14 +43,6 @@ function StatCard({ label, value, subValue, color = 'var(--d4-color-lime)', isLo
       {subValue && <div className="d4-stat-card__sub">{subValue}</div>}
     </div>
   );
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 }
 
 function formatPercent(value: number): string {

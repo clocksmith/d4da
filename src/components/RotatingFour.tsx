@@ -29,6 +29,8 @@ export const RotatingFour: FunctionComponent<Props> = ({
     <span
       className="d4-four-container"
       key={animKey}
+      // Decoration: without this a loading status is read out as "4 4 4 4 Opening your rooms".
+      aria-hidden="true"
       style={{
         width: `${containerWidth}px`,
         height: `${baseSize}px`,

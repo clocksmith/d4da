@@ -101,7 +101,8 @@ export function PeerActivityTimeline({ refreshKey }: Props) {
   // Fetch peer history from DuckDB
   useEffect(() => {
     const fetchPeerHistory = async () => {
-      setIsLoading(true);
+      // Loading shows for the first read only; this effect re-runs on every 2 s stats tick and
+      // must not replace the search field and range selector while they are in use.
       try {
         const db = getDatabaseService();
         await db.init();

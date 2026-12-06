@@ -4,6 +4,7 @@
 
 import { useState, useEffect } from 'preact/hooks';
 import type { PeerInfo } from '../../network/types';
+import { formatBytes } from '../lib/format';
 
 // =============================================================================
 // Types
@@ -45,14 +46,6 @@ function getReputationColor(reputation: number): string {
   if (reputation >= 50) return 'var(--d4-color-lime)';
   if (reputation >= 20) return 'var(--d4-color-warning)';
   return 'var(--d4-color-error)';
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 }
 
 function formatTime(timestamp: number): string {

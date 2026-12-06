@@ -386,11 +386,15 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Reset highlighted/selected pair cleanly whenever the loaded series list changes
+  // The parent passes a new onHoverPair on each of its renders, and calling it re-renders the
+  // parent. Depending on its identity here made every hover or click undo itself.
+  const onHoverPairRef = useRef(onHoverPair);
+  onHoverPairRef.current = onHoverPair;
   useEffect(() => {
     setSelectedPair(null);
     selectedCorrRef.current = null;
-    onHoverPair?.(null, null);
-  }, [series, onHoverPair]);
+    onHoverPairRef.current?.(null, null);
+  }, [series]);
 
   // Sort and filter correlations
   const sortedCorrelations = useMemo(() => {

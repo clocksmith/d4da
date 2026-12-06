@@ -12,6 +12,7 @@
 import { useState, useEffect, useCallback } from 'preact/hooks';
 import { getPersistentReceiptStorage } from '../../network/persistent-receipts';
 import { getDatabaseService } from '../../lib/db-singleton';
+import { formatBytes as formatSharedBytes } from '../lib/format';
 
 // =============================================================================
 // Types
@@ -57,13 +58,7 @@ interface ActionResult {
 // Helpers
 // =============================================================================
 
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-}
+const formatBytes = (bytes: number): string => formatSharedBytes(bytes, 2);
 
 function formatDate(timestamp: number): string {
   if (!timestamp) return '-';
@@ -93,10 +88,20 @@ function downloadJson(data: unknown, filename: string): void {
 // Component
 // =============================================================================
 
+/** Whole days between 1 and 365; anything unreadable falls back to 30. */
+export function parseRetentionDays(text: string): number {
+  const days = Number.parseInt(text, 10);
+  if (!Number.isFinite(days)) return 30;
+  return Math.min(365, Math.max(1, days));
+}
+
 export function StorageManager({ refreshKey }: Props) {
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [retentionDays, setRetentionDays] = useState(30);
+  // The field keeps what was typed; the number used for pruning is derived from it. Committing
+  // only on blur let the 2 s refresh render the old number back over a half-typed one.
+  const [retentionDraft, setRetentionDraft] = useState('30');
+  const retentionDays = parseRetentionDays(retentionDraft);
   const [isExporting, setIsExporting] = useState(false);
   const [isPruning, setIsPruning] = useState(false);
   const [isClearingReceipts, setIsClearingReceipts] = useState(false);
@@ -112,7 +117,8 @@ export function StorageManager({ refreshKey }: Props) {
 
   // Fetch storage info
   const fetchStorageInfo = useCallback(async () => {
-    setIsLoading(true);
+    // No loading flag here: this runs on every 2 s stats tick, and replacing the panel with the
+    // loading view each time destroyed the retention input and the action message mid-use.
     try {
       // Get receipt stats from IndexedDB
       const receiptStorage = getPersistentReceiptStorage();
@@ -562,8 +568,9 @@ export function StorageManager({ refreshKey }: Props) {
               type="number"
               min="1"
               max="365"
-              value={retentionDays}
-              onChange={(e) => setRetentionDays(parseInt((e.target as HTMLInputElement).value) || 30)}
+              value={retentionDraft}
+              onInput={(e) => setRetentionDraft((e.target as HTMLInputElement).value)}
+              onBlur={() => setRetentionDraft(String(retentionDays))}
               className="d4-input"
               style={{ width: '80px' }}
             />

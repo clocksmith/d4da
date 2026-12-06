@@ -8,6 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { readNetworkStats } from '../useNetworkStats';
 
 import type {
   DHTStats,
@@ -507,5 +508,37 @@ describe('Edge Cases', () => {
 
     expect(stats.transfer?.totalBytesReceived).toBe(10995116277760);
     expect(stats.storage?.totalBytes).toBe(109951162777600);
+  });
+});
+
+// =============================================================================
+// readNetworkStats
+// =============================================================================
+
+describe('readNetworkStats', () => {
+  it('waits for the asynchronous receipt totals the network actually returns', async () => {
+    const stats = await readNetworkStats({
+      getStats: () => ({ state: 'connected' as NetworkState, peerId: 'QmSelf', servedContent: 2 }),
+      getReceiptStats: async () => ({ total: 5, settled: 3, unsettled: 2, totalSizeBytes: 640 }),
+      getStorageStats: async () => ({ totalItems: 4, totalBytes: 2048 }),
+    });
+    // Before the fix this field held a Promise, so the Receipts card always read "0 / 0 settled".
+    expect(stats.receipts).toEqual({ total: 5, settled: 3, unsettled: 2, totalSizeBytes: 640 });
+    expect(stats.receipts?.total).toBe(5);
+    expect(stats.storage?.totalItems).toBe(4);
+    expect(stats.servedContent).toBe(2);
+  });
+
+  it('reads the live counters after the slow reads finish', async () => {
+    let peers = 1;
+    const pending = readNetworkStats({
+      getStats: () => ({ state: 'connected' as NetworkState, peerId: 'QmSelf', servedContent: peers }),
+      getStorageStats: async () => {
+        await new Promise(resolve => setTimeout(resolve, 5));
+        return { totalItems: 0, totalBytes: 0 };
+      },
+    });
+    peers = 9;
+    expect((await pending).servedContent).toBe(9);
   });
 });
