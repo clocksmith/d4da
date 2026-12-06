@@ -7,11 +7,30 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.describe.configure({ timeout: 90_000 });
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+// The page's console, errors and workers, printed only when a test fails: a stats database that
+// never answers leaves nothing else in the CI log to show which call stalled.
+const pageLog = new WeakMap<Page, string[]>();
 
 test.beforeEach(async ({ page }) => {
+  const log: string[] = [];
+  pageLog.set(page, log);
+  const started = Date.now();
+  const note = (line: string) => log.push(`+${((Date.now() - started) / 1000).toFixed(1)}s ${line}`);
+  page.on('console', message => note(`[${message.type()}] ${message.text()}`));
+  page.on('pageerror', error => note(`[pageerror] ${error.message}`));
+  page.on('worker', worker => note(`[worker] ${worker.url()}`));
   await page.route('**/js/d4da-analytics.js', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.routeWebSocket(/wss:\/\/tracker\./, socket => socket.close());
+});
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const log = pageLog.get(page)?.join('\n') ?? '';
+  console.log(`=== Page log: ${testInfo.title} ===\n${log}`);
+  await testInfo.attach('page-log', { body: log, contentType: 'text/plain' });
 });
 
 // The page imports the app's own storage module from the dev server. The specifier is passed in
@@ -22,12 +41,16 @@ type ReceiptModule = {
 };
 
 async function storeReceipt(page: Page, id: string, ageDays: number): Promise<void> {
+  await storeReceiptAt(page, id, Date.now() - ageDays * DAY);
+}
+
+async function storeReceiptAt(page: Page, id: string, timestamp: number): Promise<void> {
   await page.evaluate(async ({ id, timestamp, modulePath }) => {
     const { getPersistentReceiptStorage } = (await import(/* @vite-ignore */ modulePath)) as ReceiptModule;
     await getPersistentReceiptStorage().store({
       id, dataHash: `hash-${id}`, feedId: 'feed-test', from: '0xfrom', to: '0xto', sizeBytes: 100, timestamp, settled: false, signature: 'test',
     });
-  }, { id, timestamp: Date.now() - ageDays * DAY, modulePath: RECEIPT_MODULE });
+  }, { id, timestamp, modulePath: RECEIPT_MODULE });
 }
 
 async function receiptIds(page: Page): Promise<string[]> {
@@ -160,4 +183,67 @@ test('cancelling, or an entry that is not a whole number of days from 1 to 365, 
     await expect(page.getByRole('button', { name: 'Prune Old Data' })).toBeEnabled();
     expect(await receiptIds(page)).toEqual(all);
   }
+});
+
+test('the prune uses the cutoff of the moment it asked, through a refresh and however long the answer takes', async ({ page }) => {
+  const asked = Date.now();
+  await page.goto('/dash');
+  // One hour inside 7 days when asked; outside once two more hours pass.
+  await storeReceiptAt(page, 'edge', asked - 7 * DAY + HOUR);
+  await storeReceiptAt(page, 'age-10', asked - 10 * DAY);
+  await storeReceiptAt(page, 'age-01', asked - DAY);
+  await page.getByRole('button', { name: 'Storage', exact: true }).click();
+  const total = page.locator('.d4-card', { hasText: 'Transfer Receipts' }).locator('.d4-info-row', { hasText: 'Total' }).locator('.d4-info-row__value');
+  await expect(total).toHaveText('3');
+  const field = page.locator('[data-retention-days]');
+  await field.fill('7');
+  await page.getByRole('button', { name: 'Prune Old Data' }).click();
+
+  const dialog = page.locator('dialog[data-confirm="prune"]');
+  await expect(dialog.locator('[data-confirm-message]')).toHaveText('Delete all data older than 7 days? This cannot be undone.');
+  await expect(dialog.locator('[data-confirm-cancel]')).toHaveText('Cancel');
+  await storeReceiptAt(page, 'age-00', Date.now());
+  await expect(total).toHaveText('4', { timeout: 15_000 });
+  // Answer two hours later: a cutoff taken now would also delete the edge receipt.
+  await page.clock.setFixedTime(Date.now() + 2 * HOUR);
+  await dialog.locator('[data-confirm-accept]').click();
+
+  await expect(page.locator('[data-storage-message]')).toHaveText('Pruned 1 records older than 7 days', { timeout: 40_000 });
+  expect(await receiptIds(page)).toEqual(['age-00', 'age-01', 'edge']);
+  await expect(field).toHaveValue('7');
+});
+
+test('a stats database that stops answering after the receipts are deleted is reported as unconfirmed', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { field, total } = await openStorage(page);
+  // The prune the tab sends to the stats database never settles; every other stats call works.
+  await page.evaluate(async (modulePath) => {
+    const { getDatabaseService } = (await import(/* @vite-ignore */ modulePath)) as StatsModule;
+    const service = getDatabaseService() as unknown as { pruneNetworkStats(olderThan: number): Promise<number> };
+    const marker = window as unknown as { statsPruneCutoff?: number };
+    service.pruneNetworkStats = (olderThan) => {
+      marker.statsPruneCutoff = olderThan;
+      return new Promise<number>(() => {});
+    };
+  }, STATS_MODULE);
+  await field.fill('7');
+  const prune = page.locator('button[data-action="prune"]');
+  const before = Date.now();
+  await prune.click();
+  const after = Date.now();
+  await page.locator('dialog[data-confirm="prune"] [data-confirm-accept]').click();
+
+  // The receipts go first, with the stats request still open.
+  await expect.poll(() => receiptIds(page), { timeout: 15_000 }).toEqual(['age-03']);
+  await expect(prune).toBeDisabled();
+  const cutoff = await page.evaluate(() => (window as unknown as { statsPruneCutoff?: number }).statsPruneCutoff);
+  // The stats request used the cutoff of the moment the question was asked.
+  expect(cutoff).toBeGreaterThanOrEqual(before - 7 * DAY);
+  expect(cutoff).toBeLessThanOrEqual(after - 7 * DAY);
+
+  // The tab's own 30 s deadline, not a test timeout, ends the wait.
+  await expect(page.locator('[data-storage-message]')).toHaveText("Receipts deleted; stats cleanup couldn't be confirmed.", { timeout: 45_000 });
+  await expect(prune).toBeEnabled();
+  await expect(total).toHaveText('1', { timeout: 15_000 });
+  await expect(field).toHaveValue('7');
 });

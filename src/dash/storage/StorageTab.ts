@@ -64,6 +64,8 @@ const MESSAGE_MS = 5000;
  * shorter one reported a prune without the stats rows it was still deleting.
  */
 const STATS_DEADLINE_MS = 30_000;
+/** Receipts are gone, but the stats database failed or did not answer within the deadline. */
+export const STATS_UNCONFIRMED = "Receipts deleted; stats cleanup couldn't be confirmed.";
 
 /** Rejects if `work` has not settled within `ms`. The work itself is not cancelled. */
 function withDeadline<T>(scope: Scope, work: Promise<T>, ms: number): Promise<T> {
@@ -257,22 +259,27 @@ function buildStorageTab(scope: Scope, services: StorageServices): { element: HT
     run('prune', 'Prune failed', async () => {
       // Read once. The same number is shown in the question and used for the cutoff, whatever the
       // field or a refresh does while the question is open. An unusable entry is never replaced
-      // by a default: the browser points at the field and nothing is deleted.
+      // by a default: the browser points at the field and nothing is deleted. The cutoff is fixed
+      // when the question is asked, so time spent answering it does not widen the deletion.
       const days = readRetentionDays(retention.value);
       if (days === null || !retention.checkValidity()) {
         retention.reportValidity();
         return;
       }
-      if (!(await ask('prune', `Delete all data older than ${days} days? This cannot be undone.`, 'Prune Old Data'))) return;
       const cutoff = retentionCutoff(services.now(), days);
+      if (!(await ask('prune', `Delete all data older than ${days} days? This cannot be undone.`, 'Prune Old Data'))) return;
       let pruned = await services.receipts.deleteOlderThan(cutoff);
+      let statsConfirmed = true;
       try {
         pruned += await withDeadline(scope, services.stats().pruneNetworkStats(cutoff), STATS_DEADLINE_MS);
-      } catch {
-        // The stats database is not initialised or did not answer; the receipts result still stands.
+      } catch (error) {
+        // The receipts are already gone; say so rather than report a prune that may be incomplete.
+        console.warn('Stats prune not confirmed:', error);
+        statsConfirmed = false;
       }
       if (scope.disposed) return;
-      say(true, `Pruned ${pruned} records older than ${days} days`);
+      if (statsConfirmed) say(true, `Pruned ${pruned} records older than ${days} days`);
+      else say(false, STATS_UNCONFIRMED);
       await load();
     });
 
@@ -290,13 +297,16 @@ function buildStorageTab(scope: Scope, services: StorageServices): { element: HT
       if (!(await ask('clear-all', 'Delete ALL historical stats? This cannot be undone.', 'Delete All Stats'))) return;
       if (!(await ask('clear-all-again', 'Are you absolutely sure? All stats data will be permanently deleted.', 'Delete All Stats'))) return;
       await services.receipts.clear();
+      let statsConfirmed = true;
       try {
         await withDeadline(scope, services.stats().pruneNetworkStats(services.now()), STATS_DEADLINE_MS);
-      } catch {
-        // The stats database is not initialised or did not answer; the receipts result still stands.
+      } catch (error) {
+        console.warn('Stats clear not confirmed:', error);
+        statsConfirmed = false;
       }
       if (scope.disposed) return;
-      say(true, 'All stats data cleared');
+      if (statsConfirmed) say(true, 'All stats data cleared');
+      else say(false, STATS_UNCONFIRMED);
       await load();
     });
 
