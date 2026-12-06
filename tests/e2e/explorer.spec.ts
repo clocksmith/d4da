@@ -14,10 +14,11 @@ test('search, API key focus, and local CSV recovery work on a narrow Explorer', 
   const presets = page.getByRole('group', { name: 'Quick comparisons' }).getByRole('button');
   await expect(presets).toHaveCount(6);
   await expect(presets.last()).toBeInViewport();
-  // No horizontal overflow. Compare with the page's own width: a Linux page scrollbar takes 10 px
-  // of the 390, a macOS overlay scrollbar none.
+  // No horizontal scrolling: the content is no wider than the visible width. With
+  // scrollbar-gutter: stable, Linux Chromium lays the page out 10 px narrower (scrollWidth 380)
+  // while the root still reports clientWidth 390; a macOS overlay scrollbar reserves nothing.
   const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
-  expect(width.scroll).toBe(width.client);
+  expect(width.scroll).toBeLessThanOrEqual(width.client);
 
   const search = page.getByRole('textbox', { name: 'Search or add a time series' });
   await search.fill('oil');
