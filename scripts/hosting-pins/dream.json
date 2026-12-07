@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "dream",
-      "revision": "46252fef8f414f7c8b09a44402eaf49ad9889c3d"
+      "revision": "98918c4d9d9efb33544e22ded8117cca46671485"
     },
     {
       "repo": "plasma",
-      "revision": "12d30f3795588228639860e5ce92812897b91b89"
+      "revision": "a24aa88347df07039a9c0eadbeadc4dbbbc28847"
     }
   ],
   "recipe": [
