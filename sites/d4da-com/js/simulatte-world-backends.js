@@ -5,9 +5,14 @@ const { Fn, If, Discard, attribute, varying, uniform, texture, float, vec2, vec3
 
 // The only scene/rendering contract. Vertices are Float32 values:
 // [clipX, clipY, depth01, height, slope, fade, fieldX, fieldZ, nx, ny, nz].
+// A frame may add mesh.projection (camera terms); GPU renderers then project
+// fieldX/height/fieldZ themselves and the clip positions may be stale.
 // Sprite centers/radii use device pixels; all depths are in [0, 1].
 // The existing camera projects the scene once; Three maps depth to each API.
 const MESH_VERTEX_STRIDE = 11;
+// Packed sort keys: 18 bits of depth above a 14-bit triangle index fit a Uint32.
+const TRIANGLE_INDEX_LIMIT = 16384;
+const DEPTH_KEY_MAX = 262143;
 const PALETTE_SIZE = 64;
 const TILE_PALETTE_SIZE = 8;
 const TILE_PALETTE_OFFSET = PALETTE_SIZE - TILE_PALETTE_SIZE;
@@ -33,6 +38,29 @@ function configureMaterial(material, position, fragment, depthWrite) {
   return material;
 }
 
+// The vertex shader applies the runtime's camera (projectScreenTerms) to each
+// field position and height, so camera motion needs no vertex upload. The CPU
+// still writes clip positions for the Canvas2D fallback and for glass sorting.
+function projectTerrain(u, depthBias) {
+  const field = attribute('fieldPosition', 'vec2');
+  const x = field.x.sub(u.projTarget.x), z = field.y.sub(u.projTarget.z);
+  const h = attribute('terrainHeight', 'float').sub(u.projTarget.y);
+  const side = x.mul(u.projAngle.x).sub(z.mul(u.projAngle.y));
+  const ground = x.mul(u.projAngle.y).add(z.mul(u.projAngle.x));
+  const viewDepth = max(u.projDepth.x, u.projDepth.z.add(ground.mul(u.projElevation.x)).sub(h.mul(u.projElevation.y)));
+  const scale = u.projUnit.mul(48).div(viewDepth);
+  const sx = side.mul(scale), sy = h.mul(u.projElevation.x).add(ground.mul(u.projElevation.y)).mul(scale).negate();
+  const screenX = u.projScreen.x.mul(0.5).add(u.projScreen.z).add(sx.mul(u.projRoll.x).sub(sy.mul(u.projRoll.y)));
+  const screenY = u.projScreen.y.mul(u.projScreen.w).add(sx.mul(u.projRoll.y).add(sy.mul(u.projRoll.x)));
+  const near = u.projDepth.x, far = u.projDepth.y;
+  const depth = clamp(far.div(far.sub(near)).sub(far.mul(near).div(far.sub(near).mul(viewDepth))), 0, 0.995);
+  const projected = vec3(screenX.div(u.projScreen.x).mul(2).sub(1), float(1).sub(screenY.div(u.projScreen.y).mul(2)),
+    depth.sub(depthBias).negate());
+  // Frames without camera terms keep the original contract: supplied clip positions.
+  const position = attribute('position', 'vec3');
+  return mix(vec3(position.xy, position.z.sub(depthBias).negate()), projected, u.projEnabled);
+}
+
 // Cast the sphere's shadow onto each actual surface point, not a screen-space decal.
 function marbleShadow(u, surfacePoint) {
   const light = normalize(vec3(-0.45, 0.82, -0.35));
@@ -51,7 +79,6 @@ function createTerrainMaterial(u, palette) {
   const fadeValue = varying(attribute('terrainFade', 'float'));
   const field = varying(attribute('fieldPosition', 'vec2'));
   const surfaceNormal = varying(attribute('terrainNormal', 'vec3'));
-  const position = attribute('position', 'vec3');
   const fragment = Fn(() => {
     const fade = clamp(fadeValue, 0, 1);
     // Basin depth comes from the height field and normals, not circular cutouts.
@@ -131,11 +158,10 @@ function createTerrainMaterial(u, palette) {
     const alpha = u.tileAlpha.mul(fade);
     return vec4(color, alpha);
   })();
-  return configureMaterial(new THREE.MeshBasicNodeMaterial(), vec3(position.xy, position.z.negate()), fragment, false);
+  return configureMaterial(new THREE.MeshBasicNodeMaterial(), projectTerrain(u, 0), fragment, false);
 }
 
 function createLineMaterial(u) {
-  const position = attribute('position', 'vec3');
   const fade = varying(attribute('terrainFade', 'float'));
   const field = varying(attribute('fieldPosition', 'vec2'));
   const height = varying(attribute('terrainHeight', 'float'));
@@ -149,7 +175,7 @@ function createLineMaterial(u) {
       u.lineAlpha.mul(clamp(fade, 0, 1)));
   })();
   return configureMaterial(new THREE.LineBasicNodeMaterial(),
-    vec3(position.xy, position.z.sub(0.000004).negate()), fragment, false);
+    projectTerrain(u, 0.000004), fragment, false);
 }
 
 function createSpriteMaterial(viewport) {
@@ -229,6 +255,8 @@ class ThreeSceneRenderer {
     this.onLoss = null;
     this.disposed = false;
     this.resources = new Set();
+    this.gpuProjection = true;
+    this.vertexRevision = -1;
     this.renderer = new THREE.WebGPURenderer({
       canvas, alpha: false, antialias: true, samples: 4,
       forceWebGL: preference === 'webgl',
@@ -270,6 +298,10 @@ class ThreeSceneRenderer {
       lineTint: uniform(new THREE.Vector3()), glowCenter: uniform(new THREE.Vector2()),
       marbleCenter: uniform(new THREE.Vector3()), marbleRadius: uniform(0.48),
       marbleShadowOpacity: uniform(0),
+      projAngle: uniform(new THREE.Vector2(1, 0)), projElevation: uniform(new THREE.Vector2(1, 0)),
+      projDepth: uniform(new THREE.Vector3(1, 160, 48)), projUnit: uniform(1),
+      projTarget: uniform(new THREE.Vector3()), projRoll: uniform(new THREE.Vector2(1, 0)),
+      projScreen: uniform(new THREE.Vector4(1, 1, 0, 0.5)), projEnabled: uniform(0),
     };
     this.paletteBytes = new Uint8Array(PALETTE_SIZE * 4);
     this.palette = this.own(new THREE.DataTexture(this.paletteBytes, PALETTE_SIZE, 1, THREE.RGBAFormat, THREE.UnsignedByteType));
@@ -328,7 +360,7 @@ class ThreeSceneRenderer {
     return {
       capability: this.capability, implementation: 'three-tsl', revision: THREE.REVISION,
       backend: this.capability === 'webgl' ? 'webgl2' : this.capability,
-      compactTerrainVertices: false, packedTerrainScalars: false, gpuProjection: false,
+      compactTerrainVertices: false, packedTerrainScalars: false, gpuProjection: true,
       gpuDrivenDrawLists: false, indirectDraw: false, lastGpuPassMs: null,
       deviceLost: Boolean(this.lossInfo), deviceLossMessage: this.lossInfo?.message || null,
     };
@@ -354,28 +386,73 @@ class ThreeSceneRenderer {
     target.cameraOut.value.fromArray(sprite.cameraOut);
   }
 
+  sortTerrainBackToFront(vertexData) {
+    const source = this.geometry.triangleIndices, sorted = this.terrainIndex.array;
+    const count = this.triangleDepths.length, keys = this.triangleOrder;
+    if (count < TRIANGLE_INDEX_LIMIT) {
+      // Pack quantized depth above the triangle index so a native numeric sort,
+      // without a JavaScript comparator, yields the depth order.
+      for (let i = 0; i < count; i += 1) {
+        const offset = i * 3;
+        const depth = (vertexData[source[offset] * MESH_VERTEX_STRIDE + 2] +
+          vertexData[source[offset + 1] * MESH_VERTEX_STRIDE + 2] +
+          vertexData[source[offset + 2] * MESH_VERTEX_STRIDE + 2]) / 3;
+        keys[i] = Math.min(DEPTH_KEY_MAX, Math.max(0, Math.round(depth * DEPTH_KEY_MAX))) * TRIANGLE_INDEX_LIMIT + i;
+      }
+      keys.sort();
+      for (let i = 0; i < count; i += 1) {
+        const from = (keys[count - 1 - i] % TRIANGLE_INDEX_LIMIT) * 3, to = i * 3;
+        sorted[to] = source[from]; sorted[to + 1] = source[from + 1]; sorted[to + 2] = source[from + 2];
+      }
+    } else {
+      for (let i = 0; i < count; i += 1) {
+        const offset = i * 3;
+        keys[i] = i;
+        this.triangleDepths[i] = (vertexData[source[offset] * MESH_VERTEX_STRIDE + 2] +
+          vertexData[source[offset + 1] * MESH_VERTEX_STRIDE + 2] +
+          vertexData[source[offset + 2] * MESH_VERTEX_STRIDE + 2]) / 3;
+      }
+      keys.sort((a, b) => this.triangleDepths[b] - this.triangleDepths[a]);
+      for (let i = 0; i < count; i += 1) {
+        const from = keys[i] * 3, to = i * 3;
+        sorted[to] = source[from]; sorted[to + 1] = source[from + 1]; sorted[to + 2] = source[from + 2];
+      }
+    }
+    this.terrainIndex.needsUpdate = true;
+  }
+
   draw(frame) {
     if (this.disposed || this.lossInfo) return;
     const mesh = frame.mesh;
     // Solid hides rear surfaces and lines. Glass keeps back-to-front blending.
     this.terrainMaterial.depthWrite = mesh.tileAlpha >= 1;
-    this.vertices.array.set(mesh.vertexData);
-    this.vertices.needsUpdate = true;
-    // A single terrain mesh needs face ordering as well as object ordering.
-    // Blend back to front without opaque depth writes hiding farther surfaces.
-    const source = this.geometry.triangleIndices, sorted = this.terrainIndex.array;
-    for (let i = 0; i < this.triangleDepths.length; i += 1) {
-      const offset = i * 3;
-      this.triangleDepths[i] = (mesh.vertexData[source[offset] * MESH_VERTEX_STRIDE + 2] +
-        mesh.vertexData[source[offset + 1] * MESH_VERTEX_STRIDE + 2] +
-        mesh.vertexData[source[offset + 2] * MESH_VERTEX_STRIDE + 2]) / 3;
+    // Heights, normals and fades change only when the runtime recomputes them.
+    if (mesh.vertexRevision === undefined || mesh.vertexRevision !== this.vertexRevision) {
+      this.vertices.array.set(mesh.vertexData);
+      this.vertices.needsUpdate = true;
+      this.vertexRevision = mesh.vertexRevision;
     }
-    this.triangleOrder.sort((a, b) => this.triangleDepths[b] - this.triangleDepths[a]);
-    for (let i = 0; i < this.triangleOrder.length; i += 1) {
-      const from = this.triangleOrder[i] * 3, to = i * 3;
-      sorted[to] = source[from]; sorted[to + 1] = source[from + 1]; sorted[to + 2] = source[from + 2];
+    const projection = mesh.projection, u = this.uniforms;
+    u.projEnabled.value = projection ? 1 : 0;
+    if (projection) {
+    u.projAngle.value.set(projection.cos, projection.sin);
+    u.projElevation.value.set(projection.ce, projection.se);
+    u.projDepth.value.set(projection.near, projection.far, projection.distance);
+    u.projUnit.value = projection.unit;
+    u.projTarget.value.set(projection.target.x, projection.target.h, projection.target.z);
+    u.projRoll.value.set(Math.cos(projection.roll), Math.sin(projection.roll));
+    u.projScreen.value.set(projection.width, projection.height, projection.xOffset, projection.yOffset);
     }
-    this.terrainIndex.needsUpdate = true;
+    // Solid writes depth, so face order does not matter. Glass blends back to
+    // front without depth writes, so it needs faces sorted by projected depth.
+    if (mesh.tileAlpha < 1) {
+      this.sortTerrainBackToFront(mesh.vertexData);
+      this.terrainIndexSorted = true;
+    } else if (this.terrainIndexSorted) {
+      this.terrainIndex.array.set(this.geometry.triangleIndices);
+      this.terrainIndex.needsUpdate = true;
+      this.terrainIndexSorted = false;
+    }
     for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength', 'roadBlend', 'tileColorBlend', 'gridOrigin', 'gridStep', 'crystalBlend']) {
       this.uniforms[key].value = mesh[key];
     }

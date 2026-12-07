@@ -67,9 +67,9 @@
       path: '/',
       title: 'D4DA',
       titleLong: 'D4DA',
-      eyebrow: 'Research, Systems, and Infrastructure',
+      eyebrow: 'Hailey and Anthony Robledo',
       deck:
-        'We build browser-native AI systems across research, deployed systems, and runtime infrastructure.',
+        'Hailey and Anthony Robledo build browser-native AI products and the infrastructure under them.',
       status: 'World',
       colorwayLabel: 'Unified field',
       nodes: Object.freeze([]),
@@ -115,45 +115,8 @@
         'Writing, proofs, and comparative notes behind the systems.',
       status: 'Research',
       colorwayLabel: 'Editorial slate',
-      defaultNodeId: 'research-blog',
-      nodes: Object.freeze([
-        node('research-blog', 'Writing', {
-          tooltip: 'Essays on AI, graphics, software, and independent research.',
-          deck: 'Canonical archive of essays and public research.',
-          destinations: Object.freeze([
-            destination('Archive', 'Blog', 'https://256.one/blog/', {
-              note: 'Canonical archive of essays and public research.',
-            }),
-          ]),
-        }),
-        node('research-gpu-bounds', 'GPU proofs', {
-          tooltip: 'Removing GPU bounds checks using verified mathematical proofs.',
-          deck: 'Lean proofs made operational inside a Zig WebGPU implementation.',
-          destinations: Object.freeze([
-            destination('Essay', 'Zero-cost GPU bounds elision with Lean 4 and Zig', 'https://256.one/zero-cost-gpu-bounds-elision.html', {
-              note: 'Lean proofs operationalized in a Zig WebGPU implementation.',
-            }),
-          ]),
-        }),
-        node('research-csl', 'Model study', {
-          tooltip: 'Comparing selected model logits across different execution environments.',
-          deck: 'Comparative selected-logit splice receipts for browser and hardware model evidence.',
-          destinations: Object.freeze([
-            destination('Receipt', 'CSL', '/c/', {
-              note: 'Selected-logit splice receipt with browser and hardware evidence.',
-            }),
-          ]),
-        }),
-        node('research-m3t4', 'm3t4.ai', {
-          tooltip: 'Play Meta Muzil, Meta Fighter, and Mandate 2038.',
-          deck: 'Three games about attention, agents, and decisions.',
-          destinations: Object.freeze([
-            destination('Instance', 'm3t4.ai', 'https://m3t4.ai', {
-              note: 'Meta Muzil, Meta Fighter, and Mandate 2038.',
-            }),
-          ]),
-        }),
-      ]),
+      // Writing and research now live on 256.one; the route remains for old URLs.
+      nodes: Object.freeze([]),
       theme: Object.freeze({
         background: '#0a0d14',
         panelAccent: '#dbe7ff',
@@ -191,22 +154,13 @@
       path: '/systems/',
       title: 'Systems',
       titleLong: 'Systems',
-      eyebrow: 'Games, Products, and Memory',
+      eyebrow: 'Products',
       deck:
-        'User-facing products for model behavior, legal workflows, simulations, and durable data memory.',
+        'User-facing products for legal workflows, simulations, and durable data memory.',
       status: 'Systems',
       colorwayLabel: 'Monochrome field',
-      defaultNodeId: 'systems-gamma',
+      defaultNodeId: 'systems-valera',
       nodes: Object.freeze([
-        node('systems-gamma', 'Gamma', {
-          tooltip: 'A browser game for comparing language model behavior.',
-          deck: 'Browser-based model-behavior game and comparison engine.',
-          destinations: Object.freeze([
-            destination('Game', 'Gamma', 'https://gamma-web-game.web.app/', {
-              note: 'Browser model-behavior game and comparison surface.',
-            }),
-          ]),
-        }),
         node('systems-valera', 'Valera', {
           tooltip: 'Private legal document review with evidence and redactions.',
           deck: 'Local-first legal AI workflow product for matter review, classification, and human-approved artifacts.',
@@ -300,15 +254,6 @@
             }),
             destination('Demo', 'GPU artwork', 'https://canvascontext.com/', {
               note: 'Interactive artwork rendered by the active browser backend; separate from workspace and runtime qualification.',
-            }),
-          ]),
-        }),
-        node('infra-samer', 'SAME-R', {
-          tooltip: 'Gamma’s method for evaluating recursive improvement.',
-          deck: 'Matched evaluation and replication for proposed model improvements.',
-          destinations: Object.freeze([
-            destination('Paper', 'SAME-R', 'https://github.com/clocksmith/gamma/blob/main/projects/samer/README.md', {
-              note: 'Read Gamma’s recursive evaluation method on GitHub.',
             }),
           ]),
         }),
@@ -425,11 +370,11 @@
     ['agents', 'Develop 4 Decentralized Agents',
       ['infra-reploid', 'infra-doppler']],
     ['analysis', 'Data 4 Deeper Analysis',
-      ['systems-data', 'systems-gamma', 'research-csl', 'infra-samer']],
+      ['systems-data']],
     ['dependable', 'Design 4 Dependable AI',
-      ['systems-valera', 'infra-samer', 'research-gpu-bounds', 'research-csl']],
+      ['systems-valera']],
     ['decisions', 'Design 4 Decisions and Action',
-      ['systems-simulatte', 'systems-data', 'systems-valera', 'research-m3t4']],
+      ['systems-simulatte', 'systems-data', 'systems-valera']],
   ].map(([id, phrase, nodeIds]) => [id, Object.freeze({
     id, phrase, nodeIds: Object.freeze(nodeIds),
   })])));
@@ -521,7 +466,7 @@
 
   global.D4DARouteConfig = {
     routeOrder: ROUTE_ORDER,
-    treeRouteOrder: Object.freeze(['systems', 'infra', 'research']),
+    treeRouteOrder: Object.freeze(['systems', 'infra']),
     routes: ROUTES,
     worldNodeOrder: WORLD_NODE_ORDER,
     worldNodes: WORLD_NODES,

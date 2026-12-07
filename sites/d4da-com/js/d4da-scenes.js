@@ -118,8 +118,8 @@ export function createSceneController(seed, themeIds) {
   const summaries = {
     depth: 'Build engines that different models, applications, and hardware can use.',
     agents: 'Run AI models using storage and computing power shared across participating computers.',
-    analysis: 'Compress text, forecast events, and pinpoint where AI models produce different answers.',
-    dependable: 'Trace answers to documents, repeat model runs, and check GPU calculations for errors.',
+    analysis: 'Compare data across time and forecast what could happen next.',
+    dependable: 'Review private documents with evidence and redactions a person approves.',
     decisions: 'Simulate cities, supply chains, and other systems to see what changes when you intervene.',
   };
   function workers() {

@@ -285,6 +285,12 @@ const atmosphereRuntime = {
 };
 
 const renderSettings = { tileAlpha: 1.0 };
+// Named surfaces: Solid 100%, Translucent 35%, Ghost 8% (see updateMeshFrame).
+const surfaceModes = Object.freeze({ solid: 1, translucent: 0.7, ghost: 0.3 });
+const surfaceModeStorageKey = 'd4da.surfaceMode';
+const surfaceFadeMs = 600;
+const surfaceFade = { from: 1, to: 1, elapsedMs: surfaceFadeMs };
+const surfaceModeButtons = Array.from(document.querySelectorAll('[data-surface-mode]'));
 
 const meshRender = {
   count: 0,
@@ -966,6 +972,40 @@ function clearNavigationDropState() {
 function setTileAlphaMode(next) {
   const parsed = Number(next);
   renderSettings.tileAlpha = Number.isFinite(parsed) ? clamp(parsed, 0, 1) : 1;
+  surfaceFade.from = surfaceFade.to = renderSettings.tileAlpha;
+  surfaceFade.elapsedMs = surfaceFadeMs;
+  syncSurfaceModeButtons();
+}
+
+function syncSurfaceModeButtons() {
+  surfaceModeButtons.forEach(button => button.setAttribute('aria-pressed',
+    String(surfaceModes[button.dataset.surfaceMode] === surfaceFade.to)));
+}
+
+function loadSurfaceMode() {
+  try {
+    const stored = window.localStorage.getItem(surfaceModeStorageKey);
+    if (Object.hasOwn(surfaceModes, stored)) return stored;
+  } catch {}
+  return 'solid';
+}
+
+// Fade between the named surfaces; reduced motion switches immediately.
+function setSurfaceMode(mode) {
+  if (!Object.hasOwn(surfaceModes, mode)) return;
+  try { window.localStorage.setItem(surfaceModeStorageKey, mode); } catch {}
+  if (reducedMotion.matches) { setTileAlphaMode(surfaceModes[mode]); sceneInputDirty = true; return; }
+  surfaceFade.from = renderSettings.tileAlpha;
+  surfaceFade.to = surfaceModes[mode];
+  surfaceFade.elapsedMs = 0;
+  syncSurfaceModeButtons();
+  sceneInputDirty = true;
+}
+
+function updateSurfaceFade(dt) {
+  if (surfaceFade.elapsedMs >= surfaceFadeMs) return;
+  surfaceFade.elapsedMs = Math.min(surfaceFadeMs, surfaceFade.elapsedMs + dt * 1000);
+  renderSettings.tileAlpha = lerp(surfaceFade.from, surfaceFade.to, easeInOutCubic(surfaceFade.elapsedMs / surfaceFadeMs));
 }
 
 function reset() {
@@ -1286,16 +1326,24 @@ function updateSurfaceMotion(dt) {
   }
 }
 
-function sampleSurfaceMotion(x, z, atmosphere) {
-  const motion = atmosphere?.motion;
-  if (!motion || reducedMotion.matches ||
-      !(motion.swell || motion.snake || motion.ripple || motion.quake)) return 0;
-  // Hole mouths stay stable; the surface beneath the marble moves normally.
+const anchorPointList = Object.values(anchorPoints);
+
+// Hole mouths stay stable; the surface beneath the marble moves normally.
+// Anchors are fixed, so mesh vertices cache this envelope once.
+function surfaceMotionEnvelope(x, z) {
   let envelope = 1;
-  for (const anchor of Object.values(anchorPoints)) {
+  for (const anchor of anchorPointList) {
     envelope *= smoothTerrainBlend(clamp01(
       (Math.hypot(x - anchor.x, z - anchor.z) - 0.8) / 1.6));
   }
+  return envelope;
+}
+
+function sampleSurfaceMotion(x, z, atmosphere, cachedEnvelope) {
+  const motion = atmosphere?.motion;
+  if (!motion || reducedMotion.matches ||
+      !(motion.swell || motion.snake || motion.ripple || motion.quake)) return 0;
+  const envelope = cachedEnvelope ?? surfaceMotionEnvelope(x, z);
   if (envelope === 0) return 0;
   const t = surfaceMotion.time;
   let displacement = 0;
@@ -1474,7 +1522,7 @@ function staticEnergyField(
 
 function energyField(x,z,options = {}) {
   const atmosphere=options.atmosphere || getAtmosphereVisual() || getRouteVisual().mesh;
-  const h=(Number.isFinite(options.cachedStaticHeight) ? options.cachedStaticHeight : staticEnergyField(x,z,options)) + sampleSurfaceMotion(x,z,atmosphere);
+  const h=(Number.isFinite(options.cachedStaticHeight) ? options.cachedStaticHeight : staticEnergyField(x,z,options)) + sampleSurfaceMotion(x,z,atmosphere,options.motionEnvelope);
   const ripple=sampleClickRipples(x,z);
   return options.sceneAware === false ? h+ripple : sceneTerrainHeight(x,z,h+ripple,ripple);
 }
@@ -2318,6 +2366,7 @@ function initMeshFrameData() {
   meshRender.baseHeights = new Float32Array(meshRender.count * meshRender.count);
   meshRender.centralMultipliers = new Float32Array(meshRender.count * meshRender.count);
   meshRender.horizonFades = new Float32Array(meshRender.count * meshRender.count);
+  meshRender.motionEnvelopes = new Float32Array(meshRender.count * meshRender.count);
   meshRender.paletteColors = new Float32Array(paletteSize * 4);
   meshRender.glowCenter = new Float32Array(2);
 
@@ -2335,6 +2384,7 @@ function initMeshFrameData() {
       meshRender.centralMultipliers[vertexIndex] = centralMultiplier;
       meshRender.baseHeights[vertexIndex] = fieldBaseHeightStatic(x, z, centralMultiplier);
       meshRender.horizonFades[vertexIndex] = clamp01(horizonFade(x, z));
+      meshRender.motionEnvelopes[vertexIndex] = surfaceMotionEnvelope(x, z);
     }
   }
 
@@ -2424,7 +2474,8 @@ function updateMeshFrame(nowMs) {
     }
     for (let i = 0; i < count * count; i += 1) {
       const h = energyField(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], {
-        modeAware: true, includePeaks, cachedStaticHeight: meshRender.staticHeights[i], atmosphere });
+        modeAware: true, includePeaks, cachedStaticHeight: meshRender.staticHeights[i],
+        motionEnvelope: meshRender.motionEnvelopes[i], atmosphere });
       meshRender.heights[i] = h;
       const offset = i * meshVertexStride;
       meshRender.vertices[offset + 3] = h;
@@ -2448,18 +2499,9 @@ function updateMeshFrame(nowMs) {
       }
     }
     meshRender.heightKey = heightKey;
+    meshRender.revision = (meshRender.revision || 0) + 1;
   }
   const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
-  for (let i = 0; i < count * count; i += 1) {
-    const terms = projectScreenTerms(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], meshRender.heights[i],
-      state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale, p);
-    const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
-    const sy = heightCss * worldProjection.yOffset + terms.y;
-    const offset = i * meshVertexStride;
-    meshRender.vertices[offset] = sx / widthCss * 2 - 1;
-    meshRender.vertices[offset + 1] = 1 - sy / heightCss * 2;
-    meshRender.vertices[offset + 2] = clampSceneDepth(terms.depth);
-  }
   const theme = routeVisual.theme;
   const paletteStrength = atmosphere?.paletteStrength || 0;
   // Keep persisted control values while giving the named modes distinct surfaces:
@@ -2469,11 +2511,29 @@ function updateMeshFrame(nowMs) {
     : modeAlpha >= 0.3 ? lerp(0.08, 0.35, (modeAlpha - 0.3) / 0.4)
     : modeAlpha * 0.08 / 0.3;
   const transparency = clamp01((1 - modeAlpha) / 0.7);
+  // GPU renderers project in the vertex shader. Project here only for the
+  // Canvas2D fallback, or for glass, whose faces are sorted by depth.
+  if (!sceneRenderer?.gpuProjection || clamp01(surfaceAlpha) < 1) {
+    for (let i = 0; i < count * count; i += 1) {
+      const terms = projectScreenTerms(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], meshRender.heights[i],
+        state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale, p);
+      const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
+      const sy = heightCss * worldProjection.yOffset + terms.y;
+      const offset = i * meshVertexStride;
+      meshRender.vertices[offset] = sx / widthCss * 2 - 1;
+      meshRender.vertices[offset + 1] = 1 - sy / heightCss * 2;
+      meshRender.vertices[offset + 2] = clampSceneDepth(terms.depth);
+    }
+    meshRender.revision = (meshRender.revision || 0) + 1;
+  }
   const lineTint = theme.line.map(value => value * lerp(0.18, 0.025, transparency));
   const focus = state.selectedAnchor ? anchorPoints[state.selectedAnchor] : state.hoverAnchor ? anchorPoints[state.hoverAnchor] : null;
   meshRender.glowCenter[0] = focus?.x || 0; meshRender.glowCenter[1] = focus?.z || 0;
   return { clearColor: theme.baseDark.map(value => value * 0.3), mesh: {
-    vertexData: meshRender.vertices, heightMin: -9, heightMax: 2,
+    vertexData: meshRender.vertices, vertexRevision: meshRender.revision, heightMin: -9, heightMax: 2,
+    projection: { cos: p.cos, sin: p.sin, ce: p.ce, se: p.se, unit: p.unit, distance: p.distance,
+      near: p.near, far: p.far, target: p.target, roll: p.roll,
+      width: widthCss, height: heightCss, xOffset: worldProjection.xOffset, yOffset: worldProjection.yOffset },
     tint: atmosphere ? atmosphere.tint : theme.accent, lineTint,
     tintStrength: atmosphere ? atmosphere.tintStrength : routeVisual.mesh.tintStrength,
     paletteStrength, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
@@ -3002,6 +3062,12 @@ function drawProjectLandmarks(nowMs) {
       const world = base ? { x: base.x * 0.6, z: base.z * 0.6 } : null;
       return { element, base, box, center, from: {...center}, home: {...center}, world, worldFrom: world && {...world}, worldTarget: world && {...world} };
     });
+    // Each label may drift toward its terrain anchor within half the gap to its
+    // nearest neighbor, whatever arrangement the stylesheet gives the labels.
+    for (const entry of projectLandmarks.entries) {
+      entry.room = Math.min(...projectLandmarks.entries.filter(other => other !== entry)
+        .map(other => Math.hypot(other.home.x - entry.home.x, other.home.y - entry.home.y)), width() * 0.3);
+    }
   }
   if (projectLandmarks.revision !== controller?.revision) {
     projectLandmarks.revision = controller?.revision;
@@ -3019,15 +3085,14 @@ function drawProjectLandmarks(nowMs) {
   // Capturing current centers/world points above makes interrupted transitions continuous.
   const raw = clamp01((nowMs-atmosphereRuntime.transitionStartMs)/atmosphereRuntime.transitionMs);
   const blend = reducedMotion.matches ? 1 : easeInOutCubic(raw);
-  const columns = width() <= 800 ? 3 : 4, rows = width() <= 800 ? 4 : 3;
   ctx.save();
   ctx.strokeStyle = ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg');
   for (const entry of projectLandmarks.entries) {
     if (!entry.worldFrom || !entry.worldTarget) continue;
     entry.world = { x: lerp(entry.worldFrom.x,entry.worldTarget.x,blend), z: lerp(entry.worldFrom.z,entry.worldTarget.z,blend) };
     const anchor = toScreen(entry.world.x,entry.world.z,fieldHeightStatic(entry.world.x,entry.world.z));
-    const travelX = Math.max(0,Math.min(48,(width()/columns-entry.box.width-18)/2));
-    const travelY = Math.max(0,Math.min(30,(height()*0.5/rows-entry.box.height-18)/2));
+    const travelX = Math.max(0,Math.min(48,(entry.room-entry.box.width-18)/2));
+    const travelY = Math.max(0,Math.min(30,(entry.room*0.5-entry.box.height-18)/2));
     const targetX = clamp(entry.home.x+travelX*Math.tanh((anchor.x-entry.home.x)/(width()*0.35)),entry.box.width/2+10,width()-entry.box.width/2-10);
     const targetY = clamp(entry.home.y+travelY*Math.tanh((anchor.y-entry.home.y)/(height()*0.35)),(width()<=800?280:250)+entry.box.height/2,height()-entry.box.height/2-28);
     const held = entry.element === document.activeElement || entry.element.matches(':hover');
@@ -3207,7 +3272,8 @@ function tick(now) {
   state.lastT = now; state.frameDt = dt;
   const controller = window.D4DAScenes;
   const suspended = document.hidden || (controller?.scene.paused && !state.isRotating);
-  if (suspended && !sceneInputDirty && (!controller || (sceneStartRevision === controller.revision && sceneInteractionRevision === controller.scene.interactionSerial))) {
+  const surfaceFading = surfaceFade.elapsedMs < surfaceFadeMs;
+  if (suspended && !sceneInputDirty && !surfaceFading && (!controller || (sceneStartRevision === controller.revision && sceneInteractionRevision === controller.scene.interactionSerial))) {
     routeRuntime.transitionStartMs += rawDt * 1000;
     atmosphereRuntime.transitionStartMs += rawDt * 1000;
     if (state.wormhole) state.wormhole.startedAt += rawDt * 1000;
@@ -3216,7 +3282,7 @@ function tick(now) {
   }
   const fps = 1 / Math.max(rawDt, 1e-6);
   fpsStats.displaySmooth = fpsStats.displaySmooth > 0 ? fpsStats.displaySmooth * 0.88 + fps * 0.12 : fps;
-  updateRouteVisual(now); updateAtmosphereVisual(now);
+  updateRouteVisual(now); updateAtmosphereVisual(now); updateSurfaceFade(rawDt);
   updateProjectScene(dt);
   updateSurfaceMotion(dt);
   updateWormhole(now);
@@ -3256,7 +3322,8 @@ async function startSimulatteWorld() {
     resize();
     initMeshFrameData();
     await initializeSceneRenderer();
-    setTileAlphaMode(renderSettings.tileAlpha);
+    setTileAlphaMode(surfaceModes[loadSurfaceMode()]);
+    surfaceModeButtons.forEach(button => button.addEventListener('click', () => setSurfaceMode(button.dataset.surfaceMode)));
 
     const initialRouteId = routeRuntime.currentId || 'home';
     setRoute(initialRouteId, { instant: true });
@@ -3316,6 +3383,7 @@ window.SimulatteWorldRuntime = {
   setAtmosphere,
   setMotionMode,
   // Explicit diagnostics replace accidental classic-script global ownership.
+  setSurfaceMode,
   diagnostics: { state, ambientCamera, anchors, setTileAlphaMode, updateMeshFrame,
     pickWorldPoint: meshPointAtClient,
     projectWorldPoint: point => toScreen(point.x,point.z,fieldHeightStatic(point.x,point.z)+0.04),

@@ -14,7 +14,7 @@ try {
   });};
   const check=s=>{assert.equal(s.line,s.expected);assert.deepEqual(s.highlighted,s.expectedHighlights);};
   const first=await snapshot();check(first);
-  assert.equal(await page.locator('#project-list').count(),0);assert.equal(await page.locator('.mesh-project').count(),12);assert.equal(await page.locator('[data-node-id]').count(),12);
+  assert.equal(await page.locator('#project-list').count(),0);assert.equal(await page.locator('.mesh-project').count(),6);assert.equal(await page.locator('[data-node-id]').count(),6);
   await page.getByRole('button',{name:'Next scene'}).click();const second=await snapshot();check(second);assert.notEqual(second.theme,first.theme);
   await page.getByRole('button',{name:'Next scene'}).click();const third=await snapshot();check(third);assert.notEqual(third.theme,second.theme);
   await page.getByRole('button',{name:'Previous scene'}).click();assert.deepEqual(await snapshot(),second);
@@ -28,7 +28,7 @@ try {
     if(method==='Home')await page.locator('.site-header .site-brand').click();else await page.goBack();
     await page.waitForFunction(()=>document.body.dataset.route==='home');
     assert.equal(await page.evaluate(()=>savedMesh===document.querySelector('#mesh-projects')&&savedLink===document.querySelector('.mesh-project')),true);
-    assert.equal(await page.locator('.mesh-project:visible').count(),12);assert.equal(await page.locator('#project-list').count(),0);
+    assert.equal(await page.locator('.mesh-project:visible').count(),6);assert.equal(await page.locator('#project-list').count(),0);
     check(await snapshot());
   }
   await page.screenshot({path:'/tmp/d4da-mesh-controls-desktop.png'});
@@ -37,9 +37,9 @@ try {
   await mobile.goto(origin+'/?seed=touch-controls');await mobile.waitForFunction(()=>window.SimulatteWorld?.isStarted());
   await mobile.getByRole('button',{name:'Next scene'}).tap();await mobile.waitForFunction(()=>D4DAScenes.scene.themeId!==null);
   await mobile.getByRole('button',{name:'Previous scene'}).tap();await mobile.waitForFunction(()=>D4DAScenes.scene.themeId===null);
-  assert.equal(await mobile.locator('.mesh-project:visible').count(),12);assert.equal(await mobile.locator('#project-list').count(),0);
+  assert.equal(await mobile.locator('.mesh-project:visible').count(),6);assert.equal(await mobile.locator('#project-list').count(),0);
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await mobile.screenshot({path:'/tmp/d4da-mesh-controls-mobile.png'});
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({result:'PASS',scenes:[first.theme,second.theme,third.theme],checks:['one set of 12 anchors; no duplicate menu','unified text tracks scene and highlights','Forward/Back restore seeded variant and atmosphere','phase changes do not rotate text','Home/Back preserve mesh DOM','reduced-motion touch controls'],errors}));
+  console.log(JSON.stringify({result:'PASS',scenes:[first.theme,second.theme,third.theme],checks:['one set of 6 anchors; no duplicate menu','unified text tracks scene and highlights','Forward/Back restore seeded variant and atmosphere','phase changes do not rotate text','Home/Back preserve mesh DOM','reduced-motion touch controls'],errors}));
 } finally {await browser.close();}

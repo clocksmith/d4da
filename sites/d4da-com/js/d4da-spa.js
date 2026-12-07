@@ -427,10 +427,11 @@
         description.textContent = link.dataset.tooltip;
         link.setAttribute('aria-labelledby', label.id);
         link.setAttribute('aria-describedby', description.id);
-        link.style.setProperty('--landmark-column', index % 4);
-        link.style.setProperty('--landmark-row', Math.floor(index / 4));
-        link.style.setProperty('--landmark-touch-column', index % 3);
-        link.style.setProperty('--landmark-touch-row', Math.floor(index / 3));
+        // Six destinations sit on the vertices of a flat-topped hexagon,
+        // clockwise from the upper left.
+        const angle = (index * 60 - 120) * Math.PI / 180;
+        link.style.setProperty('--hex-x', Math.cos(angle).toFixed(4));
+        link.style.setProperty('--hex-y', Math.sin(angle).toFixed(4));
         link.append(label, description);
         projects.appendChild(link);
         index++;
@@ -440,7 +441,8 @@
   }
 
   function applyTheme(route) {
-    doc.title = `${route.titleLong} | D4DA`;
+    const mark = '0xD4DA';
+    doc.title = route.id === 'home' ? mark : `${route.titleLong} | ${mark}`;
     doc.body.dataset.route = route.id;
     const aboutLink = doc.querySelector('.site-header a[href="/about/"]');
     if (route.id === 'about') aboutLink?.setAttribute('aria-current', 'page');
@@ -469,7 +471,7 @@
     });
     doc.head.appendChild(sheet);
     aboutViewPromise = Promise.all([
-      import('./d4da-about-view.js?v=route-motion-20260919'),
+      import('./d4da-about-view.js?v=about-trim-20261206'),
       stylesReady,
     ]).then(([module]) => module.mountAboutView()).catch(error => {
       sheet.remove();

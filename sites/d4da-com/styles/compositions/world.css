@@ -369,8 +369,8 @@ html[data-route-transition="section"]::view-transition-group(*) {
 body.is-about .mesh-projects { display: none; }
 .mesh-project {
   position: absolute;
-  left: calc(13% + var(--landmark-column) * 24%);
-  top: calc(38% + var(--landmark-row) * 20%);
+  left: calc(50% + var(--hex-x, 0) * min(30vw, 420px));
+  top: calc(58% + var(--hex-y, 0) * min(22vh, 220px) - 22px);
   transform: translateX(-50%);
   display: flex;
   justify-content: center;
@@ -389,7 +389,7 @@ body.is-about .mesh-projects { display: none; }
 .mesh-project.is-theme-match .project-label { font-weight: 600; text-decoration-thickness: 2px; }
 .mesh-project:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
 @media (max-width: 800px) {
-  .mesh-project { left: calc(16% + var(--landmark-touch-column) * 34%); top: calc(220px + var(--landmark-touch-row) * max(90px, (100svh - 310px) / 4)); min-width: 100px; font-size: 11px; }
+  .mesh-project { left: calc(50% + var(--hex-x, 0) * 34vw); top: calc(58% + var(--hex-y, 0) * min(20svh, 180px) - 22px); min-width: 100px; font-size: 11px; }
 }
 
 /* The company principle leads; the active scene explains one visible action. */
@@ -416,7 +416,6 @@ body.is-about .scene-header { display: none; }
   .scene-header p { margin-top: 12px; font-size: 13px; max-width: 42ch; }
   .tree-subtitle { top: 180px; width: calc(100% - 40px); font-size: 10px; }
   .panel.hero .hero-tree > .tree-root { top: 218px; left: 22px; bottom: auto; font-size: 22px; }
-  .mesh-project { top: calc(300px + var(--landmark-touch-row) * max(82px, (100svh - 360px) / 4)); }
   .contact-row { display: none; }
 }
 
@@ -494,3 +493,22 @@ body.is-about .scene-header { display: none; }
 .mesh-project { color: color-mix(in srgb, var(--fg-dim), var(--bg) calc(var(--project-activation, 0) * 100%)); background: color-mix(in srgb, transparent, var(--fg) calc(var(--project-activation, 0) * 100%)); border-color: color-mix(in srgb, transparent, var(--fg) calc(var(--project-activation, 0) * 100%)); text-shadow: none; }
 .mesh-project.is-theme-match { color: color-mix(in srgb, var(--fg-dim), var(--bg) calc(var(--project-activation, 0) * 100%)); background: color-mix(in srgb, transparent, var(--fg) calc(var(--project-activation, 0) * 100%)); border-color: color-mix(in srgb, transparent, var(--fg) calc(var(--project-activation, 0) * 100%)); }
 .mesh-project::before, .mesh-project.is-theme-match::before { background: color-mix(in srgb, transparent, currentColor calc(var(--project-activation, 0) * 100%)); }
+
+.about-elsewhere { margin: 14px 0 0; color: var(--fg-dim); font: 12px/1.5 var(--font-body); }
+.about-elsewhere a { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+
+/* Terrain surface switch: the renderer readout's counterpart, bottom left. */
+.surface-switch { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: 12px; z-index: 9; display: flex; align-items: center; gap: 2px; padding: 3px 4px 3px 9px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--world-paint-rgba-5-8-13-0-34); backdrop-filter: blur(6px); font: 10px/1.4 var(--font-ui); }
+body.is-about .surface-switch { display: none; }
+.surface-switch-label { margin-right: 6px; color: var(--fg-muted); }
+.surface-switch button { padding: 3px 6px; border: 0; border-radius: calc(var(--radius-sm) - 2px); background: none; color: var(--fg-dim); font: inherit; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
+.surface-switch button:hover { color: var(--fg); }
+.surface-switch button[aria-pressed="true"] { color: var(--fg); background: var(--accent-soft); }
+.surface-switch button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 800px) {
+  .surface-switch { bottom: 44px; }
+  .surface-switch button { min-height: 32px; padding: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surface-switch button { transition: none; }
+}

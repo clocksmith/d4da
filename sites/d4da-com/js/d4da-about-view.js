@@ -10,7 +10,6 @@ export function mountAboutView() {
   view.innerHTML = `
     <section class="about-intro" aria-labelledby="about-title">
       <h1 id="about-title" tabindex="-1">Design 4 Depth and Adaptability</h1>
-      <p>Design for extensibility. Qualify for depth.</p>
       <p>Our combined experience spans engineering leadership at Google, product engineering at Codecademy, startups, film, and marketing.</p>
       <blockquote class="about-quote">
         <p>“The price of reliability is the pursuit of the utmost simplicity.”</p>
@@ -37,6 +36,7 @@ export function mountAboutView() {
             <p class="about-bio">Anthony's background spans engineering leadership at Google, design systems, developer tools, and graphics, including work on frameworks like Flutter and monitoring systems like Monarch. His current work includes GPU compilers, model inference, and browser agents.</p>
             <p class="about-superpower"><strong>Superpower:</strong> Can match any situation to a <a href="https://futurama.fandom.com/wiki/Brannigan,_Begin_Again/Quotes#:~:text=Zapp%20Brannigan%3A%20That%20was%20almost%20the%20perfect%20crime.%20But%20you%20forgot%20one%20thing%3A%20rock%20crushes%20scissors.%20But%20paper%20covers%20rock%C2%A0%E2%80%A6%20and%20scissors%20cuts%20paper!%20Kif%2C%20we%20have%20a%20conundrum.%0AKif%3A%20%5Bsigh%5D%0AZapp%20Brannigan%3A%20Search%20them%20for%20paper!%20And%20bring%20me%20a%20rock." target="_blank" rel="noopener noreferrer">Futurama quote, GIF, or video</a> in under 500 ms.</p>
             <a class="about-email" href="mailto:anthony@d4da.com">anthony@d4da.com</a>
+            <p class="about-elsewhere">Research, writing, and selected work: <a href="https://256.one/works/">256.one/works</a></p>
           </div>
         </article>
       </div>

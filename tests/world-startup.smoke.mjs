@@ -23,7 +23,7 @@ try {
   await page.waitForFunction(()=>window.SimulatteWorld?.isStarted());
   await page.evaluate(()=>Promise.all([SimulatteWorld.start(),SimulatteWorld.start(),SimulatteWorld.ensureLoaded()]));
   assert.equal(await page.locator('script[src="/js/simulatte-world-runtime.js"]').count(),1);
-  assert.equal(await page.locator('.mesh-project').count(),12);
+  assert.equal(await page.locator('.mesh-project').count(),6);
   assert.equal(await page.locator('.scene-header h1 a').getAttribute('href'),'/about/');
   const before=await page.evaluate(()=>SimulatteWorldRuntime.diagnostics.state.rotation);
   await page.mouse.move(1200,680);await page.mouse.down();await page.mouse.move(1150,650,{steps:4});await page.mouse.up();
@@ -58,7 +58,7 @@ try {
   const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
   await mobile.route('**/js/d4da-analytics.js',route=>route.fulfill({body:'',contentType:'text/javascript'}));
   await mobile.goto(origin+'/?seed=mobile&scene=agents');await mobile.waitForFunction(()=>window.SimulatteWorld?.isStarted());
-  assert.equal(await mobile.locator('.mesh-project').count(),12);
+  assert.equal(await mobile.locator('.mesh-project').count(),6);
   assert.equal(await mobile.locator('#field').evaluate(e=>getComputedStyle(e).touchAction),'pan-y pinch-zoom');
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.equal(await mobile.locator('.scene-step').count(),2);
