@@ -15,6 +15,7 @@ export type DopplerPromptInput = string | ChatMessage[] | { messages: ChatMessag
 export type DopplerCapability =
   | 'generate'
   | 'stream'
+  | 'thinking'
   | 'embed'
   | 'sequence'
   | 'targetScoring'
@@ -40,6 +41,8 @@ export interface DopplerGenerationResult {
   tokenIds: number[];
   /** Null when an older handle supplies no authoritative stopping metadata. */
   completion: GenerationCompletion | null;
+  /** Present when the runtime applied an explicit thinking setting to this generation. */
+  thinkingApplied?: boolean;
   resolution: DopplerGenerationEvidence['resolution'];
   usage: {
     promptTokens: number | null;
@@ -88,8 +91,19 @@ export type DopplerGenerationEvent =
   }
   | {
     schema: 'doppler.generation-event/v1';
+    /** Text the model wrote inside a thinking block. It is never part of `text-delta` or `outputText`. */
+    type: 'thinking-delta';
+    text: string;
+    observationPolicyId: DopplerObservationPolicyId;
+  }
+  | {
+    schema: 'doppler.generation-event/v1';
     type: 'complete';
     outputText: string;
+    /** Present when the model emitted thinking text during the stream. */
+    thinkingText?: string;
+    /** Present when the runtime applied an explicit thinking setting to this stream. */
+    thinkingApplied?: boolean;
     /** Counts raw generated tokens, including tokens hidden from visible output. */
     completion: GenerationCompletion | null;
     observationPolicyId: DopplerObservationPolicyId;

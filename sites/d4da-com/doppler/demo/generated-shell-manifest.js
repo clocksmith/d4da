@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:3ed6627c72dfa71265b3ffa9882df7e00edd9f749570f3b5fe63bac14c387805';
-export const CACHE_NAME = 'doppler-world-shell-3ed6627c72dfa712';
+export const SHELL_MANIFEST_DIGEST = 'sha256:35981256dcfd6f00fae37fd13b839713a9efc79ffd8636afd9deaeaa6e15c707';
+export const CACHE_NAME = 'doppler-world-shell-35981256dcfd6f00';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/activity-preview-attention-prefill.png",
   "/doppler/demo/assets/activity-preview-contributions.png",
@@ -522,6 +522,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/kv-cache/copy-state.js",
   "/doppler/src/inference/kv-cache/layer-range.js",
   "/doppler/src/inference/kv-cache/mixed-geometry.js",
+  "/doppler/src/inference/kv-cache/mixed-row-journal.js",
   "/doppler/src/inference/kv-cache/quantized.js",
   "/doppler/src/inference/kv-cache/sliding-window.js",
   "/doppler/src/inference/kv-cache/tiered.js",
