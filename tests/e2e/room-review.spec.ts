@@ -347,3 +347,192 @@ test('switching accounts clears draft controls and rejects stale in-flight outco
   await expect(root.getByLabel('Forecast')).toHaveValue('');
   await expect(root.locator('select[aria-label="Observed outcome"] option[value="rev-stale-account-a"]')).toHaveCount(0);
 });
+
+const LIVE_MODULES = {
+  signedRecord: '/src/lib/signed-record.ts',
+  store: '/src/rooms/store.ts',
+  room: '/src/rooms/room.ts',
+  csv: '/src/rooms/csv.ts',
+  forecast: '/src/rooms/forecast.ts',
+} as const;
+
+test('RoomReviewHost inside live /#rooms/<id> preserves draft across room refresh, saves once, and leaves /#rooms clean', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/#rooms');
+  await expect(page.getByRole('heading', { name: 'Your rooms' })).toBeVisible();
+
+  const seeded = await page.evaluate(async (modules) => {
+    const [
+      { getSigningIdentity },
+      { IndexedRoomStore },
+      { RoomService },
+      { csvDescriptor },
+      { BaselineExecutor, issueForecast },
+    ] = await Promise.all([
+      import(/* @vite-ignore */ modules.signedRecord) as Promise<typeof import('../../src/lib/signed-record')>,
+      import(/* @vite-ignore */ modules.store) as Promise<typeof import('../../src/rooms/store')>,
+      import(/* @vite-ignore */ modules.room) as Promise<typeof import('../../src/rooms/room')>,
+      import(/* @vite-ignore */ modules.csv) as Promise<typeof import('../../src/rooms/csv')>,
+      import(/* @vite-ignore */ modules.forecast) as Promise<typeof import('../../src/rooms/forecast')>,
+    ]);
+
+    const identity = await getSigningIdentity();
+    const service = new RoomService(new IndexedRoomStore(), identity);
+    const descriptor = csvDescriptor('live-review-series.csv', 'MW', 86_400_000, false, 'https://example.org/license');
+    const created = await service.create({
+      title: 'Live Review Room',
+      question: 'Does live RoomReviewHost preserve review drafts and save once?',
+      target: {
+        streamId: descriptor.id,
+        unit: 'MW',
+        stepMs: 86_400_000,
+        season: 7,
+        horizon: 1,
+        outcomeRule: 'first-published',
+      },
+    });
+    const roomId = created.room.payload.id;
+
+    const baseMs = Date.parse('2026-09-20T00:00:00.000Z');
+    const initialRows = Array.from({ length: 10 }, (_, index) => ({
+      eventTime: new Date(baseMs + index * 86_400_000).toISOString(),
+      value: String(10 + index),
+      quality: 'reported' as const,
+      sourceRelease: null,
+      releasePrecision: 'unknown' as const,
+    }));
+    await service.publish(roomId, descriptor, initialRows);
+
+    const firstResult = await issueForecast(service, roomId, new BaselineExecutor(), 'last-value');
+    const forecastTime = firstResult.payload.output.timestamps[0];
+
+    await service.publish(roomId, descriptor, [
+      {
+        eventTime: forecastTime,
+        value: '25.5',
+        quality: 'reported',
+        sourceRelease: null,
+        releasePrecision: 'unknown',
+      },
+    ]);
+
+    return { roomId, firstResultHash: firstResult.recordHash };
+  }, LIVE_MODULES);
+
+  await page.evaluate((roomId: string) => {
+    location.hash = `rooms/${encodeURIComponent(roomId)}`;
+  }, seeded.roomId);
+  await page.reload();
+
+  await expect(page.getByRole('heading', { name: 'Live Review Room' })).toBeVisible();
+  await page.getByRole('button', { name: 'Forecasts', exact: true }).click();
+  await page.getByRole('button', { name: /Runs and reviews/ }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Forecast records' });
+  await expect(dialog).toBeVisible();
+
+  const reviewSection = dialog.locator('details.room-review');
+  await expect(reviewSection.locator('summary')).toContainText('Review outcomes');
+  await reviewSection.locator('summary').click();
+  await expect(reviewSection).toHaveJSProperty('open', true);
+
+  const forecastSelect = reviewSection.getByLabel('Forecast');
+  await forecastSelect.selectOption(seeded.firstResultHash);
+
+  const outcomeSelect = reviewSection.getByLabel('Observed outcome');
+  const outcomeOption = outcomeSelect.locator('option', { hasText: '2026-09-30 · 25.5' });
+  await expect(outcomeOption).toBeAttached();
+  const outcomeRevision = await outcomeOption.getAttribute('value');
+  expect(outcomeRevision).toBeTruthy();
+  await outcomeSelect.selectOption(outcomeRevision!);
+
+  const confirmCheckbox = reviewSection.locator('input[type="checkbox"]');
+  await confirmCheckbox.check();
+
+  const textarea = reviewSection.locator('textarea');
+  await textarea.click();
+  await page.keyboard.type('Live draft alpha beta');
+  await textarea.evaluate((el: HTMLTextAreaElement) => {
+    el.setSelectionRange(11, 16); // "alpha"
+    (el as unknown as { __marker?: string }).__marker = 'same-live-textarea';
+  });
+
+  // Trigger a real room refresh via IndexedRoomStore + RoomService + hashchange while the dialog is open.
+  const secondResultHash = await page.evaluate(async ({ roomId, modules }) => {
+    const [{ getSigningIdentity }, { IndexedRoomStore }, { RoomService }, { BaselineExecutor, issueForecast }] = await Promise.all([
+      import(/* @vite-ignore */ modules.signedRecord) as Promise<typeof import('../../src/lib/signed-record')>,
+      import(/* @vite-ignore */ modules.store) as Promise<typeof import('../../src/rooms/store')>,
+      import(/* @vite-ignore */ modules.room) as Promise<typeof import('../../src/rooms/room')>,
+      import(/* @vite-ignore */ modules.forecast) as Promise<typeof import('../../src/rooms/forecast')>,
+    ]);
+    const identity = await getSigningIdentity();
+    const service = new RoomService(new IndexedRoomStore(), identity);
+    const second = await issueForecast(service, roomId, new BaselineExecutor(), 'seasonal-naive');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    return second.recordHash;
+  }, { roomId: seeded.roomId, modules: LIVE_MODULES });
+
+  await expect(forecastSelect.locator(`option[value="${secondResultHash}"]`)).toBeAttached();
+  await expect(reviewSection).toHaveJSProperty('open', true);
+  await expect(forecastSelect).toHaveValue(seeded.firstResultHash);
+  await expect(outcomeSelect).toHaveValue(outcomeRevision!);
+  await expect(confirmCheckbox).toBeChecked();
+  await expect(textarea).toBeFocused();
+  await expect(textarea).toHaveValue('Live draft alpha beta');
+  expect(await textarea.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([11, 16]);
+  expect(await textarea.evaluate(el => (el as unknown as { __marker?: string }).__marker)).toBe('same-live-textarea');
+
+  // Edit the selected word and save once.
+  await page.keyboard.type('Z');
+  await expect(textarea).toHaveValue('Live draft Z beta');
+  await reviewSection.getByRole('button', { name: 'Save review' }).click();
+
+  await expect(reviewSection.locator('[data-room-reviews-list] p')).toHaveCount(1);
+  await expect(reviewSection.locator('[data-room-reviews-list] p')).toContainText('Live draft Z beta');
+  await expect(reviewSection.locator('summary')).toContainText('Review outcomes · 1 currently admitted');
+  await expect(textarea).toHaveValue('');
+  await expect(confirmCheckbox).not.toBeChecked();
+
+  const storedReviews = await page.evaluate(async ({ roomId, storeModule }) => {
+    const { IndexedRoomStore } = await import(/* @vite-ignore */ storeModule) as typeof import('../../src/rooms/store');
+    const state = await new IndexedRoomStore().load(roomId);
+    return state?.reviews.map(review => ({
+      hash: review.recordHash,
+      reason: review.payload.reason,
+      decision: review.payload.decision,
+    })) ?? [];
+  }, { roomId: seeded.roomId, storeModule: LIVE_MODULES.store });
+  expect(storedReviews).toHaveLength(1);
+  expect(storedReviews[0].reason).toBe('Live draft Z beta');
+  expect(storedReviews[0].decision).toBe('admitted');
+
+  // Close the dialog, navigate back to /#rooms, and clean up the seeded room so /#rooms is clean.
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('link', { name: /Your rooms/ }).click();
+  await expect(page).toHaveURL(/\/#rooms$/);
+  await expect(page.getByRole('heading', { name: 'Your rooms' })).toBeVisible();
+
+  await page.evaluate(async (roomId: string) => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('d4da-forecast-rooms-v1', 1);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('rooms', 'readwrite');
+        tx.objectStore('rooms').delete(roomId);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+      open.onerror = () => reject(open.error);
+    });
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }, seeded.roomId);
+
+  await expect(page.getByRole('region', { name: 'No saved rooms' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
