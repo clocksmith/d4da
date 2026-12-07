@@ -22,7 +22,7 @@ import { openStarterRoom, type StarterRoom } from '../../rooms/starters';
 import { LoadingFour } from '../../components/RotatingFour';
 import { RoomSharing, type RoomPeerSession } from './RoomSharing';
 import { RoomJobs } from '../../rooms/jobs';
-import { RoomReview } from './RoomReview';
+import { RoomReviewHost } from './RoomReviewHost';
 import { RoomAutomation } from './RoomAutomation';
 import { RoomExperiments } from './RoomExperiments';
 import { RoomDialog } from './RoomDialog';
@@ -430,7 +430,7 @@ export function RoomApp() {
             {!room.runs.length && <p className="room-muted">No saved runs yet.</p>}
           </details>
           <details><summary>Execution details</summary>{latestResults.map(({ model, result }) => <p key={result.recordHash}>{model.label} / {result.payload.execution} / {Math.round(result.payload.costs.durationMs)} ms<br /><code>{result.recordHash}</code></p>)}</details>
-          <RoomReview room={room} service={service} action={action} busy={!!busy} />
+          <RoomReviewHost room={room} service={service} action={action} busy={!!busy} />
         </>}
         {panel === 'more' && room && <div className="room-option-list">
           <button disabled={!!busy} onClick={() => { setPanel(null); void saveBundle(); }}>Export room<span>Download permitted data, forecasts, and history.</span></button>
