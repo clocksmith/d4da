@@ -1,30 +1,12 @@
-import { log } from '../../../debug/index.js';
-import { getExpectedShardHash } from '../../../formats/rdrr/index.js';
-import {
-  computeHash,
-  createStreamingHasher,
-  createShardWriter,
-  deleteShard,
-  getShardStoredSize,
-  loadShard as loadShardFromStore,
-  shardExists,
-  streamShardRange,
-} from '../../../storage/shard-manager.js';
-import { ERROR_CODES, createDopplerError } from '../../../errors/doppler-error.js';
-import { DEFAULT_DISTRIBUTION_CONFIG } from '../../../config/schema/distribution.schema.js';
+import { DEFAULT_DISTRIBUTION_CONFIG } from "../../../config/schema/runtime/distribution.schema.js";
 import {
   P2P_TRANSPORT_CONTRACT_VERSION,
   P2P_TRANSPORT_ERROR_CODES,
   assertSupportedP2PTransportContract,
   createP2PTransportError,
-  normalizeP2PTransportError,
-  normalizeP2PTransportResult,
-  isP2PTransportRetryable,
 } from '../p2p-transport-contract.js';
 import {
   normalizeP2PControlPlaneConfig,
-  resolveP2PSessionToken,
-  evaluateP2PPolicyDecision,
 } from '../p2p-control-plane.js';
 import { createBrowserWebRTCDataPlaneTransport } from '../p2p-webrtc-browser.js';
 
@@ -32,7 +14,7 @@ export const DISTRIBUTION_SOURCE_CACHE = 'cache';
 
 export const DISTRIBUTION_SOURCE_P2P = 'p2p';
 
-import { DISTRIBUTION_SOURCE_HTTP } from '../../../storage/download/http-contract.js';
+import { DISTRIBUTION_SOURCE_HTTP, normalizeRequiredInteger, createShardSizeMismatchError, createSourceCounter, createLatencySummary, createDeliveryMetrics } from '../../../storage/download/http-contract.js';
 export { DISTRIBUTION_SOURCE_HTTP };
 
 export const DISTRIBUTION_DELIVERY_METRICS_SCHEMA_VERSION = 1;
@@ -55,7 +37,7 @@ export const DEFAULT_P2P_QUARANTINE_MS = DEFAULT_DISTRIBUTION_CONFIG.p2p.abuse.q
 
 export const DEFAULT_P2P_CONTROL_PLANE_TOKEN_REFRESH_SKEW_MS = DEFAULT_DISTRIBUTION_CONFIG.p2p.controlPlane.tokenRefreshSkewMs;
 
-import { normalizeRequiredInteger, createShardSizeMismatchError } from '../../../storage/download/http-contract.js';
+
 export { normalizeRequiredInteger, createShardSizeMismatchError };
 
 export function normalizeOptionalToken(value) {
@@ -92,7 +74,7 @@ export function assertP2PPayloadBoundary(
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p payload rangeStart must be a non-negative integer for boundary checks.`,
       {
-        code: 'p2p_payload_range_start_invalid',
+        code: 'p2p-payload-range-start-invalid',
         rangeStart,
       }
     );
@@ -101,7 +83,7 @@ export function assertP2PPayloadBoundary(
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p payload size must be a non-negative integer for boundary checks.`,
       {
-        code: 'p2p_payload_size_invalid',
+        code: 'p2p-payload-size-invalid',
         payloadBytes,
       }
     );
@@ -110,7 +92,7 @@ export function assertP2PPayloadBoundary(
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p payload exceeds total size: start=${rangeStart}, bytes=${payloadBytes}, total=${totalSize}.`,
       {
-        code: 'p2p_payload_exceeds_total',
+        code: 'p2p-payload-exceeds-total',
         rangeStart,
         payloadBytes,
         totalSize,
@@ -121,7 +103,7 @@ export function assertP2PPayloadBoundary(
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p payload size mismatch: expected ${totalSize}, got ${payloadBytes}.`,
       {
-        code: 'p2p_payload_size_mismatch',
+        code: 'p2p-payload-size-mismatch',
         payloadBytes,
         totalSize,
       }
@@ -227,7 +209,7 @@ export function enforceP2PSecurityAndAbusePolicy(p2pConfig, state, shardIndex, n
       `P2P shard ${shardIndex} requires a session token.`,
       {
         shardIndex,
-        policyReason: 'session_token_missing',
+        policyReason: 'session-token-missing',
       }
     );
   }
@@ -239,7 +221,7 @@ export function enforceP2PSecurityAndAbusePolicy(p2pConfig, state, shardIndex, n
       `P2P shard ${shardIndex} session token expired.`,
       {
         shardIndex,
-        policyReason: 'session_token_expired',
+        policyReason: 'session-token-expired',
         tokenExpiresAtMs: security.tokenExpiresAtMs,
       }
     );
@@ -254,7 +236,7 @@ export function enforceP2PSecurityAndAbusePolicy(p2pConfig, state, shardIndex, n
       `P2P shard ${shardIndex} transport is quarantined.`,
       {
         shardIndex,
-        policyReason: 'transport_quarantined',
+        policyReason: 'transport-quarantined',
         quarantinedUntilMs: state.quarantinedUntilMs,
       }
     );
@@ -271,7 +253,7 @@ export function enforceP2PSecurityAndAbusePolicy(p2pConfig, state, shardIndex, n
         `P2P shard ${shardIndex} transport rate limit exceeded.`,
         {
           shardIndex,
-          policyReason: 'rate_limited',
+          policyReason: 'rate-limited',
           rateLimitPerMinute: limit,
         }
       );
@@ -282,5 +264,5 @@ export function enforceP2PSecurityAndAbusePolicy(p2pConfig, state, shardIndex, n
 
 
 
-import { createSourceCounter, createLatencySummary, createDeliveryMetrics } from '../../../storage/download/http-contract.js';
+
 export { createSourceCounter, createLatencySummary, createDeliveryMetrics };

@@ -1,7 +1,7 @@
-import type { ChatMessage } from '../../inference/pipelines/text/chat-format.js';
+import type { ChatMessage } from "../../inference/pipelines/text/generator/request/chat-format.js";
 import type { GenerateOptions } from '../../generation/index.js';
 import type { LogitsStepResult, PrefillResult } from '../../inference/pipelines/text/types.d.ts';
-import type { DopplerCapsule } from '../../config/capsule.js';
+import type { DopplerCapsule } from "../../config/capsule/capsule.js";
 import type { DopplerRuntimeSession, CapsuleSessionOptions } from '../runtime/composition-root.js';
 import type { TargetPlan } from '../../config/target-plan.js';
 import type {
@@ -66,6 +66,7 @@ export interface DopplerCallOptions extends DopplerGenerateOptions {
 }
 
 export interface DopplerRuntimeService {
+  getCachedModel(model: DopplerModelSource, options?: DopplerLoadOptions): Promise<DopplerModelHandle>;
   doppler: DopplerNamespace;
   load(model: DopplerModelSource, options?: DopplerLoadOptions): Promise<DopplerModelHandle>;
   open(model: DopplerModelSource, options?: DopplerLoadOptions): Promise<DopplerScopedModelSession>;
@@ -104,7 +105,7 @@ export declare function resolvePersistentBrowserLoadSource(
     modelId: string,
     modelBaseUrl: string,
     onProgress: ((event: Record<string, unknown>) => void) | null,
-    options: { expectedManifestHash: string; signal?: AbortSignal }
+    options: { expectedManifestHash: string; manifestUrl?: string; signal?: AbortSignal }
   ) => Promise<{
     storageContext: Record<string, unknown>;
     storageBackend: 'opfs';

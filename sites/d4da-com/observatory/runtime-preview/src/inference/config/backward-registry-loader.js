@@ -1,5 +1,5 @@
-import { loadJson } from '../formats/load-json.js';
-import { validateBackwardRegistry } from './schema/backward-registry.schema.js';
+import backwardRegistry from './kernels/backward-registry.json' with { type: 'json' };
+import { validateBackwardRegistry } from "./schema/training/backward-registry.schema.js";
 
 function deepFreeze(value, seen = new WeakSet()) {
   if (!value || typeof value !== 'object' || seen.has(value)) {
@@ -13,9 +13,7 @@ function deepFreeze(value, seen = new WeakSet()) {
 }
 
 const backwardRegistryData = deepFreeze(
-  validateBackwardRegistry(
-    await loadJson('./kernels/backward-registry.json', import.meta.url, 'Failed to load json')
-  )
+  validateBackwardRegistry(structuredClone(backwardRegistry))
 );
 
 export function loadBackwardRegistry() {

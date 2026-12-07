@@ -9,11 +9,17 @@ import {
 } from '../../gpu/kernels/turboquant-codebook.js';
 
 function isTurboQuantMode(mode) {
-  return mode === 'turboquant' || mode === 'turboquant_prod';
+  return mode === 'turboquant' || mode === 'turboquant-prod';
 }
 
 function assertSupportedTurboQuantMode(mode, label) {
-  if (mode !== 'turboquant_outlier') {
+  if (mode === 'turboquant-prod') {
+    throw new Error(
+      `TieredKVCache ${label}="turboquant-prod" is disabled until first-token divergence is fixed on both headDim=64 and headDim=256. ` +
+      'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+    );
+  }
+  if (mode !== 'turboquant-outlier') {
     return mode;
   }
   throw new Error(
@@ -48,55 +54,38 @@ export class TieredKVCache {
     }
 
     this.numLayers = config.numLayers;
-    
     this.numHeads = config.numHeads;
-    
     this.headDim = config.headDim;
-    
     this.maxSeqLen = config.maxSeqLen;
-    
     this.useGPU = config.useGPU;
-    
     this.layout = 'tiered';
-    
     this.kvDtype = requireNonEmptyString(config.kvDtype, 'TieredKVCache config.kvDtype');
-    
     this.bytesPerElem = this.kvDtype === 'f16' ? 2 : 4;
-    
     this.kvSize = this.numHeads * this.headDim;
-    
+
     this.hotWindow = tiering.hotWindow;
-    
     this.coldPageSize = tiering.coldPageSize;
-    
     this.coldDtype = requireNonEmptyString(tiering.coldDtype, 'TieredKVCache tiering.coldDtype');
-    
     this.tieringMode = requireNonEmptyString(tiering.mode, 'TieredKVCache tiering.mode');
-    
+
     this.compression = requirePlainObject(
       tiering.compression,
       'TieredKVCache tiering.compression'
     );
-    
+
     this.gating = requirePlainObject(
       tiering.gating,
       'TieredKVCache tiering.gating'
     );
-    
+
     this.currentSeqLen = 0;
-    
     this.totalTokensSeen = 0;
-    
     this.memoryUsage = 0;
-    
     this.gpuContext = null;
-    
+
     this.coldStore = caches?.coldStore ?? null;
-    
     this.coldStorePartition = caches?.coldStorePartition ?? 'kv-cache';
-    
     this.coldStoreRegistered = false;
-    
     this.coldStoreChunks = [];
 
     if (this.kvDtype !== 'f16' || this.coldDtype !== 'f16') {
@@ -110,12 +99,18 @@ export class TieredKVCache {
     );
     this.coldQuantMode = this._resolveCompressionMode(this.compression, this.gating);
     assertSupportedTurboQuantMode(this.coldQuantMode, 'resolved cold quant mode');
+    if (this.coldQuantMode !== 'none' && this.compression.prodMode === true) {
+      throw new Error(
+        'TieredKVCache tiering.compression.prodMode=true is disabled until first-token divergence is fixed on both headDim=64 and headDim=256. ' +
+        'Use ordinary f16 decode (default) or experimental "turboquant" (prodMode=false).'
+      );
+    }
     if (this.coldQuantMode !== 'none' && this.compression.blockSize !== 1) {
       throw new Error('TieredKVCache compression.blockSize must be 1 (per-token) for quantized cold tiers.');
     }
 
     this.isTurboQuant = isTurboQuantMode(this.coldQuantMode);
-    this.isProdMode = this.coldQuantMode === 'turboquant_prod';
+    this.isProdMode = this.coldQuantMode === 'turboquant-prod';
     this.turboQuantBitWidth = this.isTurboQuant
       ? requirePositiveInteger(this.compression.bitWidth, 'TieredKVCache tiering.compression.bitWidth')
       : null;
@@ -133,7 +128,7 @@ export class TieredKVCache {
         : Math.ceil(this.headDim / 4);
     }
 
-    // Shared TurboQuant GPU buffers (allocated lazily in _createColdQuantizedLayers)
+    // Shared TurboQuant GPU buffers (allocated lazily in _initializeColdQuantizedLayers)
     this.rotationMatrixBuffer = null;
     this.codebookCentroidsBuffer = null;
     this.codebookBoundariesBuffer = null;
@@ -164,21 +159,26 @@ export class TieredKVCache {
         windowSize: this.hotWindow,
       });
 
-      if (this.coldQuantMode === 'none') {
-        this.coldCache = new KVCache({
-          numLayers: config.numLayers,
-          numHeads: config.numHeads,
-          headDim: config.headDim,
-          maxSeqLen: config.maxSeqLen,
-          useGPU: config.useGPU,
-          layout: 'paged',
-          pageSize: this.coldPageSize,
-          kvDtype: this.coldDtype,
-        });
-        this.coldLayers = null;
-      } else {
-        this.coldCache = null;
-        this.coldLayers = this._createColdQuantizedLayers();
+      try {
+        if (this.coldQuantMode === 'none') {
+          this.coldCache = new KVCache({
+            numLayers: config.numLayers,
+            numHeads: config.numHeads,
+            headDim: config.headDim,
+            maxSeqLen: config.maxSeqLen,
+            useGPU: config.useGPU,
+            layout: 'paged',
+            pageSize: this.coldPageSize,
+            kvDtype: this.coldDtype,
+          });
+          this.coldLayers = null;
+        } else {
+          this.coldCache = null;
+          this._initializeColdQuantizedLayers();
+        }
+      } catch (error) {
+        this.destroy();
+        throw error;
       }
     }
 
@@ -189,7 +189,6 @@ export class TieredKVCache {
     }
   }
 
-  
   _resolveCompressionMode(compression, gating) {
     const requested = requireNonEmptyString(
       compression?.mode,
@@ -199,18 +198,17 @@ export class TieredKVCache {
       gating?.mode,
       'TieredKVCache tiering.gating.mode'
     );
-    if (gatingMode === 'force_off') return 'none';
-    if (gatingMode === 'force_on') return requested;
+    if (gatingMode === 'force-off') return 'none';
+    if (gatingMode === 'force-on') return requested;
     if (gatingMode === 'auto' && gating.minAluBwRatio > 0) {
       throw new Error(
         'TieredKVCache auto compression gating requires an explicit measured ALU/BW ratio. ' +
-        'Use gating.mode="force_on"/"force_off" or set minAluBwRatio to 0.'
+        'Use gating.mode="force-on"/"force-off" or set minAluBwRatio to 0.'
       );
     }
     return requested;
   }
 
-  
   _coldQuantizedBytes() {
     if (this.coldQuantMode === 'none') return 0;
     const packedStride = this.coldPackedStride;
@@ -219,8 +217,7 @@ export class TieredKVCache {
     return this.numLayers * this.maxSeqLen * ((packedBytesPerToken * 2) + (scaleBytesPerToken * 2));
   }
 
-  
-  _createColdQuantizedLayers() {
+  _initializeColdQuantizedLayers() {
     const device = getDevice();
     if (!device) {
       throw new Error('GPU device not initialized.');
@@ -240,45 +237,34 @@ export class TieredKVCache {
       this.releaseSharedBuffers = sharedBuffers.release;
     }
 
-    const layers = new Array(this.numLayers);
+    // Register each allocation with the cache before the next one can fail.
+    this.coldLayers = [];
     const scalesBytes = this.maxSeqLen * this.numHeads * 2;
-    const bufUsage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
-
-    if (this.isProdMode) {
-      const msePackedBytes = this.maxSeqLen * this.numHeads * this.msePackedStride * 4;
-      const resPackedBytes = this.maxSeqLen * this.numHeads * this.residualPackedStride * 4;
-
-      for (let l = 0; l < this.numLayers; l++) {
-        layers[l] = {
-          keysPackedGPU: device.createBuffer({ label: `kv_cache_cold_keys_mse_${l}`, size: msePackedBytes, usage: bufUsage }),
-          valuesPackedGPU: device.createBuffer({ label: `kv_cache_cold_values_mse_${l}`, size: msePackedBytes, usage: bufUsage }),
-          residualKGPU: device.createBuffer({ label: `kv_cache_cold_res_k_${l}`, size: resPackedBytes, usage: bufUsage }),
-          residualVGPU: device.createBuffer({ label: `kv_cache_cold_res_v_${l}`, size: resPackedBytes, usage: bufUsage }),
-          residualNormsKGPU: device.createBuffer({ label: `kv_cache_cold_rnorm_k_${l}`, size: scalesBytes, usage: bufUsage }),
-          residualNormsVGPU: device.createBuffer({ label: `kv_cache_cold_rnorm_v_${l}`, size: scalesBytes, usage: bufUsage }),
-          scalesKGPU: device.createBuffer({ label: `kv_cache_cold_scales_k_${l}`, size: scalesBytes, usage: bufUsage }),
-          scalesVGPU: device.createBuffer({ label: `kv_cache_cold_scales_v_${l}`, size: scalesBytes, usage: bufUsage }),
-          seqLen: 0,
-        };
+    const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    const createBuffer = (label, size) => device.createBuffer({ label, size, usage });
+    const packedStride = this.isProdMode ? this.msePackedStride : this.coldPackedStride;
+    const packedBytes = this.maxSeqLen * this.numHeads * packedStride * 4;
+    for (let l = 0; l < this.numLayers; l++) {
+      const layer = { seqLen: 0 };
+      this.coldLayers.push(layer);
+      if (this.isProdMode) {
+        const residualBytes = this.maxSeqLen * this.numHeads * this.residualPackedStride * 4;
+        layer.keysPackedGPU = createBuffer(`kv_cache_cold_keys_mse_${l}`, packedBytes);
+        layer.valuesPackedGPU = createBuffer(`kv_cache_cold_values_mse_${l}`, packedBytes);
+        layer.residualKGPU = createBuffer(`kv_cache_cold_res_k_${l}`, residualBytes);
+        layer.residualVGPU = createBuffer(`kv_cache_cold_res_v_${l}`, residualBytes);
+        layer.residualNormsKGPU = createBuffer(`kv_cache_cold_rnorm_k_${l}`, scalesBytes);
+        layer.residualNormsVGPU = createBuffer(`kv_cache_cold_rnorm_v_${l}`, scalesBytes);
+      } else {
+        layer.keysPackedGPU = createBuffer(`kv_cache_cold_keys_packed_layer_${l}`, packedBytes);
+        layer.valuesPackedGPU = createBuffer(`kv_cache_cold_values_packed_layer_${l}`, packedBytes);
       }
-    } else {
-      const packedStride = this.isTurboQuant ? this.coldPackedStride : this.coldPackedStride;
-      const packedBytes = this.maxSeqLen * this.numHeads * packedStride * 4;
-
-      for (let l = 0; l < this.numLayers; l++) {
-        layers[l] = {
-          keysPackedGPU: device.createBuffer({ label: `kv_cache_cold_keys_packed_layer_${l}`, size: packedBytes, usage: bufUsage }),
-          valuesPackedGPU: device.createBuffer({ label: `kv_cache_cold_values_packed_layer_${l}`, size: packedBytes, usage: bufUsage }),
-          scalesKGPU: device.createBuffer({ label: `kv_cache_cold_scales_k_layer_${l}`, size: scalesBytes, usage: bufUsage }),
-          scalesVGPU: device.createBuffer({ label: `kv_cache_cold_scales_v_layer_${l}`, size: scalesBytes, usage: bufUsage }),
-          seqLen: 0,
-        };
-      }
+      const suffix = this.isProdMode ? l : `layer_${l}`;
+      layer.scalesKGPU = createBuffer(`kv_cache_cold_scales_k_${suffix}`, scalesBytes);
+      layer.scalesVGPU = createBuffer(`kv_cache_cold_scales_v_${suffix}`, scalesBytes);
     }
-    return layers;
   }
 
-  
   _buildQuantizeOptions(layer, startPos, numTokens) {
     const base = {
       numKVHeads: this.numHeads,
@@ -642,7 +628,6 @@ export class TieredKVCache {
     }
   }
 
-  
   destroy() {
     this.hotCache.destroy();
     if (this.coldCache) {
@@ -669,68 +654,78 @@ export class TieredKVCache {
     }
   }
 
-  
   clone() {
     const hotClone = this.hotCache.clone();
-    const coldClone = this.coldCache ? this.coldCache.clone() : null;
-    const cloned = new TieredKVCache({
-      numLayers: this.numLayers,
-      numHeads: this.numHeads,
-      headDim: this.headDim,
-      maxSeqLen: this.maxSeqLen,
-      useGPU: this.useGPU,
-      layout: 'tiered',
-      kvDtype: this.kvDtype,
-      pageSize: this.coldPageSize,
-      tiering: {
-        mode: this.tieringMode,
-        hotWindow: this.hotWindow,
-        coldPageSize: this.coldPageSize,
-        coldDtype: this.coldDtype,
-        compression: this.compression,
-        gating: this.gating,
-      },
-    }, { hotCache: hotClone, coldCache: coldClone, coldLayers: null });
+    let coldClone = null;
+    let cloned = null;
+    try {
+      coldClone = this.coldCache ? this.coldCache.clone() : null;
+      cloned = new TieredKVCache({
+        numLayers: this.numLayers,
+        numHeads: this.numHeads,
+        headDim: this.headDim,
+        maxSeqLen: this.maxSeqLen,
+        useGPU: this.useGPU,
+        layout: 'tiered',
+        kvDtype: this.kvDtype,
+        pageSize: this.coldPageSize,
+        tiering: {
+          mode: this.tieringMode,
+          hotWindow: this.hotWindow,
+          coldPageSize: this.coldPageSize,
+          coldDtype: this.coldDtype,
+          compression: this.compression,
+          gating: this.gating,
+        },
+      }, { hotCache: hotClone, coldCache: coldClone, coldLayers: null });
 
-    if (!coldClone && this.coldLayers) {
-      cloned.coldLayers = cloned._createColdQuantizedLayers();
-      const device = getDevice();
-      if (!device) {
-        throw new Error('GPU device not initialized');
-      }
-      const packedStride = this.coldPackedStride;
-      const packedBytesPerToken = this.numHeads * packedStride * 4;
-      const scalesBytesPerToken = this.numHeads * 2;
-      const mseBytesPerToken = this.isProdMode ? this.numHeads * this.msePackedStride * 4 : packedBytesPerToken;
-      const residualBytesPerToken = this.isProdMode ? this.numHeads * this.residualPackedStride * 4 : 0;
-      for (let l = 0; l < this.numLayers; l++) {
-        const src = this.coldLayers[l];
-        const dst = cloned.coldLayers[l];
-        const usedTokens = src.seqLen;
-        if (usedTokens > 0) {
-          const packedBytes = usedTokens * mseBytesPerToken;
-          const scalesBytes = usedTokens * scalesBytesPerToken;
-          const encoder = device.createCommandEncoder({ label: `kv_cache_cold_clone_${l}` });
-          encoder.copyBufferToBuffer(src.keysPackedGPU, 0, dst.keysPackedGPU, 0, packedBytes);
-          encoder.copyBufferToBuffer(src.valuesPackedGPU, 0, dst.valuesPackedGPU, 0, packedBytes);
-          encoder.copyBufferToBuffer(src.scalesKGPU, 0, dst.scalesKGPU, 0, scalesBytes);
-          encoder.copyBufferToBuffer(src.scalesVGPU, 0, dst.scalesVGPU, 0, scalesBytes);
-          if (this.isProdMode) {
-            const residualBytes = usedTokens * residualBytesPerToken;
-            encoder.copyBufferToBuffer(src.residualKGPU, 0, dst.residualKGPU, 0, residualBytes);
-            encoder.copyBufferToBuffer(src.residualVGPU, 0, dst.residualVGPU, 0, residualBytes);
-            encoder.copyBufferToBuffer(src.residualNormsKGPU, 0, dst.residualNormsKGPU, 0, scalesBytes);
-            encoder.copyBufferToBuffer(src.residualNormsVGPU, 0, dst.residualNormsVGPU, 0, scalesBytes);
-          }
-          device.queue.submit([encoder.finish()]);
+      if (!coldClone && this.coldLayers) {
+        cloned._initializeColdQuantizedLayers();
+        const device = getDevice();
+        if (!device) {
+          throw new Error('GPU device not initialized');
         }
-        dst.seqLen = src.seqLen;
+        const packedBytesPerToken = this.numHeads * this.coldPackedStride * 4;
+        const scalesBytesPerToken = this.numHeads * 2;
+        const mseBytesPerToken = this.isProdMode ? this.numHeads * this.msePackedStride * 4 : packedBytesPerToken;
+        const residualBytesPerToken = this.isProdMode ? this.numHeads * this.residualPackedStride * 4 : 0;
+        for (let l = 0; l < this.numLayers; l++) {
+          const src = this.coldLayers[l];
+          const dst = cloned.coldLayers[l];
+          const usedTokens = src.seqLen;
+          if (usedTokens > 0) {
+            const packedBytes = usedTokens * mseBytesPerToken;
+            const scalesBytes = usedTokens * scalesBytesPerToken;
+            const encoder = device.createCommandEncoder({ label: `kv_cache_cold_clone_${l}` });
+            encoder.copyBufferToBuffer(src.keysPackedGPU, 0, dst.keysPackedGPU, 0, packedBytes);
+            encoder.copyBufferToBuffer(src.valuesPackedGPU, 0, dst.valuesPackedGPU, 0, packedBytes);
+            encoder.copyBufferToBuffer(src.scalesKGPU, 0, dst.scalesKGPU, 0, scalesBytes);
+            encoder.copyBufferToBuffer(src.scalesVGPU, 0, dst.scalesVGPU, 0, scalesBytes);
+            if (this.isProdMode) {
+              const residualBytes = usedTokens * residualBytesPerToken;
+              encoder.copyBufferToBuffer(src.residualKGPU, 0, dst.residualKGPU, 0, residualBytes);
+              encoder.copyBufferToBuffer(src.residualVGPU, 0, dst.residualVGPU, 0, residualBytes);
+              encoder.copyBufferToBuffer(src.residualNormsKGPU, 0, dst.residualNormsKGPU, 0, scalesBytes);
+              encoder.copyBufferToBuffer(src.residualNormsVGPU, 0, dst.residualNormsVGPU, 0, scalesBytes);
+            }
+            device.queue.submit([encoder.finish()]);
+          }
+          dst.seqLen = src.seqLen;
+        }
       }
-    }
 
-    cloned.currentSeqLen = this.currentSeqLen;
-    cloned.totalTokensSeen = this.totalTokensSeen;
-    return cloned;
+      cloned.currentSeqLen = this.currentSeqLen;
+      cloned.totalTokensSeen = this.totalTokensSeen;
+      return cloned;
+    } catch (error) {
+      if (cloned) {
+        cloned.destroy();
+      } else {
+        hotClone.destroy();
+        coldClone?.destroy();
+      }
+      throw error;
+    }
   }
 }
 

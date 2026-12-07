@@ -8,7 +8,7 @@ import { castF16ToF32, castF32ToF16 } from '../../gpu/kernels/cast.js';
 import { createTensor } from '../../gpu/tensor.js';
 import { createWeightBuffer, isWeightBuffer } from '../../gpu/weight-buffer.js';
 import { f16ToF32, shouldDequantizeToF16, applyBufferLayout } from '../dtype-utils.js';
-import { QK_K, Q4K_BLOCK_BYTES, Q6K_BLOCK_BYTES } from '../../config/schema/quantization.schema.js';
+import { QK_K, Q4K_BLOCK_BYTES, Q6K_BLOCK_BYTES } from "../../config/schema/manifest/quantization.schema.js";
 import { log, trace as debugTrace } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { dequantizeQ4KM, dequantizeQ4KMRowWise } from '../../formats/q4k-dequant.js';
@@ -149,10 +149,18 @@ export function getWeightLayout(location, config) {
   });
 }
 
+let float16DecodeTable = null;
+
 export function convertF16ToF32CPU(f16Data) {
+  if (float16DecodeTable === null) {
+    float16DecodeTable = new Float32Array(65536);
+    for (let i = 0; i < float16DecodeTable.length; i++) {
+      float16DecodeTable[i] = f16ToF32(i);
+    }
+  }
   const f32 = new Float32Array(f16Data.length);
   for (let i = 0; i < f16Data.length; i++) {
-    f32[i] = f16ToF32(f16Data[i]);
+    f32[i] = float16DecodeTable[f16Data[i]];
   }
   return f32;
 }

@@ -249,8 +249,9 @@ Primary URL map:
 - `/doe` and `/doe/` -> 301 redirect to the Doe component overview at
   `https://github.com/clocksmith/fawn/tree/main/runtime`
 - `/doe/:path*` -> preserve legacy GPU-demo suffixes on `https://canvascontext.com/`
-- `/doppler` -> `doppler/index.html`
-- `/doppler/` -> `doppler/index.html`
+- `/doppler`, `/doppler/`, `/doppler/index.html`, `/doppler/demo` and `/doppler/demo/` -> 302
+  redirect to `/observatory/`, Doppler's one front page (`2400bbdc`). The Observatory header
+  says what Doppler is and gives the `dopplerx` install command.
 - `/doppler/*` -> hosted Doppler demo/runtime/catalog assets
 - `/doppler/atlas` -> `doppler/atlas/index.html` (Firebase adds the trailing slash), the
   Doppler model atlas: weight counts, formats, load paths and pipelines read from

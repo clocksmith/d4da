@@ -1,25 +1,20 @@
-import { validateRoPEInverseFrequencies } from '../../../config/rope-frequencies.js';
-import { log } from '../../../debug/index.js';
-import { mergeConfig, dumpConfigSources } from '../../../config/merge.js';
-import { validateModelOverrides } from '../../../config/param-validator.js';
-import { selectRuleValue } from '../../../rules/rule-registry.js';
-import { resolveLinearAttentionConfig } from './config-components.js';
-import { appendHeterogeneousAttentionValidation, resolveHeterogeneousAttentionContract } from '../../../config/heterogeneous-attention-contract.js';
-import { resolvePostNormContract } from './normalization-contract.js';
-import { resolveHyperConnectionDecoderContracts } from '../../../config/schema/hyper-connection-decoder.schema.js';
-import { resolveEmbeddingNormalization } from './embedding-contract.js';
-import { CHAT_FORMATTER_TYPES } from './chat-format.js';
-import {
-  PER_LAYER_INPUT_MATERIALIZATION_MODES,
-  PER_LAYER_INPUT_ROW_CACHE_MODES,
-  PER_LAYER_INPUT_PREFETCH_MODES,
-  PER_LAYER_INPUT_GPU_UPLOAD_MODES,
-  PER_LAYER_INPUT_HOT_CACHE_MODES,
-  PREFILL_CHUNK_SUBMIT_MODES,
-} from '../../../config/schema/execution-v1.schema.js';
-import { assertSupportedManifestInference, validateLayerIntermediateSizesAgainstManifest, validateRequiredInferenceFields } from '../../../config/manifest-inference-validation.js';
-import { resolveAudioConfig, resolvePerLayerInputsSession, resolveSessionSettings, resolveVisionConfig } from './config/normalization.js';
-export { assertSupportedManifestInference, validateRequiredInferenceFields } from '../../../config/manifest-inference-validation.js';
+import { validateRoPEInverseFrequencies } from "../../../config/rope-frequencies.js";
+import { log } from "../../../debug/index.js";
+import { mergeConfig, dumpConfigSources } from "../../../config/merge.js";
+import { validateModelOverrides } from "../../../config/param-validator.js";
+import { selectRuleValue } from "../../../rules/rule-registry.js";
+import { resolveLinearAttentionConfig } from "./configuration/config-components.js";
+import { resolveHeterogeneousAttentionContract } from "../../../config/heterogeneous-attention-contract.js";
+import { compileExecutionSchedule, isSlidingLayerType, layerTypeTag, normalizeLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
+import { resolvePostNormContract } from "./normalization-contract.js";
+import { resolveHyperConnectionDecoderContracts } from "../../../config/schema/execution/hyper-connection-decoder.schema.js";
+import { resolveEmbeddingNormalization } from "./embedding/embedding-contract.js";
+import { CHAT_FORMATTER_TYPES } from "./generator/request/chat-format.js";
+import { assertSupportedManifestInference, validateLayerIntermediateSizesAgainstManifest, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
+import { resolveAudioConfig, resolvePerLayerInputsSession, resolveSessionSettings, resolveVisionConfig } from "./config/normalization.js";
+import { buildPerLayerIntermediateSizes, resolveRotaryDim, resolveFrequencyBaseDim } from "./configuration/model-geometry.js";
+export { assertSupportedManifestInference, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
+export { resolveLayerIntermediateSize } from "./configuration/model-geometry.js";
 
 const UNSUPPORTED_RUNTIME_MODEL_TYPES = new Set(['mamba', 'rwkv']);
 
@@ -69,54 +64,6 @@ function assertSupportedRuntimeModelType(manifest) {
   );
 }
 
-function resolveRotaryDim(headDim, partialRotaryFactor, modelId) {
-  if (partialRotaryFactor == null) {
-    return headDim;
-  }
-  if (typeof partialRotaryFactor !== 'number' || Number.isNaN(partialRotaryFactor)) {
-    throw new Error(`Manifest "${modelId}" has invalid rope.partialRotaryFactor.`);
-  }
-  if (partialRotaryFactor <= 0 || partialRotaryFactor > 1) {
-    throw new Error(
-      `Manifest "${modelId}" requires 0 < rope.partialRotaryFactor <= 1; got ${partialRotaryFactor}.`
-    );
-  }
-  const rotaryDim = Math.trunc(headDim * partialRotaryFactor);
-  if (rotaryDim <= 0 || (rotaryDim % 2) !== 0) {
-    throw new Error(
-      `Manifest "${modelId}" resolves rope rotary dim ${rotaryDim} from headDim=${headDim} ` +
-      `and partialRotaryFactor=${partialRotaryFactor}, but rotary dim must be a positive even integer.`
-    );
-  }
-  return rotaryDim;
-}
-
-function resolveFrequencyBaseDim(headDim, rotaryDim, frequencyBaseDim, modelId, fieldName) {
-  if (frequencyBaseDim == null) {
-    return rotaryDim;
-  }
-  if (typeof frequencyBaseDim !== 'number' || Number.isNaN(frequencyBaseDim)) {
-    throw new Error(`Manifest "${modelId}" has invalid ${fieldName}.`);
-  }
-  const resolved = Math.trunc(frequencyBaseDim);
-  if (resolved <= 0 || (resolved % 2) !== 0) {
-    throw new Error(
-      `Manifest "${modelId}" requires ${fieldName} to be a positive even integer; got ${frequencyBaseDim}.`
-    );
-  }
-  if (resolved < rotaryDim) {
-    throw new Error(
-      `Manifest "${modelId}" requires ${fieldName} (${resolved}) to be >= rotary dim (${rotaryDim}).`
-    );
-  }
-  if (resolved > headDim) {
-    throw new Error(
-      `Manifest "${modelId}" requires ${fieldName} (${resolved}) to be <= attention head dim (${headDim}).`
-    );
-  }
-  return resolved;
-}
-
 export function getStopTokenIds(manifest) {
   const eosTokenId = manifest?.eos_token_id;
   if (Array.isArray(eosTokenId)) return eosTokenId;
@@ -140,119 +87,12 @@ function resolveIntermediateSizeForRuntime(arch) {
   return arch?.intermediateSize;
 }
 
-function buildPerLayerIntermediateSizes({
-  baseIntermediateSize,
-  numLayers,
-  numKvSharedLayers,
-  useDoubleWideMlp,
-  modelId,
-}) {
-  if (!Number.isFinite(baseIntermediateSize) || baseIntermediateSize <= 0) {
-    throw new Error(
-      `Manifest "${modelId}" has invalid architecture.intermediateSize (${String(baseIntermediateSize)}).`
-    );
-  }
-  if (!Number.isFinite(numLayers) || numLayers <= 0) {
-    throw new Error(
-      `Manifest "${modelId}" has invalid architecture.numLayers (${String(numLayers)}).`
-    );
-  }
-
-  const resolvedBaseIntermediateSize = Math.trunc(baseIntermediateSize);
-  const resolvedNumLayers = Math.trunc(numLayers);
-  const intermediateSizes = new Array(resolvedNumLayers).fill(resolvedBaseIntermediateSize);
-
-  if (!useDoubleWideMlp) {
-    return intermediateSizes;
-  }
-
-  if (!Number.isFinite(numKvSharedLayers) || numKvSharedLayers <= 0 || numKvSharedLayers >= resolvedNumLayers) {
-    throw new Error(
-      `Manifest "${modelId}" enables ffn.useDoubleWideMlp, but architecture.numKvSharedLayers=${String(numKvSharedLayers)} ` +
-      `must be a positive integer smaller than numLayers=${resolvedNumLayers}.`
-    );
-  }
-
-  const firstKvSharedLayerIdx = resolvedNumLayers - Math.trunc(numKvSharedLayers);
-  if (firstKvSharedLayerIdx <= 0 || firstKvSharedLayerIdx >= resolvedNumLayers) {
-    throw new Error(
-      `Manifest "${modelId}" enables ffn.useDoubleWideMlp, but the derived first KV-shared layer index ` +
-      `(${firstKvSharedLayerIdx}) is invalid for numLayers=${resolvedNumLayers}.`
-    );
-  }
-
-  const widenedIntermediateSize = resolvedBaseIntermediateSize * 2;
-  for (let layerIdx = firstKvSharedLayerIdx; layerIdx < resolvedNumLayers; layerIdx += 1) {
-    intermediateSizes[layerIdx] = widenedIntermediateSize;
-  }
-
-  return intermediateSizes;
-}
-
-export function resolveLayerIntermediateSize(config, layerIdx) {
-  const intermediateSizes = Array.isArray(config?.intermediateSizes) ? config.intermediateSizes : null;
-  if (Number.isFinite(layerIdx) && intermediateSizes) {
-    const resolved = intermediateSizes[Math.trunc(layerIdx)];
-    if (Number.isFinite(resolved) && resolved > 0) {
-      return Math.trunc(resolved);
-    }
-  }
-
-  const fallback = Number(config?.intermediateSize);
-  if (!Number.isFinite(fallback) || fallback <= 0) {
-    throw new Error(`Invalid modelConfig.intermediateSize: ${String(config?.intermediateSize)}`);
-  }
-  return Math.trunc(fallback);
-}
-
 // =============================================================================
 // Manifest-First Config Resolution (NEW)
 // =============================================================================
 
 function hasManifestInference(manifest) {
   return 'inference' in manifest && manifest.inference != null;
-}
-
-function normalizeLayerTypeTag(value) {
-  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  if (!normalized) return null;
-  if (
-    normalized === 'full_attention'
-    || normalized === 'global_attention'
-    || normalized === 'full'
-    || normalized === 'global'
-    || normalized === 'attention'
-  ) {
-    return 'full_attention';
-  }
-  if (
-    normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding'
-  ) {
-    return 'sliding_attention';
-  }
-  if (
-    normalized === 'linear_attention'
-    || normalized === 'linear'
-    || normalized === 'gated_delta'
-    || normalized === 'gated_delta_net'
-  ) {
-    return 'linear_attention';
-  }
-  if (
-    normalized === 'conv'
-    || normalized === 'convolution'
-    || normalized === 'liv_conv'
-    || normalized === 'liv_convolution'
-  ) {
-    return 'conv';
-  }
-  if (normalized === 'moe' || normalized === 'mamba' || normalized === 'rwkv') {
-    return normalized;
-  }
-  return null;
 }
 
 function parseCustomLayerTypes(layerTypes, numLayers, modelId) {
@@ -269,7 +109,7 @@ function parseCustomLayerTypes(layerTypes, numLayers, modelId) {
     );
   }
   return layerTypes.map((layerType, index) => {
-    const normalized = normalizeLayerTypeTag(layerType);
+    const normalized = normalizeLayerType(layerType);
     if (!normalized) {
       throw new Error(
         `Manifest "${modelId}" has unknown layerPattern.layerTypes[${index}]="${layerType}". ` +
@@ -364,10 +204,10 @@ function toParsedConfigFromMerged(merged, manifest) {
         );
       }
 
-      // Fail fast if every_n pattern lacks required period
-      if (patternType === 'every_n' && inf.layerPattern.period == null) {
+      // Fail fast if every-n pattern lacks required period
+      if (patternType === 'every-n' && inf.layerPattern.period == null) {
         throw new Error(
-          `Manifest "${merged.modelId}" has layerPattern.type='every_n' but period is missing. ` +
+          `Manifest "${merged.modelId}" has layerPattern.type='every-n' but period is missing. ` +
           `Re-convert the model to include layerPattern.period.`
         );
       }
@@ -388,7 +228,7 @@ function toParsedConfigFromMerged(merged, manifest) {
       if (patternKind) {
         layerTypes = Array.from({ length: numLayers }, (_, i) => {
           const isEven = i % 2 === 0;
-          // For every_n pattern: global at layer "offset" and every N thereafter.
+          // For every-n pattern: global at layer "offset" and every N thereafter.
           // e.g. period=6, offset=5 => indices 5,11,17,...
           const isStride = period == null ? false : (((i - offset) % period + period) % period) === 0;
           return selectRuleValue(
@@ -615,9 +455,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     const tensors = manifest?.tensors && typeof manifest.tensors === 'object' ? manifest.tensors : null;
     if (!tensors) return null;
     const globalLayerIdx = layerTypes.findIndex((layerType) => {
-      const normalized = typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-      return normalized && normalized !== 'sliding_attention' && normalized !== 'local_attention'
-        && normalized !== 'local' && normalized !== 'sliding';
+      return layerTypeTag(layerType) !== '' && !isSlidingLayerType(layerType);
     });
     if (globalLayerIdx < 0) return null;
     const layerMarker = `.layers.${globalLayerIdx}.`;
@@ -645,7 +483,7 @@ function toParsedConfigFromMerged(merged, manifest) {
   const hasSharedKvLayers = archNumKvSharedLayers > 0;
   const hasExplicitLayerTypes = Array.isArray(layerTypes) && layerTypes.length === arch.numLayers;
   const decodeStrategy = (hasMixedAttentionGeometry || hasSharedKvLayers) && !hasExplicitLayerTypes
-    ? 'replay_prefill'
+    ? 'replay-prefill'
     : 'incremental';
   const perLayerInputsSession = resolvePerLayerInputsSession(inf, merged.modelId);
   const sessionSettings = resolveSessionSettings(inf, merged.modelId);
@@ -661,6 +499,16 @@ function toParsedConfigFromMerged(merged, manifest) {
     attentionRotaryDim: ropeRotaryDim, modelId: merged.modelId,
     tensorNames: manifest?.tensors && typeof manifest.tensors === 'object' ? Object.keys(manifest.tensors) : null,
   });
+  const executionSchedule = compileExecutionSchedule(
+    inf.schedule ?? manifest.inference?.execution?.schedule ?? null,
+    {
+      numLayers: arch.numLayers,
+      layerTypes,
+      slidingWindow: inf.attention.slidingWindow,
+      session: inf.session ?? null,
+    }
+  );
+  const loopArchitecture = inf.loopArchitecture ?? null;
   return {
     modelType: manifest.modelType,
     numLayers: arch.numLayers,
@@ -673,7 +521,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     numGlobalKVHeads: archNumGlobalKVHeads,
     headDim: archHeadDim,
     globalHeadDim: archGlobalHeadDim,
-    vocabSize: arch.vocabSize,
+    vocabSize: inf.output.vocabSize ?? arch.vocabSize,
     hiddenSizePerLayerInput: arch.hiddenSizePerLayerInput ?? null,
     vocabSizePerLayerInput: arch.vocabSizePerLayerInput ?? null,
     numKvSharedLayers: archNumKvSharedLayers,
@@ -753,6 +601,8 @@ function toParsedConfigFromMerged(merged, manifest) {
     decodeStrategy,
     diffusionGemma,
     ...hyperConnectionDecoder,
+    executionSchedule,
+    loopArchitecture,
     perLayerInputsSession,
     sessionSettings,
     largeWeightsConfig,
@@ -796,6 +646,7 @@ export function parseModelConfigFromManifest(manifest, runtimeOverrides) {
   // Convert to ParsedModelConfig
   return toParsedConfigFromMerged(merged, manifest);
 }
+
 // =============================================================================
 // Main Entry Point
 // =============================================================================

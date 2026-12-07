@@ -1,35 +1,36 @@
 import { readFile } from 'node:fs/promises';
+import { canonicalizeLegacyEnumValue, canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
 import { resolve } from 'node:path';
 
 import { isPlainObject } from '../../formats/plain-object.js';
 import { sha256Hex } from '../../formats/sha256.js';
-import { VALID_LORA_TARGET_MODULES } from '../../config/schema/adapter.schema.js';
+import { VALID_LORA_TARGET_MODULES } from "../../config/schema/runtime/adapter.schema.js";
 import {
   DEFAULT_TRAINING_GRADIENT_CONFIG,
   DEFAULT_TRAINING_OPTIMIZER_CONFIG,
   DEFAULT_TRAINING_PRECISION_CONFIG,
-} from '../../config/schema/training.schema.js';
+} from "../../config/schema/training/training.schema.js";
 
 export const TRAINING_WORKLOAD_SCHEMA_VERSION = 1;
 export const TRAINING_WORKLOAD_KINDS = Object.freeze(['lora', 'distill', 'ul']);
 export const TRAINING_WORKLOAD_SURFACE_SUPPORT = Object.freeze(['node', 'browser', 'both']);
 export const TRAINING_SELECTION_GOALS = Object.freeze(['max', 'min']);
-export const TRAINING_ROW_ORDERS = Object.freeze(['dataset_order', 'seed_hash_sorted_v1']);
+export const TRAINING_ROW_ORDERS = Object.freeze(['dataset-order', 'seed-hash-sorted-v1']);
 export const TRAINING_EVAL_KINDS = Object.freeze([
   'translation',
-  'text_generation',
+  'text-generation',
   'classification',
   'retrieval',
   'custom',
 ]);
 
 export const TRAINING_AGENT_EVAL_CATEGORIES = Object.freeze([
-  'js_patching',
-  'wgsl_review',
-  'manifest_config_review',
-  'reploid_vfs_status_tool_loop',
-  'patch_applies',
-  'no_hallucinated_files_tools',
+  'js-patching',
+  'wgsl-review',
+  'manifest-config-review',
+  'reploid-vfs-status-tool-loop',
+  'patch-applies',
+  'no-hallucinated-files-tools',
 ]);
 
 const LEGACY_DISTILL_TEST_IDS = Object.freeze(['distill-stage-a', 'distill-stage-b']);
@@ -306,7 +307,7 @@ function normalizeEvalQualityConfig(value, label) {
   const quality = asObject(value, label, { optional: true });
   if (!quality) return null;
   return {
-    baseline: asNonEmptyString(quality.baseline ?? 'base_model', `${label}.baseline`),
+    baseline: asNonEmptyString(quality.baseline ?? 'base-model', `${label}.baseline`),
     requireImprovement: asBoolean(quality.requireImprovement ?? false, `${label}.requireImprovement`),
     minAbsoluteImprovement: asFiniteNumber(
       quality.minAbsoluteImprovement ?? 0,
@@ -525,8 +526,10 @@ function normalizeLegacyUlPayload(payload, contextLabel) {
   };
 }
 
-export function normalizeTrainingWorkloadCapsule(payload, context = {}) {
+export function normalizeTrainingWorkloadCapsule(input, context = {}) {
   const contextLabel = context.label || 'training workload';
+  // Legacy snake_case spellings are read throughout 0.x and canonicalized here.
+  const payload = canonicalizeLegacyWorkloadEnums(input);
   const kind = inferLegacyKind(payload, contextLabel);
   if (kind === 'ul') {
     const workload = normalizeLegacyUlPayload(payload, contextLabel);
@@ -615,6 +618,28 @@ async function readRegistryEntryById(registryPath, workloadId) {
   return resolve(relativePath);
 }
 
+// Registered workload capsules are sha256-pinned and keep their snake_case
+// stage spellings; canonicalize them to kebab-case after reading the bytes.
+function canonicalizeLegacyWorkloadEnums(workload) {
+  const canonical = canonicalizeLegacyEnumValues(workload);
+  const distill = canonical?.distill;
+  if (!distill || typeof distill !== 'object') return canonical;
+  return {
+    ...canonical,
+    distill: {
+      ...distill,
+      ...(distill.studentGraphMode !== undefined
+        ? { studentGraphMode: canonicalizeLegacyEnumValue(distill.studentGraphMode) }
+        : {}),
+      ...(Array.isArray(distill.stagePlan)
+        ? { stagePlan: distill.stagePlan.map((entry) => (entry && typeof entry === 'object'
+          ? { ...entry, id: canonicalizeLegacyEnumValue(entry.id) }
+          : entry)) }
+        : {}),
+    },
+  };
+}
+
 export async function loadTrainingWorkloadCapsule(input, options = {}) {
   const normalizedInput = asNonEmptyString(input, 'workload input');
   const looksLikePath = normalizedInput.endsWith('.json') || normalizedInput.includes('/') || normalizedInput.includes('\\');
@@ -625,7 +650,7 @@ export async function loadTrainingWorkloadCapsule(input, options = {}) {
       normalizedInput
     );
   const raw = await readFile(absolutePath, 'utf8');
-  const parsed = JSON.parse(raw);
+  const parsed = canonicalizeLegacyWorkloadEnums(JSON.parse(raw));
   const normalized = normalizeTrainingWorkloadCapsule(parsed, {
     label: absolutePath,
   });
@@ -641,7 +666,7 @@ export async function loadTrainingWorkloadCapsule(input, options = {}) {
 export function serializeTrainingWorkloadLock(loadedWorkload) {
   return stableJson({
     schemaVersion: TRAINING_WORKLOAD_SCHEMA_VERSION,
-    artifactType: 'training_workload_lock',
+    artifactType: 'training-workload-lock',
     workloadId: loadedWorkload.workload.id,
     workloadPath: loadedWorkload.absolutePath,
     workloadSha256: loadedWorkload.workloadSha256,

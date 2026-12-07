@@ -1,3 +1,5 @@
+import { importNodeModule } from './runtime-env.js';
+
 // A storage context owns one reusable reader per file and closes every opened handle.
 /** @param {string | URL} fileRef */
 function getNodeFileCacheKey(fileRef) {
@@ -32,7 +34,7 @@ export function createNodeFileAccess() {
         throw new Error(`artifact storage context: file reader already closed for "${cacheKey}".`);
       }
       if (!handlePromise) {
-        handlePromise = import('node:fs/promises')
+        handlePromise = importNodeModule('node:fs/promises')
           .then((fs) => fs.open(fileRef, 'r'))
           .catch((error) => {
             handlePromise = null;
@@ -74,6 +76,10 @@ export function createNodeFileAccess() {
           }
           position += bytesRead;
         }
+        // Large Buffer allocations own their exact backing store. Transfer that
+        // ownership to the caller instead of copying every expert range again.
+        // Small pooled buffers and short reads must still return compact bytes.
+        if (out.byteOffset === 0 && position === out.buffer.byteLength) return out.buffer;
         return out.buffer.slice(out.byteOffset, out.byteOffset + position);
       },
       async getSize() {

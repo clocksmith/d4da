@@ -183,7 +183,7 @@
       "enabled": true
     },
     "rerank": {
-      "format": "qwen3_yes_no_logit",
+      "format": "qwen3-yes-no-logit",
       "instruction": "Given a web search query, retrieve relevant passages that answer the query",
       "inputTemplate": "<Instruct>: {instruction}\n<Query>: {query}\n<Document>: {document}",
       "prefix": "<|im_start|>system\nJudge whether the Document meets the requirements based on the Query and the Instruct provided. Note that the answer can only be \"yes\" or \"no\".<|im_end|>\n<|im_start|>user\n",
@@ -192,7 +192,7 @@
       "trueTokenId": 9693,
       "falseToken": "no",
       "falseTokenId": 2152,
-      "score": "true_logit",
+      "score": "true-logit",
       "probability": "sigmoid"
     }
   },
@@ -252,15 +252,15 @@
         "decodedDtype": "f32"
       },
       "prefetch": {
-        "mode": "next_token",
+        "mode": "next-token",
         "rowsAhead": 1
       },
       "gpuUpload": {
-        "mode": "per_step_slices",
+        "mode": "per-step-slices",
         "stagingRows": 2
       },
       "hotCache": {
-        "mode": "prepared_tokens",
+        "mode": "prepared-tokens",
         "maxTokens": 1024,
         "maxBytes": 134217728,
         "outputDtype": "f32"
@@ -278,7 +278,7 @@
     "inlineKernelPath": true,
     "policies": {
       "unsupportedPrecision": "error",
-      "dtypeTransition": "require_cast_step",
+      "dtypeTransition": "require-cast-step",
       "unresolvedKernel": "error"
     },
     "kernels": {
@@ -362,7 +362,7 @@
       "residual": {
         "kernel": "residual.wgsl",
         "entry": "main",
-        "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+        "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       "silu": {
         "kernel": "silu.wgsl",
@@ -412,7 +412,7 @@
       "residual_vec4": {
         "kernel": "residual_vec4.wgsl",
         "entry": "add_vec4",
-        "digest": "sha256:99e8217beb9ebc661ae8da6dde06196c0746e884421fe803b1a8bcea22e753b1"
+        "digest": "sha256:c571fd73b1227d037778498b25a998f84644724937bf5db1259f1feb76d6ac26"
       },
       "lm_head_select_logits": {
         "kernel": "lm_head_select_logits.wgsl",

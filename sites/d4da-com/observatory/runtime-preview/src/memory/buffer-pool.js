@@ -1,7 +1,9 @@
+import { readPooledBufferSlice } from './buffer-pool/readback.js';
+import { OrderedReuse } from './ordered-reuse.js';
 import { log, trace, isTraceEnabled } from '../debug/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { getBufferDevice, isDeviceLost, observeDeviceLoss, registerBufferDevice } from './device-residency.js';
-import { allowReadback, trackAllocation } from '../debug/perf-guards.js';
+import { trackAllocation } from '../debug/perf-guards.js';
 
 // Pools take devices as arguments. Only the ambient convenience API needs the
 // current device; gpu/device.js installs that resolver when loaded (before it
@@ -33,15 +35,6 @@ const RESOLVED_GPU_BUFFER_USAGE = (
     QUERY_RESOLVE: 0x0200,
   };
 
-const RESOLVED_GPU_MAP_MODE = (
-  typeof GPUMapMode === 'object'
-  && GPUMapMode
-)
-  ? GPUMapMode
-  : {
-    READ: 1 << 0,
-    WRITE: 1 << 1,
-  };
 
 export const BufferUsage =  ({
   STORAGE: RESOLVED_GPU_BUFFER_USAGE.STORAGE
@@ -136,6 +129,7 @@ export class BufferPool {
   // Device-scoped ownership for pooled buffers
   #device;
   #destroyed = false;
+  #ordered = new OrderedReuse((buffer) => this.#poolOrDestroy(buffer));
 
   constructor(debugMode = false, schemaConfig, device = currentDevice()) {
     if (!schemaConfig) {
@@ -229,8 +223,9 @@ export class BufferPool {
     // Reuse adds no allocation: preserve compatible buffers before trimming.
     // Try to get from pool
     if (this.#config.enablePooling) {
-      const pooled = this.#getFromPool(bucket, usage);
+      const pooled = this.#ordered.take(bucket, usage) ?? this.#getFromPool(bucket, usage);
       if (pooled) {
+        this.#ordered.noteAcquired(pooled);
         this.#activeBuffers.add(pooled);
         this.#stats.reuses++;
         this.#requestedSizes.set(pooled, alignedSize);
@@ -287,9 +282,12 @@ export class BufferPool {
     }
 
     this.#traceAcquire(buffer, bucket, alignedSize, usage, label, false);
-
+    this.#ordered.noteAcquired(buffer);
     return buffer;
   }
+  beginOrderedReuse(reserve = []) { return this.#ordered.begin(reserve, !this.#destroyed && this.#config.enablePooling); }
+  endOrderedReuse() { return this.#ordered.end(); }
+  releaseOrderedReuse(reserve) { this.#ordered.release(reserve); }
 
   release(buffer) {
     if (!this.#activeBuffers.has(buffer)) {
@@ -342,31 +340,28 @@ export class BufferPool {
       return;
     }
 
-    const bucket = buffer.size;
-    const usage = buffer.usage;
-
-    if (!this.#pools.has(usage)) {
-      this.#pools.set(usage, new Map());
+    // A buffer of the active ordered step is held for that step's reserve, not pooled.
+    const pooled = this.#ordered.holdReleased(buffer) || this.#poolOrDestroy(buffer);
+    this.#traceRelease(buffer, requestedSize, pooled);
+  }
+  #poolOrDestroy(buffer) {
+    if (!this.#pools.has(buffer.usage)) {
+      this.#pools.set(buffer.usage, new Map());
     }
-    const usagePool = this.#pools.get(usage);
-
-    if (!usagePool.has(bucket)) {
-      usagePool.set(bucket, []);
+    const usagePool = this.#pools.get(buffer.usage);
+    if (!usagePool.has(buffer.size)) {
+      usagePool.set(buffer.size, []);
     }
-    const bucketPool = usagePool.get(bucket);
-
-    let pooled = false;
+    const bucketPool = usagePool.get(buffer.size);
     if (bucketPool.length < this.#config.maxPoolSizePerBucket &&
         this.#getTotalPooledCount() < this.#config.maxTotalPooledBuffers) {
       bucketPool.push(buffer);
       this.#totalPooledBuffers++;
-      pooled = true;
-    } else {
-      this.#deferDestroy(buffer);
-      this.#stats.currentBytesAllocated -= buffer.size;
+      return true;
     }
-
-    this.#traceRelease(buffer, requestedSize, pooled);
+    this.#deferDestroy(buffer);
+    this.#stats.currentBytesAllocated -= buffer.size;
+    return false;
   }
   #deferDestroy(buffer) {
     this.#pendingDestruction.add(buffer);
@@ -469,12 +464,8 @@ export class BufferPool {
     }
   }
   #trimPooledBuffersTo(targetBytes) {
-    while (this.#stats.currentBytesAllocated > targetBytes) {
-      const evicted = this.#evictOnePooledBuffer();
-      if (!evicted) {
-        break;
-      }
-    }
+    while (this.#stats.currentBytesAllocated > targetBytes
+      && (this.#evictOnePooledBuffer() || this.#ordered.reclaim())) { /* buckets first, then idle ordered-reuse reserves */ }
   }
   #evictOnePooledBuffer() {
     for (const usagePool of this.#pools.values()) {
@@ -589,69 +580,17 @@ export class BufferPool {
     return this.readBufferSlice(buffer, 0, size);
   }
 
-  async readBufferSlice(buffer, offset = 0, size = buffer.size - offset) {
-    if (!allowReadback('BufferPool.readBuffer')) {
-      return new ArrayBuffer(0);
-    }
-
-    const device = this.#getBoundDevice();
-    if (!device) {
-      throw new Error('Device not initialized');
-    }
-
-    if (!Number.isInteger(offset) || offset < 0) {
-      throw new Error(`Invalid read offset: ${offset}`);
-    }
-    if (!Number.isInteger(size) || size < 0) {
-      throw new Error(`Invalid read size: ${size}`);
-    }
-    if (offset > buffer.size) {
-      throw new Error(`Read offset ${offset} exceeds buffer size ${buffer.size}`);
-    }
-    if (offset + size > buffer.size) {
-      throw new Error(
-        `Read range [${offset}, ${offset + size}) exceeds buffer size ${buffer.size}`
-      );
-    }
-    if (offset % 4 !== 0) {
-      throw new Error(`Read offset must be 4-byte aligned, got ${offset}`);
-    }
-    if (size === 0) {
-      return new ArrayBuffer(0);
-    }
-
-    const alignedSize = Math.ceil(size / 4) * 4;
-    const staging = this.createStagingBuffer(alignedSize);
-    let mapped = false;
-
-    try {
-      const encoder = device.createCommandEncoder({ label: 'readback_encoder' });
-      encoder.copyBufferToBuffer(buffer, offset, staging, 0, alignedSize);
-      device.queue.submit([encoder.finish()]);
-
-      // Map and read
-      await staging.mapAsync(RESOLVED_GPU_MAP_MODE.READ);
-      mapped = true;
-      return staging.getMappedRange(0, alignedSize).slice(0, size);
-    } catch (error) {
-      if (this.#activeBuffers.has(staging)) {
-        this.#releaseTrackedBuffer(staging, false);
-      }
-      throw error;
-    } finally {
-      if (mapped && this.#activeBuffers.has(staging)) {
-        try {
-          staging.unmap();
-        } catch (error) {
-          this.#releaseTrackedBuffer(staging, false);
-          throw error;
-        }
-        this.#releaseTrackedBuffer(staging, true);
-      }
-    }
+  async readBufferSlice(buffer, offset = 0, size = buffer.size - offset, recorder = null) {
+    return readPooledBufferSlice(buffer, offset, size, recorder, {
+      device: this.#getBoundDevice(),
+      createStagingBuffer: bytes => this.createStagingBuffer(bytes),
+      isActive: staging => this.#activeBuffers.has(staging),
+      release: (staging, reusable) => this.#releaseTrackedBuffer(staging, reusable),
+    });
   }
 
   clearPool() {
+    this.#ordered.reclaim();
     for (const usagePool of this.#pools.values()) {
       for (const bucketPool of usagePool.values()) {
         for (const buffer of bucketPool) {
@@ -688,7 +627,7 @@ export class BufferPool {
     this.#requestedSizes.clear();
     this.#scheduleDestruction();
   }
-
+  getCurrentBytesAllocated() { return this.#stats.currentBytesAllocated; }
   getStats() {
     const budget = this.#getBudgetConfig();
     const resources = {
@@ -709,6 +648,7 @@ export class BufferPool {
     for (const buffer of this.#pendingDestruction) account(resources.deferredCleanup, buffer);
     return {
       ...this.#stats,
+      orderedReuse: this.#ordered.getReserveStats(),
       resources,
       activeBuffers: this.#activeBuffers.size,
       pooledBuffers: this.#getTotalPooledCount(),
@@ -721,7 +661,6 @@ export class BufferPool {
         : '0%',
     };
   }
-
   getLabelStats() {
     const totals = new Map();
     for (const buffer of this.#activeBuffers) {
@@ -841,8 +780,8 @@ export const uploadData = (buffer, data, offset) =>
 export const readBuffer = (buffer, size) =>
   poolForBuffer(buffer).readBuffer(buffer, size);
 
-export const readBufferSlice = (buffer, offset, size) =>
-  poolForBuffer(buffer).readBufferSlice(buffer, offset, size);
+export const readBufferSlice = (buffer, offset, size, recorder = null) =>
+  poolForBuffer(buffer).readBufferSlice(buffer, offset, size, recorder);
 
 export const forceBufferPoolReclaim = (targetRatio) =>
   devicePools.get(currentDevice())?.forceReclaim(targetRatio);

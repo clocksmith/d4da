@@ -1,35 +1,19 @@
-import { initDevice, getKernelCapabilities, getDevice } from '../../../gpu/device.js';
+import { initDevice, getKernelCapabilities } from '../../../gpu/device.js';
 import { setPlatformsBaseUrl } from '../../../config/platforms/loader.js';
 import { setRegistryUrl } from '../../../config/kernels/registry.js';
 import { createTrainingConfig } from '../../../config/training-defaults.js';
-import { runMatmul } from '../../../gpu/kernels/matmul.js';
-import { runResidualAdd } from '../../../gpu/kernels/residual.js';
-import { createTensor } from '../../../gpu/tensor.js';
-import { acquireBuffer, uploadData, releaseBuffer } from '../../../memory/buffer-pool.js';
-import { OpType } from '../autograd.js';
 import { AdamOptimizer } from '../optimizer.js';
 import { TrainingRunner } from '../runner.js';
 import { trainStep } from '../trainer.js';
 import { crossEntropyLoss } from '../loss.js';
 import { clipGradients } from '../clip.js';
-import { exportLoRAAdapter } from '../export.js';
 import { sha256Hex } from '../../../formats/sha256.js';
-import { computeSampleStats } from '../../../debug/stats.js';
-import { parseJsonl } from '../datasets/jsonl.js';
 import {
-  buildDistillCandidatePrompt,
-  buildDistillPrompt,
-  encodeDistillRow,
   normalizeDistillDatasetPath,
   normalizeOptionalString,
   resolveDistillDataScope,
-  summarizeDirectionCounts,
 } from '../distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
-import { initializeInference } from '../../../tooling/test-harness.js';
-import { createPipeline } from '../../../inference/pipelines/text.js';
-import { parseManifest } from '../../../formats/rdrr/index.js';
-import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';
 import { DISTILL_ADAPTER_TOP_K, UL_STAGE_SET, buildDistillTrainingOverrides, clampDistillTopK, createDistillRuntimeContext, createToyModelFixture, loadDistillDatasetFromJsonl, normalizeTrainingConfigOverride, normalizeTrainingStage } from './plan.js';
 
 export const LEGACY_BROWSER_TESTS = Object.freeze([
@@ -229,7 +213,7 @@ export async function tryActivateAdapterPayload(payload) {
       activated: false,
       adapterName: null,
       source: null,
-      reason: 'no_adapter_payload',
+      reason: 'no-adapter-payload',
     };
   }
   const { activateLoRAFromTrainingOutput } = await import('../../../client/runtime/model-manager.js');
@@ -252,7 +236,7 @@ export function buildUlTrainingOverrides(options = {}) {
   if (!ulEnabled) {
     return trainingConfig || null;
   }
-  const stage = isUlStage(explicitStage) ? explicitStage : 'stage1_joint';
+  const stage = isUlStage(explicitStage) ? explicitStage : 'stage1-joint';
   const ulOverride = {
     ...(trainingConfig?.ul || {}),
     enabled: true,
@@ -261,7 +245,7 @@ export function buildUlTrainingOverrides(options = {}) {
     stage1ArtifactHash: options.stage1ArtifactHash ?? trainingConfig?.ul?.stage1ArtifactHash ?? null,
     artifactDir: options.ulArtifactDir ?? trainingConfig?.ul?.artifactDir ?? 'reports/training/ul',
   };
-  if (stage === 'stage2_base') {
+  if (stage === 'stage2-base') {
     ulOverride.freeze = {
       encoder: true,
       prior: true,
@@ -353,7 +337,7 @@ export async function runUlStageTest(stage, options = {}) {
       'coeff_decoder',
       'coeff_recon',
     ];
-    if (stage === 'stage1_joint') {
+    if (stage === 'stage1-joint') {
       requiredFields.push(
         'schedule_step_index',
         'latent_clean_mean',
@@ -368,7 +352,7 @@ export async function runUlStageTest(stage, options = {}) {
         'latent_noisy_values'
       );
     }
-    if (stage === 'stage2_base') {
+    if (stage === 'stage2-base') {
       requiredFields.push('stage1_latent_count');
     }
     for (const field of requiredFields) {
@@ -416,7 +400,7 @@ export async function runUlStageTest(stage, options = {}) {
 }
 
 export async function runUlStage1Test(options = {}) {
-  return runUlStageTest('stage1_joint', options);
+  return runUlStageTest('stage1-joint', options);
 }
 
 export async function runUlStage2Test(options = {}) {
@@ -427,7 +411,7 @@ export async function runUlStage2Test(options = {}) {
   if (!stage1Artifact) {
     const stage1 = await runUlStage1Test({
       ...options,
-      trainingStage: 'stage1_joint',
+      trainingStage: 'stage1-joint',
     });
     if (!stage1?.passed || !stage1?.artifact?.manifestPath) {
       return { passed: false, error: 'UL stage2 preflight failed to generate stage1 artifact.' };
@@ -441,7 +425,7 @@ export async function runUlStage2Test(options = {}) {
     }
   }
 
-  return runUlStageTest('stage2_base', {
+  return runUlStageTest('stage2-base', {
     ...options,
     stage1Artifact,
     stage1ArtifactHash,
@@ -533,7 +517,7 @@ export async function runDistillStageTest(stage, options = {}) {
     if (!Array.isArray(metrics) || metrics.length === 0) {
       return { passed: false, error: `Distill ${stage} produced no metrics.` };
     }
-    const requiredFields = stage === 'stage_a'
+    const requiredFields = stage === 'stage-a'
       ? ['loss_kd', 'distill_stage']
       : ['loss_triplet', 'distill_stage', 'distill_triplet_margin'];
     for (const field of requiredFields) {
@@ -628,7 +612,7 @@ export async function runDistillStageTest(stage, options = {}) {
 }
 
 export async function runDistillStageATest(options = {}) {
-  return runDistillStageTest('stage_a', options);
+  return runDistillStageTest('stage-a', options);
 }
 
 export async function runDistillStageBTest(options = {}) {
@@ -639,10 +623,10 @@ export async function runDistillStageBTest(options = {}) {
   if (!stageAArtifact) {
     const stageA = await runDistillStageATest({
       ...options,
-      trainingStage: 'stage_a',
+      trainingStage: 'stage-a',
     });
     if (!stageA?.passed || !stageA?.artifact?.manifestPath) {
-      return { passed: false, error: 'Distill stage_b preflight failed to generate stage_a artifact.' };
+      return { passed: false, error: 'Distill stage-b preflight failed to generate stage-a artifact.' };
     }
     stageAArtifact = stageA.artifact.manifestPath;
     stageAArtifactHash = stageA.artifact.manifestHash;
@@ -653,7 +637,7 @@ export async function runDistillStageBTest(options = {}) {
     }
   }
 
-  return runDistillStageTest('stage_b', {
+  return runDistillStageTest('stage-b', {
     ...options,
     stageAArtifact,
     stageAArtifactHash,
@@ -708,15 +692,15 @@ export async function runTrainingSuite(options = {}) {
   const availableTests = trainingHarness.listTests();
   const requestedTestsFromOptions = normalizeTrainingTestNames(options.trainingTests);
   const requestedStage = normalizeTrainingStage(options.trainingStage);
-  const stageDefaultTests = requestedStage === 'stage1_joint'
+  const stageDefaultTests = requestedStage === 'stage1-joint'
     ? ['ul-stage1']
     : (
-      requestedStage === 'stage2_base'
+      requestedStage === 'stage2-base'
         ? ['ul-stage2']
         : (
-          requestedStage === 'stage_a'
+          requestedStage === 'stage-a'
             ? ['distill-stage-a']
-            : (requestedStage === 'stage_b' ? ['distill-stage-b'] : null)
+            : (requestedStage === 'stage-b' ? ['distill-stage-b'] : null)
         )
     );
   const requestedTests = requestedTestsFromOptions || stageDefaultTests;

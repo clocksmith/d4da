@@ -1,3 +1,20 @@
+export declare class DopplerErrorBase extends Error {
+  code?: string;
+  constructor(message: string, options?: ErrorOptions & { code?: string });
+}
+
+/** A plain Error named AbortError, as the storage and delivery layers throw it. */
+export declare function createAbortError(message?: string): Error;
+/** True for DOM, Node and Doppler abort errors. */
+export declare function isAbortError(error: unknown): boolean;
+/**
+ * True when the caller's signal is aborted, whatever the error, or the error is an abort error.
+ * Cancellation never triggers a fallback, a retry or a cache write.
+ */
+export declare function isCancellation(error: unknown, signal?: AbortSignal | null): boolean;
+/** Resolves after delayMs; rejects with signal.reason as soon as the signal aborts. */
+export declare function waitUnlessAborted(delayMs: number, signal?: AbortSignal | null): Promise<void>;
+
 export declare const ERROR_CODES: {
   readonly CONFIG_INVALID: 'DOPPLER_CONFIG_INVALID';
   readonly GPU_UNAVAILABLE: 'DOPPLER_GPU_UNAVAILABLE';
@@ -42,7 +59,7 @@ export declare const ERROR_CODES: {
 };
 
 export type DopplerErrorCode = typeof ERROR_CODES[keyof typeof ERROR_CODES];
-export type DopplerError<Code extends DopplerErrorCode = DopplerErrorCode> = Error & { code: Code };
+export type DopplerError<Code extends DopplerErrorCode = DopplerErrorCode> = DopplerErrorBase & { code: Code };
 
 export declare function createDopplerError<Code extends DopplerErrorCode>(
   code: Code, message: string, options?: ErrorOptions

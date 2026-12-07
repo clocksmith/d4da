@@ -1,6 +1,7 @@
 import { authorizeBundledAdapter } from '../../config/revocation-policy.js';
 import { log } from '../../debug/index.js';
 import { getDopplerLoader } from '../../loader/doppler-loader.js';
+import { importNodeModule } from '../../storage/runtime-env.js';
 import { fetchArrayBuffer, readOPFSFile, writeOPFSFile } from './storage.js';
 import { preparePipelineAdapter, scopePipelineShaders, updatePipelineAdapter } from '../../inference/pipelines/shader-scoped-pipeline.js';
 
@@ -12,6 +13,7 @@ const LORA_TARGET_WEIGHT_KEYS = Object.freeze({
   k_proj: 'kProj',
   v_proj: 'vProj',
   o_proj: 'oProj',
+  o_gate_proj: 'oGateProj',
   gate_proj: 'gate',
   up_proj: 'up',
   down_proj: 'down',
@@ -22,6 +24,8 @@ const LORA_TARGET_WEIGHT_KEYS = Object.freeze({
   in_proj_z: 'linearInProjZ',
   out_proj: 'oProj',
 });
+
+const FIXED_LOOP_LORA_TARGETS = new Set(['q_proj', 'k_proj', 'v_proj', 'o_proj', 'o_gate_proj']);
 
 async function getExperimentalLoRAModule() {
   loraModulePromise ??= import('../../experimental/adapters/lora-loader.js');
@@ -91,6 +95,7 @@ export function assertLoRATargetsForPipeline(pipeline, lora) {
     throw new Error('LoRA activation requires at least one loaded adapter layer.');
   }
 
+  const fixedLoop = pipeline.modelConfig?.executionSchedule?.kind === 'fixed-loop';
   for (const [layerIndex, modules] of lora.layers.entries()) {
     const layerWeights = pipeline.weights.get(`layer_${layerIndex}`);
     if (!layerWeights) {
@@ -100,7 +105,9 @@ export function assertLoRATargetsForPipeline(pipeline, lora) {
     }
     for (const moduleName of Object.keys(modules)) {
       const weightKey = LORA_TARGET_WEIGHT_KEYS[moduleName];
-      if (!weightKey || !layerWeights[weightKey]) {
+      if (!weightKey || !layerWeights[weightKey]
+        || (fixedLoop && !FIXED_LOOP_LORA_TARGETS.has(moduleName))
+        || (!fixedLoop && moduleName === 'o_gate_proj')) {
         throw new Error(
           `LoRA adapter targets ${moduleName} at layer ${layerIndex}, but the loaded model has no compatible weight.`
         );
@@ -190,14 +197,14 @@ export async function activatePreparedLoRAForPipeline(pipeline, prepared) {
 }
 
 async function readLocalJson(path) {
-  const { readFile } = await import('node:fs/promises');
+  const { readFile } = await importNodeModule('node:fs/promises');
   const raw = await readFile(path, 'utf8');
   return JSON.parse(raw);
 }
 
 async function createLocalFileLoadOptions(path) {
-  const { readFile } = await import('node:fs/promises');
-  const { dirname, isAbsolute, join } = await import('node:path');
+  const { readFile } = await importNodeModule('node:fs/promises');
+  const { dirname, isAbsolute, join } = await importNodeModule('node:path');
   const basePath = dirname(path);
   return {
     basePath,
@@ -217,7 +224,7 @@ export async function activateLoRAFromTrainingOutputForPipeline(pipeline, traini
       activated: false,
       adapterName: null,
       source: null,
-      reason: 'no_model_loaded',
+      reason: 'no-model-loaded',
     };
   }
 
@@ -229,7 +236,7 @@ export async function activateLoRAFromTrainingOutputForPipeline(pipeline, traini
       activated: false,
       adapterName: getActiveLoRAName(pipeline),
       source: null,
-      reason: 'no_adapter_candidate',
+      reason: 'no-adapter-candidate',
     };
   }
 
@@ -314,7 +321,7 @@ export async function activateLoRAFromTrainingOutputForPipeline(pipeline, traini
     activated: false,
     adapterName: getActiveLoRAName(pipeline),
     source: null,
-    reason: 'no_adapter_candidate',
+    reason: 'no-adapter-candidate',
   };
 }
 

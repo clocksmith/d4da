@@ -3,33 +3,16 @@ import { validateQ40Storage } from '../formats/rdrr/q4_0-storage.js';
 import { fp8SourceEncoding, packFP8Source, materializeFP8Source } from './fp8-source.js';
 import { quantizeToW8A8Rows } from './w8a8-quantizer.js';
 import {
-  // Constants
-  SHARD_SIZE as SCHEMA_SHARD_SIZE,
-  RDRR_VERSION as SCHEMA_RDRR_VERSION,
-  ConversionStage as SchemaConversionStage,
-  DEFAULT_MANIFEST_INFERENCE,
-  formatBytes,
-} from '../config/schema/index.js';
-import {
   classifyTensorRole,
-  generateShardFilename,
-  resolveTensorGroup,
   resolveTensorRole,
 } from '../formats/rdrr/index.js';
 import { log } from '../debug/index.js';
 import {
-  getInferenceLayerPatternContractArtifact,
   selectRuleValue,
 } from '../rules/rule-registry.js';
-import { createConverterConfig } from '../config/schema/index.js';
-import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
-import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
-import { resolveEosTokenId } from './tokenizer-special-tokens.js';
-import { inferBundledTokenizerBehaviorFlags } from '../inference/tokenizers/behavior-flags.js';
+
 import {
   normalizeQ4KLayout,
-  resolveManifestQuantization,
-  resolveEffectiveQuantizationInfo,
 } from './quantization-info.js';
 import {
   float16ToFloat32,
@@ -39,7 +22,6 @@ import {
   quantizeToQ4KMColumnWise,
   quantizeToInt4PerRowSymmetric,
 } from './quantizer.js';
-import { cloneJsonValue } from '../formats/clone-json.js';
 
 export function normalizeStorageQuant(value) {
   if (value == null) return null;
@@ -323,7 +305,7 @@ export function resolvePerLayerEmbeddingQuant(options) {
 
 export function canInt4QuantizePerRow(tensor, options) {
   if (options?.skipInt4PlePerRow === true) return false;
-  if (resolvePerLayerEmbeddingQuant(options) !== 'int4_per_row') return false;
+  if (resolvePerLayerEmbeddingQuant(options) !== 'int4-per-row') return false;
   if (!Array.isArray(tensor.shape) || tensor.shape.length !== 2) return false;
   const [rows, cols] = tensor.shape;
   if (!Number.isInteger(rows) || rows <= 0) return false;
@@ -391,7 +373,7 @@ export function buildInt4PerRowPleTransform(tensor, bytes, sourceDtype, options 
       scheme: 'per_axis_affine',
       sourceDtype: 'INT4',
       targetDtype: 'F16',
-      storageEncoding: 'offset_binary',
+      storageEncoding: 'offset-binary',
       scaleSemantics: 'step',
       storageShape: [rows, cols],
       quantAxis: 1,
@@ -426,6 +408,19 @@ export function transformTensorBytes(tensor, rawData, options = {}) {
         || ggufBlockBytes(tensor.shape, sourceDtype) !== tensorData.byteLength)) throw new Error(`Native GGUF passthrough extent/layout differs for ${tensor.name}.`);
     return { tensorData, outDtype:sourceDtype, outLayout:tensor.layout ?? null,
       sourceDtype,tensorTargetQuant, ...(sourceDtype === 'Q4_0' ? { storage:cloneSourcePackedStorageDescriptor('q4_0') } : {}) };
+  }
+  if (options.preserveInklingPackedExperts === true
+    && (sourceDtype === 'F32'
+      || ((sourceDtype === 'F8_E4M3' || sourceDtype === 'U8')
+        && typeof tensor?.name === 'string'
+        && tensor.name.includes('.mlp.experts.')))) {
+    return {
+      tensorData: tensorDataInput,
+      outDtype: sourceDtype,
+      outLayout: tensor.layout ?? null,
+      sourceDtype,
+      tensorTargetQuant: sourceDtype.toLowerCase(),
+    };
   }
   const sourceFP8 = fp8SourceEncoding(sourceDtype);
   if (sourceFP8) {

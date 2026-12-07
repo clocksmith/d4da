@@ -1,4 +1,5 @@
 import { computeHash, createStreamingHasher } from './shard-manager.js';
+import { bytesToHex } from './shards/integrity.js';
 import { toArrayBuffer } from '../formats/array-buffer.js';
 import { encodeUtf8 } from '../formats/encode-utf8.js';
 import {
@@ -11,12 +12,6 @@ const SOURCE_VERIFY_CHUNK_BYTES = 4 * 1024 * 1024;
 
 function toUint8Chunk(value, label) {
   return value instanceof Uint8Array ? value : new Uint8Array(toArrayBuffer(value, label));
-}
-
-function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map((value) => value.toString(16).padStart(2, '0'))
-    .join('');
 }
 
 function resolveSourceEntry(index, manifest, shardSources) {
@@ -158,6 +153,19 @@ export function createSourceStorageContext(options = {}) {
     return toArrayBuffer(payload, `readRange(${sourcePath})`);
   };
 
+  const loadShardRangeInto = typeof options.readInto === 'function'
+    ? async (index, offset, destination) => {
+      const { sourcePath, shardSize } = resolveSourceEntry(index, model, shardSources);
+      const start = normalizePositiveInteger(offset, `shard offset (${index})`);
+      if (!(destination instanceof Uint8Array) || start + destination.byteLength > shardSize) {
+        throw new Error('Source readInto destination exceeds the declared shard range.');
+      }
+      await ensureVerifiedSource(sourcePath);
+      const count = await options.readInto(sourcePath, start, destination);
+      if (count !== destination.byteLength) throw new Error(`Source readInto short read: ${count} of ${destination.byteLength}.`);
+      return count;
+    } : null;
+
   const loadShard = async (index) => {
     const { shardSize } = resolveSourceEntry(index, model, shardSources);
     return loadShardRange(index, 0, shardSize);
@@ -288,6 +296,7 @@ export function createSourceStorageContext(options = {}) {
   return {
     loadShard,
     loadShardRange,
+    loadShardRangeInto,
     streamShardRange,
     loadTokenizerJson,
     loadTokenizerModel,

@@ -19,28 +19,8 @@ import type { Tensor, TensorDtype } from '../../../gpu/tensor.js';
 import type { MoERouter } from '../../moe-router.js';
 import type { ExpertWeights } from './types.js';
 import type { KernelPathSchema } from '../../../config/schema/index.js';
-import type { ExecutionV1PoliciesSchema } from '../../../config/schema/execution-v1.schema.js';
+import type { ExecutionV1PoliciesSchema } from "../../../config/schema/execution/execution-v1.schema.js";
 import type { WeightBuffer } from '../../../gpu/weight-buffer.js';
-
-/**
- * Clear the dequantization cache (call on model unload).
- */
-export function clearDequantCache(): void;
-
-/**
- * Get cache stats for debugging.
- */
-export function getDequantCacheStats(): {
-  hits: number;
-  misses: number;
-  size: number;
-  maxEntries: number;
-};
-
-/**
- * Configure dequant cache max entries at runtime.
- */
-export function setDequantCacheMaxEntries(maxEntries: number): void;
 
 /**
  * Configuration for MoE feed-forward.
@@ -113,20 +93,9 @@ export interface ExpertLoader {
     recorder: import('../../../gpu/command-recorder.js').CommandRecorder | null,
     signal?: AbortSignal): Promise<unknown>;
   loadExpert(layerIdx: number, expertIdx: number): Promise<MoEExpertWeights | null>;
+  /** False once the loader's LRU cache evicted (and released) `weights`. */
+  isExpertResident(layerIdx: number, expertIdx: number, weights: unknown): boolean;
 }
-
-/**
- * MoE feed-forward with CPU routing.
- */
-export function moeFeedForwardCPU(
-  hiddenStates: Float32Array,
-  numTokens: number,
-  config: MoEConfig,
-  moeRouter: MoERouter,
-  expertWeights: Map<string, MoEExpertWeights>,
-  expertLoader: ExpertLoader,
-  layerIdx: number
-): Promise<Float32Array>;
 
 /**
  * MoE feed-forward fully on GPU.
@@ -143,7 +112,3 @@ export function moeFeedForwardGPU(
   recorder?: import('../../../gpu/command-recorder.js').CommandRecorder | null
 ): Promise<GPUBuffer>;
 
-/**
- * Check if layer is MoE layer (some models have dense layers too).
- */
-export function isMoELayer(layerIdx: number): boolean;

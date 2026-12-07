@@ -20,27 +20,26 @@ import { runMatmul } from '../../../../gpu/kernels/matmul.js';
 import { runRMSNorm } from '../../../../gpu/kernels/rmsnorm.js';
 import { runScale } from '../../../../gpu/kernels/scale.js';
 import { castF16ToF32, castF32ToF16 } from '../../../../gpu/kernels/cast.js';
-import { runLmHeadSelectLogitsF16 } from '../../../../gpu/kernels/lm-head-select-logits.js';
+import { runLmHeadSelectLogitsF16, supportsLmHeadSelectLogitsF16 } from '../../../../gpu/kernels/lm-head-select-logits.js';
 import { createTensor, tensorElementBytes } from '../../../../gpu/tensor.js';
 import { createLogitsInputTensor, resolveLogitsNormWeight } from './gpu-executor.js';
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, requireWeightDtype } from '../../../../gpu/weight-buffer.js';
-import { kernelTrace, traceStep } from '../kernel-trace.js';
+import { kernelTrace, traceStep } from "../observation/kernel-trace.js";
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
-import { runProbes } from '../probes.js';
+import { runProbes } from "../observation/probes.js";
 import { decodeFloat16Array } from '../../../../formats/float16.js';
 import {
   resolveCpuWeightDims,
   computeChunkedLogitsTensorGPU,
   computeSplitLogitsTensorGPU,
 } from './gpu.js';
-import { finalizeLogits } from './cpu-output.js';
 import { readBufferWithCleanup } from './readback.js';
 import { resolveLogitInputScale, resolveLogitOutputScale } from './scale-policy.js';
 import { getLogitsHealth } from '../debug-utils/health-metrics.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { getKernelPathMatmulPrecision, getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import { assertImplicitDtypeTransitionAllowed } from '../dtype-contract.js';
+import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
 import { shouldForceStableF32Logits, createStableF32LogitsKernelPath } from './precision-policy.js';
 import { runFinalizeLogitsTensor } from '../../../../gpu/kernels/logit-finalize.js';
 
@@ -133,9 +132,26 @@ async function traceTensorHealth(label, tensor, elementCount) {
 }
 
 export function resolveLmHeadMatmulConfig(numTokens, options = null) {
+  const trailingRows = options?.trailingRows ?? null;
+  if (trailingRows !== null) {
+    // Teacher-forced scoring projects only the trailing rows it reads back.
+    if (!Number.isSafeInteger(trailingRows) || trailingRows < 1 || trailingRows > numTokens) {
+      throw new Error(`[Logits] trailingRows must be an integer in [1, ${numTokens}], got "${String(trailingRows)}".`);
+    }
+    if (options?.lastPositionOnly === true || options?.selectedTokenIds != null || options?.returnGpuBuffer === true) {
+      throw new Error('[Logits] trailingRows excludes lastPositionOnly, selectedTokenIds and returnGpuBuffer.');
+    }
+    return {
+      lastPositionOnly: false,
+      trailingRows: trailingRows < numTokens ? trailingRows : null,
+      matmulRows: trailingRows,
+      phaseOverride: 'prefill',
+    };
+  }
   const lastPositionOnly = options?.lastPositionOnly === true && numTokens > 1;
   return {
     lastPositionOnly,
+    trailingRows: null,
     matmulRows: lastPositionOnly ? 1 : numTokens,
     phaseOverride: lastPositionOnly ? 'prefill' : null,
   };
@@ -242,6 +258,8 @@ export async function computeLogits(
     }
   }
   const selectedTokenIds = normalizeSelectedLogitTokenIds(options?.selectedTokenIds, matmulVocabSize);
+  // Row selection is validated before any GPU work is recorded.
+  const lastTokenMatmul = resolveLmHeadMatmulConfig(numTokens, options);
   if (options?.returnGpuBuffer === true && selectedTokenIds !== null) {
     throw new Error('[Logits] GPU output requires the complete declared vocabulary.');
   }
@@ -358,7 +376,7 @@ export async function computeLogits(
           ? await ownTensor(coerceTensorDtype(inputTensor, finalNormInputDtype, {
             executionPolicies: config.executionPolicies ?? null,
             op: 'final_norm',
-            transitionDeclaredBy: 'step_precision',
+            transitionDeclaredBy: 'step-precision',
           }))
           : inputTensor;
         normInputBufferOwned = normInputTensor !== inputTensor;
@@ -418,7 +436,7 @@ export async function computeLogits(
           ? await ownTensor(coerceTensorDtype(normedTensor, finalNormOutputDtype, {
             executionPolicies: config.executionPolicies ?? null,
             op: 'final_norm',
-            transitionDeclaredBy: 'step_precision',
+            transitionDeclaredBy: 'step-precision',
           }))
           : normedTensor;
       }
@@ -459,23 +477,24 @@ export async function computeLogits(
       resources.release(unscaledFinalNormTensor.buffer);
     }
 
-    const lastTokenMatmul = resolveLmHeadMatmulConfig(numTokens, options);
-    const { lastPositionOnly, matmulRows } = lastTokenMatmul;
+    const { lastPositionOnly, trailingRows, matmulRows } = lastTokenMatmul;
     const matmulPhaseOverride = lastTokenMatmul.phaseOverride;
     const lmHeadPhase = config.executionPhase ?? matmulPhaseOverride ?? (matmulRows === 1 ? 'decode' : 'prefill');
     const lmHeadRole = resolveLmHeadMatmulRole(lmHeadPhase);
 
     let matmulInputTensor = finalNormTensor;
     let matmulInputOwned = false;
-    if (lastPositionOnly) {
+    if (lastPositionOnly || trailingRows !== null) {
+      const copiedRows = lastPositionOnly ? 1 : trailingRows;
       const inputBytes = tensorElementBytes(finalNormTensor.dtype, finalNormTensor);
       const rowSize = hiddenSize * inputBytes;
-      const rowOffset = (numTokens - 1) * rowSize;
-      const lastInputBuffer = acquire(rowSize, undefined, 'logits_input_last');
+      const rowOffset = (numTokens - copiedRows) * rowSize;
+      const label = lastPositionOnly ? 'logits_input_last' : 'logits_input_trailing';
+      const lastInputBuffer = acquire(rowSize * copiedRows, undefined, label);
       const encoder = device.createCommandEncoder();
-      encoder.copyBufferToBuffer(finalNormTensor.buffer, rowOffset, lastInputBuffer, 0, rowSize);
+      encoder.copyBufferToBuffer(finalNormTensor.buffer, rowOffset, lastInputBuffer, 0, rowSize * copiedRows);
       device.queue.submit([encoder.finish()]);
-      matmulInputTensor = createTensor(lastInputBuffer, finalNormTensor.dtype, [1, hiddenSize], 'logits_input_last', finalNormTensor);
+      matmulInputTensor = createTensor(lastInputBuffer, finalNormTensor.dtype, [copiedRows, hiddenSize], label, finalNormTensor);
       matmulInputOwned = true;
     }
 
@@ -574,7 +593,7 @@ export async function computeLogits(
       const coercedInput = await ownTensor(coerceTensorDtype(matmulInputTensor, lmHeadInputDtype, {
         executionPolicies: config.executionPolicies ?? null,
         op: 'lm_head',
-        transitionDeclaredBy: 'step_precision',
+        transitionDeclaredBy: 'step-precision',
       }));
       if (matmulInputOwned) {
         resources.release(matmulInputTensor.buffer);
@@ -583,12 +602,13 @@ export async function computeLogits(
       matmulInputOwned = true;
     }
 
-    if (selectedTokenIds && resolveLogitOutputScale(config) === 1) {
-      // A one-token final prefill chunk already has exactly one hidden row;
-      // resolveLmHeadMatmulConfig intentionally skips the redundant row slice.
-      if (matmulRows !== 1) {
-        throw new Error('[Logits] selectedTokenIds requires exactly one hidden row; set lastPositionOnly=true.');
-      }
+    // A one-token final prefill chunk already has exactly one hidden row;
+    // resolveLmHeadMatmulConfig intentionally skips the redundant row slice.
+    // Both the selected-row kernel and the full-matmul gather below read row 0.
+    if (selectedTokenIds && matmulRows !== 1) {
+      throw new Error('[Logits] selectedTokenIds requires exactly one hidden row; set lastPositionOnly=true.');
+    }
+    if (selectedTokenIds && resolveLogitOutputScale(config) === 1 && supportsLmHeadSelectLogitsF16(lmHeadBuffer)) {
       if (lmHeadBias != null) {
         throw new Error('[Logits] selectedTokenIds with LM-head bias requires the full GPU logits path.');
       }

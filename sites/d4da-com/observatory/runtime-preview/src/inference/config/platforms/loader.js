@@ -1,5 +1,13 @@
 import { loadJson } from '../../formats/load-json.js';
 import { log } from '../../debug/index.js';
+import appleM3 from './apple-m3.json' with { type: 'json' };
+import appleM2 from './apple-m2.json' with { type: 'json' };
+import appleM1 from './apple-m1.json' with { type: 'json' };
+import amdStrixHaloGfx1151 from './amd-strix-halo-gfx1151.json' with { type: 'json' };
+import nvidiaRtx40 from './nvidia-rtx40.json' with { type: 'json' };
+import nvidiaRtx30 from './nvidia-rtx30.json' with { type: 'json' };
+import amdRdna3 from './amd-rdna3.json' with { type: 'json' };
+import generic from './generic.json' with { type: 'json' };
 
 let currentPlatform = null;
 
@@ -9,16 +17,17 @@ const platformCache = new Map();
 
 let platformsBaseUrl = null;
 
-const PLATFORM_FILES = [
-  'apple-m3',
-  'apple-m2',
-  'apple-m1',
-  'amd-strix-halo-gfx1151',
-  'nvidia-rtx40',
-  'nvidia-rtx30',
-  'amd-rdna3',
-  'generic',
-];
+// Detection order: the first matching profile wins.
+const PACKAGED_PLATFORMS = new Map([
+  ['apple-m3', appleM3],
+  ['apple-m2', appleM2],
+  ['apple-m1', appleM1],
+  ['amd-strix-halo-gfx1151', amdStrixHaloGfx1151],
+  ['nvidia-rtx40', nvidiaRtx40],
+  ['nvidia-rtx30', nvidiaRtx30],
+  ['amd-rdna3', amdRdna3],
+  ['generic', generic],
+]);
 
 function normalizeDetectionValue(value) {
   if (value == null) {
@@ -33,32 +42,42 @@ export function setPlatformsBaseUrl(baseUrl) {
   currentPlatform = null;
 }
 
-async function loadPlatformConfig(platformId) {
+async function loadPlatformConfig(platformId, failures) {
   if (platformCache.has(platformId)) {
     return platformCache.get(platformId) || null;
   }
 
   try {
-    const baseUrl = platformsBaseUrl || new URL('./', import.meta.url).href;
-    const config = await loadJson(`${platformId}.json`, baseUrl, 'Failed to load platform config');
+    const config = platformsBaseUrl
+      ? await loadJson(`${platformId}.json`, platformsBaseUrl, 'Failed to load platform config')
+      : structuredClone(PACKAGED_PLATFORMS.get(platformId));
     if (!config) {
-      return null;
+      throw new Error('Failed to load platform config: empty document');
     }
     platformCache.set(platformId, config);
     return config;
-  } catch {
+  } catch (error) {
+    // Detection continues without this profile, which can change kernel selection,
+    // so the loss is reported with the result instead of looking like a non-match.
+    if (!failures.some((failure) => failure.platformId === platformId)) {
+      failures.push({ platformId, message: error instanceof Error ? error.message : String(error) });
+    }
     return null;
   }
 }
 
 export async function detectPlatform(adapterInfo) {
+  return detectPlatformInto(adapterInfo, []);
+}
+
+async function detectPlatformInto(adapterInfo, failures) {
   const vendor = normalizeDetectionValue(adapterInfo.vendor);
   const architecture = normalizeDetectionValue(adapterInfo.architecture);
   const device = normalizeDetectionValue(adapterInfo.device);
   const description = normalizeDetectionValue(adapterInfo.description);
 
-  for (const platformId of PLATFORM_FILES) {
-    const config = await loadPlatformConfig(platformId);
+  for (const platformId of PACKAGED_PLATFORMS.keys()) {
+    const config = await loadPlatformConfig(platformId, failures);
     if (!config) continue;
 
     const detection = config.detection;
@@ -82,7 +101,7 @@ export async function detectPlatform(adapterInfo) {
   }
 
   log.info('Platform', 'No specific platform matched for adapter (vendor=' + (adapterInfo.vendor || 'unknown') + ', arch=' + (adapterInfo.architecture || 'unknown') + '), falling back to generic');
-  const genericConfig = await loadPlatformConfig('generic');
+  const genericConfig = await loadPlatformConfig('generic', failures);
   if (genericConfig) {
     currentPlatform = genericConfig;
     return genericConfig;
@@ -101,7 +120,8 @@ export async function detectPlatform(adapterInfo) {
 
 export async function initializePlatform(adapter) {
   const adapterInfo = adapter.info;
-  const platform = await detectPlatform(adapterInfo);
+  const loadFailures = [];
+  const platform = await detectPlatformInto(adapterInfo, loadFailures);
 
   const features = adapter.features;
   currentCapabilities = {
@@ -117,6 +137,7 @@ export async function initializePlatform(adapter) {
   return {
     platform,
     capabilities: currentCapabilities,
+    ...(loadFailures.length > 0 ? { loadFailures } : {}),
   };
 }
 

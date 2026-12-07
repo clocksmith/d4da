@@ -1,10 +1,12 @@
 import type { RDRRManifest, HashAlgorithm } from '../formats/rdrr/types.js';
-import type { OpfsPathConfigSchema } from '../config/schema/loading.schema.js';
+import type { OpfsPathConfigSchema } from "../config/schema/runtime/loading.schema.js";
 
 export { getManifest } from '../formats/rdrr/parsing.js';
 
 export interface ShardWriteOptions {
   verify?: boolean;
+  allowAdvisoryQuotaBypass?: boolean;
+  maxAuthorizedBytes?: number;
 }
 
 export interface ShardWriteResult {

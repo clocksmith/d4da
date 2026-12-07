@@ -33,6 +33,7 @@ export type ShardLoader = (
 
 /** Shard cache interface */
 export interface ShardCacheInterface {
+  readonly hasCustomRangeLoader?: boolean;
   has(shardIndex: number): boolean;
 }
 
@@ -114,3 +115,6 @@ export declare function loadExpert(
 ): Promise<ExpertWeights>;
 
 export declare function supportsResidentExpertPreparation(expertFormat: unknown): boolean;
+
+/** False once the LRU expert cache evicted (and released) `weights`. */
+export declare function isExpertResident(ctx: unknown, layerIdx: number, expertIdx: number, weights: unknown): boolean;

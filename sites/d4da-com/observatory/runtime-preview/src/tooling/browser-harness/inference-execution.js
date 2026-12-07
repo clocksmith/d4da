@@ -1,4 +1,4 @@
-import { getRuntimeConfig, setRuntimeConfig } from '../../config/runtime.js';
+import { getRuntimeConfig } from '../../config/runtime.js';
 import {
   setActiveKernelPath,
   getActiveKernelPath,
@@ -9,18 +9,16 @@ import {
   modelSupportsEmbedding,
   modelSupportsRerank,
   modelSupportsSequence,
-} from '../../config/schema/manifest.schema.js';
+} from "../../config/schema/manifest/manifest.schema.js";
 import {
   buildSuiteSummary,
   normalizeCacheMode,
   normalizeLoadMode,
-  normalizeWorkloadType,
 } from './suite-summary.js';
 import {
   toTimingNumber,
   buildFirstLoadComposition,
   safeToFixed,
-  sampleTimingNumber,
   buildCanonicalTiming,
   buildLoadTimingDiagnostics,
   buildTimingDiagnostics,
@@ -32,10 +30,6 @@ import {
 } from './model-resolution.js';
 import { initializeSuiteModel } from './model-initialization.js';
 import {
-  normalizeDecodeRecordOpLabels,
-  normalizeUniformCacheStats,
-  buildDecodeRecordTopOps,
-  buildDecodeRecordTopOpGroups,
   isCoherentOutput,
 } from './text-evidence.js';
 import {
@@ -47,8 +41,8 @@ import {
   runEmbedding,
 } from './text-execution.js';
 import { buildSuiteContractMetrics } from '../browser-harness-contract-helpers.js';
-import { createUnsupportedWorkloadError, hashStableJson, resolveDecodeCadence, resolveDispatchSuite, resolveExecutionGraphHash, resolveHarnessContext, resolveHarnessMode, resolveWorkload } from './request.js';
-import { attachExecutionCostLedger, buildReferenceTranscriptSeed, resolvePipelineLoadTimings, serializeSequenceProbeRows, summarizePrefillRecordOps, summarizeTimingPhaseSamples } from './report.js';
+import { resolveExecutionGraphHash } from './request.js';
+import { attachExecutionCostLedger, buildReferenceTranscriptSeed, resolvePipelineLoadTimings, serializeSequenceProbeRows } from './report.js';
 import { buildModelCheckpointEvidence } from '../../inference/model-checkpoint-evidence.js';
 
 export function allFinite(values) {
@@ -407,6 +401,7 @@ export async function runInferenceSuite(options = {}) {
       prefillMs: safeToFixed(run.phase.prefillMs),
       decodeMs: safeToFixed(run.phase.decodeMs),
       wallRunMs: safeToFixed(run.phase.wallMs ?? run.durationMs),
+      requestTiming: run.requestTiming ?? null,
       prefillTokens: Math.round(run.phase.prefillTokens),
       decodeTokens: Math.round(run.phase.decodeTokens),
       stopReason: run.phase.stopReason ?? null,
@@ -465,7 +460,7 @@ export async function runInferenceSuite(options = {}) {
   });
   const timingDiagnostics = buildTimingDiagnostics(timing, {
     source: 'doppler',
-    prefillSemantics: 'internal_prefill_phase',
+    prefillSemantics: 'internal-prefill-phase',
     loadTiming: loadTimings.loadTiming,
     pipelineLoadTiming: loadTimings.pipelineLoadTiming,
   });

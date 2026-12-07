@@ -1,35 +1,23 @@
 import {
   doBiasAdd, doMatmul, doSiLU, doGeLU, doSiLURowSplit, doMatmulRMSNormFused,
   releaseOrTrack
-} from '../ops.js';
-import { createTensor } from '../../../../gpu/tensor.js';
+} from "../execution/ops.js";
 import {
   isGpuBufferInstance,
   isWeightBuffer,
 } from '../../../../gpu/weight-buffer.js';
 import { getDevice, getKernelCapabilities } from '../../../../gpu/device.js';
-import { getRuntimeConfig } from '../../../../config/runtime.js';
-import { acquireBuffer, releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
+import { releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { runFusedFFN, recordFusedFFN, runFusedFFNFromRMSNormStats, recordFusedFFNFromRMSNormStats } from '../../../../gpu/kernels/fused_ffn.js';
 import { castF16ToF32, castF32ToF16, recordCastF16ToF32, recordCastF32ToF16 } from '../../../../gpu/kernels/cast.js';
 import { isFusedQ4KDisabled } from '../../../../gpu/kernels/matmul.js';
-import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
-import { isKernelDebugEnabled, dumpTokenVector } from '../debug-utils/tensor.js';
-import { decodeReadback } from '../debug-utils/readback-decoding.js';
-import { getLogitsHealth } from '../debug-utils/health-metrics.js';
-import { shouldDebugLayerOutput } from '../debug-utils/config.js';
+import { log, trace } from '../../../../debug/index.js';
 import { applyLoRA } from '../lora-apply.js';
 import { getLoRAModule } from '../lora.js';
-import { getWeightBuffer, getNormWeightBuffer, getVectorTensor } from '../weights.js';
-import { runProbes } from '../probes.js';
+import { getWeightBuffer, getNormWeightBuffer, getVectorTensor } from "../loading/weights.js";
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import {
-  getKernelPathMatmulConstants,
-  getKernelPathMatmulPrecision,
-  getKernelPathMatmulVariant,
-} from '../../../../config/kernel-path-loader.js';
 import { resolveLayerIntermediateSize } from '../config.js';
-import { assertImplicitDtypeTransitionAllowed } from '../dtype-contract.js';
+import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
 import { canFuseSplitPrefillF16GateUpPath, resolveDenseFFNFusedPathDtypes, resolveDenseFFNMatmulStepDtype, resolveFusedGateUpPipelineConstants, resolveFusedGateUpVariant, resolveFusedGateUpWeights, resolveGateUpPathMode } from './dense-plan.js';
 
 export const ACTIVATION_FN_MAP = {
@@ -268,7 +256,7 @@ export async function runDenseUngatedFFNGPU(layerIdx, inputTensor, numTokens, co
     upInput = await coerceTensorDtype(inputTensor, upInputDtype, recorder, {
       executionPolicies: context.executionPolicies ?? null,
       op: 'ffn_up_input',
-      transitionDeclaredBy: 'step_precision',
+      transitionDeclaredBy: 'step-precision',
     });
     upInputOwned = upInput !== inputTensor;
   }
@@ -331,7 +319,7 @@ export async function runDenseUngatedFFNGPU(layerIdx, inputTensor, numTokens, co
     downInput = await coerceTensorDtype(activated, downInputDtype, recorder, {
       executionPolicies: context.executionPolicies ?? null,
       op: 'ffn_down_input',
-      transitionDeclaredBy: 'step_precision',
+      transitionDeclaredBy: 'step-precision',
     });
     downInputOwned = downInput !== activated;
   }
@@ -403,6 +391,7 @@ export async function runDenseFFNWithFusedPostNormGPU(
   transposeB,
   outputBuffer
 ) {
+  if (context.channelGainRequest?.has(layerIdx)) throw new Error('Channel gain does not support fused post-norm FFN.');
   if (inputTensor.precision !== undefined || residualTensor?.precision !== undefined) {
     throw new Error('[FFN] Paired execution cannot use scalar fused post-normalization.');
   }
@@ -461,7 +450,7 @@ export async function runDenseFFNWithFusedPostNormGPU(
       gateUpInput = await coerceTensorDtype(inputTensor, fusedGateUpInputDtype, recorder, {
         executionPolicies: context.executionPolicies ?? null,
         op: 'ffn_gate_up_input',
-        transitionDeclaredBy: 'step_precision',
+        transitionDeclaredBy: 'step-precision',
       });
       gateUpInputOwned = gateUpInput !== inputTensor;
     }
@@ -612,7 +601,7 @@ export async function runDenseFFNWithFusedPostNormGPU(
         fusedInput = await coerceTensorDtype(inputTensor, fusedGateUpInputDtype, recorder, {
           executionPolicies: context.executionPolicies ?? null,
           op: 'ffn_gate_up_input',
-          transitionDeclaredBy: 'step_precision',
+          transitionDeclaredBy: 'step-precision',
         });
         fusedInputOwned = fusedInput !== inputTensor;
       }
@@ -694,7 +683,7 @@ export async function runDenseFFNWithFusedPostNormGPU(
     downInput = await coerceTensorDtype(activatedOutput, downInputDtype, recorder, {
       executionPolicies: context.executionPolicies ?? null,
       op: 'ffn_down_input',
-      transitionDeclaredBy: 'step_precision',
+      transitionDeclaredBy: 'step-precision',
     });
     if (getLoRAModule(lora, layerIdx, 'down_proj')) {
       log.warn('Layer', `L${layerIdx} LoRA down_proj with fused kernel not yet optimized`);

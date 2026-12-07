@@ -1,18 +1,12 @@
 import { createHyperConnectionSession } from './hyper-connection/session.js';
 import { assertHyperConnectionLoad } from './hyper-connection/sequence-transaction.js';
-export { _initRoPE } from './init-rope.js';
+import { createLoopSlotSession } from './loop/loop-session.js';
+export { _initRoPE } from "./initialization/init-rope.js";
 import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/device.js';
-import { getUniformCacheStats } from '../../../gpu/uniform-cache.js';
-import { getBufferPool as getGlobalBufferPool, readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { log } from '../../../debug/index.js';
 import { configurePerfGuards } from '../../../debug/perf-guards.js';
 import { MoERouter } from '../../moe-router.js';
-import { DecodeBufferManager } from '../../decode-buffers.js';
-import { DecodeRing } from '../../decode-ring.js';
-import { applyPipelineContexts, restorePipelineContexts } from '../context.js';
-import { createInitializedPipeline } from '../factory.js';
-import { PipelineState } from './state.js';
-import { PipelineGenerator } from './generator.js';
+import { applyPipelineContexts } from '../context.js';
 import { parseModelConfig } from './config.js';
 import {
   createKVCache,
@@ -21,51 +15,42 @@ import {
   initSpeculativeDecoder,
   fuseQKVWeights,
   initEmulation,
-  destroyEmulation,
 } from './init.js';
-import { formatChatMessages } from './chat-format.js';
 import {
   runKernelWarmup,
   applyModelBatchingRuntimeDefaults,
   resolveKernelPathState,
   initTokenizerFromManifest,
   assertManifestComputeLaneBinding,
-} from './model-load.js';
-import { resolvePerLayerInputsSession } from './generator/session-context.js';
+} from "./loading/model-load.js";
+import { resolvePerLayerInputsSession } from "./generator/session/session-context.js";
 import { getKernelPathActivationDtype } from '../../../config/kernel-path-loader.js';
 import { applyPipelineDebugConfig } from './debug-utils/config.js';
-import { resolveLayerPipeline } from './layer-plan.js';
-import { compileExecutionPlanState, resolveActiveExecutionPlan } from './execution-plan.js';
-import { assertDtypeConsistency } from './dtype-contract.js';
-import { applyExecutionV1RuntimeConfig, hasExecutionV1 } from './execution-v1.js';
+import { compileExecutionPlanState, resolveActiveExecutionPlan } from "./execution/execution-plan.js";
+import { assertDtypeConsistency } from "./policy/dtype-contract.js";
+import { applyExecutionV1RuntimeConfig, hasExecutionV1 } from "./execution/execution-v1.js";
 import { getPlatform } from '../../../config/platforms/loader.js';
 import {
-  createLinearAttentionRuntime,
-  hasLinearAttentionLayers,
   resetLinearAttentionRuntime,
-  restoreLinearAttentionRuntime,
-} from './linear-attention.js';
+} from "./linear-attention/linear-attention.js";
 import { createDopplerLoader } from '../../../loader/doppler-loader.js';
-import { registerPipeline, getPipelineFactory } from '../registry.js';
-import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { createObservationContext } from '../../observation-context.js';
-import { createResolvedRuntimeSession } from './resolved-runtime-session.js';
-import { resolveLayerPartition } from './layer-partition-contract.js';
-import { assertPartitionExecutionSupported } from './partition-execution.js';
-import { assertBundledAdapterAuthorized } from '../../../config/revocation-policy.js';
-import { initConvLayerState } from './ops.js';
-import { destroyPleBufferCache, destroyPleRuntimeCache } from './per-layer-inputs.js';
+import { createResolvedRuntimeSession } from "./configuration/resolved-runtime-session.js";
+import { resolveLayerPartition } from "./execution/layer-partition-contract.js";
+import { assertPartitionExecutionSupported } from "./partitions/partition-execution.js";
+import { initConvLayerState, releaseConvLayerStates } from "./execution/ops.js";
 import {
   createPipelineLoadTiming,
   destroyMoERouter,
   finishPipelineLoadTimingPhase,
   roundPipelineTimingMs,
   timedPipelineLoadPhase,
-} from './pipeline-load-timing.js';
+} from "./loading/pipeline-load-timing.js";
 import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
 import { resolveVisionCapability, describeVisionUnavailable } from '../vision/support.js';
-import { resolveKVCacheAllocation } from './load-policy.js';
-import { runWarmGeneration } from './warm-generation.js';
+import { resolveKVCacheAllocation } from "./loading/load-policy.js";
+import { runWarmGeneration } from "./generator/session/warm-generation.js";
+import { isConvLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
 export async function initialize(contexts = {}) {
     this.modelPartition = contexts.partition == null ? null : structuredClone(contexts.partition);
     const { runtimeConfig, sharedDebug } = applyPipelineContexts(this, contexts, {
@@ -114,12 +99,16 @@ export async function loadModel(manifest, options = {}) {
     this.stats.pipelineLoadTiming = pipelineLoadTiming;
     this.manifest = manifest;
     this.decodeRing?.release();
+    releaseConvLayerStates(this.convLayerStates);
     if (this.sampleReadbackBuffer) {
       this.sampleReadbackBuffer.destroy();
       this.sampleReadbackBuffer = null;
     }
     await this.hyperConnectionSession?.destroy();
     this.hyperConnectionSession = null;
+    this.loopSession?.destroy();
+    this.loopSession = null;
+    this.loopSequenceCorrupted = false;
     this.linearAttentionRuntime = resetLinearAttentionRuntime(this.linearAttentionRuntime);
     destroyMoERouter(this.moeRouter);
     this.moeRouter = null;
@@ -310,7 +299,7 @@ export async function loadModel(manifest, options = {}) {
 
     // Initialize KV cache
     const kvCacheAllocation = resolveKVCacheAllocation(manifest, this.runtimeConfig);
-    if (this.modelConfig.decodeStrategy === 'replay_prefill') {
+    if (this.modelConfig.decodeStrategy === 'replay-prefill') {
       this.kvCache = null;
       log.warn(
         'Pipeline',
@@ -324,6 +313,9 @@ export async function loadModel(manifest, options = {}) {
       const partition = resolveLayerPartition(manifest, this.modelPartition);
       this.kvCache = createKVCache(this.modelConfig, this.useGPU, this.debug,
         this.runtimeConfig.inference, partition?.layerRange ?? null);
+      if (this.modelConfig.executionSchedule?.kind === 'fixed-loop') {
+        this.loopSession = createLoopSlotSession(this.modelConfig);
+      }
     }
     this.executionPlanState = compileExecutionPlanState({
       manifest,
@@ -499,10 +491,9 @@ export async function _loadWeights(options = {}) {
     }
     this.weights.set('diffusion_gemma_self_conditioning', result.diffusionGemmaSelfConditioning);
     this.weights.set('per_layer_inputs', result.perLayerInputWeights);
+    if (result.inklingLoopGlobals) { this.weights.set('embed_norm', result.inklingLoopGlobals.embedNorm); this.weights.set('final_input_query', result.inklingLoopGlobals.finalInputQuery); this.weights.set('message_input_query', result.inklingLoopGlobals.messageInputQuery); }
     this.embeddingPostprocessor = result.embeddingPostprocessor;
-
     this.layerRouterWeights = result.layerRouterWeights;
-
     this.dopplerLoader = result.loader ?? this.dopplerLoader;
     this.stats.loadTiming = result.loadTiming ?? this.dopplerLoader?.getLoadTiming?.() ?? null;
 
@@ -514,7 +505,7 @@ export async function _loadWeights(options = {}) {
       );
     }
 
-    if (this.useGPU && this.modelConfig) {
+    if (this.useGPU && this.modelConfig && this.modelConfig.executionSchedule?.kind !== 'fixed-loop') {
       const session = this.runtimeConfig?.inference?.session ?? null;
       fuseQKVWeights(result.layerWeights, this.modelConfig, this.resolvedKernelPath, {
         ownedBuffers: this.dopplerLoader.gpuBuffers,
@@ -566,8 +557,7 @@ export async function _initConvLayerStates() {
     const convStates = new Map();
 
     for (let i = 0; i < config.layerTypes.length; i++) {
-      const lt = String(config.layerTypes[i] ?? '').toLowerCase();
-      if (lt !== 'conv' && lt !== 'convolution') continue;
+      if (!isConvLayerType(config.layerTypes[i])) continue;
 
       const layerWeights = this.weights.get(`layer_${i}`);
       if (!layerWeights) continue;

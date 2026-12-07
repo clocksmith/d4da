@@ -1,6 +1,8 @@
 import type { CommandRecorder } from '../../../../gpu/command-recorder.js';
 import type { Tensor } from '../../../../gpu/tensor.js';
-import type { ResolvedHyperConnections } from '../../../../config/schema/hyper-connection-decoder.schema.js';
+import type { ResolvedHyperConnections } from "../../../../config/schema/execution/hyper-connection-decoder.schema.js";
+
+export type RuntimeHyperConnections = ResolvedHyperConnections & { normWeightOffset: boolean };
 
 /** Caller-owned projection; roles are `${attn_hc|mlp_hc|hc_mixer}_{down|up|inject}`. */
 export type HyperConnectionProjection = (
@@ -23,9 +25,15 @@ export interface GatedResidualWeights {
 export interface GatedResidualInput {
   streams: Tensor;
   weights: GatedResidualWeights;
-  hyper: ResolvedHyperConnections;
+  hyper: RuntimeHyperConnections;
   numTokens: number;
   project: HyperConnectionProjection;
+  /** Resolved explicit hc_mix_branch declaration. */
+  mixBranch?: boolean;
+  /** Explicit Q4_0 up+mix+branch declaration for this attention/MLP site. */
+  upMixBranch?: boolean;
+  /** Required for prepared single-token output reuse; root mixer uses layer 0. */
+  layerIdx?: number;
   role: string;
 }
 
@@ -39,7 +47,7 @@ export interface HyperConnectionDecoderLayerInput {
   /** Caller-owned streams [numTokens, streamCount * streamWidth]; not released. */
   streams: Tensor;
   numTokens: number;
-  hyper: ResolvedHyperConnections;
+  hyper: RuntimeHyperConnections;
   weights: { attention: GatedResidualWeights; mlp: GatedResidualWeights };
   /** PLE on the incoming streams for PLE layers; returns new streams owned by the layer. */
   ple?: ((streams: Tensor) => Promise<Tensor>) | null;
@@ -48,12 +56,17 @@ export interface HyperConnectionDecoderLayerInput {
   /** MoE on the branch input [numTokens, streamWidth]. */
   mlpBranch: (branchInput: Tensor) => Promise<Tensor>;
   project: HyperConnectionProjection;
+  /** Resolved explicit hc_mix_branch declaration. */
+  mixBranch?: boolean;
+  upMixBranch?: { attention: boolean; mlp: boolean };
+  /** Required for prepared single-token output reuse; root mixer uses layer 0. */
+  layerIdx?: number;
 }
 
 export declare function replicateEmbeddings(
   target: CommandRecorder | null,
   embeds: Tensor,
-  options: { hyper: ResolvedHyperConnections; numTokens: number }
+  options: { hyper: RuntimeHyperConnections; numTokens: number }
 ): Promise<Tensor>;
 
 /** Branch input [numTokens, streamWidth] and injection gate [numTokens, streamCount] (null without inject weights). */

@@ -12,6 +12,8 @@ import type { BufferPoolConfigSchema } from '../config/schema/index.js';
  */
 export interface PoolStats {
   /** Pool-owned allocations only; direct session/device allocations are separate. */
+  /** Finished-step buffers reserved for ordered reuse, across sessions on this pool. */
+  orderedReuse: { bytes: number; peakBytes: number };
   resources: Record<'retainedModel' | 'active' | 'reusable' | 'deferredCleanup', {
     bytes: number;
     count: number;
@@ -84,6 +86,22 @@ export declare class BufferPool {
    * Release a buffer back to the pool
    */
   release(buffer: GPUBuffer): void;
+  /**
+   * Ordered reuse for a caller that repeats one acquisition sequence, such as one decode step
+   * of a fixed-loop model. Until endOrderedReuse, acquisitions take the buffers of `reserve` in
+   * order while size and usage match, so each position gets the buffer it had last time.
+   * `reserve` must be the array the last endOrderedReuse returned; it is emptied. Returns false
+   * when another ordered step is active or pooling is off, and then the reserve goes to the pool.
+   */
+  beginOrderedReuse(reserve?: GPUBuffer[]): boolean;
+  /**
+   * Ends the step and returns its reserve: the buffers acquired and released during it, in
+   * acquisition order, held out of the buckets. The pool keeps the reserve reclaimable: a
+   * budget trim, clearPool or destroy empties the returned array in place.
+   */
+  endOrderedReuse(): GPUBuffer[];
+  /** Returns a reserve from endOrderedReuse to the pool once its owner is finished. */
+  releaseOrderedReuse(reserve: GPUBuffer[]): void;
 
   /**
    * Force-dispose an active buffer instead of returning it to the pool.
@@ -136,7 +154,8 @@ export declare class BufferPool {
    * Read a byte range from GPU buffer.
    * offset must be 4-byte aligned.
    */
-  readBufferSlice(buffer: GPUBuffer, offset: number, size: number): Promise<ArrayBuffer>;
+  readBufferSlice(buffer: GPUBuffer, offset: number, size: number,
+    recorder?: Pick<import('../gpu/command-recorder.js').CommandRecorder, 'device' | 'getEncoder' | 'submitPartial'> | null): Promise<ArrayBuffer>;
 
   /**
    * Clear all pooled buffers
@@ -160,6 +179,12 @@ export declare class BufferPool {
    * Get pool statistics
    */
   getStats(): PoolStats;
+
+  /** O(1) access to the same maintained scalar as getStats().currentBytesAllocated.
+   * Includes active/reusable pool allocations; preserves existing deferred-retirement
+   * accounting. This is not the device-wide live-byte or system-VRAM measurement.
+   */
+  getCurrentBytesAllocated(): number;
 
   /**
    * Get aggregated stats by buffer label (active buffers only)
@@ -208,5 +233,7 @@ export declare class PersistentBufferSet extends Set<GPUBuffer> {}
 export declare const getBufferRequestedSize: (buffer: GPUBuffer) => number;
 export declare const uploadData: (buffer: GPUBuffer, data: ArrayBuffer | ArrayBufferView, offset?: number) => void;
 export declare const readBuffer: (buffer: GPUBuffer, size?: number) => Promise<ArrayBuffer>;
-export declare const readBufferSlice: (buffer: GPUBuffer, offset: number, size: number) => Promise<ArrayBuffer>;
+/** An owning recorder appends the copy before its partial submission; mapping still waits for completion. */
+export declare const readBufferSlice: (buffer: GPUBuffer, offset: number, size: number,
+  recorder?: Pick<import('../gpu/command-recorder.js').CommandRecorder, 'device' | 'getEncoder' | 'submitPartial'> | null) => Promise<ArrayBuffer>;
 export declare const forceBufferPoolReclaim: (targetRatio?: number | null) => void;

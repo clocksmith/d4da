@@ -12,7 +12,7 @@ import type {
   KernelPathSchema,
   KernelPathRef,
   KernelStepSchema,
-} from './schema/kernel-path.schema.js';
+} from "./schema/execution/kernel-path.schema.js";
 
 /**
  * Return activation dtype required by a kernel path.
@@ -197,6 +197,18 @@ export function getActiveKernelPathSource(): KernelPathSource;
 export function getActiveKernelPathPolicy(): KernelPathPolicy;
 
 export function getKernelPathStrict(): boolean;
+
+export function resolveUniqueLayerStep(
+  kernelPath: KernelPathSchema,
+  layerIdx: number,
+  phase: 'decode' | 'prefill',
+  stepOp: string,
+  kernelOp?: string
+): {
+  present: boolean;
+  step: KernelStepSchema | null;
+  config: import('./kernel-registry-contract.js').KernelConfig | null;
+};
 
 /**
  * Check if a kernel path uses fused Q4K matmul.

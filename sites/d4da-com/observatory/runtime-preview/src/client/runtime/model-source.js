@@ -1,9 +1,12 @@
+import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
 import { log } from '../../debug/index.js';
+import { isCancellation } from '../../errors/doppler-error.js';
 import { getManifestUrl, parseManifest } from '../../formats/rdrr/index.js';
 import {
   assertBundledResolutionNotRevoked,
 } from '../../config/revocation-policy.js';
 import { buildQuickstartModelBaseUrl, resolveQuickstartModel } from '../doppler-registry.js';
+import { importNodeModule } from '../../storage/runtime-env.js';
 
 export function createDefaultNodeLoadProgressLogger() {
   return (event) => {
@@ -34,19 +37,19 @@ export function resolveLoadProgressHandlers(options = {}, defaultLoadProgressLog
   };
 }
 
-export async function fetchManifestPayloadFromBaseUrl(baseUrl, signal) {
-  const manifestUrl = getManifestUrl(baseUrl);
+export async function fetchManifestPayloadFromBaseUrl(baseUrl, signal, manifestUrl = getManifestUrl(baseUrl)) {
   if (/^file:\/\//i.test(manifestUrl)) {
     let text;
     try {
       const [{ readFile }, { fileURLToPath }] = await Promise.all([
-        import('node:fs/promises'),
-        import('node:url'),
+        importNodeModule('node:fs/promises'),
+        importNodeModule('node:url'),
       ]);
       text = await readFile(fileURLToPath(manifestUrl), { encoding: 'utf8', signal });
     } catch (error) {
+      if (isCancellation(error, signal)) throw error;
       throw new Error(
-        `Failed to read manifest from ${baseUrl}: ${error?.message || String(error)}`
+        `Failed to read manifest from ${manifestUrl}: ${error?.message || String(error)}`
       );
     }
     return {
@@ -57,7 +60,7 @@ export async function fetchManifestPayloadFromBaseUrl(baseUrl, signal) {
   }
   const response = await fetch(manifestUrl, { signal });
   if (!response.ok) {
-    throw new Error(`Failed to fetch manifest from ${baseUrl}: ${response.status}`);
+    throw new Error(`Failed to fetch manifest from ${manifestUrl}: ${response.status}`);
   }
   const text = await response.text();
   return {
@@ -65,6 +68,13 @@ export async function fetchManifestPayloadFromBaseUrl(baseUrl, signal) {
     manifest: parseManifest(text),
     manifestHash: await sha256ManifestText(text),
   };
+}
+
+export function assertRegistryManifest(resolved, payload) {
+  if (!resolved.expectedManifestHash) return;
+  if (payload.manifest?.modelId !== resolved.modelId || payload.manifestHash !== resolved.expectedManifestHash) {
+    throw new Error(`Manifest identity mismatch for ${resolved.modelId}: expected SHA-256 ${resolved.expectedManifestHash}, got ${payload.manifestHash} (${payload.manifest?.modelId}).`);
+  }
 }
 
 function normalizeText(value) {
@@ -212,11 +222,16 @@ export async function resolveModelSource(model) {
       return {
         logicalModelId,
         modelId: entry.modelId,
-        baseUrl: buildQuickstartModelBaseUrl(entry),
+        baseUrl: normalizeText(model?.url) || buildQuickstartModelBaseUrl(entry),
+        ...(entry.hostedSource ? {
+          expectedManifestHash: entry.hostedSource.expectedManifestHash,
+          manifestUrl: normalizeText(model?.url) ? undefined : entry.hostedSource.manifestUrl,
+        } : {}),
         manifest: null,
         trace,
       };
     } catch (registryError) {
+      if (normalizeText(model?.url)) throw registryError;
       if (registryError?.code === 'DOPPLER_REVOKED') throw registryError;
       trace.push({
         source: 'quickstart-registry',
@@ -265,7 +280,8 @@ export async function resolveModelSource(model) {
         `Inline manifest hash mismatch: expected ${expectedManifestHash}, got ${actualManifestHash}.`
       );
     }
-    const manifest = manifestText ? parseManifest(manifestText) : model.manifest;
+    // An inline manifest object written before 0.2.0 is read like manifest text (legacy spellings canonicalized).
+    const manifest = manifestText ? parseManifest(manifestText) : canonicalizeLegacyEnumValues(model.manifest);
     const declaredModelId = typeof model.manifest.modelId === 'string' ? model.manifest.modelId : '';
     if (declaredModelId && manifest.modelId && declaredModelId !== manifest.modelId) {
       throw new Error(

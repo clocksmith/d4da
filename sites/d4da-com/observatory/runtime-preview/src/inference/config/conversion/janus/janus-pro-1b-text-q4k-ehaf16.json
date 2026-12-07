@@ -67,7 +67,7 @@
       "logitInputScale": 1
     },
     "layerPattern": {
-      "type": "all_attention",
+      "type": "all-attention",
       "globalPattern": null,
       "period": null,
       "offset": null,
@@ -133,15 +133,15 @@
         "decodedDtype": "f32"
       },
       "prefetch": {
-        "mode": "next_token",
+        "mode": "next-token",
         "rowsAhead": 1
       },
       "gpuUpload": {
-        "mode": "per_step_slices",
+        "mode": "per-step-slices",
         "stagingRows": 2
       },
       "hotCache": {
-        "mode": "prepared_tokens",
+        "mode": "prepared-tokens",
         "maxTokens": 1024,
         "maxBytes": 134217728,
         "outputDtype": "f32"
@@ -182,7 +182,7 @@
       "residual": {
         "kernel": "residual.wgsl",
         "entry": "main",
-        "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+        "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       "silu": {
         "kernel": "gelu.wgsl",
@@ -384,7 +384,7 @@
     ],
     "policies": {
       "unsupportedPrecision": "error",
-      "dtypeTransition": "require_cast_step",
+      "dtypeTransition": "require-cast-step",
       "unresolvedKernel": "error"
     }
   },

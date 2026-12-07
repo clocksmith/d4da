@@ -7,7 +7,7 @@ const digest = async bytes => 'sha256:' + [...new Uint8Array(await crypto.subtle
  * This reader authenticates bytes; it does not establish signed Capsule qualification.
  * @type {import('./verified-piece-reader.js').createVerifiedPieceReader}
  */
-export async function createVerifiedPieceReader({ manifestBytes, indexBytes, indexIdentity, acquire, signal }) {
+export async function createVerifiedPieceReader({ manifestBytes, indexBytes, indexIdentity, acquire, signal, allowStateVerifiedAcquire = false }) {
   for (const bytes of [manifestBytes, indexBytes]) {
     if (!(bytes instanceof Uint8Array) && !(bytes instanceof ArrayBuffer)) throw new Error('Piece metadata requires bytes.');
   }
@@ -61,28 +61,86 @@ export async function createVerifiedPieceReader({ manifestBytes, indexBytes, ind
   const receipt = { indexIdentity, manifestIdentity: index.manifestIdentity, requestedBytes: 0, verifiedBytes: 0, pieces: [], ranges: [],
     acquisitionMs: 0, verificationMs: 0, copyMs: 0, activeReadBytes: 0, peakReadBytes: 0 };
   const seen = new Set(), ranges = new Set();
-  /** @param {string} path @param {number} offset @param {number | null} length */
-  async function readOwnedRange(path, offset, length) {
+  /** @param {Array<Omit<import('./verified-piece-reader.js').VerifiedPiece, 'path'>>} pieces
+   * @param {number} offset */
+  function firstPiece(pieces, offset) {
+    let low = 0, high = pieces.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2), piece = pieces[middle];
+      if (piece.offset + piece.size <= offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+  /** Pinned expected metadata only; this lookup does not authenticate acquired bytes.
+   * @param {string} path @param {number} offset @param {number} length */
+  function resolveCompletePiece(path, offset, length) {
+    signal?.throwIfAborted();
+    if (closed) throw new Error('Piece storage closed.');
+    const file = files.get(path);
+    if (!file || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length < 1) return null;
+    const piece = file.pieces[firstPiece(file.pieces, offset)];
+    return piece?.offset === offset && piece.size === length ? Object.freeze({ ...piece, path }) : null;
+  }
+  /** Expected complete pieces intersecting a bounded range, without acquisition.
+   * @param {string} path @param {number} offset @param {number} length */
+  function resolveRangePieces(path, offset, length) {
+    signal?.throwIfAborted();
+    const file = files.get(path);
+    if (closed || !file || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length)
+      || length < 0 || !Number.isSafeInteger(offset + length) || offset + length > file.size) {
+      throw new Error('Piece range outside its declared file or storage closed.');
+    }
+    const selected = [];
+    if (length > 0) {
+      for (let index = firstPiece(file.pieces, offset); index < file.pieces.length; index++) {
+        const piece = file.pieces[index];
+        if (piece.offset >= offset + length) break;
+        selected.push(Object.freeze({ ...piece, path }));
+      }
+    }
+    return Object.freeze(selected);
+  }
+  /** @param {string} path @param {number} offset @param {number | null} length
+   * @param {Uint8Array | null} destination */
+  async function readOwnedRange(path, offset, length, destination) {
     signal?.throwIfAborted();
     const file = files.get(path);
     if (length === null) length = file ? file.size - offset : 0;
     if (closed || !file || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length)
       || length < 0 || !Number.isSafeInteger(offset + length) || offset + length > file.size) throw new Error('Piece range outside its declared file.');
-    const output = new Uint8Array(length);
-    receipt.activeReadBytes += length;
+    const output = destination ?? new Uint8Array(length);
+    const ownedBytes = destination === null ? length : 0;
+    receipt.activeReadBytes += ownedBytes;
     receipt.peakReadBytes = Math.max(receipt.peakReadBytes, receipt.activeReadBytes);
     try {
-      for (const piece of file.pieces) {
-        if (piece.offset >= offset + length || piece.offset + piece.size <= offset) continue;
+      // Coverage is validated and ordered: locate only the intersecting pieces.
+      const low = firstPiece(file.pieces, offset);
+      for (let index = low; index < file.pieces.length; index++) {
+        const piece = file.pieces[index];
+        if (piece.offset >= offset + length) break;
         signal?.throwIfAborted();
         const acquisitionStarted = performance.now();
-        const received = await waitActive(acquire(Object.freeze({ ...piece, path }), { signal }));
+        const rawAcquired = await waitActive(acquire(Object.freeze({ ...piece, path }), { signal }));
         receipt.acquisitionMs += performance.now() - acquisitionStarted;
         const verificationStarted = performance.now();
+        const structured = allowStateVerifiedAcquire === true
+          && rawAcquired !== null && typeof rawAcquired === 'object'
+          && !(rawAcquired instanceof Uint8Array) && !(rawAcquired instanceof ArrayBuffer);
+        const received = structured ? rawAcquired.bytes : rawAcquired;
         if (!(received instanceof Uint8Array) && !(received instanceof ArrayBuffer)
           || received.byteLength !== piece.size) throw new Error('Acquired piece integrity mismatch.');
         const bytes = new Uint8Array(received instanceof Uint8Array ? received : new Uint8Array(received));
-        if (await waitActive(digest(bytes)) !== piece.identity) throw new Error('Acquired piece integrity mismatch.');
+        if (structured && rawAcquired.stateVerified === true) {
+          receipt.stateCacheHits = (receipt.stateCacheHits ?? 0) + 1;
+          receipt.stateCacheHitBytes = (receipt.stateCacheHitBytes ?? 0) + bytes.byteLength;
+        } else {
+          if (await waitActive(digest(bytes)) !== piece.identity) throw new Error('Acquired piece integrity mismatch.');
+          if (structured) {
+            receipt.stateCacheMisses = (receipt.stateCacheMisses ?? 0) + 1;
+            rawAcquired.onAuthenticated?.();
+          }
+        }
         receipt.verificationMs += performance.now() - verificationStarted;
         signal?.throwIfAborted();
         if (closed) throw new Error('Piece storage closed.');
@@ -97,16 +155,28 @@ export async function createVerifiedPieceReader({ manifestBytes, indexBytes, ind
         }
         if (!seen.has(piece.identity)) { seen.add(piece.identity); receipt.verifiedBytes += bytes.byteLength; receipt.pieces.push(piece.identity); }
       }
-      return output.buffer;
-    } finally { receipt.activeReadBytes -= length; }
+      return output;
+    } finally { receipt.activeReadBytes -= ownedBytes; }
   }
-  /** @param {string} path @param {number} offset @param {number | null} length */
-  function readRange(path, offset, length) {
-    const task = readOwnedRange(path, offset, length);
+  /** @template T @param {Promise<T>} task @returns {Promise<T>} */
+  function trackRead(task) {
     activeReads.add(task);
     const settled = () => activeReads.delete(task);
     task.then(settled, settled);
     return task;
+  }
+  /** @param {string} path @param {number} offset @param {number | null} length */
+  async function readRange(path, offset, length) {
+    const output = await trackRead(readOwnedRange(path, offset, length, null));
+    // A null destination creates an owned, non-shared ArrayBuffer above.
+    return /** @type {ArrayBuffer} */ (output.buffer);
+  }
+  /** @param {string} path @param {number} offset @param {Uint8Array} destination */
+  async function readInto(path, offset, destination) {
+    if (!(destination instanceof Uint8Array)) throw new Error('Piece readInto requires a byte destination.');
+    const length = destination.byteLength;
+    await trackRead(readOwnedRange(path, offset, length, destination));
+    return length;
   }
   /** @param {string} path */
   const readBinary = path => {
@@ -114,7 +184,7 @@ export async function createVerifiedPieceReader({ manifestBytes, indexBytes, ind
     if (!file) throw new Error('Undeclared auxiliary artifact: ' + path);
     return readRange(path, 0, file.size);
   };
-  return Object.freeze({ manifest, readRange, readBinary,
+  return Object.freeze({ manifest, readRange, readInto, readBinary, resolveCompletePiece, resolveRangePieces,
     getReceipt: () => structuredClone(receipt),
     async preflight() {
       signal?.throwIfAborted();

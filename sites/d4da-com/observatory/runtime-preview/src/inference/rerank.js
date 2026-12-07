@@ -1,6 +1,6 @@
 import { isPlainObject } from '../formats/plain-object.js';
 
-const SCORE_POLICIES = new Set(['logit_difference', 'true_logit']);
+const SCORE_POLICIES = new Set(['logit-difference', 'true-logit']);
 
 function requireTokenId(value, label) {
   const tokenId = Number(value);
@@ -23,7 +23,7 @@ export function resolveRerankScoringConfig(pipeline) {
     throw new Error('Rerank workload requires manifest.inference.rerank scoring config.');
   }
   const format = requireText(config.format, 'format');
-  if (format !== 'qwen3_yes_no_logit') {
+  if (format !== 'qwen3-yes-no-logit') {
     throw new Error(`Unsupported rerank scoring format "${format}".`);
   }
   const trueTokenId = requireTokenId(config.trueTokenId, 'trueTokenId');
@@ -80,8 +80,8 @@ export function formatRerankPrompt(query, document, scoringConfig) {
 }
 
 function computeScore(scoringConfig, trueLogit, falseLogit) {
-  if (scoringConfig.score === 'logit_difference') return trueLogit - falseLogit;
-  if (scoringConfig.score === 'true_logit') return trueLogit;
+  if (scoringConfig.score === 'logit-difference') return trueLogit - falseLogit;
+  if (scoringConfig.score === 'true-logit') return trueLogit;
   throw new Error(`Unsupported rerank score policy "${scoringConfig.score}".`);
 }
 
@@ -158,25 +158,29 @@ export async function scoreRerankDocument(
       benchmark: options.benchmark === true,
       signal: options.signal,
     });
-  options.signal?.throwIfAborted();
-  const logits = assertRerankLogitsVector(result?.logits);
-  const trueLogit = Number(logits[selected ? 0 : config.trueTokenId]);
-  const falseLogit = Number(logits[selected ? 1 : config.falseTokenId]);
-  const scored = buildRerankScoreRecord(
-    query,
-    document,
-    prompt,
-    Number.isFinite(result?.tokens?.length) ? result.tokens.length : 0,
-    trueLogit,
-    falseLogit,
-    config,
-    selected ? 'selected-token-logits' : 'full-logits',
-    {
-      ...(isPlainObject(result?.phase) ? result.phase : {}),
-      prefillCallMs: performance.now() - callStartedAt,
-      totalMs: performance.now() - startedAt,
-      promptChars: prompt.length,
-    }
-  );
-  return { ...scored, tokenIds: result?.tokens ? Array.from(result.tokens) : null };
+  try {
+    options.signal?.throwIfAborted();
+    const logits = assertRerankLogitsVector(result?.logits);
+    const trueLogit = Number(logits[selected ? 0 : config.trueTokenId]);
+    const falseLogit = Number(logits[selected ? 1 : config.falseTokenId]);
+    const scored = buildRerankScoreRecord(
+      query,
+      document,
+      prompt,
+      Number.isFinite(result?.tokens?.length) ? result.tokens.length : 0,
+      trueLogit,
+      falseLogit,
+      config,
+      selected ? 'selected-token-logits' : 'full-logits',
+      {
+        ...(isPlainObject(result?.phase) ? result.phase : {}),
+        prefillCallMs: performance.now() - callStartedAt,
+        totalMs: performance.now() - startedAt,
+        promptChars: prompt.length,
+      }
+    );
+    return { ...scored, tokenIds: result?.tokens ? Array.from(result.tokens) : null };
+  } finally {
+    result?.cache?.destroy?.();
+  }
 }

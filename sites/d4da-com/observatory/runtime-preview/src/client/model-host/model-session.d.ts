@@ -1,7 +1,7 @@
 import type { InferencePipeline, KVCacheSnapshot, PromptInput } from '../../inference/pipelines/text.js';
-import type { ChatMessage } from '../../inference/pipelines/text/chat-format.js';
+import type { ChatMessage } from "../../inference/pipelines/text/generator/request/chat-format.js";
 import type { GenerateOptions } from '../../generation/index.js';
-import type { GenerationRequestEvidence } from '../../inference/pipelines/text/generation-request.js';
+import type { GenerationRequestEvidence } from "../../inference/pipelines/text/generator/request/generation-request.js";
 import type { RDRRManifest } from '../../formats/rdrr/index.js';
 import type { LogitsStepResult, PipelineStats, PrefillResult, SequenceEncodeOptions, SequenceEncodeResult } from '../../inference/pipelines/text/types.d.ts';
 import type { LoRAManifest } from '../runtime/types.js';
@@ -42,6 +42,8 @@ export interface DopplerGenerationBackendIdentity {
   kernelPathSource: string | null;
   executionPlanId: string | null;
   activationDtype: string | null;
+  /** Ids of platform profiles kernel selection ran without. Absent when every profile was read. */
+  platformLoadFailures?: string[];
 }
 
 export interface DopplerResolutionIdentity {
@@ -54,7 +56,7 @@ export interface DopplerResolutionIdentity {
 export interface DopplerResolvedExecutionIdentity {
   schema: 'doppler.resolved-execution-identity/v1';
   runtime: {
-    package: 'doppler-gpu';
+    package: 'dopplerx';
     version: string;
     surface: 'node' | 'browser';
   };
@@ -66,6 +68,8 @@ export interface DopplerResolvedExecutionIdentity {
 }
 
 export interface DopplerGenerationEvidence {
+  /** Manifest fields from the same artifact digest used to resolve execution. */
+  loadedArtifact?: NonNullable<import('../../inference/pipelines/text/state.js').PipelineState['revocationIdentity']>;
   schema: 'doppler_generation_evidence/v1';
   outputText: string;
   tokenIds: number[];
@@ -82,7 +86,7 @@ export interface DopplerGenerationEvidence {
   runtimeProfile: {
     schema: 'doppler_runtime_profile/v1';
     runtime: {
-      package: 'doppler-gpu';
+      package: 'dopplerx';
       version: string;
       surface: 'node' | 'browser';
     };
@@ -157,9 +161,14 @@ export interface DopplerChatResponse {
 
 export interface DopplerModelHandle {
   readonly supportsGenerationContext: boolean;
-  createGenerationContext(options: { maxBytes: number }): import('../../inference/pipelines/text/sequence-state.js').GenerationContext;
+  /** Current KV allocation. Recurrent state and token history can require additional bytes. */
+  readonly generationContextMinimumBytes: number | null;
+  createGenerationContext(options: { maxBytes: number }): import("../../inference/pipelines/text/generator/session/sequence-state.js").GenerationContext;
   scoreChoices(request: import('../../config/choice-scoring.js').ChoiceScoringRequest,
     control?: { signal?: AbortSignal }): Promise<import('../../config/choice-scoring.js').ChoiceScoringResult>;
+  /** Teacher-forced natural-log probability of an exact target continuation; see docs/api/target-sequence-scoring.md. */
+  scoreTargetSequence(request: import('../../config/target-sequence-scoring.js').TargetSequenceScoringRequest,
+    control?: { signal?: AbortSignal }): Promise<import('../../config/target-sequence-scoring.js').TargetSequenceScoreResult>;
   generate(prompt: string, options?: DopplerGenerateOptions): AsyncGenerator<string, void, void>;
   generateText(prompt: string, options?: DopplerGenerateOptions): Promise<string>;
   generateWithEvidence(
@@ -276,7 +285,7 @@ export interface DopplerModelHandle {
   };
   readonly advanced: {
   tokenizeText(text: string): number[];
-  tokenizePrompt(prompt: unknown, options?: { useChatTemplate?: boolean }): number[];
+  tokenizePrompt(prompt: unknown, options?: { useChatTemplate?: boolean; thinking?: boolean }): number[];
     /** Stateful visible-output decoder; optional raw usage includes hidden reasoning. */
     createIncrementalDecoder(): import('../../inference/tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder;
     createRawIncrementalDecoder(): import('../../inference/tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder;
@@ -286,6 +295,8 @@ export interface DopplerModelHandle {
     getSpecialTokens(): Record<string, number | undefined>;
     getStopTokenIds(): number[];
     getStats(): Record<string, unknown> | null;
+    /** Detached loader counters; sample outside request clocks. Throws when closed or unsupported. */
+    getExpertLoadingStats(): import('../../inference/pipelines/text/expert-loading-stats.js').ExpertLoadingStats;
     getResolvedRuntimeSession(): Readonly<Record<string, unknown>>;
     prefillKV(prompt: string, options?: DopplerGenerateOptions): Promise<KVCacheSnapshot>;
     resetToSeqLen(seqLen: number): void;
@@ -320,8 +331,8 @@ export interface DopplerModelHandle {
       phase?: Record<string, unknown> | null;
     }>;
     decodeStepLogits(currentIds: number[], options?: DopplerGenerateOptions): Promise<LogitsStepResult>;
-    prefillWithToken(prompt: string, options: DopplerGenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import('../../inference/pipelines/text/generator/token-selection.js').SelectedTokenResult>;
-    decodeStepWithToken(currentIds: number[], options: DopplerGenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import('../../inference/pipelines/text/generator/token-selection.js').SelectedTokenResult>;
+    prefillWithToken(prompt: string, options: DopplerGenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import("../../inference/pipelines/text/generator/sampling/token-selection.js").SelectedTokenResult>;
+    decodeStepWithToken(currentIds: number[], options: DopplerGenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import("../../inference/pipelines/text/generator/sampling/token-selection.js").SelectedTokenResult>;
     generateWithPrefixKV(
       prefix: KVCacheSnapshot,
       prompt: string,

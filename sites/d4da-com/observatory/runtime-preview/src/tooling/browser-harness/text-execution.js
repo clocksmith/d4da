@@ -99,8 +99,9 @@ async function createRerankPrefixContext(pipeline, query, documents, config, opt
     benchmark: options.benchmark === true,
   });
   const prefillMs = performance.now() - prefillStart;
+  // Scoring resumes from the live sequence at prefix.seqLen; release the KV copy prefillKVOnly returns.
+  prefix.cache.destroy();
   return {
-    prefix,
     seqLen: prefix.seqLen,
     prefixTokens,
     prompts,
@@ -631,7 +632,7 @@ export async function runImageTranscription(pipeline, runtimeConfig, runOverride
   });
   const { phase } = buildGenerationPhaseFromStats(pipeline, durationMs, tokenIds.length);
   return {
-    inputMode: 'image_to_text',
+    inputMode: 'image-to-text',
     prompt: `image ${width}x${height}: ${prompt}`,
     promptInput: {
       prompt,
@@ -685,9 +686,9 @@ export async function runSequenceEncoding(pipeline, runOverrides = null) {
   const staleAfterStart = runOverrides?.sequenceQualificationStaleAfterStart === true;
   const controller = abortMode ? new AbortController() : null;
   let requestGeneration = 1;
-  if (abortMode === 'before_execution') {
+  if (abortMode === 'before-execution') {
     controller.abort('Sequence qualification cancelled before execution.');
-  } else if (abortMode === 'after_start') {
+  } else if (abortMode === 'after-start') {
     // Queue the abort only after encodeSequence has entered its async path. The
     // pipeline checks the signal at GPU synchronization boundaries and must
     // drop the late result instead of publishing an output.

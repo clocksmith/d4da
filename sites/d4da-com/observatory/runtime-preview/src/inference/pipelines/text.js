@@ -1,7 +1,8 @@
+import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
 import { InferencePipeline, EmbeddingPipeline } from './text/pipeline.js';
 export * from './text/pipeline.js';
 import { createInitializedPipeline } from './factory.js';
-import { registerPipeline, getPipelineFactory } from './registry.js';
+import { registerPipeline, getPipelineFactory, normalizeModelType } from './registry.js';
 import { resolvePipelineRegistries } from './shader-scoped-pipeline.js';
 
 /** @param {import('../../config/schema/index.js').ManifestSchema} manifest
@@ -11,6 +12,8 @@ async function createTransformerPipeline(manifest, contexts = {}) {
 }
 
 registerPipeline('transformer', createTransformerPipeline);
+// Both manifest model types use this transformer lifecycle; model-specific
+// geometry and execution remain explicit in the resolved manifest/config.
 registerPipeline('gemma4', createTransformerPipeline);
 
 /** @param {import('../../config/schema/index.js').ManifestSchema} manifest
@@ -26,15 +29,18 @@ registerPipeline('embedding', createEmbeddingPipeline);
 function resolveLazyPipelineModules(modelType, ruleRegistry) {
   const modules = ruleRegistry.selectRuleValue('inference', 'config', 'pipelineModules', {
     modelType,
-    modelTypeLower: String(modelType).toLowerCase(),
+    modelTypeLower: normalizeModelType(modelType),
   });
   if (!Array.isArray(modules)) return [];
   return modules.filter((entry) => typeof entry === 'string' && entry.length > 0);
 }
 
-/** @param {import('../../config/schema/index.js').ManifestSchema} manifest
+/** @param {import('../../config/schema/index.js').ManifestSchema} input
  * @param {Record<string, unknown>} contexts */
-export async function createPipeline(manifest, contexts = {}) {
+export async function createPipeline(input, contexts = {}) {
+  // Manifest objects (not only manifest text) written before 0.2.0 carry snake_case values;
+  // they are read throughout 0.x, so canonicalize here as parseManifest does for text.
+  const manifest = /** @type {import('../../config/schema/index.js').ManifestSchema} */ (canonicalizeLegacyEnumValues(input));
   const { ruleRegistry, kernelRegistry } = resolvePipelineRegistries(contexts);
   const modelType = manifest?.modelType;
   if (typeof modelType !== 'string' || modelType.length === 0) {

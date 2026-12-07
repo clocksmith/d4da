@@ -51,7 +51,7 @@
       "outputGateType": null
     },
     "normalization": {
-      "rmsNormEps": 0.000001,
+      "rmsNormEps": 1e-06,
       "rmsNormWeightOffset": true,
       "postAttentionNorm": false,
       "preFeedforwardNorm": false,
@@ -111,19 +111,19 @@
         0.0003162277862429619,
         0.00019109529966954142,
         0.00011547819303814322,
-        0.00006978305464144796,
-        0.00004216965317027643,
-        0.000025482966520939954,
-        0.000015399264157167636,
-        0.000009305720595875755,
-        0.00000562341347176698,
-        0.000003398208264115965,
-        0.0000020535248950181995,
-        0.0000012409377632138785,
-        7.498942409256415e-7,
-        4.531583783773385e-7,
-        2.7384197665014653e-7,
-        1.6548170833630138e-7
+        6.978305464144796e-05,
+        4.216965317027643e-05,
+        2.5482966520939954e-05,
+        1.5399264157167636e-05,
+        9.305720595875755e-06,
+        5.62341347176698e-06,
+        3.398208264115965e-06,
+        2.0535248950181995e-06,
+        1.2409377632138785e-06,
+        7.498942409256415e-07,
+        4.531583783773385e-07,
+        2.7384197665014653e-07,
+        1.6548170833630138e-07
       ]
     },
     "output": {
@@ -134,7 +134,18 @@
       "embeddingVocabSize": null,
       "embeddingPostprocessor": null,
       "embeddingScale": null,
-      "logitInputScale": 1
+      "logitInputScale": 1,
+      "reasoningOutput": {
+        "schema": "doppler.reasoning-output/v1",
+        "openingToken": {
+          "id": 248068,
+          "text": "<think>"
+        },
+        "closingToken": {
+          "id": 248069,
+          "text": "</think>"
+        }
+      }
     },
     "layerPattern": {
       "type": "custom",
@@ -202,7 +213,7 @@
       "streamCount": 4,
       "streamWidth": 2560,
       "projectionRank": 320,
-      "normEps": 0.000001
+      "normEps": 1e-06
     },
     "indexedAttention": {
       "semantics": "qwen4_exp_qsa",
@@ -228,7 +239,7 @@
       "compressRatio": 4,
       "blockTopK": 512,
       "denseVisibleLimit": 2051,
-      "normEps": 0.000001,
+      "normEps": 1e-06,
       "tieOrder": "lower_block_index",
       "forceSelfToken": false
     },
@@ -247,7 +258,7 @@
       "convKernelSize": 4,
       "convDilation": 3,
       "convStateLength": 9,
-      "normEps": 0.000001,
+      "normEps": 1e-06,
       "tableDtype": "bf16",
       "layers": [
         {
@@ -357,15 +368,15 @@
         "decodedDtype": "f32"
       },
       "prefetch": {
-        "mode": "next_token",
+        "mode": "next-token",
         "rowsAhead": 1
       },
       "gpuUpload": {
-        "mode": "per_step_slices",
+        "mode": "per-step-slices",
         "stagingRows": 2
       },
       "hotCache": {
-        "mode": "prepared_tokens",
+        "mode": "prepared-tokens",
         "maxTokens": 1024,
         "maxBytes": 134217728,
         "outputDtype": "f32"
@@ -441,7 +452,7 @@
       "residual": {
         "kernel": "residual.wgsl",
         "entry": "main",
-        "digest": "sha256:abd19bc08ad668a7cad562e2bc0a4be1aa8827ad4300d8d474b7fc2af4c27117"
+        "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
       },
       "silu": {
         "kernel": "silu.wgsl",
@@ -528,7 +539,7 @@
       "hc_norm": {
         "kernel": "hyper_connection_norm.wgsl",
         "entry": "main",
-        "digest": "sha256:e2a043cd9550609292c3d6b0c83093fcf41f4a224d228196a50071a6672f2a5c"
+        "digest": "sha256:dbfe58075401793602e14163cce1649191c802890c02324e489b66f63b9dfeb1"
       },
       "hc_low_rank_silu": {
         "kernel": "hyper_connection_activation.wgsl",
@@ -563,12 +574,12 @@
       "qsa_prepare": {
         "kernel": "qsa_prepare.wgsl",
         "entry": "main",
-        "digest": "sha256:5b58df0c1bef2cfa9865aea4b98e6227cd186ac2c2e34ed953665f0f37cb15ab"
+        "digest": "sha256:5205700912f865fa0a1a591f7ce98ba5ea5f384d431ec38bfafbf8e7a86f86fe"
       },
       "qsa_block_keys": {
         "kernel": "qsa_block_keys.wgsl",
         "entry": "main",
-        "digest": "sha256:ad046522ad0f52554bf1fdbccf7c296f684d8bc15cd2002c9c4775eb2191e8bb"
+        "digest": "sha256:aba0c74b869d4032e101b27a4754f32090425d2c9c39ce82e1b0bfff72523952"
       },
       "qsa_block_scores": {
         "kernel": "qsa_block_scores.wgsl",
@@ -583,7 +594,10 @@
       "attn_indexed": {
         "kernel": "attention_indexed_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:30d1f6cb9f4acbdc5830259827c5a683a66d5c1ec0edc5edde0237506e793ee2"
+        "digest": "sha256:30d1f6cb9f4acbdc5830259827c5a683a66d5c1ec0edc5edde0237506e793ee2",
+        "precision": {
+          "kvDtype": "f16"
+        }
       },
       "ple_row_decode": {
         "kernel": "bf16_to_f32.wgsl",
@@ -970,7 +984,7 @@
     ],
     "policies": {
       "unsupportedPrecision": "error",
-      "dtypeTransition": "require_cast_step",
+      "dtypeTransition": "require-cast-step",
       "unresolvedKernel": "error"
     },
     "mechanismKernels": [

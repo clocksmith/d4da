@@ -77,6 +77,9 @@ export function buildGenerationBackendIdentity({
     kernelPathSource: cleanEvidenceString(stats?.kernelPathSource || finalPlan?.kernelPathSource),
     executionPlanId: cleanEvidenceString(finalPlanId),
     activationDtype: cleanEvidenceString(finalPlan?.activationDtype),
+    ...(capabilities.platformLoadFailures?.length > 0
+      ? { platformLoadFailures: capabilities.platformLoadFailures.map(({ platformId }) => platformId) }
+      : {}),
   };
 }
 
@@ -100,7 +103,7 @@ export async function buildResolutionIdentity({
     'resolvedRuntimeSessionId'
   );
   const runtimeIdentity = {
-    package: 'doppler-gpu',
+    package: 'dopplerx',
     version: DOPPLER_VERSION,
     surface: isNodeRuntime() ? 'node' : 'browser',
   };
@@ -253,3 +256,5 @@ export async function buildEmbeddingEvidence({
     stats: snapshotModelEvidenceStats(stats),
   };
 }
+
+export { buildProviderPrivacyReceipt } from './privacy-receipt.js';

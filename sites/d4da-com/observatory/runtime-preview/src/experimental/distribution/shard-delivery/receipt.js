@@ -1,34 +1,20 @@
-import { log } from '../../../debug/index.js';
-import { getExpectedShardHash } from '../../../formats/rdrr/index.js';
 import {
   computeHash,
-  createStreamingHasher,
-  createShardWriter,
-  deleteShard,
-  getShardStoredSize,
-  loadShard as loadShardFromStore,
-  shardExists,
-  streamShardRange,
 } from '../../../storage/shard-manager.js';
-import { ERROR_CODES, createDopplerError } from '../../../errors/doppler-error.js';
-import { DEFAULT_DISTRIBUTION_CONFIG } from '../../../config/schema/distribution.schema.js';
 import {
-  P2P_TRANSPORT_CONTRACT_VERSION,
   P2P_TRANSPORT_ERROR_CODES,
-  assertSupportedP2PTransportContract,
   createP2PTransportError,
   normalizeP2PTransportError,
   normalizeP2PTransportResult,
   isP2PTransportRetryable,
 } from '../p2p-transport-contract.js';
 import {
-  normalizeP2PControlPlaneConfig,
   resolveP2PSessionToken,
   evaluateP2PPolicyDecision,
 } from '../p2p-control-plane.js';
-import { createBrowserWebRTCDataPlaneTransport } from '../p2p-webrtc-browser.js';
-import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCES, DISTRIBUTION_SOURCE_CACHE, DISTRIBUTION_SOURCE_HTTP, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createDeliveryMetrics, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp, normalizeOptionalToken, normalizeP2PConfig, normalizeRequiredInteger } from './retry.js';
-import { appendHttpTransferChunk, clearPersistedShardState, createHttpTransferState, downloadShardFromHttp, finalizeHttpTransferState, persistHttpTransferState, resetHttpTransferState, resolvePersistedResumeOffset } from '../../../storage/download/http-transport.js';
+import { DEFAULT_P2P_MAX_CONSECUTIVE_FAILURES, DEFAULT_P2P_QUARANTINE_MS, DISTRIBUTION_SOURCE_P2P, assertP2PPayloadBoundary, createP2PPolicyDeniedError, createShardSizeMismatchError, enforceP2PSecurityAndAbusePolicy, normalizeOptionalTimestamp, normalizeOptionalToken } from './retry.js';
+import { isCancellation, waitUnlessAborted } from '../../../errors/doppler-error.js';
+import { appendHttpTransferChunk, clearPersistedShardState, createHttpTransferState, finalizeHttpTransferState, persistHttpTransferState, resetHttpTransferState, resolvePersistedResumeOffset } from '../../../storage/download/http-transport.js';
 
 export const p2pTransportPolicyState = new WeakMap();
 
@@ -45,7 +31,7 @@ export function assertP2PPayloadRangeStart(
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p payload rangeStart must be a non-negative integer.`,
       {
-        code: 'p2p_range_start_invalid',
+        code: 'p2p-range-start-invalid',
         rangeStart,
       }
     );
@@ -54,7 +40,7 @@ export function assertP2PPayloadRangeStart(
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p resume range mismatch: expected start ${expectedStart}, got ${rangeStart}.`,
       {
-        code: 'p2p_resume_offset_mismatch',
+        code: 'p2p-resume-offset-mismatch',
         expectedStart,
         rangeStart,
       }
@@ -71,7 +57,7 @@ export function assertP2PTotalSize(shardIndex, totalSize, expectedSize) {
     throw createShardSizeMismatchError(
       `Shard ${shardIndex} p2p totalSize mismatch: expected ${normalizedExpectedSize}, got ${totalSize}.`,
       {
-        code: 'p2p_total_size_mismatch',
+        code: 'p2p-total-size-mismatch',
         expectedSize: normalizedExpectedSize,
         totalSize,
       }
@@ -154,7 +140,7 @@ export async function refreshP2PSessionTokenFromControlPlane(p2pConfig, context,
       `P2P shard ${context?.shardIndex} requires a session token from control plane.`,
       {
         shardIndex: context?.shardIndex ?? null,
-        policyReason: 'session_token_missing_after_refresh',
+        policyReason: 'session-token-missing-after-refresh',
       }
     );
   }
@@ -179,7 +165,7 @@ export async function enforceP2PControlPlanePolicy(p2pConfig, context, nowMs = D
     `P2P shard ${context?.shardIndex} denied by control-plane policy.`,
     {
       shardIndex: context?.shardIndex ?? null,
-      policyReason: decision.reason ?? 'policy_denied_control_plane',
+      policyReason: decision.reason ?? 'policy-denied-control-plane',
       controlPlaneMetadata: decision.metadata ?? null,
     }
   );
@@ -269,7 +255,7 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
           expectedSize
         );
       } catch (error) {
-        if (error?.code === 'resume_state_oversize') {
+        if (error?.code === 'resume-state-oversize') {
           await clearPersistedShardState(shardIndex);
           seededResumeOffset = 0;
         } else {
@@ -285,7 +271,7 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
         seededResumeOffset
       );
     } catch (error) {
-      if (error?.code === 'resume_state_prefix_mismatch') {
+      if (error?.code === 'resume-state-prefix-mismatch') {
         await clearPersistedShardState(shardIndex);
         seededResumeOffset = 0;
         transferState = await createHttpTransferState(true, shardIndex, algorithm, 0);
@@ -457,7 +443,7 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
             startedWithResume
             && options.__resumeRecoveryAttempted !== true
             && options.expectedHash
-            && verificationError?.code === 'hash_mismatch'
+            && verificationError?.code === 'hash-mismatch'
           ) {
             return downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, {
               ...options,
@@ -471,11 +457,19 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
       markP2PTransportSuccess(transportState);
       return result;
     } catch (error) {
-      if (typeof error?.code === 'string' && error.code.startsWith('p2p_')) {
+      // Doppler's own codes are p2p-*; a transport written against 0.1.x may still throw p2p_*.
+      if (typeof error?.code === 'string' && /^p2p[-_]/.test(error.code)) {
         if (writeToStore) {
           await clearPersistedShardState(shardIndex);
         }
         throw error;
+      }
+
+      if (isCancellation(error, options.signal)) {
+        if (writeToStore) {
+          await persistHttpTransferState(transferState);
+        }
+        throw createAbortError(String(error?.message || 'P2P transport aborted'));
       }
 
       const normalized = normalizeP2PTransportError(error, {
@@ -499,7 +493,12 @@ export async function downloadShardFromP2P(shardIndex, shardInfo, p2pConfig, opt
         throw abortError;
       }
       if (attempt < maxRetries && isP2PTransportRetryable(normalized)) {
-        await new Promise((resolve) => setTimeout(resolve, p2pConfig.retryDelayMs));
+        try {
+          await waitUnlessAborted(p2pConfig.retryDelayMs, options.signal);
+        } catch (cancellation) {
+          if (writeToStore) await persistHttpTransferState(transferState);
+          throw createAbortError(String(cancellation?.message || 'P2P transport aborted'));
+        }
         continue;
       }
       if (writeToStore) {

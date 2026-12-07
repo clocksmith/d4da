@@ -1,17 +1,6 @@
 import { getDevice } from '../../gpu/device.js';
 import { recordKVCacheWriteF32ToF16 } from '../../gpu/kernels/kv-cache-write.js';
-
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
-function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
+import { isSlidingLayerType } from '../../config/schema/execution/execution-schedule.schema.js';
 
 function buildLayerSpecs(config, bytesPerElem) {
   const layerTypes = Array.isArray(config.layerTypes) ? config.layerTypes : null;
@@ -83,11 +72,18 @@ function createLayerBuffers(device, spec, kvDtype) {
     size: spec.capacityBytes,
     usage,
   });
-  const valuesGPU = device.createBuffer({
-    label: `mixed_kv_values_layer_${spec.layerIdx}`,
-    size: spec.capacityBytes,
-    usage,
-  });
+  let valuesGPU;
+  try {
+    valuesGPU = device.createBuffer({
+      label: `mixed_kv_values_layer_${spec.layerIdx}`,
+      size: spec.capacityBytes,
+      usage,
+    });
+  } catch (error) {
+    // The caller only cleans up slots it has received; this pair is not one yet.
+    destroyLayerBuffers({ keysGPU });
+    throw error;
+  }
   return {
     keysGPU,
     valuesGPU,
@@ -154,6 +150,8 @@ export class MixedGeometryKVCache {
     this.currentSeqLen = 0;
     this.totalTokensSeen = 0;
     this.memoryUsage = 0;
+    this._journalBuffer = null;
+    this._journalWindow = null;
     this.gpuContext = { device };
     this._config = {
       ...config,
@@ -350,6 +348,7 @@ export class MixedGeometryKVCache {
     this._assertLayerIndex(layerIdx);
     this._assertStartPos(startPos);
     this._assertTokenCount(numTokens, 'MixedGeometryKVCache updateFromGPU');
+    this._assertJournaled(startPos, numTokens);
     if (numTokens === 0) {
       return;
     }
@@ -375,6 +374,7 @@ export class MixedGeometryKVCache {
     this._assertLayerIndex(layerIdx);
     this._assertStartPos(startPos);
     this._assertTokenCount(numTokens, 'MixedGeometryKVCache recordUpdateFromGPU');
+    this._assertJournaled(startPos, numTokens);
     if (numTokens === 0) {
       return;
     }
@@ -397,6 +397,7 @@ export class MixedGeometryKVCache {
       throw new Error('MixedGeometryKVCache recordUpdateF32ToF16FromGPU requires an f16 KV cache.');
     }
     this._assertTokenCount(numTokens, 'MixedGeometryKVCache recordUpdateF32ToF16FromGPU');
+    this._assertJournaled(startPos, numTokens);
     if (numTokens === 0) {
       return;
     }
@@ -437,7 +438,137 @@ export class MixedGeometryKVCache {
       keysGPU: layer.keysGPU,
       valuesGPU: layer.valuesGPU,
       seqLen: layer.seqLen,
+      capacityTokens: spec.capacityTokens,
+      headDim: spec.headDim,
+      numHeads: spec.numHeads,
     };
+  }
+
+  getSlotGeometrySummary() {
+    let ringSlots = 0;
+    let contiguousSlots = 0;
+    let ringCapacityBytes = 0;
+    let contiguousCapacityBytes = 0;
+    for (const spec of this.layerSpecs) {
+      const slotBytes = spec.capacityBytes * 2;
+      if (spec.layout === 'ring') {
+        ringSlots += 1;
+        ringCapacityBytes += slotBytes;
+      } else {
+        contiguousSlots += 1;
+        contiguousCapacityBytes += slotBytes;
+      }
+    }
+    return {
+      totalSlots: this.layerSpecs.length,
+      ringSlots,
+      contiguousSlots,
+      ringCapacityBytes,
+      contiguousCapacityBytes,
+      totalBytes: ringCapacityBytes + contiguousCapacityBytes,
+    };
+  }
+
+  async captureRingSnapshot() {
+    const device = getDevice();
+    if (!device) {
+      throw new Error('MixedGeometryKVCache captureRingSnapshot requires an initialized GPU device.');
+    }
+    const ringEntries = [];
+    const encoder = device.createCommandEncoder({ label: 'mixed_kv_ring_snapshot' });
+    const usage = GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
+    try {
+      for (let slotId = 0; slotId < this.numLayers; slotId += 1) {
+        const spec = this.layerSpecs[slotId];
+        if (spec.layout !== 'ring') continue;
+        const layer = this.layers[slotId];
+        // Register the entry before each allocation so the catch below
+        // releases whatever this slot already holds.
+        const entry = {
+          slotId,
+          keysGPU: null,
+          valuesGPU: null,
+          seqLen: layer.seqLen,
+          capacityBytes: spec.capacityBytes,
+        };
+        ringEntries.push(entry);
+        entry.keysGPU = device.createBuffer({
+          label: `mixed_kv_ring_snap_k_${slotId}`,
+          size: spec.capacityBytes,
+          usage,
+        });
+        entry.valuesGPU = device.createBuffer({
+          label: `mixed_kv_ring_snap_v_${slotId}`,
+          size: spec.capacityBytes,
+          usage,
+        });
+        encoder.copyBufferToBuffer(layer.keysGPU, 0, entry.keysGPU, 0, spec.capacityBytes);
+        encoder.copyBufferToBuffer(layer.valuesGPU, 0, entry.valuesGPU, 0, spec.capacityBytes);
+      }
+      if (ringEntries.length > 0) {
+        device.queue.submit([encoder.finish()]);
+        await device.queue.onSubmittedWorkDone();
+      }
+      return {
+        currentSeqLen: this.currentSeqLen,
+        totalTokensSeen: this.totalTokensSeen,
+        slotSeqLens: this.layers.map((layer) => layer.seqLen),
+        ringEntries,
+      };
+    } catch (error) {
+      this.releaseRingSnapshot({ ringEntries });
+      throw error;
+    }
+  }
+
+  async restoreRingSnapshot(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.ringEntries)) {
+      throw new Error('MixedGeometryKVCache restoreRingSnapshot requires a valid snapshot.');
+    }
+    const device = getDevice();
+    if (!device) {
+      throw new Error('MixedGeometryKVCache restoreRingSnapshot requires an initialized GPU device.');
+    }
+    const encoder = device.createCommandEncoder({ label: 'mixed_kv_ring_restore' });
+    for (const entry of snapshot.ringEntries) {
+      const layer = this.layers[entry.slotId];
+      const spec = this.layerSpecs[entry.slotId];
+      if (!layer || !spec || spec.layout !== 'ring' || spec.capacityBytes !== entry.capacityBytes) {
+        throw new Error(`MixedGeometryKVCache ring restore geometry mismatch at slot ${entry.slotId}.`);
+      }
+      encoder.copyBufferToBuffer(entry.keysGPU, 0, layer.keysGPU, 0, entry.capacityBytes);
+      encoder.copyBufferToBuffer(entry.valuesGPU, 0, layer.valuesGPU, 0, entry.capacityBytes);
+    }
+    if (snapshot.ringEntries.length > 0) {
+      device.queue.submit([encoder.finish()]);
+      await device.queue.onSubmittedWorkDone();
+    }
+    this.currentSeqLen = snapshot.currentSeqLen;
+    this.totalTokensSeen = snapshot.totalTokensSeen;
+    for (let slotId = 0; slotId < this.numLayers; slotId += 1) {
+      this.layers[slotId].seqLen = snapshot.slotSeqLens[slotId];
+    }
+  }
+
+  // Writes outside an open row journal's positions (see mixed-row-journal.js) are refused
+  // before they are recorded, so rollback never meets a row it did not save.
+  _assertJournaled(startPos, numTokens) {
+    const window = this._journalWindow;
+    if (window && (startPos < window.start || startPos + numTokens > window.end)) {
+      throw new Error(
+        `MixedGeometryKVCache write [${startPos}, ${startPos + numTokens}) is outside the row journal ` +
+        `[${window.start}, ${window.end}); refusing a write rollback could not undo.`
+      );
+    }
+  }
+
+  releaseRingSnapshot(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.ringEntries)) return;
+    for (const entry of snapshot.ringEntries) {
+      try { entry.keysGPU?.destroy?.(); } catch { /* already destroyed */ }
+      try { entry.valuesGPU?.destroy?.(); } catch { /* already destroyed */ }
+    }
+    snapshot.ringEntries.length = 0;
   }
 
   hasGPUCache() {
@@ -478,37 +609,42 @@ export class MixedGeometryKVCache {
 
   clone() {
     const cloned = new MixedGeometryKVCache(this._config);
-    cloned.currentSeqLen = this.currentSeqLen;
-    cloned.totalTokensSeen = this.totalTokensSeen;
+    try {
+      cloned.currentSeqLen = this.currentSeqLen;
+      cloned.totalTokensSeen = this.totalTokensSeen;
 
-    const device = getDevice();
-    if (!device) {
-      throw new Error('MixedGeometryKVCache clone requires an initialized GPU device.');
-    }
-
-    const encoder = device.createCommandEncoder({ label: 'mixed_kv_clone' });
-    let hasCopies = false;
-    for (let layerIdx = 0; layerIdx < this.numLayers; layerIdx++) {
-      const spec = this.layerSpecs[layerIdx];
-      const srcLayer = this.layers[layerIdx];
-      const dstLayer = cloned.layers[layerIdx];
-      dstLayer.seqLen = srcLayer.seqLen;
-      const copyBytes = spec.layout === 'ring'
-        ? spec.capacityBytes
-        : srcLayer.seqLen * spec.bytesPerToken;
-      if (copyBytes <= 0) {
-        continue;
+      const device = getDevice();
+      if (!device) {
+        throw new Error('MixedGeometryKVCache clone requires an initialized GPU device.');
       }
-      encoder.copyBufferToBuffer(srcLayer.keysGPU, 0, dstLayer.keysGPU, 0, copyBytes);
-      encoder.copyBufferToBuffer(srcLayer.valuesGPU, 0, dstLayer.valuesGPU, 0, copyBytes);
-      hasCopies = true;
-    }
 
-    if (hasCopies) {
-      device.queue.submit([encoder.finish()]);
-    }
+      const encoder = device.createCommandEncoder({ label: 'mixed_kv_clone' });
+      let hasCopies = false;
+      for (let layerIdx = 0; layerIdx < this.numLayers; layerIdx++) {
+        const spec = this.layerSpecs[layerIdx];
+        const srcLayer = this.layers[layerIdx];
+        const dstLayer = cloned.layers[layerIdx];
+        dstLayer.seqLen = srcLayer.seqLen;
+        const copyBytes = spec.layout === 'ring'
+          ? spec.capacityBytes
+          : srcLayer.seqLen * spec.bytesPerToken;
+        if (copyBytes <= 0) {
+          continue;
+        }
+        encoder.copyBufferToBuffer(srcLayer.keysGPU, 0, dstLayer.keysGPU, 0, copyBytes);
+        encoder.copyBufferToBuffer(srcLayer.valuesGPU, 0, dstLayer.valuesGPU, 0, copyBytes);
+        hasCopies = true;
+      }
 
-    return cloned;
+      if (hasCopies) {
+        device.queue.submit([encoder.finish()]);
+      }
+
+      return cloned;
+    } catch (error) {
+      cloned.destroy();
+      throw error;
+    }
   }
 
   truncate(length) {
@@ -559,5 +695,8 @@ export class MixedGeometryKVCache {
     for (const layer of this.layers) {
       destroyLayerBuffers(layer);
     }
+    this._journalBuffer?.destroy();
+    this._journalBuffer = null;
+    this._journalWindow = null;
   }
 }

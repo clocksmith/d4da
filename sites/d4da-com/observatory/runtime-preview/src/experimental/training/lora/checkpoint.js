@@ -1,41 +1,25 @@
-import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { loadBackwardRegistry } from '../../../config/backward-registry-loader.js';
-import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../../../memory/buffer-pool.js';
-import { runMatmul } from '../../../gpu/kernels/matmul.js';
-import { runResidualAdd } from '../../../gpu/kernels/residual.js';
+import { readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { parseJsonl } from '../datasets/jsonl.js';
 import { loadTextPairsDataset, tokenizeTextPairs } from '../datasets/text-pairs.js';
-import { LoraAdapter } from '../lora.js';
-import { TrainingRunner, restoreTrainingCheckpointState } from '../runner.js';
-import { AdamOptimizer } from '../optimizer.js';
 import { crossEntropyLoss } from '../loss.js';
-import { clipGradients } from '../clip.js';
-import { OpType, AutogradTape } from '../autograd.js';
-import { loadCheckpoint } from '../checkpoint.js';
+import { AutogradTape } from '../autograd.js';
 import { exportLoRAAdapter } from '../export.js';
 import { computeEvalMetrics } from '../operator-eval.js';
-import { summarizeAgentEvalReportRequirements } from '../operator-agent-eval.js';
-import { appendScoreboardRow } from '../operator-scoreboard.js';
 import {
   buildArtifactBase,
-  createTrainingRunLayout,
   hashArtifactPayload,
   writeJsonArtifact,
-  writeRunContract,
-  writeWorkloadLock,
 } from '../operator-artifacts.js';
-import { watchFinalizedCheckpoints } from '../checkpoint-watch.js';
 import { loadLoRAFromManifest } from '../../adapters/lora-loader.js';
 import { createUploadedTensor } from '../tensor-factory.js';
-import { stableSortObject } from '../../../formats/stable-sort-object.js';
-import { LORA_MODULE_ALIASES } from '../../../inference/pipelines/text/lora.js';
-import { loadDistillModelHandle } from '../suite.js';
-import { createDistillStudentRuntimeModelFixture } from '../distillation/student-fixture.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
-import { sha256BytesHex, sha256Hex } from '../../../formats/sha256.js';
-import { LORA_RUNNER_BASE_MODEL_REGISTRY, finiteMetric, getLoraRunnerCompatibility, getPipelineConfig, isCausalLmLoraWorkload, isObjectRecord, normalizeLoraTargetModules, normalizeProviderEvalReport, preflightCausalLmLoraWorkload } from './plan.js';
+import { finiteMetric, getPipelineConfig, normalizeLoraTargetModules } from './plan.js';
+import { releaseTensor } from '../tensor-release.js';
+
+export { releaseTensor };
 
 export async function pathIsReadable(filePath) {
   try {
@@ -81,11 +65,6 @@ export function makeTensorFromFloat32(values, shape, label) {
 export function makeTensorFromUint32(values, shape, label) {
   const data = values instanceof Uint32Array ? values : new Uint32Array(values);
   return createUploadedTensor(data, 'u32', shape, label);
-}
-
-export function releaseTensor(tensor) {
-  if (!tensor?.buffer) return;
-  releaseBuffer(tensor.buffer);
 }
 
 export function normalizeToyRow(record, index) {
@@ -191,8 +170,8 @@ export async function loadCausalLmTextPairSamples(workload, datasetPath, tokeniz
   }
   const tokenizationContract = {
     version: 2,
-    objective: 'completion_only_causal_lm',
-    truncation: 'preserve_completion_head_tail_prompt',
+    objective: 'completion-only-causal-lm',
+    truncation: 'preserve-completion-head-tail-prompt',
     maxLength,
     joinWith,
   };
@@ -271,7 +250,7 @@ export async function evaluateToyLoraModel(workload, model, dataset, layout = nu
   const evalReports = [];
   const evalDatasets = Array.isArray(workload.evalDatasets) ? workload.evalDatasets : [];
   for (const evalDataset of evalDatasets) {
-    if (evalDataset.evalKind !== 'classification' && evalDataset.evalKind !== 'text_generation') {
+    if (evalDataset.evalKind !== 'classification' && evalDataset.evalKind !== 'text-generation') {
       throw new Error(`LoRA eval currently supports classification/text_generation only, got "${evalDataset.evalKind}".`);
     }
     const evalDatasetMaterialized = evalDataset.datasetPath === dataset.absolutePath
@@ -299,7 +278,7 @@ export async function evaluateToyLoraModel(workload, model, dataset, layout = nu
     }
     const metrics = computeEvalMetrics('classification', predictions, labels, {});
     const reportPayload = {
-      artifactType: 'training_eval_report',
+      artifactType: 'training-eval-report',
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
       workloadId: workload.id,
@@ -388,7 +367,7 @@ export async function exportToyLoraModel(loadedWorkload, layout, model, checkpoi
     ...buildArtifact(loadedWorkload, {
       prefix: 'lora_export',
       id: checkpointId,
-      artifactType: 'lora_adapter_manifest',
+      artifactType: 'lora-adapter-manifest',
       checkpointStep,
       datasetHash,
     }),
@@ -456,7 +435,7 @@ export async function exportCausalLmLoraModel(loadedWorkload, layout, fixture, c
     ...buildArtifact(loadedWorkload, {
       prefix: 'lora_export',
       id: checkpointId,
-      artifactType: 'lora_adapter_manifest',
+      artifactType: 'lora-adapter-manifest',
       checkpointStep,
       datasetHash,
     }),
@@ -534,7 +513,7 @@ export function buildLossQualityClaim(evalDataset, meanLoss, baselineReport) {
   const improved = absoluteImprovement >= minAbsoluteImprovement
     && relativeImprovement >= minRelativeImprovement;
   return {
-    baseline: quality?.baseline || 'base_model',
+    baseline: quality?.baseline || 'base-model',
     metric: 'loss',
     selectionGoal: 'min',
     adapterScore: adapterLoss,
@@ -588,7 +567,7 @@ export async function evaluateCausalLmLoraModel(workload, fixture, dataset, layo
   const evalReports = [];
   const evalDatasets = Array.isArray(workload.evalDatasets) ? workload.evalDatasets : [];
   for (const evalDataset of evalDatasets) {
-    if (evalDataset.evalKind !== 'text_generation') {
+    if (evalDataset.evalKind !== 'text-generation') {
       throw new Error(`Causal-LM LoRA eval supports text_generation only, got "${evalDataset.evalKind}".`);
     }
     const evalDatasetPath = await resolveDatasetPathForLoadedWorkload(evalDataset.datasetPath, {
@@ -608,7 +587,7 @@ export async function evaluateCausalLmLoraModel(workload, fixture, dataset, layo
     const baselineReport = baselineReports[evalDataset.id] || null;
     const qualityClaim = buildLossQualityClaim(evalDataset, meanLoss, baselineReport);
     const reportPayload = {
-      artifactType: 'training_eval_report',
+      artifactType: 'training-eval-report',
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
       workloadId: workload.id,
@@ -684,7 +663,7 @@ export async function exportProviderCausalLmLoraModel(
     weightsFormat: 'safetensors',
     weightsPath: weightsFilename,
     metadata: {
-      runnerKind: 'causal_lm_text_generation',
+      runnerKind: 'causal-lm-text-generation',
       runnerKey: preflight.runnerKey,
       runnerId: trainerOutput.runnerId || trainerInfo.runnerId,
       trainerId: trainerOutput.trainerId,
@@ -711,7 +690,7 @@ export async function exportProviderCausalLmLoraModel(
     ...buildArtifact(loadedWorkload, {
       prefix: 'lora_export',
       id: checkpointId,
-      artifactType: 'lora_adapter_manifest',
+      artifactType: 'lora-adapter-manifest',
       checkpointStep,
       datasetHash,
     }),

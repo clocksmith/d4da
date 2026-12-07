@@ -16,10 +16,10 @@ import {
 } from '../../../../gpu/weight-buffer.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
-import { getKernelPathMatmulPrecision, getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
+import { getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
-import { runProbes } from '../probes.js';
-import { assertImplicitDtypeTransitionAllowed } from '../dtype-contract.js';
+import { runProbes } from "../observation/probes.js";
+import { assertImplicitDtypeTransitionAllowed } from "../policy/dtype-contract.js";
 import { readBufferWithCleanup } from './readback.js';
 import { resolveLogitInputScale } from './scale-policy.js';
 import { finalizeLogitOutputTensor } from './output-transform.js';
@@ -29,15 +29,12 @@ import {
   extractLmHeadChunk,
   isRangeBackedCpuWeightSource,
   normalizeRangeBytes,
-  resolveCpuWeightDims,
   shouldMaterializeSplitLmHeadGPU,
 } from './plan.js';
 import {
   coerceTensorDtype,
   createLogitsInputTensor,
   resolveLogitsNormWeight,
-  recordGreedyLmHeadArgmaxGPU,
-  recordLogitsGPU,
   resolveFinalNormGpuBuffer,
   resolveLmHeadMatmulRole,
   resolveMatmulStepDtype,
@@ -291,7 +288,7 @@ export async function computeChunkedLogitsTensorGPU(
     ? await coerceTensorDtype(normedTensor, lmHeadInputDtype, null, {
       executionPolicies,
       op: 'lm_head',
-      transitionDeclaredBy: 'step_precision',
+      transitionDeclaredBy: 'step-precision',
     })
     : normedTensor;
 
@@ -422,7 +419,7 @@ export async function computeSplitLogitsTensorGPU(
       ? await coerceTensorDtype(normedTensor, lmHeadInputDtype, null, {
         executionPolicies,
         op: 'lm_head',
-        transitionDeclaredBy: 'step_precision',
+        transitionDeclaredBy: 'step-precision',
       })
       : normedTensor;
     matmulInputOwned = matmulInput !== normedTensor;
@@ -617,7 +614,7 @@ export async function computeLogitsGPU(
           ? await coerceTensorDtype(inputTensor, finalNormInputDtype, null, {
             executionPolicies: config.executionPolicies ?? null,
             op: 'final_norm',
-            transitionDeclaredBy: 'step_precision',
+            transitionDeclaredBy: 'step-precision',
           })
           : inputTensor;
         normInputOwned = normInputTensor !== inputTensor;
@@ -642,7 +639,7 @@ export async function computeLogitsGPU(
           ? await coerceTensorDtype(normedTensor, finalNormOutputDtype, null, {
             executionPolicies: config.executionPolicies ?? null,
             op: 'final_norm',
-            transitionDeclaredBy: 'step_precision',
+            transitionDeclaredBy: 'step-precision',
           })
           : normedTensor;
       }
@@ -684,7 +681,7 @@ export async function computeLogitsGPU(
       ? await coerceTensorDtype(logitInputTensor, lmHeadInputDtype, null, {
         executionPolicies: config.executionPolicies ?? null,
         op: 'lm_head',
-        transitionDeclaredBy: 'step_precision',
+        transitionDeclaredBy: 'step-precision',
       })
       : logitInputTensor;
     lmHeadInputOwned = lmHeadInputTensor !== logitInputTensor;

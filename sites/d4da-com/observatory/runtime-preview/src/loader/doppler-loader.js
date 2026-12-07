@@ -1,19 +1,14 @@
+import { cancelRoutedExpertTrace } from './experts/routed-expert-trace.js';
 import { getMemoryCapabilities } from '../memory/capability.js';
 import { detectUnifiedMemory } from '../memory/unified-detect.js';
 import { getHeapManager } from '../memory/heap-manager.js';
 import {
   initStorage,
-  openModelStore,
-  verifyIntegrity,
-  loadManifestFromStore,
-  loadAuxFile,
-  computeHash,
 } from '../storage/shard-manager.js';
-import { clearManifest, getManifest, parseManifest, setManifest as setCurrentManifest } from '../formats/rdrr/index.js';
-import { initDevice, getDevice, getKernelCapabilities } from '../gpu/device.js';
+import { clearManifest, getManifest, setManifest as setCurrentManifest } from '../formats/rdrr/index.js';
+import { initDevice, getKernelCapabilities } from '../gpu/device.js';
 import {
   PersistentBufferSet,
-  acquireBuffer,
   isBufferActive,
   releaseBuffer,
   forceBufferPoolReclaim,
@@ -23,40 +18,29 @@ import { formatBytes } from '../storage/quota.js';
 import { log, trace as debugTrace } from '../debug/index.js';
 import { isGpuBufferInstance, isWeightBuffer } from '../gpu/weight-buffer.js';
 import { createShardCache } from './shard-cache.js';
-import { validateManifestInference } from '../config/schema/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
 import { loadGpuTensor as loadGpuTensorImpl } from './gpu-tensor-materialization.js';
 import { buildTensorLocations } from './shard-resolver.js';
 import {
   needsNormWeightOffset,
   resolveWeightLayout,
-  requiresCpuF16ToF32MatmulMaterialization,
   shouldStreamLargeWeight,
 } from './manifest-config.js';
 import { MemoryMonitor } from './memory-monitor.js';
-import {
-  loadTensorToGPU,
-  loadTensorToCPU,
-  isLiteRTAffineInt4FusedEligible,
-} from './tensors/tensor-loader.js';
 import { detectMoE } from './model-load-validation.js';
 import { getTensorShardIndices } from './tensor-shard-indices.js';
-import { loadEmbeddings } from './embedding-loader.js';
-import { loadPerLayerInputWeights } from './per-layer-input-loader.js';
-import { loadLayer } from './layer-loader.js';
-import { loadFinalWeights } from './final-weights-loader.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
-import { assertFunctionalDescriptorManifest } from '../formats/rdrr/functional-descriptor.js';
 import {
   loadExpert as loadExpertFromModule,
+  isExpertResident as isExpertResidentInModule,
   prefetchExperts as prefetchExpertsFromModule,
   predictNextLayerExperts as predictNextLayerExpertsFromModule,
 } from './experts/expert-loader.js';
-import { assembleShardData } from './tensors/tensor-reader.js';
-import { hasSourceTransform } from './tensors/source-transform.js';
-import { prepareExpertLayer, prepareRoutedExperts, disposeRoutedExperts, createExpertLoaderContext } from './experts/loader-bindings.js';
+import { ExpertDequantCache } from './experts/expert-dequant-cache.js';
+import { getRoutedExpertCapacity, prepareRoutedExpertResidency, getResidentRoutedExpertWeights, prepareExpertLayer, prepareRoutedExperts, disposeRoutedExperts, createExpertLoaderContext, recordRoutedReadback, getRoutedReadbackStats } from './experts/loader-bindings.js';
 import {
   load as loadImpl,
+  getLoaderStats,
   _loadTensor as _loadTensorImpl,
   _getDescriptorShardFiles as _getDescriptorShardFilesImpl,
   _loadDescriptorShardFile as _loadDescriptorShardFileImpl,
@@ -136,6 +120,7 @@ export class DopplerLoader {
   diffusionGemmaSelfConditioning = null;
 
   perLayerInputWeights = null;
+  inklingLoopGlobals = null;
 
   // Memory management
   
@@ -146,6 +131,7 @@ export class DopplerLoader {
   // Expert cache for MoE models (LRU eviction)
   
   expertCache = null;
+  expertDequantCache = new ExpertDequantCache();
   routedExpertCache = null;
 
   // Loading state
@@ -196,6 +182,7 @@ export class DopplerLoader {
   _layerShardMap = new Map();
 
   constructor(loadingConfig) {
+    this.routedReadbackStats = {};
     if (!loadingConfig) {
       log.debug('Loader', 'No explicit loadingConfig provided; falling back to getRuntimeConfig().loading');
     }
@@ -291,7 +278,8 @@ export class DopplerLoader {
   setCustomShardLoader(loadShardFn, options = {}) {
     this.shardCache.setCustomLoader(loadShardFn, options.verify !== false, {
       loadRange: options.loadShardRange ?? null,
-      streamRange: options.streamShardRange ?? null,
+      loadRangeInto: options.loadShardRangeInto ?? null,
+      streamRange: options.streamShardRange ?? null, rangeLease: options.rangeLease ?? null,
     });
     this._loadAuxiliaryFile = typeof options.loadAuxiliaryFile === 'function'
       ? options.loadAuxiliaryFile
@@ -557,27 +545,23 @@ export class DopplerLoader {
     return this.isMoE;
   }
 
-  prefetchExperts(nextLayerIdx, expertIndices) {
-    prefetchExpertsFromModule(this._getExpertLoaderContext(), nextLayerIdx, expertIndices, this.isMoE);
-  }
-
-  predictNextLayerExperts(currentExperts) {
-    return predictNextLayerExpertsFromModule(currentExperts);
-  }
-
-  async loadExpert(layerIdx, expertIdx) {
-    return loadExpertFromModule(this._getExpertLoaderContext(), layerIdx, expertIdx);
-  }
+  prefetchExperts(nextLayer, experts) { prefetchExpertsFromModule(this._getExpertLoaderContext(), nextLayer, experts, this.isMoE); }
+  predictNextLayerExperts(currentExperts) { return predictNextLayerExpertsFromModule(currentExperts); }
+  async loadExpert(layer, expert) { return loadExpertFromModule(this._getExpertLoaderContext(), layer, expert); }
+  // Residency is the loader's: false once the LRU cache evicted these weights.
+  isExpertResident(layer, expert, weights) { return isExpertResidentInModule(this._getExpertLoaderContext(), layer, expert, weights); }
 
   async prepareExpertLayer(layerIdx, consumerExperts, recorder = null, signal, activeSelection) {
     return prepareExpertLayer(this, this._loadingConfig.expertCache, layerIdx, consumerExperts, recorder, signal, activeSelection);
   }
 
+  getRoutedExpertCapacity(layer, phase) { return getRoutedExpertCapacity(this, layer, phase); }
+  prepareRoutedExpertResidency(signal) { return prepareRoutedExpertResidency(this, signal); }
+  getResidentRoutedExpertWeights(layer) { return getResidentRoutedExpertWeights(this, layer); }
   getRoutedExpertPolicy() { return this._loadingConfig.expertCache.qwen35Routed; }
-
-  async prepareRoutedExperts(layer, expertIds, signal) {
-    return prepareRoutedExperts(this, layer, expertIds, signal);
-  }
+  prepareRoutedExperts(layer, expertIds, signal, phase) { return prepareRoutedExperts(this, layer, expertIds, signal, phase); }
+  recordRoutedReadback(phase, elapsedMs, bytes) { recordRoutedReadback(this, phase, elapsedMs, bytes); }
+  getRoutedReadbackStats() { return getRoutedReadbackStats(this); }
 
   getRoutedExpertCacheStats() { return this.routedExpertCache?.getStats() ?? null; }
 
@@ -608,17 +592,7 @@ export class DopplerLoader {
   }
 
   getStats() {
-    const expertCacheCount = this.expertCache?.getStats().expertCount || 0;
-    return {
-      modelId: this.modelId,
-      isLoaded: this.isLoaded,
-      isMoE: this.isMoE,
-      isUnifiedMemory: this.isUnifiedMemory,
-      layersLoaded: this.layers.size,
-      expertsLoaded: this.experts.size + expertCacheCount,
-      gpuBuffers: this.gpuBuffers.size,
-      loadTiming: this.getLoadTiming(),
-    };
+    return getLoaderStats(this);
   }
 
   getLoadTiming() {
@@ -630,6 +604,8 @@ export class DopplerLoader {
   }
 
   async unload() {
+    cancelRoutedExpertTrace(this);
+    this.routedReadbackStats = {};
     debugTrace.loader(' Unloading model...');
     const routedCleanupErrors = await disposeRoutedExperts(this);
 
@@ -637,18 +613,20 @@ export class DopplerLoader {
       this._stopMemoryLogging('complete');
     }
 
+    const releasedBuffers = new Set();
     const releaseCandidate = (value) => {
       if (!value) return;
       const gpuBuffer = isWeightBuffer(value)
         ? value.buffer
         : (isGpuBufferInstance(value) ? value : null);
-      if (!gpuBuffer) return;
+      if (!gpuBuffer || releasedBuffers.has(gpuBuffer)) return;
       try {
         if (isBufferActive(gpuBuffer)) {
           releaseBuffer(gpuBuffer);
         } else {
           gpuBuffer.destroy();
         }
+        releasedBuffers.add(gpuBuffer);
       } catch {
         // Ignore already released/destroyed buffers.
       }
@@ -674,6 +652,7 @@ export class DopplerLoader {
     if (this.expertCache) {
       this.expertCache.clear();
     }
+    this.expertDequantCache.clear();
 
     for (const packed of this.experts.values()) {
       if (!packed || typeof packed !== 'object') continue;
@@ -700,6 +679,7 @@ export class DopplerLoader {
     this.hyperConnectionMixer = null;
     this.embeddingPostprocessor = null;
     this.perLayerInputWeights = null;
+    this.inklingLoopGlobals = null;
     if (getManifest() === this.manifest) clearManifest();
     this.manifest = null;
     this.modelId = null;

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import { loadBackwardRegistry } from '../../../config/backward-registry-loader.js';
 import { f16ToF32Array } from '../../../inference/kv-cache/types.js';
@@ -11,7 +11,6 @@ import {
   buildDistillPrompt,
   createDistillRuntimeContext,
   createDistillStudentRuntimeModelFixture,
-  resolveDistillDataScope,
 } from '../suite.js';
 import { restoreTrainingCheckpointState } from '../runner.js';
 import { loadCanonicalTranslationDataset } from './dataset.js';
@@ -160,9 +159,9 @@ export async function evaluateDistillationModel(options) {
   const checkpointStep = options.checkpointStep;
   const distillRuntime = options.distillRuntime;
   const model = options.model;
-  if (distillRuntime.studentGraphMode !== 'transformer_full') {
+  if (distillRuntime.studentGraphMode !== 'transformer-full') {
     throw new Error(
-      `Distillation eval requires studentGraphMode="transformer_full"; got "${distillRuntime.studentGraphMode}".`
+      `Distillation eval requires studentGraphMode="transformer-full"; got "${distillRuntime.studentGraphMode}".`
     );
   }
   const evalDatasets = resolveEvalDatasets(workload, options.evalDatasetId || null);
@@ -214,7 +213,7 @@ export async function evaluateDistillationModel(options) {
     const reportPayload = {
       ...buildDistillArtifactBase(loadedWorkload, {
         prefix: 'dst_eval',
-        artifactType: 'training_eval_report',
+        artifactType: 'training-eval-report',
         datasetPath: dataset.absolutePath,
         datasetHash: dataset.canonicalHash,
         stage: stageId,

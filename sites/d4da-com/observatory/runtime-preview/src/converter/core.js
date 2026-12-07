@@ -1,52 +1,26 @@
-import { prepareFP8SourceTensors, readFP8CompanionScales } from './fp8-source.js';
-import { appendRetainedSourceShards, partitionRetainedSourceTensors, preflightRetainedSourceShards } from './retained-source-shards.js';
-
+import { prepareFP8SourceTensors, readFP8CompanionScales } from "./fp8-source.js";
+import { appendRetainedSourceShards, partitionRetainedSourceTensors, preflightRetainedSourceShards } from "./retained-source-shards.js";
+import { SHARD_SIZE as SCHEMA_SHARD_SIZE, ConversionStage as SchemaConversionStage, formatBytes, createConverterConfig } from "../config/schema/index.js";
+import { generateShardFilename, resolveTensorGroup, resolveTensorRole } from "../formats/rdrr/index.js";
+import { getInferenceLayerPatternContractArtifact } from "../rules/rule-registry.js";
+import { buildExecutionContractArtifact } from "../config/execution-contract-check.js";
+import { buildManifestRequiredInferenceFieldsArtifact } from "../config/required-inference-fields-contract-check.js";
+import { normalizeQ4KLayout, resolveManifestQuantization, resolveEffectiveQuantizationInfo } from "./quantization-info.js";
+import { SOURCE_PACKED_QUANT_DTYPES, normalizeModulesToNotConvert, normalizeStorageQuant, resolveQuantizeEmbeddings, transformTensorBytes } from "./tensor-transform.js";
+import { buildArtifactIdentity, sanitizeModelId } from "./artifact-identity.js";
+import { createManifest } from "./manifest-builder.js";
+import { normalizeCompressedTensorsW4A16, normalizeTensorName } from "./tokenizer-contract.js";
 import {
-  // Constants
-  SHARD_SIZE as SCHEMA_SHARD_SIZE,
-  RDRR_VERSION as SCHEMA_RDRR_VERSION,
-  ConversionStage as SchemaConversionStage,
-  DEFAULT_MANIFEST_INFERENCE,
-  formatBytes,
-} from '../config/schema/index.js';
-
-import {
-  classifyTensorRole,
-  generateShardFilename,
-  resolveTensorGroup,
-  resolveTensorRole,
-} from '../formats/rdrr/index.js';
-import { log } from '../debug/index.js';
-import {
-  getInferenceLayerPatternContractArtifact,
-  selectRuleValue,
-} from '../rules/rule-registry.js';
-import { createConverterConfig } from '../config/schema/index.js';
-import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
-import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
-import { resolveEosTokenId } from './tokenizer-special-tokens.js';
-import { inferBundledTokenizerBehaviorFlags } from '../inference/tokenizers/behavior-flags.js';
-import {
-  normalizeQ4KLayout,
-  resolveManifestQuantization,
-  resolveEffectiveQuantizationInfo,
-} from './quantization-info.js';
-import {
-  float16ToFloat32,
-  float32ToFloat16,
-  quantizeToQ4KM,
-  quantizeToQ4KMRowWise,
-  quantizeToQ4KMColumnWise,
-  quantizeToInt4PerRowSymmetric,
-} from './quantizer.js';
-import { cloneJsonValue } from '../formats/clone-json.js';
-import { SOURCE_PACKED_QUANT_DTYPES, isGemma4PerLayerEmbedTensor, normalizeModulesToNotConvert, normalizeStorageQuant, resolveQuantizeEmbeddings, transformTensorBytes } from './tensor-transform.js';
-import { buildArtifactIdentity, extractArchitecture, getNestedTextConfig, sanitizeModelId } from './artifact-identity.js';
-import { RDRR_VERSION, createManifest, modelHasMoETensors } from './manifest-builder.js';
-import { normalizeCompressedTensorsW4A16, normalizeTensorName } from './tokenizer-contract.js';
-export { RDRR_VERSION, buildBundledTokenizer, buildSentencepieceTokenizer, createManifest, inferEmbeddingOutputConfig, resolveBundledTokenizerVocabSize, resolveConvertedAt, resolveManifestMoEConfig, resolveManifestMultimodalConfig } from './manifest-builder.js';
-export { extractArchitecture, sanitizeModelId } from './artifact-identity.js';
-export { isGemma4PerLayerEmbedTensor, normalizeStorageQuant, resolveTensorTargetQuant, shouldQuantize, transformTensorBytes } from './tensor-transform.js';
+  assertSupportedInkling2LoopConversion,
+  mapInkling2SourceTensor,
+  resolveInkling2LoopSchedule,
+} from "./inkling2-loop-source.js";
+import { assertSupportedGemma4Conversion, validateInt4PleMaterializationContract } from "./gemma4/validation.js";
+export { RDRR_VERSION, buildBundledTokenizer, buildSentencepieceTokenizer, createManifest, inferEmbeddingOutputConfig, resolveBundledTokenizerVocabSize, resolveConvertedAt, resolveManifestMoEConfig, resolveManifestMultimodalConfig } from "./manifest-builder.js";
+export { extractArchitecture, sanitizeModelId } from "./artifact-identity.js";
+export { isGemma4PerLayerEmbedTensor, normalizeStorageQuant, resolveTensorTargetQuant, shouldQuantize, transformTensorBytes } from "./tensor-transform.js";
+export { formatBytes };
+export { generateShardFilename };
 
 // ============================================================================
 // Re-exports for Backward Compatibility
@@ -100,6 +74,8 @@ function shouldExcludeTextOnlyTensor(name) {
     || lower.startsWith('audio.')
     || lower.startsWith('model.audio.')
     || lower.startsWith('model.encoder.audio.')
+    || lower.startsWith('mtp.')
+    || lower.startsWith('model.mtp.')
     || lower.startsWith('audio_encoder.')
     || lower.startsWith('model.encoder.audio_encoder.')
     || lower.startsWith('multi_modal_projector.')
@@ -226,115 +202,6 @@ function materializeTiedLmHeadTensor(tensors, options) {
   ];
 }
 
-// Re-export formatBytes from schema for backward compatibility
-export { formatBytes };
-
-function validateInt4PleMaterializationContract(tensorLocations, inference, modelId) {
-  const materialization = inference?.session?.perLayerInputs?.materialization;
-  if (materialization !== 'gpu_split_tables') {
-    return;
-  }
-  for (const [name, location] of Object.entries(tensorLocations ?? {})) {
-    const sourceTransform = location?.sourceTransform ?? null;
-    if (
-      isGemma4PerLayerEmbedTensor(name)
-      && sourceTransform?.kind === 'litert_axis_dequant'
-      && String(sourceTransform?.sourceDtype ?? '').toUpperCase() === 'INT4'
-    ) {
-      throw new Error(
-        `Manifest "${modelId}" Gemma 4 INT4 PLE tensor "${name}" cannot use ` +
-        'inference.session.perLayerInputs.materialization="gpu_split_tables". ' +
-        'Use materialization="range_backed" or disable INT4 PLE quantization.'
-      );
-    }
-  }
-}
-
-function resolveGemma4TextConfig(rawConfig) {
-  const textConfig = getNestedTextConfig(rawConfig);
-  const modelType = String(textConfig?.model_type ?? rawConfig?.model_type ?? '').trim().toLowerCase();
-  if (
-    modelType !== 'gemma4'
-    && modelType !== 'gemma4_text'
-    && modelType !== 'gemma4_unified'
-    && modelType !== 'gemma4_unified_text'
-  ) {
-    return null;
-  }
-  return textConfig ?? rawConfig ?? null;
-}
-
-function collectGemma4UnsupportedTensorFlags(tensors) {
-  const names = Array.isArray(tensors) ? tensors.map((tensor) => normalizeTensorName(tensor).toLowerCase()) : [];
-  const flags = [];
-  if (names.some((name) => name.includes('.experts.gate_up_proj'))) {
-    flags.push('experts.gate_up_proj');
-  }
-  if (names.some((name) => name.includes('.experts.down_proj'))) {
-    flags.push('experts.down_proj');
-  }
-  if (names.some((name) => name.includes('.router.per_expert_scale'))) {
-    flags.push('router.per_expert_scale');
-  }
-  if (names.some((name) => name.includes('.router.scale'))) {
-    flags.push('router.scale');
-  }
-  if (names.some((name) => name.includes('.post_feedforward_layernorm_1.'))) {
-    flags.push('post_feedforward_layernorm_1');
-  }
-  if (names.some((name) => name.includes('.post_feedforward_layernorm_2.'))) {
-    flags.push('post_feedforward_layernorm_2');
-  }
-  if (names.some((name) => name.includes('.pre_feedforward_layernorm_2.'))) {
-    flags.push('pre_feedforward_layernorm_2');
-  }
-  return flags;
-}
-
-function assertSupportedGemma4Conversion(model, tensors, modelId) {
-  const rawConfig = model?.config ?? null;
-  const textConfig = resolveGemma4TextConfig(rawConfig);
-  if (!textConfig) return;
-
-  const hiddenSizePerLayerInput = Number(textConfig.hidden_size_per_layer_input ?? 0);
-  if (Number.isFinite(hiddenSizePerLayerInput) && hiddenSizePerLayerInput > 0) {
-    const names = Array.isArray(tensors)
-      ? tensors.map((tensor) => String(tensor?.name ?? '').trim())
-      : [];
-    const requiredNames = [
-      'embed_tokens_per_layer.weight',
-      'per_layer_input_gate.weight',
-      'per_layer_projection.weight',
-      'post_per_layer_input_norm.weight',
-      'per_layer_model_projection.weight',
-      'per_layer_projection_norm.weight',
-    ];
-    const missing = requiredNames.filter((suffix) => !names.some((name) => name.endsWith(suffix)));
-    if (missing.length > 0) {
-      throw new Error(
-        `Gemma 4 model "${modelId}" declares hidden_size_per_layer_input=${hiddenSizePerLayerInput}, ` +
-        `but the checkpoint is missing required per-layer input tensors: ${missing.join(', ')}.`
-      );
-    }
-  }
-
-  if (textConfig.enable_moe_block !== true) {
-    return;
-  }
-
-  const unsupportedFlags = collectGemma4UnsupportedTensorFlags(tensors);
-  if (unsupportedFlags.length === 0 && !modelHasMoETensors({ tensors })) {
-    return;
-  }
-
-  throw new Error(
-    `Gemma 4 model "${modelId}" is not supported yet: Gemma 4 MoE decoder blocks require ` +
-    'Gemma-specific router scaling and dual dense+MoE FFN execution, but current Doppler MoE runtime ' +
-    'only supports Mixtral/GPT-OSS semantics. ' +
-    `Detected: ${unsupportedFlags.length > 0 ? unsupportedFlags.join(', ') : 'Gemma 4 MoE tensors'}.`
-  );
-}
-
 export function buildTensorMap(tensors, shardSize) {
   if (!shardSize || shardSize <= 0) {
     throw new Error('Missing shard size for tensor map');
@@ -396,6 +263,7 @@ export function buildTensorMap(tensors, shardSize) {
 const MAX_TENSOR_TYPED_ARRAY_BYTES = 0x7fff_ffff;
 
 export async function convertModel(model, io, options = {}) {
+  assertSupportedInkling2LoopConversion(model.config, options.converterConfig ?? null);
   const { onProgress, signal } = options;
   const converterConfig = options.converterConfig || createConverterConfig();
   const shardSize = options.shardSize ?? converterConfig.sharding.shardSizeBytes;
@@ -423,7 +291,11 @@ export async function convertModel(model, io, options = {}) {
       modelType: options.modelType ?? model.modelType ?? 'transformer',
     }
   );
-  const fp8Source = prepareFP8SourceTensors(sourceTensors, options.quantizationInfo?.fp8, model.config ?? null);
+  const preserveInklingPackedExperts = Boolean(resolveInkling2LoopSchedule(model.config))
+    && converterConfig?.quantization?.experts?.preservePacked === true;
+  const fp8Source = preserveInklingPackedExperts
+    ? { tensors: sourceTensors, companions: new Map() }
+    : prepareFP8SourceTensors(sourceTensors, options.quantizationInfo?.fp8, model.config ?? null);
   const { packed: tensors, retained: retainedSources } = partitionRetainedSourceTensors(fp8Source.tensors);
   await preflightRetainedSourceShards(retainedSources, io);
   if (!Array.isArray(tensors) || tensors.length === 0) {
@@ -529,6 +401,7 @@ export async function convertModel(model, io, options = {}) {
       quantizationInfo: options.quantizationInfo ?? null,
       quantizeEmbeddings,
       modulesToNotConvert,
+      preserveInklingPackedExperts,
     };
     const reportTensorProgress = (currentBytes, totalBytes) => {
       if (!Number.isFinite(currentBytes) || !Number.isFinite(totalBytes)) return;
@@ -549,6 +422,12 @@ export async function convertModel(model, io, options = {}) {
     let outLayout = null;
     let tensorStorage = null;
     let tensorSize = 0;
+
+    const inklingMapped = preserveInklingPackedExperts && tensor.name.startsWith('model.llm.')
+      ? mapInkling2SourceTensor(tensor.name, model.config)
+      : null;
+    const outputName = inklingMapped ? inklingMapped.targetName : tensor.name;
+    let outputShape = tensor.shape;
 
     if (
       sourceTensorSize != null
@@ -652,8 +531,16 @@ export async function convertModel(model, io, options = {}) {
     } else {
       const data = await io.readTensorData(tensor);
       const tensorDataInput = new Uint8Array(data);
-      transformContext.fp8Scales = await readFP8CompanionScales(tensor, fp8Source.companions.get(tensor.name),
-        options.quantizationInfo?.fp8, source => io.readTensorData(source));
+      if (sourceTensorSize != null && tensorDataInput.byteLength !== sourceTensorSize) {
+        throw new Error(
+          `Missing or truncated source weight bytes for "${tensor.name}": ` +
+          `expected ${sourceTensorSize} bytes, read ${tensorDataInput.byteLength} bytes.`
+        );
+      }
+      transformContext.fp8Scales = preserveInklingPackedExperts
+        ? null
+        : await readFP8CompanionScales(tensor, fp8Source.companions.get(tensor.name),
+          options.quantizationInfo?.fp8, source => io.readTensorData(source));
       const transformResult = (
         typeof options.tensorTransformer === 'function'
           ? await options.tensorTransformer({
@@ -665,9 +552,22 @@ export async function convertModel(model, io, options = {}) {
           : transformTensorBytes(tensor, tensorDataInput, transformContext)
       );
 
-      const tensorData = transformResult?.tensorData;
+      let tensorData = transformResult?.tensorData;
       if (!(tensorData instanceof Uint8Array)) {
         throw new Error(`Tensor transformer must return Uint8Array data for ${tensor.name}.`);
+      }
+      if (inklingMapped?.unpadVocabRows
+        && Array.isArray(tensor.shape)
+        && tensor.shape.length === 2
+        && tensor.shape[0] > inklingMapped.unpadVocabRows) {
+        const totalElements = tensor.shape[0] * tensor.shape[1];
+        const bytesPerElement = totalElements > 0 ? tensorData.byteLength / totalElements : 0;
+        if (!Number.isInteger(bytesPerElement) || bytesPerElement <= 0) {
+          throw new Error(`Cannot unpad Inkling 2 vocab tensor "${tensor.name}": invalid element byte width.`);
+        }
+        const keepBytes = inklingMapped.unpadVocabRows * tensor.shape[1] * bytesPerElement;
+        tensorData = tensorData.subarray(0, keepBytes);
+        outputShape = [inklingMapped.unpadVocabRows, tensor.shape[1]];
       }
       outDtype = transformResult?.outDtype ?? tensor.dtype;
       outLayout = transformResult?.outLayout ?? null;
@@ -707,17 +607,20 @@ export async function convertModel(model, io, options = {}) {
       }
     }
 
-    const role = resolveTensorRole(tensor);
-    const group = resolveTensorGroup(tensor, tensorGroupModelType);
+    const outputTensor = outputName === tensor.name && outputShape === tensor.shape
+      ? tensor
+      : { ...tensor, name: outputName, shape: outputShape };
+    const role = resolveTensorRole(outputTensor);
+    const group = resolveTensorGroup(outputTensor, tensorGroupModelType);
     const pleSourceTransform = transformContext._pleSourceTransform ?? null;
     transformContext._pleSourceTransform = null;
 
     if (tensorSpans.length === 1) {
-      tensorLocations[tensor.name] = {
+      tensorLocations[outputName] = {
         shard: tensorSpans[0].shardIndex,
         offset: tensorSpans[0].offset,
         size: tensorSize,
-        shape: tensor.shape,
+        shape: outputShape,
         dtype: outDtype,
         role,
         group,
@@ -726,10 +629,10 @@ export async function convertModel(model, io, options = {}) {
         ...(pleSourceTransform ? { sourceTransform: pleSourceTransform } : {}),
       };
     } else {
-      tensorLocations[tensor.name] = {
+      tensorLocations[outputName] = {
         spans: tensorSpans,
         size: tensorSize,
-        shape: tensor.shape,
+        shape: outputShape,
         dtype: outDtype,
         role,
         group,
@@ -838,9 +741,3 @@ export async function convertModel(model, io, options = {}) {
     requiredInferenceFieldsArtifact,
   };
 }
-
-// ============================================================================
-// Utility Exports
-// ============================================================================
-
-export { generateShardFilename };

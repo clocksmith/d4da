@@ -5,20 +5,13 @@ import {
 
 import {
   openModelStoreSession,
-  shardExists,
-  loadShard,
-  loadFileFromStore,
-  deleteShard,
-  deleteFileFromStore,
-  saveManifest,
-  saveTokenizer,
-  saveTokenizerModel,
 } from './shard-manager.js';
 
 import {
-  checkSpaceAvailable,
-  QuotaExceededError,
+  assertSpaceAvailable,
+  isQuotaExceededError,
   requestPersistence,
+  resolveAdvisoryQuotaOptions,
   formatBytes,
 } from './quota.js';
 
@@ -43,7 +36,7 @@ import {
   normalizeSourceStats,
   persistDownloadedShardIfNeeded,
 } from './download/integrity.js';
-import { createAbortError, fetchWithRetry } from './download/retry.js';
+import { createAbortError, fetchWithRetry, isCancellation } from './download/retry.js';
 import {
   downloadShard,
   downloadSourceAsset,
@@ -72,11 +65,11 @@ export async function downloadModel(
   options = {}
 ) {
   const {
-    concurrency = getDefaultConcurrency(),
-    requestPersist = true,
-    modelId: overrideModelId = undefined,
-    signal: externalSignal = null,
+    concurrency = getDefaultConcurrency(), requestPersist = true,
+    modelId: overrideModelId = undefined, signal: externalSignal = null,
+    allowAdvisoryQuotaBypass = false, maxAuthorizedBytes = undefined,
   } = options;
+  const quotaOptions = resolveAdvisoryQuotaOptions({ allowAdvisoryQuotaBypass, maxAuthorizedBytes });
 
   if (externalSignal?.aborted) {
     throw createAbortError();
@@ -216,10 +209,7 @@ export async function downloadModel(
       if (info) verifiedDownloadedBytes += Number(info.size || 0);
     }
     const requiredDownloadBytes = Math.max(0, trackedTotalBytes - verifiedDownloadedBytes);
-    const spaceCheck = await checkSpaceAvailable(requiredDownloadBytes);
-    if (!spaceCheck.hasSpace) {
-      throw new QuotaExceededError(requiredDownloadBytes, spaceCheck.info.available);
-    }
+    await assertSpaceAvailable(requiredDownloadBytes, quotaOptions);
     if (externalSignal?.aborted) {
       throw createAbortError();
     }
@@ -393,7 +383,10 @@ export async function downloadModel(
             throw new Error(`Hash mismatch for shard ${shardIndex}: expected ${expectedHash}, got ${result.hash}`);
           }
 
-          await persistDownloadedShardIfNeeded(result, shardIndex, { writeShardFn: store.writeShard });
+          await persistDownloadedShardIfNeeded(result, shardIndex, {
+            writeShardFn: store.writeShard,
+            writeShardOptions: quotaOptions.allowAdvisoryQuotaBypass ? quotaOptions : undefined,
+          });
 
           const source = typeof result.source === 'string' ? result.source : 'unknown';
           const sourceStats = normalizeSourceStats(state.sourceStats);
@@ -422,7 +415,7 @@ export async function downloadModel(
         updateProgress(null, true); // Force update on shard completion
 
       } catch (error) {
-        if ( (error).name === 'AbortError') {
+        if (isCancellation(error, abortController.signal)) {
            (state).status = 'paused';
           await saveDownloadState( (state));
           throw error;
@@ -437,20 +430,21 @@ export async function downloadModel(
     // Track errors from concurrent downloads
 
     const downloadErrors = [];
+    let fatalQuotaError = null;
 
     try {
       // Process queue with concurrency limit
 
       const downloadPromises = new Set();
 
-      while (downloadQueue.length > 0 || inFlight.size > 0) {
+      while ((downloadQueue.length > 0 && !fatalQuotaError) || inFlight.size > 0) {
         if (abortController.signal.aborted) break;
 
         // Start new downloads up to concurrency limit
-        while (inFlight.size < concurrency && downloadQueue.length > 0) {
+        while (!fatalQuotaError && inFlight.size < concurrency && downloadQueue.length > 0) {
           const promise = downloadNext().catch(( error) => {
-            // Collect errors instead of swallowing them
-            if (error.name !== 'AbortError') {
+            if (!isCancellation(error, abortController.signal)) {
+              if (isQuotaExceededError(error)) fatalQuotaError ??= error;
               downloadErrors.push(error);
               log.error('Downloader', `Shard download failed: ${error.message}`);
             }
@@ -459,16 +453,12 @@ export async function downloadModel(
           promise.finally(() => downloadPromises.delete(promise));
         }
 
-        // Wait a bit before checking again
         await new Promise(r => setTimeout(r, 100));
       }
 
-      // Wait for any remaining downloads to complete
       await Promise.all([...downloadPromises]);
-
-      if (abortController.signal.aborted) {
-        throw createAbortError();
-      }
+      if (abortController.signal.aborted) throw createAbortError();
+      if (fatalQuotaError) throw fatalQuotaError;
 
       // Verify all shards completed
       if (state.completedShards.size === totalShards) {
@@ -545,7 +535,7 @@ export async function downloadModel(
       return false;
 
     } catch (error) {
-      const aborted = abortController.signal.aborted || (error).name === 'AbortError';
+      const aborted = isCancellation(error, abortController.signal);
       state.status = aborted ? 'paused' : 'error';
       if (aborted) {
         delete state.error;
@@ -553,7 +543,7 @@ export async function downloadModel(
         state.error =  (error).message;
       }
       await saveDownloadState(state);
-      if (aborted && (error).name !== 'AbortError') throw createAbortError();
+      if (aborted && !isCancellation(error)) throw createAbortError();
       throw error;
 
     } finally {

@@ -3,7 +3,7 @@ import { applyPipelineContexts, restorePipelineContexts } from '../context.js';
 import { createInitializedPipeline } from '../factory.js';
 import { registerPipeline } from '../registry.js';
 import { InferencePipeline } from '../text/pipeline.js';
-import { initTokenizerFromManifest } from '../text/model-load.js';
+import { initTokenizerFromManifest } from "../text/loading/model-load.js";
 import { parseDiffusionGemmaConfig } from './config.js';
 import { createSeededRandom, denoiseCanvas, denoiseCanvasWithStatsProvider } from './sampling.js';
 
@@ -208,10 +208,7 @@ export class DiffusionGemmaPipeline {
     if (inputIds.length === 0) {
       return;
     }
-    await this.corePipeline.prefillKVOnly('', {
-      ...this.resolveCoreOptions(options),
-      inputIds: Array.from(inputIds),
-    });
+    await this.prefillCore(inputIds, options);
   }
 
   async appendCoreEncoderTokens(tokenIds, options) {
@@ -221,10 +218,17 @@ export class DiffusionGemmaPipeline {
     if (tokenIds.length === 0) {
       return;
     }
-    await this.corePipeline.prefillKVOnly('', {
+    await this.prefillCore(tokenIds, options);
+  }
+
+  // Extends the core sequence in place. prefillKVOnly also returns a GPU copy of the KV cache,
+  // which this pipeline never uses, so release it.
+  async prefillCore(tokenIds, options) {
+    const snapshot = await this.corePipeline.prefillKVOnly('', {
       ...this.resolveCoreOptions(options),
       inputIds: Array.from(tokenIds),
     });
+    snapshot.cache.destroy();
   }
 
   async generateTokenIds(prompt, options = {}) {
@@ -256,7 +260,7 @@ export class DiffusionGemmaPipeline {
     let prefillTimeMs = 0;
     let decodeTimeMs = 0;
     let prefillTokens = 0;
-    let stopReason = 'max_new_tokens';
+    let stopReason = 'max-new-tokens';
     let stopTokenId = null;
     if (useInternalCore) {
       const prefillStart = performance.now();

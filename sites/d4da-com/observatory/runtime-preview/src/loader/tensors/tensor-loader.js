@@ -4,18 +4,12 @@ import { loadW8A8Packed } from './w8a8-loader.js';
 
 
 import { getDevice, getKernelCapabilities, getPlatformConfig } from '../../gpu/device.js';
-import { acquireBuffer, releaseBuffer, readBuffer } from '../../memory/buffer-pool.js';
-import { dequantize, dequantizeRowwise, dequantizeQ6K } from '../../gpu/kernels/dequant.js';
-import { castF16ToF32 } from '../../gpu/kernels/cast.js';
-import { createTensor } from '../../gpu/tensor.js';
+import { releaseBuffer } from '../../memory/buffer-pool.js';
 import { createWeightBuffer } from '../../gpu/weight-buffer.js';
 import { f16ToF32, shouldDequantizeToF16, applyBufferLayout } from '../dtype-utils.js';
-import { QK_K, Q4K_BLOCK_BYTES, Q6K_BLOCK_BYTES } from '../../config/schema/quantization.schema.js';
 import { log, trace as debugTrace } from '../../debug/index.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
-import { dequantizeQ4KM, dequantizeQ4KMRowWise } from '../../formats/q4k-dequant.js';
 import { float32ToFloat16 } from '../../formats/float16.js';
-import { hasSourceTransform } from './source-transform.js';
 import { loadFunctionalDescriptor } from './functional-descriptor-loader.js';
 import { loadBF16 } from './bf16-loader.js';
 import { acquireAlignedBuffer, canUseFusedQ4KStorage, convertF16ToF32CPU, getQ4KCpuReferenceContext, getQ4KOutputDtype, getShapeElementCount, isEmbeddingRole, isGpuBufferInstance, isPackedQ4K, materializeFloatRequirements, loadFloat, loadQ4KDequant, loadQ4KMixed, loadQ6K, releaseOwnedGpuBuffer, resolveInputByteLength, shouldUseFusedQ4K, toUint16View, toUint8View, writeBufferAligned } from './load-executor.js';
@@ -248,7 +242,7 @@ export function isLiteRTAffineInt4FusedEligible(location, config) {
   const storageEncoding = String(transform.storageEncoding || '').toLowerCase();
   const scale = Number(transform.scale);
   const zeroPoint = Number(transform.zeroPoint);
-  const storageEncodingSupported = storageEncoding === 'signed' || storageEncoding === 'offset_binary';
+  const storageEncodingSupported = storageEncoding === 'signed' || storageEncoding === 'offset-binary';
 
   return transform.kind === 'affine_dequant'
     && transform.scheme === 'per_tensor_affine'
@@ -404,7 +398,7 @@ export async function loadLiteRTInt4Fused(shardData, location, name, config = nu
   if (!isLiteRTAffineInt4FusedEligible(location, config ?? { gpuCapabilities: getKernelCapabilities() })) {
     throw new Error(
       `LiteRT INT4 tensor "${name}" does not match the fused fixed-affine contract ` +
-      '(INT4 -> F16, storageEncoding=signed|offset_binary, per_tensor_affine, scale=0.0625, zeroPoint=0, 2D matmul/lm_head role).'
+      '(INT4 -> F16, storageEncoding=signed|offset-binary, per_tensor_affine, scale=0.0625, zeroPoint=0, 2D matmul/lm_head role).'
     );
   }
 

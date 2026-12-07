@@ -1,26 +1,7 @@
 import { validateReasoningOutput } from '../config/reasoning-output.js';
-import {
-  // Constants
-  SHARD_SIZE as SCHEMA_SHARD_SIZE,
-  RDRR_VERSION as SCHEMA_RDRR_VERSION,
-  ConversionStage as SchemaConversionStage,
-  DEFAULT_MANIFEST_INFERENCE,
-  formatBytes,
-} from '../config/schema/index.js';
-import {
-  classifyTensorRole,
-  generateShardFilename,
-  resolveTensorGroup,
-  resolveTensorRole,
-} from '../formats/rdrr/index.js';
+import { RDRR_VERSION as SCHEMA_RDRR_VERSION } from '../config/schema/index.js';
 import { log } from '../debug/index.js';
-import {
-  getInferenceLayerPatternContractArtifact,
-  selectRuleValue,
-} from '../rules/rule-registry.js';
-import { createConverterConfig } from '../config/schema/index.js';
-import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
-import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
+
 import { resolveEosTokenId } from './tokenizer-special-tokens.js';
 import {
   buildBundledTokenizer,
@@ -36,21 +17,9 @@ import {
 } from './tokenizer-manifest.js';
 import {
   QWEN3_5_EXPERT_SOURCE_TYPES,
-  normalizeQ4KLayout,
-  resolveManifestQuantization,
-  resolveEffectiveQuantizationInfo,
 } from './quantization-info.js';
-import {
-  float16ToFloat32,
-  float32ToFloat16,
-  quantizeToQ4KM,
-  quantizeToQ4KMRowWise,
-  quantizeToQ4KMColumnWise,
-  quantizeToInt4PerRowSymmetric,
-} from './quantizer.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
-import { SOURCE_PACKED_QUANT_DTYPES, isGemma4PerLayerEmbedTensor, normalizeModulesToNotConvert, normalizeStorageQuant, resolveQuantizeEmbeddings, transformTensorBytes } from './tensor-transform.js';
-import { buildArtifactIdentity, extractArchitecture, getNestedTextConfig, sanitizeModelId } from './artifact-identity.js';
+import { extractArchitecture, getNestedTextConfig } from './artifact-identity.js';
 
 export const RDRR_VERSION = SCHEMA_RDRR_VERSION;
 
@@ -235,6 +204,7 @@ export function resolveMoEExpertFormat(rawConfig, resolvedModelType, quantizatio
   if (explicitFormat) return explicitFormat;
   const sourceType = String(rawConfig?.model_type ?? getNestedTextConfig(rawConfig)?.model_type ?? '').toLowerCase();
   if (QWEN3_5_EXPERT_SOURCE_TYPES.has(sourceType)) return 'qwen3_5';
+  if (sourceType === 'inkling2_loop' || sourceType === 'inkling2_loop_text') return 'inkling2-packed';
   const fromQuant = quantizationInfo?.expertsFormat;
   if (typeof fromQuant === 'string' && fromQuant.length > 0) {
     return fromQuant;
@@ -270,7 +240,11 @@ export function normalizeMoEConfig(config, contextLabel) {
   const expertIntermediateSize = config.expertIntermediateSize == null
     ? null
     : Number(config.expertIntermediateSize);
-  const allowedExpertFormat = expertFormat === 'gpt-oss' || expertFormat === 'mixtral' || expertFormat === 'gemma4' || expertFormat === 'qwen3_5';
+  const allowedExpertFormat = expertFormat === 'gpt-oss'
+    || expertFormat === 'mixtral'
+    || expertFormat === 'gemma4'
+    || expertFormat === 'qwen3_5'
+    || expertFormat === 'inkling2-packed';
   if (!Number.isFinite(numExperts) || numExperts <= 0) {
     throw new Error(`Invalid moeConfig.numExperts for ${contextLabel}`);
   }
@@ -306,7 +280,7 @@ export function resolveManifestMoEConfig(model, options, rawConfig, resolvedMode
   if (explicit) return explicit;
 
   const hasMoETensors = modelHasMoETensors(model);
-  const numExperts = resolveMoEConfigNumber(rawConfig, 'num_local_experts', 'num_experts', 'expertCount');
+  const numExperts = resolveMoEConfigNumber(rawConfig, 'num_local_experts', 'num_experts', 'n_routed_experts', 'expertCount');
 
   // If the checkpoint does not expose MoE tensors and config does not declare experts,
   // this is a dense model and should not emit moeConfig.
@@ -494,7 +468,7 @@ export function resolveDiffusionGemmaInferenceContract(rawConfig, generationConf
     eoiTokenId: readDiffusionGemmaNullableTokenId(rawConfig?.eoi_token_id, 'config.eoi_token_id', modelId),
     imageTokenId: readDiffusionGemmaNullableTokenId(rawConfig?.image_token_id, 'config.image_token_id', modelId),
     selfConditioning: true,
-    decoderCacheMode: 'encoder_kv_readonly_canvas_concat',
+    decoderCacheMode: 'encoder-kv-readonly-canvas-concat',
     router: {
       scaleHiddenStates: true,
       normalizeTopK: true,

@@ -1,50 +1,33 @@
-import { getMemoryCapabilities } from '../memory/capability.js';
-import { detectUnifiedMemory } from '../memory/unified-detect.js';
-import { getHeapManager } from '../memory/heap-manager.js';
 import {
-  initStorage,
   loadAuxFile,
   computeHash,
 } from '../storage/shard-manager.js';
-import { clearManifest, setManifest as setCurrentManifest } from '../formats/rdrr/index.js';
-import { initDevice, getDevice, getKernelCapabilities } from '../gpu/device.js';
+import { getDevice } from '../gpu/device.js';
 import {
-  PersistentBufferSet,
   acquireBuffer,
-  isBufferActive,
   releaseBuffer,
-  forceBufferPoolReclaim,
 } from '../memory/buffer-pool.js';
-import { getExpertCache } from './experts/expert-cache.js';
 import { log, trace as debugTrace } from '../debug/index.js';
-import { isGpuBufferInstance, isWeightBuffer } from '../gpu/weight-buffer.js';
-import { createShardCache } from './shard-cache.js';
-import { getRuntimeConfig } from '../config/runtime.js';
-import { buildTensorLocations } from './shard-resolver.js';
+import { isGpuBufferInstance } from '../gpu/weight-buffer.js';
 import {
-  needsNormWeightOffset,
-  resolveWeightLayout,
   requiresCpuF16ToF32MatmulMaterialization,
-  shouldStreamLargeWeight,
 } from './manifest-config.js';
-import { MemoryMonitor } from './memory-monitor.js';
 import {
   loadTensorToGPU,
   loadTensorToCPU,
   isLiteRTAffineInt4FusedEligible,
 } from './tensors/tensor-loader.js';
+import {
+  loadInkling2GlobalWeights,
+  loadInkling2LayerWeights,
+} from './inkling2-loop-loader.js';
 import { annotateTensorLoadError } from './tensor-load-error.js';
 import { loadEmbeddings } from './embedding-loader.js';
+import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
 import { loadPerLayerInputWeights } from './per-layer-input-loader.js';
 import { loadLayer } from './layer-loader.js';
 import { loadFinalWeights } from './final-weights-loader.js';
-import { cloneJsonValue } from '../formats/clone-json.js';
 import { assertFunctionalDescriptorManifest } from '../formats/rdrr/functional-descriptor.js';
-import {
-  loadExpert as loadExpertFromModule,
-  prefetchExperts as prefetchExpertsFromModule,
-  predictNextLayerExperts as predictNextLayerExpertsFromModule,
-} from './experts/expert-loader.js';
 import { assembleShardData } from './tensors/tensor-reader.js';
 import { hasSourceTransform } from './tensors/source-transform.js';
 
@@ -383,7 +366,7 @@ export async function _loadEmbeddings(_onProgress) {
       // gather.wgsl reads embeddings as f32; downcasting here corrupts reads.
       preserveF32Embeddings: String(this.manifest?.quantizationInfo?.embeddings ?? '').toLowerCase() === 'f32',
       hostHasShaderF16: this.gpuCapabilities?.hasF16 ?? null,
-      embeddingKernel: this.manifest?.inference?.execution?.kernels?.embed ?? null,
+      embeddingKernel: resolveEmbeddingKernel(this.manifest, this.representationPaths ?? []),
     };
 
     this.embeddings = await loadEmbeddings(ctx);
@@ -400,6 +383,22 @@ export async function _loadEmbeddings(_onProgress) {
   }
 
 export async function _loadLayer(layerIdx, _onProgress) {
+    if (this.manifest?.inference?.executionSchedule?.kind === 'fixed-loop') {
+      const weights = await loadInkling2LayerWeights({
+        tensorLocations: this.tensorLocations,
+        loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
+        assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
+        streamShardToGpuBuffer: (location, name) => _assembleShardDataToGpuBuffer.call(this, location, name),
+        canStreamRanges: this.shardCache.canStreamRanges,
+        gpuBuffers: this.gpuBuffers,
+        executionSchedule: this.manifest.inference.executionSchedule,
+        layerTypes: this.manifest.inference.layerPattern?.layerTypes ?? null,
+        hiddenSize: this.manifest?.architecture?.hiddenSize ?? null,
+      }, layerIdx);
+      this.layers.set(layerIdx, weights);
+      return;
+    }
+
     const textConfig = (
       this.manifest?.config?.text_config
       && typeof this.manifest.config.text_config === 'object'
@@ -419,7 +418,7 @@ export async function _loadLayer(layerIdx, _onProgress) {
       isMoE: this.isMoE,
       expertFormat: this.manifest?.moeConfig?.expertFormat ?? null,
       isExpertLayer: (idx) => this._isExpertLayer(idx),
-      loadDenseFfnForMoeLayers: this.manifest?.inference?.ffn?.branchMode === 'dense_plus_moe',
+      loadDenseFfnForMoeLayers: this.manifest?.inference?.ffn?.branchMode === 'dense-plus-moe',
       numHeads: this.manifest?.architecture?.numAttentionHeads ?? null,
       numKVHeads: this.manifest?.architecture?.numKeyValueHeads ?? null,
       headDim: this.manifest?.architecture?.headDim ?? null,
@@ -478,4 +477,35 @@ export async function _loadFinalWeights(_onProgress) {
     this.embeddingPostprocessor = result.embeddingPostprocessor;
     this.diffusionGemmaSelfConditioning = result.diffusionGemmaSelfConditioning;
     this._normOffsetDebugLogged = result.normOffsetDebugLogged;
+    if (this.manifest?.inference?.executionSchedule?.kind === 'fixed-loop') {
+      this.inklingLoopGlobals = await loadInkling2GlobalWeights({
+        tensorLocations: this.tensorLocations,
+        loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
+        assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
+        streamShardToGpuBuffer: (location, name) => _assembleShardDataToGpuBuffer.call(this, location, name),
+        canStreamRanges: this.shardCache.canStreamRanges,
+        gpuBuffers: this.gpuBuffers,
+        executionSchedule: this.manifest.inference.executionSchedule,
+        layerTypes: this.manifest.inference.layerPattern?.layerTypes ?? null,
+        hiddenSize: this.manifest?.architecture?.hiddenSize ?? null,
+      });
+    } else {
+      this.inklingLoopGlobals = null;
+    }
   }
+
+// The loader facade's model/expert state receipt; keep counting independent of
+// public caller wiring so new loader ports do not grow the facade's owner.
+export function getLoaderStats(loader) {
+  const expertCacheCount = loader.expertCache?.getStats().expertCount || 0;
+  return {
+    modelId: loader.modelId,
+    isLoaded: loader.isLoaded,
+    isMoE: loader.isMoE,
+    isUnifiedMemory: loader.isUnifiedMemory,
+    layersLoaded: loader.layers.size,
+    expertsLoaded: loader.experts.size + expertCacheCount,
+    gpuBuffers: loader.gpuBuffers.size,
+    loadTiming: loader.getLoadTiming(),
+  };
+}

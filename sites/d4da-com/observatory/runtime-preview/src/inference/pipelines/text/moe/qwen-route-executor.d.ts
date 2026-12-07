@@ -13,7 +13,7 @@ export interface QwenRouteExpertOptions {
   inputTensor: Tensor;
   indicesBuffer: GPUBuffer;
   weightsBuffer: GPUBuffer;
-  weights: { numExperts: number; expertFormat: string; gateUp?: WeightBuffer; gate?: WeightBuffer; up?: WeightBuffer; down: WeightBuffer };
+  weights: { sourceExpertToSlot?: GPUBuffer; sourceNumExperts?: number; numExperts: number; expertFormat: string; gateUp?: WeightBuffer; gate?: WeightBuffer; up?: WeightBuffer; down: WeightBuffer };
   expectedExpertFormat: string;
   numTokens: number;
   topK: number;
@@ -24,7 +24,7 @@ export interface QwenRouteExpertOptions {
   swigluLimit: number | null;
 }
 export interface QwenSharedSlot {
-  weights: import('../weights.js').LayerWeights;
+  weights: import("../loading/weights.js").LayerWeights;
   intermediateSize: number;
   kernelPath: import('../../../../config/schema/index.js').KernelPathSchema;
   phase: 'decode' | 'prefill';

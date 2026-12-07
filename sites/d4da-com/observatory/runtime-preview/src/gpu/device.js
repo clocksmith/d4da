@@ -27,6 +27,8 @@ let lastDeviceLossInfo = sharedDeviceState.lastDeviceLossInfo ?? null;
 
 let platformInitialized = sharedDeviceState.platformInitialized === true;
 
+let platformLoadFailures = sharedDeviceState.platformLoadFailures ?? [];
+
 let deviceEpoch = Number.isInteger(sharedDeviceState.deviceEpoch)
   ? sharedDeviceState.deviceEpoch
   : 0;
@@ -37,6 +39,7 @@ function syncSharedDeviceState() {
   sharedDeviceState.resolvedPlatformConfig = resolvedPlatformConfig;
   sharedDeviceState.lastDeviceLossInfo = lastDeviceLossInfo;
   sharedDeviceState.platformInitialized = platformInitialized;
+  sharedDeviceState.platformLoadFailures = platformLoadFailures;
   sharedDeviceState.deviceEpoch = deviceEpoch;
 }
 
@@ -46,6 +49,7 @@ function hydrateDeviceState() {
   resolvedPlatformConfig = sharedDeviceState.resolvedPlatformConfig ?? null;
   lastDeviceLossInfo = sharedDeviceState.lastDeviceLossInfo ?? null;
   platformInitialized = sharedDeviceState.platformInitialized === true;
+  platformLoadFailures = sharedDeviceState.platformLoadFailures ?? [];
   deviceEpoch = Number.isInteger(sharedDeviceState.deviceEpoch)
     ? sharedDeviceState.deviceEpoch
     : 0;
@@ -61,6 +65,7 @@ function clearActiveDeviceState() {
   kernelCapabilities = null;
   resolvedPlatformConfig = null;
   platformInitialized = false;
+  platformLoadFailures = [];
   syncSharedDeviceState();
 }
 
@@ -198,7 +203,7 @@ function registerDeviceLostHandler(device) {
       hydrateDeviceState();
       lastDeviceLossInfo = {
         message: error?.message ?? String(error),
-        reason: 'device_lost_handler_failed',
+        reason: 'device-lost-handler-failed',
         deviceEpoch,
         timestampMs: Date.now(),
         adapterInfo: kernelCapabilities?.adapterInfo ?? null,
@@ -390,6 +395,7 @@ async function initializePlatformAndRegistry(adapter) {
   }
 
   platformInitialized = true;
+  platformLoadFailures = [];
   syncSharedDeviceState();
 
   try {
@@ -401,7 +407,11 @@ async function initializePlatformAndRegistry(adapter) {
 
     // Initialize platform detection with the adapter
     resolvedPlatformConfig = await platformLoader.initializePlatform(adapter);
+    platformLoadFailures = resolvedPlatformConfig.loadFailures ?? [];
     syncSharedDeviceState();
+    for (const { platformId, message } of platformLoadFailures) {
+      log.warn('GPU', `Platform profile "${platformId}" was not read, so kernel selection ran without it: ${message}`);
+    }
 
     // Preload kernel registry (cached for subsequent calls)
     await kernelRegistry.getRegistry();
@@ -409,9 +419,11 @@ async function initializePlatformAndRegistry(adapter) {
     log.debug('GPU', 'Platform: ' + resolvedPlatformConfig.platform.name + ' (' + resolvedPlatformConfig.platform.id + ')');
     log.debug('GPU', 'Capabilities: f16=' + resolvedPlatformConfig.capabilities.hasF16 + ', subgroups=' + resolvedPlatformConfig.capabilities.hasSubgroups);
   } catch (e) {
-    // Platform/registry init is optional - kernel selection will use fallbacks
-    log.warn('GPU', 'Platform/registry init failed (non-fatal): ' +  (e).message);
+    // Kernel selection continues without a platform; the capabilities carry the failure.
+    const message = e instanceof Error ? e.message : String(e);
+    log.warn('GPU', 'Platform/registry init failed (non-fatal): ' + message);
     resolvedPlatformConfig = null;
+    platformLoadFailures = [...platformLoadFailures, { platformId: 'platform-initialization', message }];
     syncSharedDeviceState();
   }
 }
@@ -451,36 +463,44 @@ async function initializeDevice(initializationEpoch) {
   // Wrap queue for submit tracking (when enabled)
   wrapQueueForTracking(device.queue);
 
-  // Cache kernel capabilities
-  let hasF16 = device.features.has(FEATURES.SHADER_F16);
-  if (hasF16) {
-    hasF16 = await probeShaderF16(device);
+  let hasF16 = false;
+  let capabilities;
+  try {
+    // Cache kernel capabilities
+    hasF16 = device.features.has(FEATURES.SHADER_F16);
+    if (hasF16) {
+      hasF16 = await probeShaderF16(device);
+    }
+    const hasSubgroups = device.features.has(FEATURES.SUBGROUPS);
+
+    capabilities = {
+      hasSubgroups,
+      wgslLanguageFeatures: [...(globalThis.navigator?.gpu?.wgslLanguageFeatures ?? [])],
+      // This is a derived compatibility bit, not a distinct WebGPU feature.
+      hasSubgroupsF16: hasSubgroups && hasF16,
+      hasF16,
+      hasTimestampQuery: device.features.has(FEATURES.TIMESTAMP_QUERY),
+      maxBufferSize: device.limits.maxStorageBufferBindingSize,
+      maxWorkgroupSize: device.limits.maxComputeInvocationsPerWorkgroup,
+      maxWorkgroupStorageSize: device.limits.maxComputeWorkgroupStorageSize,
+      adapterInfo: {
+        vendor: adapterInfo.vendor || 'unknown',
+        architecture: adapterInfo.architecture || 'unknown',
+        device: adapterInfo.device || 'unknown',
+        description: adapterInfo.description || '',
+        subgroupMinSize: adapterInfo.subgroupMinSize ?? null,
+        subgroupMaxSize: adapterInfo.subgroupMaxSize ?? null,
+      },
+      submitProbeMs: null,
+      ...(platformLoadFailures.length > 0 ? { platformLoadFailures } : {}),
+    };
+
+    const probeMs = await probeSubmitLatency(device);
+    capabilities.submitProbeMs = probeMs;
+  } catch (error) {
+    try { device.destroy?.(); } catch { /* preserve initialization probe error */ }
+    throw error;
   }
-  const hasSubgroups = device.features.has(FEATURES.SUBGROUPS);
-
-  const capabilities = {
-    hasSubgroups,
-    wgslLanguageFeatures: [...(globalThis.navigator?.gpu?.wgslLanguageFeatures ?? [])],
-    // This is a derived compatibility bit, not a distinct WebGPU feature.
-    hasSubgroupsF16: hasSubgroups && hasF16,
-    hasF16,
-    hasTimestampQuery: device.features.has(FEATURES.TIMESTAMP_QUERY),
-    maxBufferSize: device.limits.maxStorageBufferBindingSize,
-    maxWorkgroupSize: device.limits.maxComputeInvocationsPerWorkgroup,
-    maxWorkgroupStorageSize: device.limits.maxComputeWorkgroupStorageSize,
-    adapterInfo: {
-      vendor: adapterInfo.vendor || 'unknown',
-      architecture: adapterInfo.architecture || 'unknown',
-      device: adapterInfo.device || 'unknown',
-      description: adapterInfo.description || '',
-      subgroupMinSize: adapterInfo.subgroupMinSize ?? null,
-      subgroupMaxSize: adapterInfo.subgroupMaxSize ?? null,
-    },
-    submitProbeMs: null,
-  };
-
-  const probeMs = await probeSubmitLatency(device);
-  capabilities.submitProbeMs = probeMs;
 
   hydrateDeviceState();
   if (deviceEpoch !== initializationEpoch) {
@@ -506,6 +526,7 @@ async function initializeDevice(initializationEpoch) {
     kernelCapabilities.hasF16 && 'f16',
     kernelCapabilities.hasSubgroups && 'subgroups',
   ].filter(Boolean).join('/') || 'basic';
+  const probeMs = kernelCapabilities.submitProbeMs;
   const probeStr = probeMs != null ? ', submit probe: ' + probeMs.toFixed(1) + 'ms' : '';
   console.log('[GPU] ' + (adapterInfo.vendor || 'unknown') + ' ' + (adapterInfo.architecture || adapterInfo.device || '') + ', ' + features + ', ' + (kernelCapabilities.maxBufferSize / GB).toFixed(1) + 'GB' + probeStr);
 
@@ -661,10 +682,14 @@ export function destroyDevice() {
   hydrateDeviceState();
   invalidateDeviceInitialization();
   if (gpuDevice) {
-    markDeviceLost(gpuDevice);
-    gpuDevice.destroy();
-    clearActiveDeviceState();
-    advanceDeviceEpoch();
+    const target = gpuDevice;
+    try {
+      markDeviceLost(target);
+      target.destroy();
+    } finally {
+      clearActiveDeviceState();
+      advanceDeviceEpoch();
+    }
   }
 }
 

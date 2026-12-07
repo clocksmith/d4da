@@ -1,13 +1,14 @@
 import { log } from '../debug/index.js';
-import { ERROR_CODES, createDopplerError } from '../errors/doppler-error.js';
+import { ERROR_CODES, createDopplerError, isCancellation } from '../errors/doppler-error.js';
+import { getDeviceEpoch, getKernelCapabilities } from '../gpu/device.js';
 import { createDopplerRuntimeService } from './model-host/index.js';
-import { classifyProviderFailure } from './failure-taxonomy.js';
+import { classifyProviderFailure, normalizeFailureClass } from './failure-taxonomy.js';
 import { buildProviderReceiptV1 } from './receipt.js';
 import { createFaultInjector } from './fault-injection.js';
 import { isNodeRuntime } from '../storage/runtime-env.js';
 
 // Re-export handle adapter so consumers can reach both via
-// `doppler-gpu/provider` without a second subpath.
+// `dopplerx/provider` without a second subpath.
 export { wrapPipelineAsHandle, wrapPipelineAsDreamProvider } from './wrap-pipeline-handle.js';
 
 // Canonical four routing modes (30-hybrid-routing-sdk.md).
@@ -27,10 +28,10 @@ function isPolicyFallbackEligible(failureClass, fallbackOn) {
 
 function safeGetDeviceSnapshot() {
   try {
-    // Dynamic import avoided — these are pure reads of cached state.
-    // In worker contexts, getKernelCapabilities / getDeviceEpoch may not be
-    // available. Receipt will have device: null in that case.
-    return { kernelCapabilities: null, deviceEpoch: 0 };
+    return {
+      kernelCapabilities: getKernelCapabilities(),
+      deviceEpoch: getDeviceEpoch(),
+    };
   } catch {
     return { kernelCapabilities: null, deviceEpoch: 0 };
   }
@@ -62,6 +63,7 @@ function validateProviderConfig(config) {
 }
 
 async function callOpenAIFallback(config, prompt, options) {
+  options.signal?.throwIfAborted();
   const fallback = config.fallback;
   const baseUrl = String(fallback.baseUrl || 'https://api.openai.com').replace(/\/+$/, '');
   const apiKey = fallback.apiKey || null;
@@ -88,8 +90,10 @@ async function callOpenAIFallback(config, prompt, options) {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+      signal: options.signal,
     });
   } catch (fetchError) {
+    if (isCancellation(fetchError, options.signal)) throw fetchError;
     throw createDopplerError(
       ERROR_CODES.PROVIDER_NETWORK_FAILED,
       `Fallback provider network error: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`
@@ -98,6 +102,7 @@ async function callOpenAIFallback(config, prompt, options) {
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => '');
+    options.signal?.throwIfAborted();
     throw createDopplerError(
       ERROR_CODES.PROVIDER_FALLBACK_FAILED,
       `Fallback provider returned ${response.status}: ${errorText}`
@@ -121,7 +126,8 @@ async function ensureWebGPUAvailable() {
     return;
   }
   if (isNodeRuntime()) {
-    const { bootstrapNodeWebGPU } = await import('../tooling/node-webgpu.js');
+    const nodeWebgpuUrl = new URL('../tooling/node-webgpu.js', import.meta.url).href;
+    const { bootstrapNodeWebGPU } = await import(/* @vite-ignore */ nodeWebgpuUrl);
     const result = await bootstrapNodeWebGPU();
     if (result.ok && globalThis.navigator?.gpu) {
       return;
@@ -138,7 +144,9 @@ export function createDopplerProvider(config) {
 
   const policyMode = config.policy?.mode || 'prefer-local';
   const policyId = config.policy?.id || null;
-  const fallbackOn = config.policy?.fallbackOn || null;
+  const fallbackOn = Array.isArray(config.policy?.fallbackOn)
+    ? config.policy.fallbackOn.map(normalizeFailureClass)
+    : null;
   const emitReceipts = config.diagnostics?.receipts !== false;
   const injector = createFaultInjector(config);
 
@@ -212,6 +220,7 @@ export function createDopplerProvider(config) {
       : promptOrOptions;
 
     const startTime = Date.now();
+    options.signal?.throwIfAborted();
 
     // cloud-only: never try local.
     if (policyMode === 'cloud-only') {
@@ -224,7 +233,7 @@ export function createDopplerProvider(config) {
         source: 'fallback',
         model: { id: config.fallback.model, fallbackId: config.fallback.model },
         resolutionUnavailableReason: 'external-provider-resolution-is-opaque',
-        fallbackDecision: { reason: 'policy_cloud_only', eligible: true, executed: true, deniedReason: null },
+        fallbackDecision: { reason: 'policy-cloud-only', eligible: true, executed: true, deniedReason: null },
         fallbackDurationMs: Date.now() - fallbackStart,
         totalDurationMs: Date.now() - startTime,
       });
@@ -243,13 +252,14 @@ export function createDopplerProvider(config) {
           source: 'fallback',
           model: { id: config.fallback.model, fallbackId: config.fallback.model },
           resolutionUnavailableReason: 'external-provider-resolution-is-opaque',
-          fallbackDecision: { reason: 'policy_prefer_cloud', eligible: true, executed: true, deniedReason: null },
+          fallbackDecision: { reason: 'policy-prefer-cloud', eligible: true, executed: true, deniedReason: null },
           fallbackDurationMs: Date.now() - cloudStart,
           totalDurationMs: Date.now() - startTime,
         });
         return { text, inferenceSource: 'fallback', receipt };
       } catch (cloudError) {
-        const cloudFailure = classifyProviderFailure(cloudError, { surface: 'openai_compat' });
+        if (isCancellation(cloudError, options.signal)) throw cloudError;
+        const cloudFailure = classifyProviderFailure(cloudError, { surface: 'openai-compat' });
         log.debug('provider', `Cloud inference failed: [${cloudFailure.failureClass}] ${cloudError instanceof Error ? cloudError.message : String(cloudError)}`);
         // Fall through to local.
         const localStart = Date.now();
@@ -269,13 +279,14 @@ export function createDopplerProvider(config) {
           });
           return { text: result.text, inferenceSource: 'local', receipt };
         } catch (localError) {
+          if (isCancellation(localError, options.signal)) throw localError;
           const localFailure = classifyProviderFailure(localError);
           const receipt = makeReceipt({
             source: 'local',
             model: { id: config.local?.model || localModelHandle?.modelId || '' },
             resolutionUnavailableReason: 'local-execution-failed-before-resolution',
             failure: localFailure,
-            fallbackDecision: { reason: 'both_failed', eligible: true, executed: true, deniedReason: null },
+            fallbackDecision: { reason: 'both-failed', eligible: true, executed: true, deniedReason: null },
             localDurationMs: Date.now() - localStart,
             fallbackDurationMs: Date.now() - cloudStart,
             totalDurationMs: Date.now() - startTime,
@@ -315,6 +326,8 @@ export function createDopplerProvider(config) {
   }
 
   async function handleLocalFailure(localError, prompt, options, startTime, localDurationMs = null) {
+    // A cancelled call is not a provider failure: it never reaches another provider.
+    if (isCancellation(localError, options.signal)) throw localError;
     const failure = classifyProviderFailure(localError);
     const failureClass = failure.failureClass;
     log.debug('provider', `Local inference failed: [${failureClass}] ${localError instanceof Error ? localError.message : String(localError)}`);
@@ -326,7 +339,7 @@ export function createDopplerProvider(config) {
         model: { id: config.local?.model || localModelHandle?.modelId || '' },
         resolutionUnavailableReason: 'local-execution-failed-before-resolution',
         failure,
-        fallbackDecision: { reason: 'policy_local_only', eligible: false, executed: false, deniedReason: 'local-only policy' },
+        fallbackDecision: { reason: 'policy-local-only', eligible: false, executed: false, deniedReason: 'local-only policy' },
         localDurationMs,
         totalDurationMs: Date.now() - startTime,
       });
@@ -341,7 +354,7 @@ export function createDopplerProvider(config) {
         model: { id: config.local?.model || localModelHandle?.modelId || '' },
         resolutionUnavailableReason: 'local-execution-failed-before-resolution',
         failure,
-        fallbackDecision: { reason: 'no_fallback_configured', eligible: false, executed: false, deniedReason: 'no fallback configured' },
+        fallbackDecision: { reason: 'no-fallback-configured', eligible: false, executed: false, deniedReason: 'no fallback configured' },
         localDurationMs,
         totalDurationMs: Date.now() - startTime,
       });

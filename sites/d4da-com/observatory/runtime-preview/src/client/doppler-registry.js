@@ -1,7 +1,7 @@
 import { getCdnBasePath } from '../storage/download-types.js';
 import { buildHfResolveBaseUrl } from '../storage/hf-resolve-url.js';
-import { loadJson } from '../formats/load-json.js';
 import { assertBundledResolutionNotRevoked } from '../config/revocation-policy.js';
+import rawQuickstartRegistry from '../config/quickstart-registry.json' with { type: 'json' };
 
 let registryPromise = null;
 
@@ -57,6 +57,7 @@ function normalizeEntry(entry) {
       : [],
     ...(classification ? { classification } : {}),
     ...(typeCluster ? { typeCluster } : {}),
+    ...(entry.hostedSource ? { hostedSource: cloneOptionalObject(entry.hostedSource) } : {}),
     hf: entry.hf && typeof entry.hf === 'object'
       ? {
         repoId: typeof entry.hf.repoId === 'string' ? entry.hf.repoId.trim() : '',
@@ -73,11 +74,7 @@ function normalizeEntry(entry) {
 
 async function loadRegistry() {
   if (!registryPromise) {
-    registryPromise = loadJson(
-      '../config/quickstart-registry.json',
-      import.meta.url,
-      'Failed to load Doppler quickstart registry'
-    ).then((raw) => {
+    registryPromise = Promise.resolve(rawQuickstartRegistry).then((raw) => {
       const entries = Array.isArray(raw?.models)
         ? raw.models.map(normalizeEntry).filter(Boolean)
         : [];
@@ -135,11 +132,12 @@ export async function resolveQuickstartModel(model) {
 }
 
 export function buildQuickstartModelBaseUrl(entry, options = {}) {
-  if (!entry?.hf?.repoId || !entry?.hf?.path) {
+  const weights = entry?.hostedSource?.weights ?? entry?.hf;
+  if (!weights?.repoId || !weights?.path) {
     throw new Error(`Quickstart model "${entry?.modelId ?? 'unknown'}" does not have a hosted Hugging Face source.`);
   }
   const cdnBasePath = typeof options.cdnBasePath === 'string' && options.cdnBasePath.length > 0
     ? options.cdnBasePath
     : getCdnBasePath();
-  return buildHfResolveBaseUrl(entry.hf, { cdnBasePath });
+  return buildHfResolveBaseUrl(weights, { cdnBasePath });
 }

@@ -57,7 +57,7 @@
       "exported": false,
       "claimVisibility": "primary",
       "packageExport": null,
-      "command": "doppler-gpu",
+      "command": "dopplerx",
       "docs": [
         "README.md",
         "docs/getting-started.md"
@@ -129,7 +129,7 @@
       ],
       "entrypoints": [
         "src/inference/pipelines/text.js",
-        "src/inference/pipelines/text/model-load.js"
+        "src/inference/pipelines/text/loading/model-load.js"
       ],
       "notes": "Mainline runtime contract for verified browser and Node text generation workloads."
     },
@@ -284,8 +284,7 @@
         "docs/api/root.md"
       ],
       "entrypoints": [
-        "src/experimental/adapters/lora-loader.js",
-        "src/experimental/adapters/adapter-manager.js"
+        "src/experimental/adapters/lora-loader.js"
       ],
       "notes": "User-visible adapter swap capability that remains outside the canonical quickstart and demo-default proof path."
     },
@@ -305,8 +304,7 @@
         "docs/architecture.md"
       ],
       "entrypoints": [
-        "src/experimental/hotswap/runtime.js",
-        "src/experimental/hotswap/model-swap.js"
+        "src/experimental/hotswap/runtime.js"
       ],
       "notes": "Checked-in experimental runtime machinery, not part of the public package contract."
     },

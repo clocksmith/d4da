@@ -1,38 +1,14 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { runNodeCommand } from '../../tooling/node-command-runner.js';
-import { runBrowserCommandInNode } from '../../tooling/node-browser-command-runner.js';
-import { writeProgramBundle } from '../../tooling/program-bundle.js';
+import { pathToFileURL } from 'node:url';
 import {
-  TOOLING_COMMANDS,
   normalizeToolingCommandRequest,
 } from '../../tooling/command-api.js';
 import { createToolingErrorEnvelope } from '../../tooling/command-envelope.js';
 import {
   asStringOrNull,
-  resolveBrowserModelUrl,
-  resolveNodeModelUrl,
-  resolveStaticRootDir,
-  resolveRdrrRoot,
 } from '../cli-model-resolution.js';
 import { isPlainObject } from '../../formats/plain-object.js';
-import {
-  toSummary,
-  formatNumber,
-  formatMs,
-  saveBenchResult,
-  loadBaseline,
-  compareBenchResults,
-  printManifestSummary,
-  printDeviceInfo,
-  printConvertContractSummary,
-  printConvertReportSummary,
-  printMetricsSummary,
-} from '../cli-output.js';
-import { formatRuntimeProfiles, listRuntimeProfiles } from '../runtime-profiles.js';
-import { persistBrowserRelayReport } from '../browser-report-output.js';
-import { isAbsoluteUrl, normalizeModelUrl, parseJsonObjectFlag, performIntake, readJsonObjectFile, readJsonObjectInput, runBoundaryCommand, runBundleCommand, runCommandOnSurface } from '../commands/bundle.js';
+import { isAbsoluteUrl, runCommandOnSurface } from '../commands/bundle.js';
 
 export const NODE_WEBGPU_INCOMPLETE_MESSAGE = 'node command: WebGPU runtime is incomplete in Node';
 
@@ -262,7 +238,7 @@ export async function runWithAutoSurface(request, runConfig, jsonOutput, policy 
           ? 'Training command auto-surface downgrade is blocked. Re-run with --surface node after fixing Node WebGPU support.'
           : 'Training command auto-surface downgrade is blocked. Re-run with --surface node after fixing Node WebGPU support, or explicitly choose --surface browser.'
       );
-      downgradeError.code = 'training_surface_downgrade_blocked';
+      downgradeError.code = 'training-surface-downgrade-blocked';
       downgradeError.surface = 'node';
       downgradeError.command = request.command;
       downgradeError.workload = request.workload;

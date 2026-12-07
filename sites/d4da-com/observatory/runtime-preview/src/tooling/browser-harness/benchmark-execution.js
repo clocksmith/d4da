@@ -2,8 +2,8 @@ import { createBenchmarkComparisonCapture, resolveBenchmarkEnvironment } from '.
 import { summarizeRequestTiming } from './request-timing.js';
 import { getRuntimeConfig } from '../../config/runtime.js';
 import { computeSampleStats as computeStats } from '../../debug/stats.js';
-import { validateTrainingMetricsReport } from '../../config/schema/training-metrics.schema.js';
-import { modelSupportsEmbedding, modelSupportsRerank } from '../../config/schema/manifest.schema.js';
+import { validateTrainingMetricsReport } from "../../config/schema/training/training-metrics.schema.js";
+import { modelSupportsEmbedding, modelSupportsRerank } from "../../config/schema/manifest/manifest.schema.js";
 import { buildSuiteSummary, normalizeCacheMode, normalizeLoadMode, normalizeWorkloadType } from './suite-summary.js';
 import {
   toTimingNumber,
@@ -108,7 +108,7 @@ export async function runBenchSuite(options = {}) {
     });
     const timingDiagnostics = buildTimingDiagnostics(timing, {
       source: 'doppler',
-      prefillSemantics: 'not_applicable_training_workload',
+      prefillSemantics: 'not-applicable-training-workload',
     });
     const firstLoad = buildFirstLoadComposition({
       modelLoadMs: timing.modelLoadMs,
@@ -722,6 +722,7 @@ export async function runBenchSuite(options = {}) {
     ];
 
     const normalizedFirstTokenMs = sampleTimingNumber(ttftMsStats, 'median', null);
+    const normalizedFirstResponseMs = Number.isFinite(normalizedFirstTokenMs) ? safeModelLoadMs + normalizedFirstTokenMs : null;
 
     metrics = {
       samplePolicy: { ...samplePolicy },
@@ -740,7 +741,7 @@ export async function runBenchSuite(options = {}) {
       avgPrefillTokensPerSecTtft: sampleTimingNumber(prefillTokensPerSecTtftStats, 'mean'),
       avgDecodeTokensPerSec: sampleTimingNumber(decodeTokensPerSecStats, 'mean'),
       firstTokenMs: normalizedFirstTokenMs,
-      firstResponseMs: safeToFixed(safeModelLoadMs + normalizedFirstTokenMs, null),
+      firstResponseMs: safeToFixed(normalizedFirstResponseMs, null),
       prefillMs: sampleTimingNumber(prefillMsStats, 'median'),
       decodeMs: sampleTimingNumber(decodeMsStats, 'median'),
       totalRunMs: sampleTimingNumber(totalMsStats, 'median'),
@@ -787,9 +788,7 @@ export async function runBenchSuite(options = {}) {
     timing = buildCanonicalTiming({
       modelLoadMs: safeModelLoadMs,
       firstTokenMs: normalizedFirstTokenMs,
-      firstResponseMs: Number.isFinite(normalizedFirstTokenMs)
-        ? safeModelLoadMs + normalizedFirstTokenMs
-        : null,
+      firstResponseMs: normalizedFirstResponseMs,
       prefillMs: prefillMsStats?.median ?? null,
       decodeMs: decodeMsStats?.median ?? null,
       decodeMsPerTokenP50: decodeMsPerTokenStats?.median ?? null,
@@ -828,7 +827,7 @@ export async function runBenchSuite(options = {}) {
   const summary = buildSuiteSummary('bench', results, startTime);
   const timingDiagnostics = buildTimingDiagnostics(timing, {
     source: 'doppler',
-    prefillSemantics: 'internal_prefill_phase',
+    prefillSemantics: 'internal-prefill-phase',
     loadTiming: loadTimings.loadTiming,
     pipelineLoadTiming: loadTimings.pipelineLoadTiming,
   });

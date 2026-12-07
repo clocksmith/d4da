@@ -1,5 +1,5 @@
-import { DEFAULT_MANIFEST_INFERENCE, resolveLinearNormGateActivation } from './schema/manifest.schema.js';
-import { chooseDefined, chooseDefinedWithSource } from './merge/value-selection.js';
+import { DEFAULT_MANIFEST_INFERENCE, resolveLinearNormGateActivation } from "./schema/manifest/manifest.schema.js";
+import { chooseDefinedWithSource } from './merge/value-selection.js';
 import { log } from '../debug/index.js';
 import { validateReasoningOutput } from './reasoning-output.js';
 import { validateUnsupportedSessionOptions } from './param-validator.js';
@@ -451,6 +451,12 @@ function mergeOutput(
       runtime?.embeddingVocabSize,
       sources
     ),
+    vocabSize: overlay(
+      `${prefix}.vocabSize`,
+      manifest.vocabSize ?? null,
+      runtime?.vocabSize,
+      sources
+    ),
     embeddingPostprocessor: overlay(
       `${prefix}.embeddingPostprocessor`,
       manifest.embeddingPostprocessor,
@@ -563,6 +569,14 @@ function mergeManifestOnlyContract(field, manifestInf, runtimeOverrides, sources
   return manifestInf[field] ?? null;
 }
 
+function mergeExecutionScheduleContract(manifestInf, runtimeOverrides, sources) {
+  if (runtimeOverrides?.schedule !== undefined || runtimeOverrides?.execution?.schedule !== undefined) {
+    throw new Error('runtime.inference.schedule is source-owned; runtime profiles cannot change loop count or state slot ownership.');
+  }
+  sources.set('inference.schedule', 'manifest');
+  return manifestInf.execution?.schedule ?? manifestInf.schedule ?? null;
+}
+
 // =============================================================================
 // Main Merge Function
 // =============================================================================
@@ -612,6 +626,8 @@ export function mergeConfig(
     hyperConnections: mergeManifestOnlyContract('hyperConnections', manifestInf, runtimeOverrides, sources),
     indexedAttention: mergeManifestOnlyContract('indexedAttention', manifestInf, runtimeOverrides, sources),
     ngramEmbedding: mergeManifestOnlyContract('ngramEmbedding', manifestInf, runtimeOverrides, sources),
+    schedule: mergeExecutionScheduleContract(manifestInf, runtimeOverrides, sources),
+    loopArchitecture: mergeManifestOnlyContract('loopArchitecture', manifestInf, runtimeOverrides, sources),
     pipeline,
     layerPattern,
     chatTemplate,
