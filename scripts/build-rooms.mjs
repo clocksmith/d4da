@@ -13,6 +13,7 @@ const code = await new Promise((resolve, reject) => {
   child.on('error', reject); child.on('exit', code => resolve(code));
 });
 if (code !== 0) throw new Error('Vite build failed: ' + code);
+execFileSync(process.execPath, ['scripts/build-discoverability.mjs', '--target=app', '--out=dist'], { cwd: root, stdio: 'inherit' });
 const after = await sourceEvidence(root);
 if (source.sourceHash !== after.sourceHash) throw new Error('Source changed during compilation; the build cannot receive a coherent source receipt');
 // Exclude the receipt from its own digest; Vite empties the previous build.

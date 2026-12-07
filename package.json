@@ -44,7 +44,7 @@
     "privacy:fix:world": "node scripts/check-publication-hygiene.mjs --write sites/d4da-com",
     "privacy:check": "node scripts/check-publication-hygiene.mjs",
     "privacy:check:world": "node scripts/check-publication-hygiene.mjs sites/d4da-com",
-    "deploy:world": "npm run sync:world:three && npm run sync:world:doppler && npm run check:world:doppler && npm run sync:world:dream && npm run check:world:dream && npm run sync:world:grid && npm run privacy:fix:world && npm run privacy:check:world && firebase deploy --only hosting:world --project d4da-21169",
+    "deploy:world": "npm run sync:world:three && npm run sync:world:doppler && npm run check:world:doppler && npm run sync:world:dream && npm run check:world:dream && npm run sync:world:grid && npm run build:world:discover && npm run privacy:fix:world && npm run privacy:check:world && firebase deploy --only hosting:world --project d4da-21169",
     "deploy:all": "npm run deploy:app && npm run deploy:world",
     "seed:generate": "tsx scripts/generate-seed.ts",
     "signaling": "tsx server/signaling.ts",
@@ -76,7 +76,9 @@
     "preview:fawn": "firebase hosting:channel:deploy fawn-domain-move --config firebase.fawn.json --project canvascontext-9da05 --expires 1d",
     "deploy:fawn": "firebase deploy --config firebase.fawn.json --only hosting --project canvascontext-9da05",
     "preview:world": "firebase hosting:channel:deploy demo-domain-swap --only world --project d4da-21169 --expires 1d",
-    "dev:world": "node scripts/serve-world.mjs"
+    "dev:world": "node scripts/serve-world.mjs",
+    "build:world:discover": "node scripts/build-discoverability.mjs --target=world",
+    "check:world:discover": "node scripts/build-discoverability.mjs --target=world --check"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",

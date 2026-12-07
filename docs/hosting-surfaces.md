@@ -293,6 +293,22 @@ Notes:
 The active D4DA world route links Simulatte externally at `https://simulatte.world`.
 D4DA should not redeploy this redirect while Simulatte owns that domain.
 
+## Crawler and language-model files
+
+Owner decision (2026-12-07): public sites are open to all crawlers, AI crawlers
+included. `scripts/build-discoverability.mjs` owns these files:
+
+- `--target=world` writes `sites/d4da-com/robots.txt`, `sitemap.xml` and `llms.txt`,
+  and a marked head block (description, canonical, Open Graph, JSON-LD) plus a
+  `<noscript>` text block in the world-owned pages. Copy comes from
+  `js/d4da-route-config.js`, `js/d4da-about-view.js` and the pages. Synced copies
+  (`doppler/`, `observatory/`, `bench/`, `dream/`, `grid/`) are read, never edited.
+  The sitemap lists every served HTML page except noindex, meta-refresh, redirected
+  and non-self-canonical pages and the reasoned exclusions in the script; `lastmod`
+  comes from git. `deploy:world` regenerates; `npm run check:world:discover` fails on drift.
+- `--target=app --out=dist` is run by `npm run build` and emits the app's three
+  files into `dist/`; its robots file disallows `/api/`.
+
 ## Asset ownership
 
 ### Product app assets

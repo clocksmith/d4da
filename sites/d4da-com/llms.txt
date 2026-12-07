@@ -1,0 +1,36 @@
+# D4DA
+
+> Hailey and Anthony Robledo build browser-native AI products and the infrastructure under them.
+
+Systems: User-facing products for legal workflows, simulations, and durable data memory. Infrastructure: Browser-native inference, agent runtimes, and verified WebGPU compute substrate.
+
+## Systems
+
+- [Valera](https://valera.systems): Private legal document review with evidence and redactions.
+- [Simulatte: simulatte.world](https://simulatte.world): Turn written scenarios into editable, playable browser simulations.
+- [Data: data.d4da.com](https://data.d4da.com): Shared forecasting rooms for comparing data across time.
+
+## Infrastructure
+
+- [Fawn](https://github.com/clocksmith/fawn): Canonical Fawn repository, including Doe.
+- [Fawn: Doe within Fawn](https://github.com/clocksmith/fawn#doe-webgpu-runtime-and-wgsl-compiler): Native WebGPU runtime and WGSL compiler, developed in C with a retained Zig implementation.
+- [Fawn: GPU artwork](https://canvascontext.com/): Interactive artwork rendered by the active browser backend; separate from workspace and runtime qualification.
+- [Reploid](https://replo.id): Coordinates participating computers to contribute model capacity for shared inference.
+
+## Doppler
+
+- [Doppler demo](https://d4da.com/doppler/demo/index.html): Run a verified local model with WebGPU and inspect the evidence behind every generation.
+- [Doppler Observatory](https://d4da.com/observatory/): Doppler Observatory prototype: the Doppler demo page with benchmark and comparison views.
+- [Doppler Model Atlas](https://d4da.com/doppler/atlas/): Doppler model formats, loading paths and pipelines, with recorded precision and explicit qualification limits.
+- [Doppler on GitHub](https://github.com/clocksmith/doppler): Run open models locally with WebGPU from JavaScript.
+- [dopplerx on npm](https://www.npmjs.com/package/dopplerx): Install Doppler from npm as dopplerx.
+
+## Pages
+
+- [Systems](https://d4da.com/systems/): User-facing products for legal workflows, simulations, and durable data memory.
+- [Infrastructure](https://d4da.com/infra/): Browser-native inference, agent runtimes, and verified WebGPU compute substrate.
+- [About](https://d4da.com/about/): Design 4 Depth and Adaptability. Engineering experience at Google and Codecademy, startups, film, and marketing.
+- [Data](https://d4da.com/data/): Shared forecasting rooms for comparing data across time.
+- [WebGPU to CSL | D4DA Research](https://d4da.com/c/): Doppler browser references, Doe-generated Cerebras kernels, and the evidence still needed for full-model hardware execution.
+- [d4da.com / forge / Gemma 4 31B selected-logit splice](https://d4da.com/c/forge/): Recorded Doppler reference, live in-browser CSL tail, hash-bound receipt. The hardware lane shows what's publishable today.
+- [Bench Explorer](https://d4da.com/bench/): Explore AI and GPU performance with interactive charts. Open any result to see its test conditions and evidence.
