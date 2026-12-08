@@ -1,6 +1,6 @@
 # D4DA
 
-> Hailey and Anthony Robledo build browser-native AI products and the infrastructure under them.
+> D4DA is Hailey and Anthony Robledo’s browser-native AI company. Doppler runs open LLMs in the browser with WebGPU, Reploid pools computers to run open models, and Fawn’s Doe is a native WebGPU runtime written in C.
 
 Systems: User-facing products for legal workflows, simulations, and durable data memory. Infrastructure: Browser-native inference, agent runtimes, and verified WebGPU compute substrate.
 

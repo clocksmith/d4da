@@ -442,7 +442,7 @@
 
   function applyTheme(route) {
     const mark = '0xD4DA';
-    doc.title = route.id === 'home' ? mark : `${route.titleLong} | ${mark}`;
+    doc.title = route.id === 'home' ? (route.metaTitle || mark) : `${route.titleLong} | ${mark}`;
     doc.body.dataset.route = route.id;
     const aboutLink = doc.querySelector('.site-header a[href="/about/"]');
     if (route.id === 'about') aboutLink?.setAttribute('aria-current', 'page');

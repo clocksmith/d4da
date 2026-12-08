@@ -70,6 +70,11 @@
       eyebrow: 'Hailey and Anthony Robledo',
       deck:
         'Hailey and Anthony Robledo build browser-native AI products and the infrastructure under them.',
+      // Tab title and search description: say what D4DA is and name its products,
+      // so "D4DA" is not mistaken for another organization with the same letters.
+      metaTitle: 'D4DA: browser-native AI by Hailey and Anthony Robledo',
+      metaDescription:
+        'D4DA is Hailey and Anthony Robledo’s browser-native AI company. Doppler runs open LLMs in the browser with WebGPU, Reploid pools computers to run open models, and Fawn’s Doe is a native WebGPU runtime written in C.',
       status: 'World',
       colorwayLabel: 'Unified field',
       nodes: Object.freeze([]),

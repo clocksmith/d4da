@@ -159,10 +159,13 @@ function buildWorld() {
     .map(([, first, last]) => `${first[0].toUpperCase()}${first.slice(1)} ${last[0].toUpperCase()}${last.slice(1)}`);
   const contact = (stripAllBlocks(read('index.html')).match(/href="mailto:([^"]+)"/) || [])[1];
 
+  // Public profiles that identify a founder, so assistants can tie D4DA to its people.
+  const FOUNDER_PROFILES = { 'Anthony Robledo': ['https://256.one/works/', 'https://github.com/clocksmith'] };
   const organization = {
-    '@type': 'Organization', '@id': `${ORIGIN}/#organization`, name: home.title, url: `${ORIGIN}/`,
+    '@type': 'Organization', '@id': `${ORIGIN}/#organization`, name: home.title, alternateName: '0xD4DA', url: `${ORIGIN}/`,
+    description: home.metaDescription || home.deck,
     ...(contact ? { email: contact } : {}),
-    founder: founders.map((name) => ({ '@type': 'Person', name })),
+    founder: founders.map((name) => ({ '@type': 'Person', name, ...(FOUNDER_PROFILES[name] ? { sameAs: FOUNDER_PROFILES[name] } : {}) })),
   };
   const website = { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: home.title, url: `${ORIGIN}/`, publisher: { '@id': organization['@id'] } };
 
@@ -199,7 +202,7 @@ function buildWorld() {
 
   // World-owned pages. Everything else is a synced copy and is only read.
   const owned = {
-    'index.html': { canonical: '/', description: home.deck, jsonld: [website, organization], noscript: shellNoscript('home'), ogType: 'website' },
+    'index.html': { canonical: '/', title: home.metaTitle, description: home.metaDescription || home.deck, jsonld: [website, organization], noscript: shellNoscript('home'), ogType: 'website' },
     'systems/index.html': { canonical: route('systems').path, title: `${route('systems').titleLong} | ${home.title}`, description: route('systems').deck, noscript: shellNoscript('systems') },
     'infra/index.html': { canonical: route('infra').path, title: `${route('infra').titleLong} | ${home.title}`, description: route('infra').deck, noscript: shellNoscript('infra') },
     'research/index.html': { canonical: route('research').path, title: `${route('research').titleLong} | ${home.title}`, description: route('research').deck, noscript: shellNoscript('research') },
@@ -308,7 +311,7 @@ function buildWorld() {
   const llms = [
     `# ${home.title}`,
     '',
-    `> ${home.deck}`,
+    `> ${home.metaDescription || home.deck}`,
     '',
     `${route('systems').titleLong}: ${route('systems').deck} ${route('infra').titleLong}: ${route('infra').deck}`,
     '',
