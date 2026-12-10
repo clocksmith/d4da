@@ -54,6 +54,25 @@ try {
   assert.deepEqual(failedErrors,[]);assert.ok(logs.some(x=>x.includes('Failed loading required asset')));
   console.log('PASS missing config stops before runtime/input binding; no partial-state cascade');
 
+  // A failed start is not a dead end: the visitor gets the plain index, every product link, and an honest message.
+  const index=failed.locator('.static-index');
+  await index.waitFor();
+  const notice=index.getByRole('status');
+  assert.match(await notice.textContent(),/could not start/);
+  assert.doesNotMatch(await failed.locator('body').innerText(),/local server|this browser/i,'the notice names no cause it cannot know');
+  assert.equal(await notice.getByRole('link',{name:'Try again'}).getAttribute('href'),origin+'/');
+  assert.equal(await failed.locator('#shell-fallback').isVisible(),false,'no floating pill over the index');
+  assert.equal(await failed.locator('.static-index').count(),1);
+  for(const name of ['Valera','simulatte.world','data.d4da.com','Doppler','Fawn','Reploid']) assert.ok(await index.getByRole('link',{name,exact:true}).first().isVisible(),name+' link is visible');
+  assert.equal(await failed.locator('.surface-switch, .render-stats, #field').evaluateAll(nodes=>nodes.length===3&&nodes.every(node=>node.getClientRects().length===0)),true,'dead world controls are not rendered');
+  assert.equal(await failed.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  for(const size of [{width:390,height:844},{width:1280,height:800}]){
+    await failed.setViewportSize(size);
+    assert.equal(await failed.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no sideways scroll at '+size.width);
+    assert.ok(await index.getByRole('link',{name:'Reploid',exact:true}).first().evaluate(node=>{node.scrollIntoView();const r=node.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'the last product link can be scrolled to at '+size.width);
+  }
+  console.log('PASS a failed start shows the plain index with every product link');
+
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
   await mobile.route('**/js/d4da-analytics.js',route=>route.fulfill({body:'',contentType:'text/javascript'}));

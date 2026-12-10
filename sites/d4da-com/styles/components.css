@@ -895,6 +895,50 @@ body.is-hero-transition .arrival-detail {
   display: none;
 }
 
+/* A failed world start: the plain index, with its own notice, replaces the world and its controls. */
+body.world-start-failed .world-shell {
+  display: none;
+}
+
+.static-index-notice {
+  margin: 0 0 var(--space-16);
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--line);
+  color: var(--fg-dim);
+}
+
+.static-index {
+  position: relative;
+  z-index: 5;
+  box-sizing: border-box;
+  max-width: var(--site-content-width);
+  margin: 0 auto;
+  padding: var(--space-16) var(--site-content-inset) calc(var(--space-16) * 3);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--site-copy-size);
+  line-height: var(--site-copy-leading);
+}
+
+.static-index h1,
+.static-index h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+.static-index ul {
+  padding-left: var(--space-10);
+}
+
+.static-index li {
+  margin-bottom: var(--space-4);
+}
+
+.static-index a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .html-canvas-label {
   position: absolute;
   left: 0;
