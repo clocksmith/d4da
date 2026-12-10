@@ -421,6 +421,8 @@ body.is-about .scene-header { display: none; }
 
 .panel.hero .contact-row { top: auto; left: auto; bottom: 22px; right: 28px; }
 .render-stats { top: auto; bottom: 12px; right: 12px; }
+/* The canvas-fallback badge sits above the stats in the same corner instead of over them. */
+.shell-fallback { right: 12px; bottom: calc(12px + var(--render-stats-height, 30px) + 8px); }
 
 /* Scene identity and caption share the scene state; navigation is immediate. */
 #about-scrim { transition: none; }
