@@ -127,7 +127,9 @@ There is useful code across the six existing layers, but no qualified complete
 forecasting-room product or independent network episode in the inspected
 evidence. Selected tests pass; type checking fails at a known Arrow boundary.
 [STATUS](STATUS.md) records both findings and their limits. Research references
-are in [forecasting-room research](research/2026-09-05-forecast-rooms.md).
+are in [forecasting-room research](research/2026-09-05-forecast-rooms.md). A
+candidate room type from Reploid, not adopted, is in
+[Research Room-1](research/2026-12-11-reploid-room-1-candidate.md).
 
 Ambition belongs here. Implementation contracts belong in SPEC. Completed
 behavior requires evidence.
