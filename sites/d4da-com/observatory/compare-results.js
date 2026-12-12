@@ -6,14 +6,10 @@ import { readRecordingJson } from '/doppler/demo/ui/recording-import.js';
 import { retain } from './run-files.js';
 import { give } from './handoff.js';
 import { bar, cardTable, pageHref } from './site.js';
-import { h } from './viz/dom.js';
+import { $, h, millis, perSecond, seconds } from './viz/dom.js';
 
-const $ = (id) => document.getElementById(id);
 const state = { protocol: null, flags: null, results: [], sizes: new Map(), importing: null };
 
-const rate = (value) => (Number.isFinite(value) ? `${value.toFixed(1)} tokens/s` : 'not measured');
-const seconds = (value) => (Number.isFinite(value) ? `${(value / 1000).toFixed(2)} s` : 'not measured');
-const millis = (value) => (Number.isFinite(value) ? `${value.toFixed(0)} ms` : 'not measured');
 const VERDICTS = { passed: 'Passed', 'not-eligible': 'Not comparable', failed: 'Did not complete', 'other-protocol': 'Other protocol version' };
 // RD's status badge: the border style says passed, a warning, or failed.
 const VERDICT_STYLE = { passed: 'ready', 'not-eligible': 'warn', failed: 'error', 'other-protocol': 'warn' };
@@ -65,7 +61,7 @@ function render() {
       h('td', { className: 'site-wrap', title: row.userAgent ?? '' }, h('strong', {}, row.adapter), h('div', {}, row.browser), h('span', { className: 'demo-note' }, `${row.startedAt.replace('T', ' ').slice(0, 16)} UTC${row.runId ? ` · run ${row.runId.slice(4, 10)}` : ''}`)),
       h('td', {}, row.runtime, row.previewRuntime ? [' ', h('span', { className: 'tag', title: 'An unqualified preview build' }, 'preview')] : null, h('span', { className: 'demo-note' }, row.protocol)),
       h('td', {}, h('span', { className: `status-badge ${VERDICT_STYLE[row.state] ?? ''}`, data: { state: row.state } }, VERDICTS[row.state])),
-      h('td', { className: 'site-num' }, s ? rate(s.warmDecodeTokensPerSecond) : ''),
+      h('td', { className: 'site-num' }, s ? perSecond(s.warmDecodeTokensPerSecond) : ''),
       h('td', { className: 'site-num' }, relative === null ? '' : [index === view.basisIndex ? 'the basis ' : `${relative.toFixed(2)}× `, bar(relative / longest)]),
       h('td', { className: 'site-num' }, s ? millis(s.warmTimeToFirstTokenMs) : ''),
       h('td', { className: 'site-num' }, s ? seconds(s.warmWallMs) : ''),
