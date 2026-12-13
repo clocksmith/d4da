@@ -19,7 +19,7 @@ Systems: User-facing products for legal workflows, simulations, and durable data
 
 ## Doppler
 
-- [Doppler demo](https://d4da.com/doppler/demo/index.html): Run a verified local model with WebGPU and inspect the evidence behind every generation.
+- [Doppler demo](https://d4da.com/doppler/demo/index.html)
 - [Doppler Observatory](https://d4da.com/observatory/): Doppler Observatory prototype: the Doppler demo page with benchmark and comparison views.
 - [Doppler Model Atlas](https://d4da.com/doppler/atlas/): Doppler model formats, loading paths and pipelines, with recorded precision and explicit qualification limits.
 - [Doppler on GitHub](https://github.com/clocksmith/doppler): Run open models locally with WebGPU from JavaScript.
