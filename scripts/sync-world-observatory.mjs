@@ -56,6 +56,7 @@ const FILES = {
   'benchmark.js': 'public/benchmark.js',
   'compare-results.js': 'public/compare-results.js',
   'workspace.js': 'public/workspace.js',
+  'example-preview.js': 'public/example-preview.js',
   'viz/signals.js': 'public/viz/signals.js',
   'sw.js': 'public/sw.js',
   'app-manifest.json': 'public/app-manifest.json',
