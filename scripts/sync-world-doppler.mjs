@@ -215,20 +215,6 @@ function syncFile(sourceRoot, targetBase, sourceRelative, targetRelative) {
   console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)}`);
 }
 
-function syncTextFileWithReplacements(sourceRoot, targetBase, sourceRelative, targetRelative, replacements) {
-  const sourcePath = path.resolve(sourceRoot, sourceRelative);
-  const targetPath = path.resolve(targetBase, targetRelative);
-  ensureExists(sourcePath);
-  resetTarget(targetPath);
-  ensureParent(targetPath);
-  let content = readFileSync(sourcePath, 'utf8');
-  for (const [pattern, replacement] of replacements) {
-    content = content.replaceAll(pattern, replacement);
-  }
-  writeFileSync(targetPath, content);
-  console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)} (rewritten)`);
-}
-
 function sanitizePublishedPaths(targetPath) {
   execFileSync(
     process.execPath,
@@ -244,105 +230,12 @@ function sanitizePublishedPaths(targetPath) {
   );
 }
 
-const WORLD_DEMO_HTML_REPLACEMENTS = [
-  ['/demo/', '/doppler/demo/'],
-  ['/src/', '/doppler/src/'],
-  [
-    '<script type="module" src="/doppler/demo/demo.js"></script>',
-    `<script data-world-doppler-bootstrap>
-(() => {
-  // Registration must not depend on the application module graph: a stale
-  // import can fail before initPwa runs. Re-register the exact Doppler scope
-  // as a module; the browser can replace a classic worker without unregistering.
-  if (window.isSecureContext && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/doppler/demo/sw.js', {
-      scope: '/doppler/',
-      type: 'module',
-      updateViaCache: 'none',
-    }).catch((error) => {
-      console.warn('Doppler bootstrap: module worker registration failed', error);
-    });
-  }
-  const retryKey = 'doppler-world-module-retry';
-  const maxRetries = 2;
-  const script = document.createElement('script');
-  script.type = 'module';
-  script.src = '/doppler/demo/demo.js';
-  script.addEventListener('load', () => {
-    sessionStorage.removeItem(retryKey);
-  });
-  script.addEventListener('error', () => {
-    const retryCount = Number.parseInt(sessionStorage.getItem(retryKey) ?? '0', 10);
-    if (retryCount < maxRetries) {
-      sessionStorage.setItem(retryKey, String(retryCount + 1));
-      const retryUrl = new URL(window.location.href);
-      retryUrl.searchParams.set('module-retry', String(retryCount + 1));
-      window.location.replace(retryUrl);
-      return;
-    }
-    sessionStorage.removeItem(retryKey);
-    const status = document.getElementById('boot-status');
-    const error = document.getElementById('boot-error');
-    if (status) status.textContent = 'Initialization failed';
-    if (error) {
-      error.textContent = 'Unable to load Doppler runtime modules. Reload to retry.';
-      error.hidden = false;
-    }
-  });
-  document.body.append(script);
-})();
-</script>`,
-  ],
-];
-
-const WORLD_DEMO_PWA_REPLACEMENTS = [
-  ["const DEMO_SCOPE = new URL('./', window.location.href).pathname;", "const DEMO_SCOPE = '/doppler/';"],
-  ['/demo/', '/doppler/demo/'],
-];
-
-const WORLD_DEMO_SW_RETRY_HELPER = `const RETRYABLE_STATUS_CODES = new Set([502, 503, 504]);
-const NETWORK_RETRY_DELAYS_MS = [150, 500];
-
-function waitForRetry(delayMs) {
-  return new Promise((resolve) => setTimeout(resolve, delayMs));
-}
-
-async function fetchWithRetry(request) {
-  let lastError = null;
-  for (let attempt = 0; attempt <= NETWORK_RETRY_DELAYS_MS.length; attempt++) {
-    if (attempt > 0) {
-      await waitForRetry(NETWORK_RETRY_DELAYS_MS[attempt - 1]);
-    }
-    try {
-      const response = await fetch(request, attempt > 0 ? { cache: 'reload' } : undefined);
-      if (!RETRYABLE_STATUS_CODES.has(response.status) || attempt === NETWORK_RETRY_DELAYS_MS.length) {
-        return response;
-      }
-    } catch (error) {
-      lastError = error;
-      if (attempt === NETWORK_RETRY_DELAYS_MS.length) {
-        throw error;
-      }
-    }
-  }
-  throw lastError ?? new Error('Doppler module fetch failed');
-}
-`;
-
-function buildWorldDemoServiceWorkerReplacements() {
-  return [
-    ['/demo/', '/doppler/demo/'],
-    ['/src/', '/doppler/src/'],
-    ['doppler-demo-shell-', 'doppler-world-shell-'],
-    [
-      'async function networkFirstNavigation(request) {',
-      `${WORLD_DEMO_SW_RETRY_HELPER}\nasync function networkFirstNavigation(request) {`,
-    ],
-    ['const response = await fetch(request);', 'const response = await fetchWithRetry(request);'],
-    ['const networkFetch = fetch(request)', 'const networkFetch = fetchWithRetry(request)'],
-  ];
-}
-
+// Doppler has one page, the Observatory at /observatory/ (owner, 2026-12-13:
+// "yes I'd rather have a single page, defaulting to the simplest demo that we
+// will tune"). The demo's index.html is a redirect to it, and demo/sw.js is a
+// worker that clears the old demo's kept files and unregisters itself. Both are
+// copied unchanged; /doppler/ keeps serving the runtime and the demo folder's
+// styles, recorded example and recording reader that the one page loads.
 function main() {
   const args = process.argv.slice(2);
   if (args.some((arg) => !['--demo-only', '--doppler-only'].includes(arg))) {
@@ -377,25 +270,7 @@ function main() {
       excludeDirectories: OMITTED_VENDOR_DIRECTORIES,
     });
   }
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa.js', 'demo/pwa.js', WORLD_DEMO_PWA_REPLACEMENTS);
-  syncTextFileWithReplacements(
-    dopplerRoot,
-    dopplerTargetRoot,
-    'demo/sw.js',
-    'demo/sw.js',
-    buildWorldDemoServiceWorkerReplacements(),
-  );
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
-  const manifestPath = path.resolve(dopplerTargetRoot, 'demo/pwa-manifest.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  manifest.id = '/doppler/';
-  manifest.start_url = '/doppler/';
-  manifest.scope = '/doppler/';
-  for (const shortcut of manifest.shortcuts) shortcut.url = shortcut.url.replace('/doppler/demo/index.html', '/doppler/');
-  for (const handler of manifest.file_handlers) handler.action = handler.action.replace('/doppler/demo/index.html', '/doppler/');
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  syncFile(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html');
   if (demoOnly) {
     // Resolve the refreshed UI against the runtime actually retained in this copy.
     // Missing imports fail here rather than silently upgrading the hosted runtime.
@@ -409,7 +284,6 @@ function main() {
     writeRelease();
     return;
   }
-  syncFile(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js');
   syncFile(dopplerRoot, dopplerTargetRoot, 'models/catalog.json', 'models/catalog.json');
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
   syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');

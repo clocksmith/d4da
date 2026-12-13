@@ -36,31 +36,15 @@ function checkPublishedLinks(directory) {
 
 checkPublishedLinks(dopplerRoot);
 
-const indexHtml = read('sites/d4da-com/doppler/index.html');
-if (!indexHtml.includes('data-world-doppler-bootstrap')) {
-  fail('index.html is missing the bounded module bootstrap');
+// Doppler has one page, /observatory/ (owner, 2026-12-13). The demo's old
+// address is a redirect to it, and the demo's worker retires itself.
+for (const page of ['index.html', 'demo/index.html']) {
+  const html = read(`sites/d4da-com/doppler/${page}`);
+  if (!html.includes("location.replace('/observatory/#model')")) fail(`${page} does not redirect to the one page`);
+  if (/<script[^>]+src=/.test(html)) fail(`${page} still loads the retired demo page`);
 }
-if (!indexHtml.includes("script.src = '/doppler/demo/demo.js';")) {
-  fail('bounded module bootstrap does not load the canonical entry URL');
-}
-if (indexHtml.includes('/doppler/doppler/')) {
-  fail('index.html contains a doubled Doppler route prefix');
-}
-if (indexHtml.includes('<script type="module" src="/doppler/demo/demo.js"></script>')) {
-  fail('index.html still bypasses the bounded module bootstrap');
-}
-
-const pwaSource = read('sites/d4da-com/doppler/demo/pwa.js');
-if (!pwaSource.includes("const DEMO_SCOPE = '/doppler/';")) {
-  fail('service worker scope does not cover /doppler/src/');
-}
-
-const modelsSource = read('sites/d4da-com/doppler/demo/models.js');
-if (!modelsSource.includes('await dr.listModelDetails()')) {
-  fail('hosted model catalog does not use the public Doppler registry API');
-}
-if (modelsSource.includes('/models/local/')) {
-  fail('hosted model catalog probes omitted local artifacts');
+for (const retired of ['demo/demo.js', 'demo/pwa.js', 'demo/models.js', 'demo/pwa-manifest.json']) {
+  if (existsSync(path.resolve(dopplerRoot, retired))) fail(`hosted copy keeps the retired ${retired}`);
 }
 
 const release = JSON.parse(read('sites/d4da-com/doppler/release.json'));
@@ -99,7 +83,7 @@ if (shellManifestSource.includes('"/demo/') || shellManifestSource.includes('"/s
 const appShell = shellManifestSource.match(/^export const APP_SHELL = Object\.freeze\((\[[\s\S]*?\])\);$/m);
 if (!appShell) fail('shell manifest is missing its asset list');
 const shellPaths = JSON.parse(appShell[1]);
-if (!shellPaths.includes('/doppler/demo/demo.js')) fail('shell manifest is missing the demo entrypoint');
+if (!shellPaths.includes('/doppler/src/index-browser.js')) fail('shell manifest is missing the runtime entrypoint');
 for (const url of shellPaths) {
   if (!/^\/doppler\/(?:demo|src)\//.test(url) || url.split('/').some((part) => part === '..')) {
     fail(`shell asset URL is outside the hosted demo or runtime: ${url}`);
@@ -110,13 +94,11 @@ for (const url of shellPaths) {
   }
 }
 for (const requiredSource of [
-  "url.pathname.startsWith('/doppler/src/')",
-  "key.startsWith('doppler-world-shell-')",
-  'RETRYABLE_STATUS_CODES = new Set([502, 503, 504])',
-  'fetchWithRetry(request)',
+  "'doppler-world-shell-'",
+  'self.registration.unregister()',
 ]) {
   if (!serviceWorkerSource.includes(requiredSource)) {
-    fail(`service worker is missing ${requiredSource}`);
+    fail(`retired service worker is missing ${requiredSource}`);
   }
 }
 

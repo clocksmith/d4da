@@ -77,6 +77,7 @@ const FILES = {
   'views/gearbox.js': 'public/views/gearbox.js',
   'views/memory.js': 'public/views/memory.js',
   'views/spatial-data.js': 'public/views/spatial-data.js',
+  'viz/answer-text.js': 'public/viz/answer-text.js',
   'views/witness-data.js': 'public/views/witness-data.js',
   'views/witness-ui.js': 'public/views/witness-ui.js',
   'projection-contract.js': 'public/projection-contract.js',
