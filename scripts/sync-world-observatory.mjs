@@ -58,6 +58,7 @@ const FILES = {
   'workspace.js': 'public/workspace.js',
   'example-preview.js': 'public/example-preview.js',
   'viz/signals.js': 'public/viz/signals.js',
+  'viz/signal-plot.js': 'public/viz/signal-plot.js',
   'sw.js': 'public/sw.js',
   'app-manifest.json': 'public/app-manifest.json',
   'selection.js': 'public/selection.js',
