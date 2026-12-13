@@ -531,6 +531,7 @@ export interface KernelUniformValues {
   "paired_pointwise/scale_inplace": Parameters<typeof writers2.write_paired_pointwise_add>[1];
   "paired_pointwise/silu_unary": Parameters<typeof writers2.write_paired_pointwise_add>[1];
   "moe_route_matmul/q4k_f32": Parameters<typeof writers2.write_moe_route_matmul_q4k_f32>[1];
+  "moe_route_matmul/q4k_subgroup_f32": Parameters<typeof writers2.write_moe_route_matmul_q4k_f32>[1];
   "moe_route_matmul/q4_0_f32": Parameters<typeof writers3.write_moe_route_matmul_q4_0_f32>[1];
   "moe_route_matmul/q4_1_f32": Parameters<typeof writers3.write_moe_route_matmul_q4_0_f32>[1];
   "moe_route_matmul/q8_0_f32": Parameters<typeof writers3.write_moe_route_matmul_q4_0_f32>[1];
@@ -580,6 +581,9 @@ export interface KernelUniformValues {
   "inkling_sigmoid_gate/f32": Parameters<typeof writers1.write_cast_f16_to_f32>[1];
   "inkling_attention/f32": Parameters<typeof writers3.write_inkling_attention_f32>[1];
   "inkling_attention/f16kv": Parameters<typeof writers3.write_inkling_attention_f32>[1];
+  "inkling_attention_split_k/f32": Parameters<typeof writers3.write_inkling_attention_split_k_f32>[1];
+  "inkling_attention_split_k/f16kv": Parameters<typeof writers3.write_inkling_attention_split_k_f32>[1];
+  "inkling_attention_split_k_reduce/f32": Parameters<typeof writers3.write_inkling_attention_split_k_reduce_f32>[1];
   "inkling_moe_router/f32": Parameters<typeof writers3.write_inkling_moe_router_f32>[1];
   "inkling_softcapped_swiglu/f32": Parameters<typeof writers3.write_inkling_softcapped_swiglu_f32>[1];
   "inkling_expert_matmul/f32": Parameters<typeof writers3.write_inkling_expert_matmul_f32>[1];

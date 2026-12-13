@@ -1,5 +1,6 @@
 import { createArtifactRangeLoaders } from './artifact-range-loaders.js';
 import { createNodeFileAccess } from './node-file-access.js';
+import { createNodeStatVerification } from './node-stat-verification.js';
 import {
   DIRECT_SOURCE_RUNTIME_MODE,
 } from '../formats/source-runtime.js';
@@ -188,6 +189,8 @@ function createPathBackedStorageContext(options) {
   const tensorsJsonPath = options?.tensorsJsonPath ?? null;
   const verifyHashes = options?.verifyHashes === true;
   const hashesTrusted = options?.hashesTrusted === true;
+  const isSourceVerified = typeof options?.isSourceVerified === 'function' ? options.isSourceVerified : null;
+  const markSourceVerified = typeof options?.markSourceVerified === 'function' ? options.markSourceVerified : null;
   const verificationBufferBytes = resolveShardVerificationBufferBytes(options?.verificationBufferBytes);
 
   const descriptorByPath = new Map(shardSources.map((entry) => [entry.path, entry]));
@@ -222,6 +225,7 @@ function createPathBackedStorageContext(options) {
         + `Expected ${expectedHash}, got ${computedHash}.`
       );
     }
+    await markSourceVerified?.(descriptor.path, expectedHash, descriptor.size);
     return bytes;
   }
 
@@ -236,6 +240,10 @@ function createPathBackedStorageContext(options) {
         if (!descriptor) {
           throw new Error(`Missing artifact shard descriptor for ${sourcePath}.`);
         }
+        const expectedHash = requireSourceHash(descriptor);
+        if (isSourceVerified && await isSourceVerified(sourcePath, expectedHash, descriptor.size)) {
+          return;
+        }
         if (verificationBufferBytes > 0 && descriptor.size <= verificationBufferBytes) {
           // Serialize the optional workspace, independently of caller concurrency.
           // The promise resolves without retaining the verified source buffer.
@@ -246,7 +254,6 @@ function createPathBackedStorageContext(options) {
           await verification;
           return;
         }
-        const expectedHash = requireSourceHash(descriptor);
         const hasher = await createStreamingHasher(descriptor.hashAlgorithm);
         const totalBytes = normalizePositiveInteger(
           descriptor.size,
@@ -282,6 +289,7 @@ function createPathBackedStorageContext(options) {
             `Expected ${expectedHash}, got ${computedHash}.`
           );
         }
+        await markSourceVerified?.(sourcePath, expectedHash, descriptor.size);
       })();
       verifiedSourceTasks.set(sourcePath, task);
       task.catch(() => {
@@ -625,6 +633,9 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       const fs = await importNodeModule('node:fs/promises');
       return fs.readFile(fileRef);
     };
+    const { isSourceVerified, markSourceVerified } = createNodeStatVerification(
+      (relativePath) => resolveArtifactFileReference(root, relativePath),
+    );
 
     return createArtifactStorageContext({
       manifest,
@@ -634,6 +645,8 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest, options 
       readBinary,
       close: fileAccess.close,
       verifyHashes: resolveContextVerifyHashes(options),
+      isSourceVerified,
+      markSourceVerified,
       verificationBufferBytes: options.verificationBufferBytes,
     });
   } catch (error) {

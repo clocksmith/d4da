@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "observatory",
-      "revision": "e90cdf85a1e54bff4d1d245557596ceac2ff5b65"
+      "revision": "fd2caebc952346689f20f4178fdd2ebb21461d96"
     },
     {
       "repo": "doppler",
-      "revision": "719de38b15d74ee1494ff79a57ba9d533cc7da90"
+      "revision": "fd2caebc952346689f20f4178fdd2ebb21461d96"
     }
   ],
   "recipe": [
@@ -18,7 +18,7 @@
     },
     {
       "path": "scripts/sync-world-observatory.mjs",
-      "hash": "sha256:77b43fb2fcb2427f201efc755104cb508eaf045c037d8386527b2897e3bbc9da"
+      "hash": "sha256:1d051d1b3a27d5d3912adf2f80f5a770ea4721eb0040e71ce5c77aa26517000e"
     },
     {
       "path": "scripts/check-publication-hygiene.mjs",
@@ -1367,8 +1367,8 @@
     {
       "repo": "doppler",
       "path": "src/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json",
-      "sizeBytes": 10129,
-      "hash": "sha256:634a241d250d35508af79bc2adf9ff99e54c5f85ab6a03921e0e69607830044a"
+      "sizeBytes": 11020,
+      "hash": "sha256:3630e42e0085cca8bd46445d97b3549e6044899f7331c68fb4755efada4e99e3"
     },
     {
       "repo": "doppler",
@@ -1525,6 +1525,12 @@
       "path": "src/config/conversion/qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32.json",
       "sizeBytes": 17293,
       "hash": "sha256:4a5e00b8c56ab7c56a8575b2982c51e545072ac647897dde807dad0565fa3484"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
+      "sizeBytes": 28771,
+      "hash": "sha256:e7c98e7eff6e2a65ab3762303b082b1a4bb3fb5888dad29fe5eb8abbdf9f0a0f"
     },
     {
       "repo": "doppler",
@@ -1871,8 +1877,8 @@
     {
       "repo": "doppler",
       "path": "src/config/kernels/kernel-ref-digests.js",
-      "sizeBytes": 56789,
-      "hash": "sha256:217a80cb4d097be46b49a3b32c3b81e84df5a18e63bf262d6d1e0e66071b29db"
+      "sizeBytes": 57238,
+      "hash": "sha256:1471a8e797b514296e36f985129f82778910709bdc625645aa323232caf21a07"
     },
     {
       "repo": "doppler",
@@ -1901,8 +1907,8 @@
     {
       "repo": "doppler",
       "path": "src/config/kernels/registry.json",
-      "sizeBytes": 824450,
-      "hash": "sha256:ad0b2050d4f3e222ecd8742654f3655fb675b9378a34243f62af0faefe6f7c79"
+      "sizeBytes": 842472,
+      "hash": "sha256:d0211df25c579e472a8614876730012817a377fe93c80a8102e17cba8106f895"
     },
     {
       "repo": "doppler",
@@ -4073,8 +4079,8 @@
     {
       "repo": "doppler",
       "path": "src/config/support-tiers/subsystems.json",
-      "sizeBytes": 12872,
-      "hash": "sha256:022e1ca148f2a8bd9fd9774b3d94d21e73d368a85bc0dea277de6f56fb900ca0"
+      "sizeBytes": 12905,
+      "hash": "sha256:3a4a98dd9dc09c8b4bcf98fb71a0e9a0687684164e3085a37107478a5e961d01"
     },
     {
       "repo": "doppler",
@@ -4217,8 +4223,8 @@
     {
       "repo": "doppler",
       "path": "src/config/transforms/execution-graph/validation.js",
-      "sizeBytes": 14324,
-      "hash": "sha256:92778322e44b658562d414746a0d775dc78c105696b34de193f05347f66b8b7f"
+      "sizeBytes": 14402,
+      "hash": "sha256:316bd472c35e51eb12bcc8d1b2c36fc82e56307d9ccde06c44474b34ab908e9e"
     },
     {
       "repo": "doppler",
@@ -4427,8 +4433,8 @@
     {
       "repo": "doppler",
       "path": "src/converter/linear-norm-gate.js",
-      "sizeBytes": 5698,
-      "hash": "sha256:163b99f45057d7e86f6c8d4e97b6463e4637a53bf6d44143e27eeeeb9186e38d"
+      "sizeBytes": 5729,
+      "hash": "sha256:9e6bbdb69d969ad29758b4705a9f973923fdaa583f80a1f1117260649285cb7d"
     },
     {
       "repo": "doppler",
@@ -4535,8 +4541,8 @@
     {
       "repo": "doppler",
       "path": "src/converter/quantization-info.js",
-      "sizeBytes": 24146,
-      "hash": "sha256:fecc2666723a6066eecadbb4a7632737b2c721d75edb248c73baa104dce5c533"
+      "sizeBytes": 24182,
+      "hash": "sha256:01747fe2d3233842e0b46a02feff39d7b03cf52925aa3716739bd9f8231de939"
     },
     {
       "repo": "doppler",
@@ -7001,8 +7007,8 @@
     {
       "repo": "doppler",
       "path": "src/formats/gguf/qwen4-exp-source.js",
-      "sizeBytes": 6154,
-      "hash": "sha256:950d4ebc83eac070d61f2a453b3c277dcdb9f78c94c14b98fc1c6242662431c5"
+      "sizeBytes": 6497,
+      "hash": "sha256:0af41ad89de4dd917b79eda7ed5337c4722634046125683885fcef311d0b6758"
     },
     {
       "repo": "doppler",
@@ -7103,14 +7109,14 @@
     {
       "repo": "doppler",
       "path": "src/formats/qwen4-exp-source-contracts.js",
-      "sizeBytes": 10100,
-      "hash": "sha256:7802af3b3de59dfca56cad0397c303dbb8f33fc8a39ddaa428e67544668c09a0"
+      "sizeBytes": 11445,
+      "hash": "sha256:5d1e6583887c572bf746df2064423b1b239a46fb48b141f2f4f70be2fd0e2e6a"
     },
     {
       "repo": "doppler",
       "path": "src/formats/qwen4-exp-source-defaults.json",
-      "sizeBytes": 1256,
-      "hash": "sha256:7c0a21f2cd3a8d82846e10abe8b21f63579c6589640753229c55befeae4fc0b5"
+      "sizeBytes": 2014,
+      "hash": "sha256:9a63da8399bed143ec60941ef71e034660b2aeda0cfb5cd316b350b1f3f2af2e"
     },
     {
       "repo": "doppler",
@@ -8609,8 +8615,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/cast_f16_to_f32.wgsl",
-      "sizeBytes": 791,
-      "hash": "sha256:8fe09a8f852b252892930e00036f719dcd86c11edc628cf0700a3b3c44806ec5"
+      "sizeBytes": 914,
+      "hash": "sha256:b27b0b8d6f1963d94590ccd0ac6e16f070612d8003ea15aec66152768286a059"
     },
     {
       "repo": "doppler",
@@ -10487,26 +10493,26 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/generated/uniform-writers-3.d.ts",
-      "sizeBytes": 7066,
-      "hash": "sha256:c05882ef91501bfaa5e5d4527c23282700b35a3c2307e68c03c88a6877c1308a"
+      "sizeBytes": 7636,
+      "hash": "sha256:a2dc9d81122d0c55e36d89626b261a9c1ca575ce1475779f2e9e5509f842178c"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/generated/uniform-writers-3.js",
-      "sizeBytes": 17286,
-      "hash": "sha256:924fbddde5ac96a550396e30186ad8dbcb9774d8fb869298dfdd11f4784b684f"
+      "sizeBytes": 18787,
+      "hash": "sha256:a1819dbbd4b91efa0d2a31d7a698b10745347e79bd0f86fce2c5f2d3cf47446a"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/generated/uniform-writers.d.ts",
-      "sizeBytes": 54489,
-      "hash": "sha256:cd05480b118c63b4ed883d60ef2bf57e5af85a9ebe201a9289a45928d3aa4154"
+      "sizeBytes": 54916,
+      "hash": "sha256:34f0f2b310c69c1437db446d948d6e3bea7256ba0f57eba0e4b171f38603ef1c"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/generated/uniform-writers.js",
-      "sizeBytes": 53714,
-      "hash": "sha256:cbd2731e9812cbb403297534479c527965873b0500bfbcd2a80298a16135ec9e"
+      "sizeBytes": 54137,
+      "hash": "sha256:b2e1feb785450b943d0e4a191e1a000a8549a39ccedc7de3249de2f8fb9aa80d"
     },
     {
       "repo": "doppler",
@@ -10649,14 +10655,32 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/inkling_attention_f16kv.wgsl",
-      "sizeBytes": 4830,
-      "hash": "sha256:25943054c7967e62a5b35a18c465e0cb5ad0dcd5ea1d4955ace090d6534f060b"
+      "sizeBytes": 6731,
+      "hash": "sha256:bfa43770c91f3610fc74d46d5732fa53fe585bf082132a25a1c017b9eb33b801"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/gpu/kernels/inkling_attention_split_k_f16kv.wgsl",
+      "sizeBytes": 7833,
+      "hash": "sha256:450f71d5e20dc26e0203627a375d49bd928a8bb7df748be284f9622dad6c13c7"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/gpu/kernels/inkling_attention_split_k_reduce.wgsl",
+      "sizeBytes": 2342,
+      "hash": "sha256:0458802c435d922c30a17e46c82c5913433ad2b2be83441eae12ee06376cef40"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/gpu/kernels/inkling_attention_split_k.wgsl",
+      "sizeBytes": 7935,
+      "hash": "sha256:9ffa52c8d86ab74a815e18c52e5a4fea36bb779a88a833e71e4a295217ae5bde"
     },
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/inkling_attention.wgsl",
-      "sizeBytes": 5234,
-      "hash": "sha256:b924aa0aff59d6077f37eddeef648f4209fab02e8996ecdee2638bb173d4cb95"
+      "sizeBytes": 7231,
+      "hash": "sha256:b51f780a71c13da4c4a707464cf104c25a870024f420d2aa317299c5f87f6951"
     },
     {
       "repo": "doppler",
@@ -10769,8 +10793,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/inkling-ops.js",
-      "sizeBytes": 24064,
-      "hash": "sha256:c65933281d2d56d388fd601c3aa782288d654d62d51143f6a79495f2f0f69501"
+      "sizeBytes": 24902,
+      "hash": "sha256:d6a9dc4af5062f53c4e6901960d4c11db426f675ff8b06b98f6515f6c8152054"
     },
     {
       "repo": "doppler",
@@ -10835,8 +10859,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/kernel-execution.js",
-      "sizeBytes": 8133,
-      "hash": "sha256:c75f06a0666e5a6bc8575147f9782c0ee636169050ab56ab7262623667bb8902"
+      "sizeBytes": 8033,
+      "hash": "sha256:3ba9547910584a7a17da49c355eef3116999bbce565a13789c5644787ac912ac"
     },
     {
       "repo": "doppler",
@@ -11429,8 +11453,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/matmul-selection.js",
-      "sizeBytes": 27405,
-      "hash": "sha256:ac457d050e515f956fe42fe375978f118cffad4e95a946f04f976b02af99286a"
+      "sizeBytes": 27480,
+      "hash": "sha256:d0bdacdb79984c83982781e3e343bc05c79f7412433feba90950f27a8b40acd2"
     },
     {
       "repo": "doppler",
@@ -11453,8 +11477,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/matmul.js",
-      "sizeBytes": 24835,
-      "hash": "sha256:0798904f11efda21010831d544a053c1025be9a3fefdf5f1302031234fc83aa7"
+      "sizeBytes": 25015,
+      "hash": "sha256:f62eb0e9b2fcee59747f99b09ec0d805616ce1ea12913cb28c96a604e93b2805"
     },
     {
       "repo": "doppler",
@@ -11557,6 +11581,12 @@
       "path": "src/gpu/kernels/moe_route_q4_f32.wgsl",
       "sizeBytes": 9659,
       "hash": "sha256:12e4d6cc5b7ffb9cd9e81c6ebfe0096d0952ddae69eaec18eaf49ece1605eaf5"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/gpu/kernels/moe_route_q4_subgroup_f32.wgsl",
+      "sizeBytes": 6186,
+      "hash": "sha256:408d59ad1971599b70ccd1339e2ab051c69bcdbecdac232d297306c87271925a"
     },
     {
       "repo": "doppler",
@@ -11663,8 +11693,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe-route.js",
-      "sizeBytes": 8936,
-      "hash": "sha256:78870ee239f16a42f8936be05d9464ddd2f8027957073134eeba0ed7885a3ab8"
+      "sizeBytes": 9148,
+      "hash": "sha256:f24810ef0c2fcd134b5acf8d50ab81b4f5190a5e0838f1686072180d10e9a5d6"
     },
     {
       "repo": "doppler",
@@ -11687,8 +11717,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/moe.js",
-      "sizeBytes": 22014,
-      "hash": "sha256:df999e8c48eb6602d78da1895f247380cf3390f076820d2eb92035dae5a18818"
+      "sizeBytes": 22007,
+      "hash": "sha256:9a15924c460662632b9234879a6c979ab3087a23ab2f022dff015163ba02e47e"
     },
     {
       "repo": "doppler",
@@ -11843,8 +11873,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/kernels/pipeline-cache.js",
-      "sizeBytes": 16999,
-      "hash": "sha256:808ec4c2afefc88a9022ed21a75a69fa6bb0dea2ac5bc9acc03be8b01a281649"
+      "sizeBytes": 17020,
+      "hash": "sha256:aae75f97652ca4d8b7922d2b1226089d97a052fcb4e4ebebbbd04ed17972ad01"
     },
     {
       "repo": "doppler",
@@ -13025,8 +13055,8 @@
     {
       "repo": "doppler",
       "path": "src/gpu/prepared-decode-workspace.js",
-      "sizeBytes": 4553,
-      "hash": "sha256:e79fc7229bb1bf681e513e843db7be6e74ed9a2f3623c1df1603c05ccd171d83"
+      "sizeBytes": 7127,
+      "hash": "sha256:b8668b35778a3b2ff0128e0a9e1fc90f9afb16fa303e1e14358873646f410bfc"
     },
     {
       "repo": "doppler",
@@ -13607,8 +13637,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json",
-      "sizeBytes": 10129,
-      "hash": "sha256:634a241d250d35508af79bc2adf9ff99e54c5f85ab6a03921e0e69607830044a"
+      "sizeBytes": 11020,
+      "hash": "sha256:3630e42e0085cca8bd46445d97b3549e6044899f7331c68fb4755efada4e99e3"
     },
     {
       "repo": "doppler",
@@ -13765,6 +13795,12 @@
       "path": "src/inference/config/conversion/qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32.json",
       "sizeBytes": 17293,
       "hash": "sha256:4a5e00b8c56ab7c56a8575b2982c51e545072ac647897dde807dad0565fa3484"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/inference/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
+      "sizeBytes": 28771,
+      "hash": "sha256:e7c98e7eff6e2a65ab3762303b082b1a4bb3fb5888dad29fe5eb8abbdf9f0a0f"
     },
     {
       "repo": "doppler",
@@ -14111,8 +14147,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/config/kernels/kernel-ref-digests.js",
-      "sizeBytes": 56789,
-      "hash": "sha256:217a80cb4d097be46b49a3b32c3b81e84df5a18e63bf262d6d1e0e66071b29db"
+      "sizeBytes": 57238,
+      "hash": "sha256:1471a8e797b514296e36f985129f82778910709bdc625645aa323232caf21a07"
     },
     {
       "repo": "doppler",
@@ -14141,8 +14177,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/config/kernels/registry.json",
-      "sizeBytes": 824450,
-      "hash": "sha256:ad0b2050d4f3e222ecd8742654f3655fb675b9378a34243f62af0faefe6f7c79"
+      "sizeBytes": 842472,
+      "hash": "sha256:d0211df25c579e472a8614876730012817a377fe93c80a8102e17cba8106f895"
     },
     {
       "repo": "doppler",
@@ -16313,8 +16349,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/config/support-tiers/subsystems.json",
-      "sizeBytes": 12872,
-      "hash": "sha256:022e1ca148f2a8bd9fd9774b3d94d21e73d368a85bc0dea277de6f56fb900ca0"
+      "sizeBytes": 12905,
+      "hash": "sha256:3a4a98dd9dc09c8b4bcf98fb71a0e9a0687684164e3085a37107478a5e961d01"
     },
     {
       "repo": "doppler",
@@ -16457,8 +16493,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/config/transforms/execution-graph/validation.js",
-      "sizeBytes": 14324,
-      "hash": "sha256:92778322e44b658562d414746a0d775dc78c105696b34de193f05347f66b8b7f"
+      "sizeBytes": 14402,
+      "hash": "sha256:316bd472c35e51eb12bcc8d1b2c36fc82e56307d9ccde06c44474b34ab908e9e"
     },
     {
       "repo": "doppler",
@@ -18209,8 +18245,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/pipelines/text/generator/decode/decode-step.js",
-      "sizeBytes": 33145,
-      "hash": "sha256:50b9148deeb30156cda3a9a68a46762c7f180973a9d6be895e0ade6307ab5eb9"
+      "sizeBytes": 33522,
+      "hash": "sha256:600c927c81f0adcd99470e5a3d99255f152b8974912831825b82942c0d14446f"
     },
     {
       "repo": "doppler",
@@ -18587,14 +18623,14 @@
     {
       "repo": "doppler",
       "path": "src/inference/pipelines/text/generator/session/warm-generation.d.ts",
-      "sizeBytes": 1117,
-      "hash": "sha256:f0de54af2939e6b98668e1667560de8192c0f7ec8b56cd10be645adda95842c6"
+      "sizeBytes": 1155,
+      "hash": "sha256:27d4c3d238b99e361a314e80067882eb63da935d2bfa648b9af15a19f9a42993"
     },
     {
       "repo": "doppler",
       "path": "src/inference/pipelines/text/generator/session/warm-generation.js",
-      "sizeBytes": 1759,
-      "hash": "sha256:4c4adec00929350e44156fe29c142bda89cf593ffa8338bdfb72ffd9746b8adf"
+      "sizeBytes": 1918,
+      "hash": "sha256:5cf6bc0e783632de87b0313b17a10625e314be8d169f65c9acc26e9d0bd26c32"
     },
     {
       "repo": "doppler",
@@ -18653,8 +18689,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/pipelines/text/hyper-connection/decoder-layer.js",
-      "sizeBytes": 8634,
-      "hash": "sha256:8217c3747db8f83aac6cfd2d81874cddc27ec661d89f043faabc68d6c127ddaa"
+      "sizeBytes": 9994,
+      "hash": "sha256:8f4e63921ac668543dfba6b689a5af45cb7186aff8580b22332d4db3ac8cc037"
     },
     {
       "repo": "doppler",
@@ -18857,8 +18893,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/pipelines/text/lifecycle.js",
-      "sizeBytes": 33383,
-      "hash": "sha256:7cd0f4e81ede4a99671cae83735b4465e22a07e08e2ab7727813f3c4ded68251"
+      "sizeBytes": 33395,
+      "hash": "sha256:5afa1bc0af84e2df7ed88746f7e93239a6fdf5f57be7ef3bb28760ad06a829c2"
     },
     {
       "repo": "doppler",
@@ -19325,8 +19361,8 @@
     {
       "repo": "doppler",
       "path": "src/inference/pipelines/text/moe-gpu.js",
-      "sizeBytes": 24910,
-      "hash": "sha256:b001607d51ec8192e36e10ba81f44f77eb5d93de02cf91ddbb82b1825518c55d"
+      "sizeBytes": 25296,
+      "hash": "sha256:f665a50454f29f754e58b30c420abe3913c7cec94b6e80a58229dc837fc12217"
     },
     {
       "repo": "doppler",
@@ -20513,8 +20549,8 @@
     {
       "repo": "doppler",
       "path": "src/loader/experts/routed-expert-cache.js",
-      "sizeBytes": 37425,
-      "hash": "sha256:0a0b99b3e57755c119a6da1b763ac5d65124bde320e3929229f93339f8a0b9e1"
+      "sizeBytes": 38043,
+      "hash": "sha256:584f70848bf99a67ffee9b9836e9b0ece81be240fa7cbb2eac4702f417f85283"
     },
     {
       "repo": "doppler",
@@ -20591,14 +20627,14 @@
     {
       "repo": "doppler",
       "path": "src/loader/final-weights-loader.d.ts",
-      "sizeBytes": 4394,
-      "hash": "sha256:5bbe0b4637184f3e8b475e5d970a1d6a6713ae1580b259663b27db4bdf37b797"
+      "sizeBytes": 4535,
+      "hash": "sha256:08695490534776cb3c2ef59172d1e2ca67e908c0b2d21df598b13dd01d08522f"
     },
     {
       "repo": "doppler",
       "path": "src/loader/final-weights-loader.js",
-      "sizeBytes": 21255,
-      "hash": "sha256:a94171f6c40f639b709b32ff28fa4355f2e5042f375474d3754b85198a38cf41"
+      "sizeBytes": 25366,
+      "hash": "sha256:4ed0b304eb8d0290ebba6bdde29a52dbc9173ff9389146a3042843b31d0ad5af"
     },
     {
       "repo": "doppler",
@@ -20729,8 +20765,8 @@
     {
       "repo": "doppler",
       "path": "src/loader/model-executor.js",
-      "sizeBytes": 22043,
-      "hash": "sha256:94f97024083a1a1b87187525562b44702db546765c1d56b20b3cdc50a42dee69"
+      "sizeBytes": 22088,
+      "hash": "sha256:acafa29fdb86139c99085caa662dafecdaa79d15d01eb79eeef5edfddc15f08a"
     },
     {
       "repo": "doppler",
@@ -20897,8 +20933,8 @@
     {
       "repo": "doppler",
       "path": "src/loader/tensors/load-executor.js",
-      "sizeBytes": 23824,
-      "hash": "sha256:6b5425fbba3118bf29daa0ad552a86b1f615adc6ac5c6cde911cfd6635666d0c"
+      "sizeBytes": 23958,
+      "hash": "sha256:dcd31e9c98ebf8034891a45fc351065af3fe4f30aad9170897b029bd755894b8"
     },
     {
       "repo": "doppler",
@@ -21023,14 +21059,14 @@
     {
       "repo": "doppler",
       "path": "src/loader/weight-representation-plan.d.ts",
-      "sizeBytes": 1310,
-      "hash": "sha256:1028f2091ec4a4326b785062f83fc1515b7dd0d943e3be7b23f9782c814c9c2a"
+      "sizeBytes": 1357,
+      "hash": "sha256:14ae03f45f132b0d2ac5bae8bfbe191b6a4c2a9fe63a24702378faa7cbaf5d84"
     },
     {
       "repo": "doppler",
       "path": "src/loader/weight-representation-plan.js",
-      "sizeBytes": 9324,
-      "hash": "sha256:94b18df866b9701a3ea02574e931b2ce2ee8092f54541dac31c4fcbce9073382"
+      "sizeBytes": 9448,
+      "hash": "sha256:015e6f6b5a8f25b3f1bd85354b91eb212da7a7886100e1a8e034be777be7ede4"
     },
     {
       "repo": "doppler",
@@ -21239,8 +21275,8 @@
     {
       "repo": "doppler",
       "path": "src/rules/generated/rule-bundle.json",
-      "sizeBytes": 58089,
-      "hash": "sha256:348b317eb86bf1206697974071dbc26ec3c49c08bc16aeb6bb20e80244ef6381"
+      "sizeBytes": 58183,
+      "hash": "sha256:9416309ac6485c8cf97c02d2df5fc38b8b710b3fe1df7c654f1f23c4a9bce7cd"
     },
     {
       "repo": "doppler",
@@ -21263,8 +21299,8 @@
     {
       "repo": "doppler",
       "path": "src/rules/inference/capability-transforms.rules.json",
-      "sizeBytes": 12435,
-      "hash": "sha256:f258fd2842e890656a09eb621cf353de12db10219361e8995cf896c7098b1081"
+      "sizeBytes": 13384,
+      "hash": "sha256:7398cf14c72ce50f20cfdbd91cc9aa3a08e8ca7e39d494798d7cd3f3e817ab8e"
     },
     {
       "repo": "doppler",
@@ -21425,8 +21461,8 @@
     {
       "repo": "doppler",
       "path": "src/rules/kernels/matmul.rules.json",
-      "sizeBytes": 12818,
-      "hash": "sha256:55995d8f7ed39c812de426026d7c1d19f6ddb380e767df209ae91d3cb7c3ca65"
+      "sizeBytes": 13023,
+      "hash": "sha256:1d33f6b578fca8f7aecb0e0a3a4577f54586cc1699f39fb9901f6c047253f811"
     },
     {
       "repo": "doppler",
@@ -21653,8 +21689,8 @@
     {
       "repo": "doppler",
       "path": "src/storage/artifact-storage-context.js",
-      "sizeBytes": 29590,
-      "hash": "sha256:1d809238a36e7d325eb5cd9488e932fcac46c51ece0b879514cea2fdaee5df36"
+      "sizeBytes": 30390,
+      "hash": "sha256:7d227e7b4d04c3a95253888b7a073c61a580346cb7aa2837c621618ba53ce220"
     },
     {
       "repo": "doppler",
@@ -21893,14 +21929,14 @@
     {
       "repo": "doppler",
       "path": "src/storage/model-cache.d.ts",
-      "sizeBytes": 1815,
-      "hash": "sha256:0bd6a61a690ebaf330c2d36b40d96da7598629963f260c4014435479dee0f2f4"
+      "sizeBytes": 2183,
+      "hash": "sha256:4fc366264c5c5993670a83c570c90186fe5c454786d6017fccceb53496634fc6"
     },
     {
       "repo": "doppler",
       "path": "src/storage/model-cache.js",
-      "sizeBytes": 25971,
-      "hash": "sha256:3df5e5b8b64ebbae30ded2db555cea79bffa289b6ec3e04458dde58e64f743a2"
+      "sizeBytes": 26791,
+      "hash": "sha256:199b922b6bef7afe77ddadefdf842e8452ccaaa9d9a779141d9e673bdf5c012f"
     },
     {
       "repo": "doppler",
@@ -21925,6 +21961,18 @@
       "path": "src/storage/node-file-access.js",
       "sizeBytes": 3697,
       "hash": "sha256:301aad16ca203f2c1451e76992ec6faaf4035d74a059edaa63cf1b2fa3f14ad5"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/storage/node-stat-verification.d.ts",
+      "sizeBytes": 385,
+      "hash": "sha256:c4e6e1c61e70e90f651e612bf36acbbaeff4b0cd3f4550384fca97b49728f610"
+    },
+    {
+      "repo": "doppler",
+      "path": "src/storage/node-stat-verification.js",
+      "sizeBytes": 1318,
+      "hash": "sha256:2c57c49f53bc2b7cc5184e7d4d50eb236555fc66129f3c2bc20e06879fda9f30"
     },
     {
       "repo": "doppler",
@@ -23201,20 +23249,20 @@
     {
       "repo": "doppler",
       "path": "src/tooling/node-webgpu-provider.v1.json",
-      "sizeBytes": 690,
-      "hash": "sha256:930cc0ed5404bdc14e3cb2753ebc7d9b21366a29c28653c6701385afa954f608"
+      "sizeBytes": 718,
+      "hash": "sha256:dc19b01ad731dfe8ed73d3f34c633ecf6fbcef1e7bf78ba6d43d4e19ccd0817a"
     },
     {
       "repo": "doppler",
       "path": "src/tooling/node-webgpu.d.ts",
-      "sizeBytes": 1906,
-      "hash": "sha256:63ae3d780cd77555e5885936be9a31305759e0db1345fb5f074927d4a3ca08b8"
+      "sizeBytes": 1968,
+      "hash": "sha256:95b10e842992e84c18e0f11d8e84582adea8a5f8f9dab16b644f2c92a04168bf"
     },
     {
       "repo": "doppler",
       "path": "src/tooling/node-webgpu.js",
-      "sizeBytes": 7628,
-      "hash": "sha256:8caedbefe733472a1fcd7fa215004164c5c7504cdb9f650fce5a3f74dd79746b"
+      "sizeBytes": 8105,
+      "hash": "sha256:11fcc300205b730992c4248c8841f92df6fcc96f172c4c722df1bf835f1ede66"
     },
     {
       "repo": "doppler",
@@ -23633,8 +23681,8 @@
     {
       "repo": "doppler",
       "path": "src/tooling/trainer-artifact-handoff.js",
-      "sizeBytes": 17365,
-      "hash": "sha256:6d1ea8ebd075af0af95e9ebfdfeb0ea3173b06879495eb076d84ae5b144ad43a"
+      "sizeBytes": 18407,
+      "hash": "sha256:1c4911f821ef671bb1a7a8f9dd6006372aec444a2d8bc1172b1ce1e51add0d34"
     },
     {
       "repo": "doppler",
@@ -23694,7 +23742,7 @@
       "repo": "doppler",
       "path": "src/version.js",
       "sizeBytes": 98,
-      "hash": "sha256:3b45fea76e49d46560da26fb659e81cb6928c63dc775c0971579fbb4140b282a"
+      "hash": "sha256:1a76333db7831eb5e3aa32a934287aa4ee92a58b2211e58d6f0e1c0365b1bd48"
     },
     {
       "repo": "observatory",
@@ -23771,8 +23819,8 @@
     {
       "repo": "observatory",
       "path": "public/index.html",
-      "sizeBytes": 10567,
-      "hash": "sha256:37ce560a4e43b8c5102e57900eb3fc60706821fb722ffc3996fcebefc0e7581f"
+      "sizeBytes": 11526,
+      "hash": "sha256:28157e05b111660e9618c258308f5706fe9dd581ea7ea1005c8fbff08f5e14d8"
     },
     {
       "repo": "observatory",
@@ -23914,6 +23962,12 @@
     },
     {
       "repo": "observatory",
+      "path": "public/viz/answer-text.js",
+      "sizeBytes": 4469,
+      "hash": "sha256:bce33452de0f279b16de56c6919f5a24001f60fbeea2f39c184f2c023041edbd"
+    },
+    {
+      "repo": "observatory",
       "path": "public/viz/dom.js",
       "sizeBytes": 2058,
       "hash": "sha256:b6c78a6b1b69e41ae789479eb15acfe9739d3274af2eb72e967df6c7cd2b7fd8"
@@ -23963,8 +24017,8 @@
     {
       "repo": "observatory",
       "path": "public/workspace.css",
-      "sizeBytes": 9714,
-      "hash": "sha256:35e21998c492c4586b710689cdf1470d158a6b41250b635694a38c27ef806435"
+      "sizeBytes": 10742,
+      "hash": "sha256:558f173f19e804a466b2bd57f733b668f5f53615fd462bd5e8e1a794d1dc9c43"
     },
     {
       "repo": "observatory",
@@ -23975,14 +24029,14 @@
     {
       "repo": "observatory",
       "path": "public/workspace.js",
-      "sizeBytes": 45520,
-      "hash": "sha256:8a7e4e45c34abf469518b53972cfb7cfb972cf049d19d8126e5936ccfef7f513"
+      "sizeBytes": 56818,
+      "hash": "sha256:17b3b73951fc4c75236eed15fe837216510370111597cb2ce09780373d30feb1"
     },
     {
       "repo": "observatory",
       "path": "scripts/offline-shell.js",
-      "sizeBytes": 1949,
-      "hash": "sha256:37f1be846c59fd7c09c93bd01e00ee707a7083d65a6b752d494012c7ac047e78"
+      "sizeBytes": 1830,
+      "hash": "sha256:b8a7935c744bfc6ad49369516bc0070bf260e52d18604dc40fb6e48adaf5d9c4"
     }
   ],
   "outputs": [
@@ -24048,13 +24102,13 @@
     },
     {
       "path": "index.html",
-      "sizeBytes": 10567,
-      "hash": "sha256:37ce560a4e43b8c5102e57900eb3fc60706821fb722ffc3996fcebefc0e7581f"
+      "sizeBytes": 11526,
+      "hash": "sha256:28157e05b111660e9618c258308f5706fe9dd581ea7ea1005c8fbff08f5e14d8"
     },
     {
       "path": "offline-shell.json",
-      "sizeBytes": 51889,
-      "hash": "sha256:aef32f575408cf81300d585fdfe0c955f6a55ae6874cfd2a26a4a430f8a34dde"
+      "sizeBytes": 45211,
+      "hash": "sha256:f5c8e280aa1ade37ff12d55f5987c83c7651490478e7ba915f763a0d8385fc02"
     },
     {
       "path": "projection-contract.js",
@@ -24099,7 +24153,7 @@
     {
       "path": "runtime-preview/release.json",
       "sizeBytes": 408,
-      "hash": "sha256:ae85c02ef21e9044861392d599eab5864ecb2ec253c988ed4747a52c3bdb7b88"
+      "hash": "sha256:694f8c0247e7135c6bb7bf2483a9c99936d74a206014b827be0d5430e6eca28a"
     },
     {
       "path": "runtime-preview/src/CATSCAN.md",
@@ -25208,8 +25262,8 @@
     },
     {
       "path": "runtime-preview/src/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json",
-      "sizeBytes": 10129,
-      "hash": "sha256:634a241d250d35508af79bc2adf9ff99e54c5f85ab6a03921e0e69607830044a"
+      "sizeBytes": 11020,
+      "hash": "sha256:3630e42e0085cca8bd46445d97b3549e6044899f7331c68fb4755efada4e99e3"
     },
     {
       "path": "runtime-preview/src/config/conversion/janus/janus-pro-1b-text-q4k-ehaf16.json",
@@ -25340,6 +25394,11 @@
       "path": "runtime-preview/src/config/conversion/qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32.json",
       "sizeBytes": 17293,
       "hash": "sha256:4a5e00b8c56ab7c56a8575b2982c51e545072ac647897dde807dad0565fa3484"
+    },
+    {
+      "path": "runtime-preview/src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
+      "sizeBytes": 28771,
+      "hash": "sha256:e7c98e7eff6e2a65ab3762303b082b1a4bb3fb5888dad29fe5eb8abbdf9f0a0f"
     },
     {
       "path": "runtime-preview/src/config/conversion/qwen3/qwen3.8-27b-q4_0-passthrough.json",
@@ -25623,8 +25682,8 @@
     },
     {
       "path": "runtime-preview/src/config/kernels/kernel-ref-digests.js",
-      "sizeBytes": 56789,
-      "hash": "sha256:217a80cb4d097be46b49a3b32c3b81e84df5a18e63bf262d6d1e0e66071b29db"
+      "sizeBytes": 57238,
+      "hash": "sha256:1471a8e797b514296e36f985129f82778910709bdc625645aa323232caf21a07"
     },
     {
       "path": "runtime-preview/src/config/kernels/moe/gpt-oss.paths.json",
@@ -25648,8 +25707,8 @@
     },
     {
       "path": "runtime-preview/src/config/kernels/registry.json",
-      "sizeBytes": 824450,
-      "hash": "sha256:ad0b2050d4f3e222ecd8742654f3655fb675b9378a34243f62af0faefe6f7c79"
+      "sizeBytes": 842472,
+      "hash": "sha256:d0211df25c579e472a8614876730012817a377fe93c80a8102e17cba8106f895"
     },
     {
       "path": "runtime-preview/src/config/layer-partition-plan.d.ts",
@@ -27458,8 +27517,8 @@
     },
     {
       "path": "runtime-preview/src/config/support-tiers/subsystems.json",
-      "sizeBytes": 12872,
-      "hash": "sha256:022e1ca148f2a8bd9fd9774b3d94d21e73d368a85bc0dea277de6f56fb900ca0"
+      "sizeBytes": 12905,
+      "hash": "sha256:3a4a98dd9dc09c8b4bcf98fb71a0e9a0687684164e3085a37107478a5e961d01"
     },
     {
       "path": "runtime-preview/src/config/supported-operations.d.ts",
@@ -27568,8 +27627,8 @@
     },
     {
       "path": "runtime-preview/src/config/transforms/execution-graph/validation.js",
-      "sizeBytes": 14324,
-      "hash": "sha256:92778322e44b658562d414746a0d775dc78c105696b34de193f05347f66b8b7f"
+      "sizeBytes": 14402,
+      "hash": "sha256:316bd472c35e51eb12bcc8d1b2c36fc82e56307d9ccde06c44474b34ab908e9e"
     },
     {
       "path": "runtime-preview/src/config/transforms/execution-graph-transforms.d.ts",
@@ -27753,8 +27812,8 @@
     },
     {
       "path": "runtime-preview/src/converter/linear-norm-gate.js",
-      "sizeBytes": 5698,
-      "hash": "sha256:163b99f45057d7e86f6c8d4e97b6463e4637a53bf6d44143e27eeeeb9186e38d"
+      "sizeBytes": 5729,
+      "hash": "sha256:9e6bbdb69d969ad29758b4705a9f973923fdaa583f80a1f1117260649285cb7d"
     },
     {
       "path": "runtime-preview/src/converter/manifest-builder.d.ts",
@@ -27843,8 +27902,8 @@
     },
     {
       "path": "runtime-preview/src/converter/quantization-info.js",
-      "sizeBytes": 24146,
-      "hash": "sha256:fecc2666723a6066eecadbb4a7632737b2c721d75edb248c73baa104dce5c533"
+      "sizeBytes": 24182,
+      "hash": "sha256:01747fe2d3233842e0b46a02feff39d7b03cf52925aa3716739bd9f8231de939"
     },
     {
       "path": "runtime-preview/src/converter/quantizer.d.ts",
@@ -29898,8 +29957,8 @@
     },
     {
       "path": "runtime-preview/src/formats/gguf/qwen4-exp-source.js",
-      "sizeBytes": 6154,
-      "hash": "sha256:950d4ebc83eac070d61f2a453b3c277dcdb9f78c94c14b98fc1c6242662431c5"
+      "sizeBytes": 6497,
+      "hash": "sha256:0af41ad89de4dd917b79eda7ed5337c4722634046125683885fcef311d0b6758"
     },
     {
       "path": "runtime-preview/src/formats/gguf/tokenizer-pre.json",
@@ -29983,13 +30042,13 @@
     },
     {
       "path": "runtime-preview/src/formats/qwen4-exp-source-contracts.js",
-      "sizeBytes": 10100,
-      "hash": "sha256:7802af3b3de59dfca56cad0397c303dbb8f33fc8a39ddaa428e67544668c09a0"
+      "sizeBytes": 11445,
+      "hash": "sha256:5d1e6583887c572bf746df2064423b1b239a46fb48b141f2f4f70be2fd0e2e6a"
     },
     {
       "path": "runtime-preview/src/formats/qwen4-exp-source-defaults.json",
-      "sizeBytes": 1256,
-      "hash": "sha256:7c0a21f2cd3a8d82846e10abe8b21f63579c6589640753229c55befeae4fc0b5"
+      "sizeBytes": 2014,
+      "hash": "sha256:9a63da8399bed143ec60941ef71e034660b2aeda0cfb5cd316b350b1f3f2af2e"
     },
     {
       "path": "runtime-preview/src/formats/rdrr/CATSCAN.md",
@@ -31258,8 +31317,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/cast_f16_to_f32.wgsl",
-      "sizeBytes": 791,
-      "hash": "sha256:8fe09a8f852b252892930e00036f719dcd86c11edc628cf0700a3b3c44806ec5"
+      "sizeBytes": 914,
+      "hash": "sha256:b27b0b8d6f1963d94590ccd0ac6e16f070612d8003ea15aec66152768286a059"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/cast_f32_to_f16.wgsl",
@@ -32808,23 +32867,23 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/generated/uniform-writers-3.d.ts",
-      "sizeBytes": 7066,
-      "hash": "sha256:c05882ef91501bfaa5e5d4527c23282700b35a3c2307e68c03c88a6877c1308a"
+      "sizeBytes": 7636,
+      "hash": "sha256:a2dc9d81122d0c55e36d89626b261a9c1ca575ce1475779f2e9e5509f842178c"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/generated/uniform-writers-3.js",
-      "sizeBytes": 17286,
-      "hash": "sha256:924fbddde5ac96a550396e30186ad8dbcb9774d8fb869298dfdd11f4784b684f"
+      "sizeBytes": 18787,
+      "hash": "sha256:a1819dbbd4b91efa0d2a31d7a698b10745347e79bd0f86fce2c5f2d3cf47446a"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/generated/uniform-writers.d.ts",
-      "sizeBytes": 54489,
-      "hash": "sha256:cd05480b118c63b4ed883d60ef2bf57e5af85a9ebe201a9289a45928d3aa4154"
+      "sizeBytes": 54916,
+      "hash": "sha256:34f0f2b310c69c1437db446d948d6e3bea7256ba0f57eba0e4b171f38603ef1c"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/generated/uniform-writers.js",
-      "sizeBytes": 53714,
-      "hash": "sha256:cbd2731e9812cbb403297534479c527965873b0500bfbcd2a80298a16135ec9e"
+      "sizeBytes": 54137,
+      "hash": "sha256:b2e1feb785450b943d0e4a191e1a000a8549a39ccedc7de3249de2f8fb9aa80d"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/gptoss_mxfp4_expert_fused.wgsl",
@@ -32943,18 +33002,33 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/inkling-ops.js",
-      "sizeBytes": 24064,
-      "hash": "sha256:c65933281d2d56d388fd601c3aa782288d654d62d51143f6a79495f2f0f69501"
+      "sizeBytes": 24902,
+      "hash": "sha256:d6a9dc4af5062f53c4e6901960d4c11db426f675ff8b06b98f6515f6c8152054"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/inkling_attention.wgsl",
-      "sizeBytes": 5234,
-      "hash": "sha256:b924aa0aff59d6077f37eddeef648f4209fab02e8996ecdee2638bb173d4cb95"
+      "sizeBytes": 7231,
+      "hash": "sha256:b51f780a71c13da4c4a707464cf104c25a870024f420d2aa317299c5f87f6951"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/inkling_attention_f16kv.wgsl",
-      "sizeBytes": 4830,
-      "hash": "sha256:25943054c7967e62a5b35a18c465e0cb5ad0dcd5ea1d4955ace090d6534f060b"
+      "sizeBytes": 6731,
+      "hash": "sha256:bfa43770c91f3610fc74d46d5732fa53fe585bf082132a25a1c017b9eb33b801"
+    },
+    {
+      "path": "runtime-preview/src/gpu/kernels/inkling_attention_split_k.wgsl",
+      "sizeBytes": 7935,
+      "hash": "sha256:9ffa52c8d86ab74a815e18c52e5a4fea36bb779a88a833e71e4a295217ae5bde"
+    },
+    {
+      "path": "runtime-preview/src/gpu/kernels/inkling_attention_split_k_f16kv.wgsl",
+      "sizeBytes": 7833,
+      "hash": "sha256:450f71d5e20dc26e0203627a375d49bd928a8bb7df748be284f9622dad6c13c7"
+    },
+    {
+      "path": "runtime-preview/src/gpu/kernels/inkling_attention_split_k_reduce.wgsl",
+      "sizeBytes": 2342,
+      "hash": "sha256:0458802c435d922c30a17e46c82c5913433ad2b2be83441eae12ee06376cef40"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/inkling_conv_history_update.wgsl",
@@ -33093,8 +33167,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/kernel-execution.js",
-      "sizeBytes": 8133,
-      "hash": "sha256:c75f06a0666e5a6bc8575147f9782c0ee636169050ab56ab7262623667bb8902"
+      "sizeBytes": 8033,
+      "hash": "sha256:3ba9547910584a7a17da49c355eef3116999bbce565a13789c5644787ac912ac"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/kernel-geometry.d.ts",
@@ -33393,8 +33467,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/matmul-selection.js",
-      "sizeBytes": 27405,
-      "hash": "sha256:ac457d050e515f956fe42fe375978f118cffad4e95a946f04f976b02af99286a"
+      "sizeBytes": 27480,
+      "hash": "sha256:d0bdacdb79984c83982781e3e343bc05c79f7412433feba90950f27a8b40acd2"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/matmul-workgroup-capacity.d.ts",
@@ -33413,8 +33487,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/matmul.js",
-      "sizeBytes": 24835,
-      "hash": "sha256:0798904f11efda21010831d544a053c1025be9a3fefdf5f1302031234fc83aa7"
+      "sizeBytes": 25015,
+      "hash": "sha256:f62eb0e9b2fcee59747f99b09ec0d805616ce1ea12913cb28c96a604e93b2805"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/matmul_bf16w_f32a.wgsl",
@@ -33658,8 +33732,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe-route.js",
-      "sizeBytes": 8936,
-      "hash": "sha256:78870ee239f16a42f8936be05d9464ddd2f8027957073134eeba0ed7885a3ab8"
+      "sizeBytes": 9148,
+      "hash": "sha256:f24810ef0c2fcd134b5acf8d50ab81b4f5190a5e0838f1686072180d10e9a5d6"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe-shared-slot.d.ts",
@@ -33678,8 +33752,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe.js",
-      "sizeBytes": 22014,
-      "hash": "sha256:df999e8c48eb6602d78da1895f247380cf3390f076820d2eb92035dae5a18818"
+      "sizeBytes": 22007,
+      "hash": "sha256:9a15924c460662632b9234879a6c979ab3087a23ab2f022dff015163ba02e47e"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_gather.wgsl",
@@ -33745,6 +33819,11 @@
       "path": "runtime-preview/src/gpu/kernels/moe_route_q4_f32.wgsl",
       "sizeBytes": 9659,
       "hash": "sha256:12e4d6cc5b7ffb9cd9e81c6ebfe0096d0952ddae69eaec18eaf49ece1605eaf5"
+    },
+    {
+      "path": "runtime-preview/src/gpu/kernels/moe_route_q4_subgroup_f32.wgsl",
+      "sizeBytes": 6186,
+      "hash": "sha256:408d59ad1971599b70ccd1339e2ab051c69bcdbecdac232d297306c87271925a"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/moe_route_remap.wgsl",
@@ -33933,8 +34012,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/kernels/pipeline-cache.js",
-      "sizeBytes": 16999,
-      "hash": "sha256:808ec4c2afefc88a9022ed21a75a69fa6bb0dea2ac5bc9acc03be8b01a281649"
+      "sizeBytes": 17020,
+      "hash": "sha256:aae75f97652ca4d8b7922d2b1226089d97a052fcb4e4ebebbbd04ed17972ad01"
     },
     {
       "path": "runtime-preview/src/gpu/kernels/pixel_shuffle.d.ts",
@@ -34918,8 +34997,8 @@
     },
     {
       "path": "runtime-preview/src/gpu/prepared-decode-workspace.js",
-      "sizeBytes": 4553,
-      "hash": "sha256:e79fc7229bb1bf681e513e843db7be6e74ed9a2f3623c1df1603c05ccd171d83"
+      "sizeBytes": 7127,
+      "hash": "sha256:b8668b35778a3b2ff0128e0a9e1fc90f9afb16fa303e1e14358873646f410bfc"
     },
     {
       "path": "runtime-preview/src/gpu/readback-buffer.d.ts",
@@ -35413,8 +35492,8 @@
     },
     {
       "path": "runtime-preview/src/inference/config/conversion/inkling2/inkling-2-mini-text-nvfp4-mxfp8.json",
-      "sizeBytes": 10129,
-      "hash": "sha256:634a241d250d35508af79bc2adf9ff99e54c5f85ab6a03921e0e69607830044a"
+      "sizeBytes": 11020,
+      "hash": "sha256:3630e42e0085cca8bd46445d97b3549e6044899f7331c68fb4755efada4e99e3"
     },
     {
       "path": "runtime-preview/src/inference/config/conversion/janus/janus-pro-1b-text-q4k-ehaf16.json",
@@ -35545,6 +35624,11 @@
       "path": "runtime-preview/src/inference/config/conversion/qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32.json",
       "sizeBytes": 17293,
       "hash": "sha256:4a5e00b8c56ab7c56a8575b2982c51e545072ac647897dde807dad0565fa3484"
+    },
+    {
+      "path": "runtime-preview/src/inference/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
+      "sizeBytes": 28771,
+      "hash": "sha256:e7c98e7eff6e2a65ab3762303b082b1a4bb3fb5888dad29fe5eb8abbdf9f0a0f"
     },
     {
       "path": "runtime-preview/src/inference/config/conversion/qwen3/qwen3.8-27b-q4_0-passthrough.json",
@@ -35828,8 +35912,8 @@
     },
     {
       "path": "runtime-preview/src/inference/config/kernels/kernel-ref-digests.js",
-      "sizeBytes": 56789,
-      "hash": "sha256:217a80cb4d097be46b49a3b32c3b81e84df5a18e63bf262d6d1e0e66071b29db"
+      "sizeBytes": 57238,
+      "hash": "sha256:1471a8e797b514296e36f985129f82778910709bdc625645aa323232caf21a07"
     },
     {
       "path": "runtime-preview/src/inference/config/kernels/moe/gpt-oss.paths.json",
@@ -35853,8 +35937,8 @@
     },
     {
       "path": "runtime-preview/src/inference/config/kernels/registry.json",
-      "sizeBytes": 824450,
-      "hash": "sha256:ad0b2050d4f3e222ecd8742654f3655fb675b9378a34243f62af0faefe6f7c79"
+      "sizeBytes": 842472,
+      "hash": "sha256:d0211df25c579e472a8614876730012817a377fe93c80a8102e17cba8106f895"
     },
     {
       "path": "runtime-preview/src/inference/config/layer-partition-plan.d.ts",
@@ -37663,8 +37747,8 @@
     },
     {
       "path": "runtime-preview/src/inference/config/support-tiers/subsystems.json",
-      "sizeBytes": 12872,
-      "hash": "sha256:022e1ca148f2a8bd9fd9774b3d94d21e73d368a85bc0dea277de6f56fb900ca0"
+      "sizeBytes": 12905,
+      "hash": "sha256:3a4a98dd9dc09c8b4bcf98fb71a0e9a0687684164e3085a37107478a5e961d01"
     },
     {
       "path": "runtime-preview/src/inference/config/supported-operations.d.ts",
@@ -37773,8 +37857,8 @@
     },
     {
       "path": "runtime-preview/src/inference/config/transforms/execution-graph/validation.js",
-      "sizeBytes": 14324,
-      "hash": "sha256:92778322e44b658562d414746a0d775dc78c105696b34de193f05347f66b8b7f"
+      "sizeBytes": 14402,
+      "hash": "sha256:316bd472c35e51eb12bcc8d1b2c36fc82e56307d9ccde06c44474b34ab908e9e"
     },
     {
       "path": "runtime-preview/src/inference/config/transforms/execution-graph-transforms.d.ts",
@@ -39228,8 +39312,8 @@
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/generator/decode/decode-step.js",
-      "sizeBytes": 33145,
-      "hash": "sha256:50b9148deeb30156cda3a9a68a46762c7f180973a9d6be895e0ade6307ab5eb9"
+      "sizeBytes": 33522,
+      "hash": "sha256:600c927c81f0adcd99470e5a3d99255f152b8974912831825b82942c0d14446f"
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/generator/decode/decode.d.ts",
@@ -39543,13 +39627,13 @@
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/generator/session/warm-generation.d.ts",
-      "sizeBytes": 1117,
-      "hash": "sha256:f0de54af2939e6b98668e1667560de8192c0f7ec8b56cd10be645adda95842c6"
+      "sizeBytes": 1155,
+      "hash": "sha256:27d4c3d238b99e361a314e80067882eb63da935d2bfa648b9af15a19f9a42993"
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/generator/session/warm-generation.js",
-      "sizeBytes": 1759,
-      "hash": "sha256:4c4adec00929350e44156fe29c142bda89cf593ffa8338bdfb72ffd9746b8adf"
+      "sizeBytes": 1918,
+      "hash": "sha256:5cf6bc0e783632de87b0313b17a10625e314be8d169f65c9acc26e9d0bd26c32"
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/generator/whole-token/whole-token-lane.d.ts",
@@ -39598,8 +39682,8 @@
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/hyper-connection/decoder-layer.js",
-      "sizeBytes": 8634,
-      "hash": "sha256:8217c3747db8f83aac6cfd2d81874cddc27ec661d89f043faabc68d6c127ddaa"
+      "sizeBytes": 9994,
+      "hash": "sha256:8f4e63921ac668543dfba6b689a5af45cb7186aff8580b22332d4db3ac8cc037"
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/hyper-connection/layer-executor.d.ts",
@@ -39768,8 +39852,8 @@
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/lifecycle.js",
-      "sizeBytes": 33383,
-      "hash": "sha256:7cd0f4e81ede4a99671cae83735b4465e22a07e08e2ab7727813f3c4ded68251"
+      "sizeBytes": 33395,
+      "hash": "sha256:5afa1bc0af84e2df7ed88746f7e93239a6fdf5f57be7ef3bb28760ad06a829c2"
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/linear-attention/activity.d.ts",
@@ -40218,8 +40302,8 @@
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/moe-gpu.js",
-      "sizeBytes": 24910,
-      "hash": "sha256:b001607d51ec8192e36e10ba81f44f77eb5d93de02cf91ddbb82b1825518c55d"
+      "sizeBytes": 25296,
+      "hash": "sha256:f665a50454f29f754e58b30c420abe3913c7cec94b6e80a58229dc837fc12217"
     },
     {
       "path": "runtime-preview/src/inference/pipelines/text/moe-impl.d.ts",
@@ -41158,8 +41242,8 @@
     },
     {
       "path": "runtime-preview/src/loader/experts/routed-expert-cache.js",
-      "sizeBytes": 37425,
-      "hash": "sha256:0a0b99b3e57755c119a6da1b763ac5d65124bde320e3929229f93339f8a0b9e1"
+      "sizeBytes": 38043,
+      "hash": "sha256:584f70848bf99a67ffee9b9836e9b0ece81be240fa7cbb2eac4702f417f85283"
     },
     {
       "path": "runtime-preview/src/loader/experts/routed-expert-plan.d.ts",
@@ -41223,13 +41307,13 @@
     },
     {
       "path": "runtime-preview/src/loader/final-weights-loader.d.ts",
-      "sizeBytes": 4394,
-      "hash": "sha256:5bbe0b4637184f3e8b475e5d970a1d6a6713ae1580b259663b27db4bdf37b797"
+      "sizeBytes": 4535,
+      "hash": "sha256:08695490534776cb3c2ef59172d1e2ca67e908c0b2d21df598b13dd01d08522f"
     },
     {
       "path": "runtime-preview/src/loader/final-weights-loader.js",
-      "sizeBytes": 21255,
-      "hash": "sha256:a94171f6c40f639b709b32ff28fa4355f2e5042f375474d3754b85198a38cf41"
+      "sizeBytes": 25366,
+      "hash": "sha256:4ed0b304eb8d0290ebba6bdde29a52dbc9173ff9389146a3042843b31d0ad5af"
     },
     {
       "path": "runtime-preview/src/loader/gpu-tensor-materialization.d.ts",
@@ -41338,8 +41422,8 @@
     },
     {
       "path": "runtime-preview/src/loader/model-executor.js",
-      "sizeBytes": 22043,
-      "hash": "sha256:94f97024083a1a1b87187525562b44702db546765c1d56b20b3cdc50a42dee69"
+      "sizeBytes": 22088,
+      "hash": "sha256:acafa29fdb86139c99085caa662dafecdaa79d15d01eb79eeef5edfddc15f08a"
     },
     {
       "path": "runtime-preview/src/loader/model-load-validation.d.ts",
@@ -41478,8 +41562,8 @@
     },
     {
       "path": "runtime-preview/src/loader/tensors/load-executor.js",
-      "sizeBytes": 23824,
-      "hash": "sha256:6b5425fbba3118bf29daa0ad552a86b1f615adc6ac5c6cde911cfd6635666d0c"
+      "sizeBytes": 23958,
+      "hash": "sha256:dcd31e9c98ebf8034891a45fc351065af3fe4f30aad9170897b029bd755894b8"
     },
     {
       "path": "runtime-preview/src/loader/tensors/q4_0-loader.d.ts",
@@ -41583,13 +41667,13 @@
     },
     {
       "path": "runtime-preview/src/loader/weight-representation-plan.d.ts",
-      "sizeBytes": 1310,
-      "hash": "sha256:1028f2091ec4a4326b785062f83fc1515b7dd0d943e3be7b23f9782c814c9c2a"
+      "sizeBytes": 1357,
+      "hash": "sha256:14ae03f45f132b0d2ac5bae8bfbe191b6a4c2a9fe63a24702378faa7cbaf5d84"
     },
     {
       "path": "runtime-preview/src/loader/weight-representation-plan.js",
-      "sizeBytes": 9324,
-      "hash": "sha256:94b18df866b9701a3ea02574e931b2ce2ee8092f54541dac31c4fcbce9073382"
+      "sizeBytes": 9448,
+      "hash": "sha256:015e6f6b5a8f25b3f1bd85354b91eb212da7a7886100e1a8e034be777be7ede4"
     },
     {
       "path": "runtime-preview/src/loader/weights.d.ts",
@@ -41763,8 +41847,8 @@
     },
     {
       "path": "runtime-preview/src/rules/generated/rule-bundle.json",
-      "sizeBytes": 58089,
-      "hash": "sha256:348b317eb86bf1206697974071dbc26ec3c49c08bc16aeb6bb20e80244ef6381"
+      "sizeBytes": 58183,
+      "hash": "sha256:9416309ac6485c8cf97c02d2df5fc38b8b710b3fe1df7c654f1f23c4a9bce7cd"
     },
     {
       "path": "runtime-preview/src/rules/greedy-sampling.d.ts",
@@ -41783,8 +41867,8 @@
     },
     {
       "path": "runtime-preview/src/rules/inference/capability-transforms.rules.json",
-      "sizeBytes": 12435,
-      "hash": "sha256:f258fd2842e890656a09eb621cf353de12db10219361e8995cf896c7098b1081"
+      "sizeBytes": 13384,
+      "hash": "sha256:7398cf14c72ce50f20cfdbd91cc9aa3a08e8ca7e39d494798d7cd3f3e817ab8e"
     },
     {
       "path": "runtime-preview/src/rules/inference/config.rules.json",
@@ -41918,8 +42002,8 @@
     },
     {
       "path": "runtime-preview/src/rules/kernels/matmul.rules.json",
-      "sizeBytes": 12818,
-      "hash": "sha256:55995d8f7ed39c812de426026d7c1d19f6ddb380e767df209ae91d3cb7c3ca65"
+      "sizeBytes": 13023,
+      "hash": "sha256:1d33f6b578fca8f7aecb0e0a3a4577f54586cc1699f39fb9901f6c047253f811"
     },
     {
       "path": "runtime-preview/src/rules/kernels/modulate.rules.json",
@@ -42113,8 +42197,8 @@
     },
     {
       "path": "runtime-preview/src/storage/artifact-storage-context.js",
-      "sizeBytes": 29590,
-      "hash": "sha256:1d809238a36e7d325eb5cd9488e932fcac46c51ece0b879514cea2fdaee5df36"
+      "sizeBytes": 30390,
+      "hash": "sha256:7d227e7b4d04c3a95253888b7a073c61a580346cb7aa2837c621618ba53ce220"
     },
     {
       "path": "runtime-preview/src/storage/backend-selection.d.ts",
@@ -42308,13 +42392,13 @@
     },
     {
       "path": "runtime-preview/src/storage/model-cache.d.ts",
-      "sizeBytes": 1815,
-      "hash": "sha256:0bd6a61a690ebaf330c2d36b40d96da7598629963f260c4014435479dee0f2f4"
+      "sizeBytes": 2183,
+      "hash": "sha256:4fc366264c5c5993670a83c570c90186fe5c454786d6017fccceb53496634fc6"
     },
     {
       "path": "runtime-preview/src/storage/model-cache.js",
-      "sizeBytes": 25971,
-      "hash": "sha256:3df5e5b8b64ebbae30ded2db555cea79bffa289b6ec3e04458dde58e64f743a2"
+      "sizeBytes": 26791,
+      "hash": "sha256:199b922b6bef7afe77ddadefdf842e8452ccaaa9d9a779141d9e673bdf5c012f"
     },
     {
       "path": "runtime-preview/src/storage/model-read-session.d.ts",
@@ -42335,6 +42419,16 @@
       "path": "runtime-preview/src/storage/node-file-access.js",
       "sizeBytes": 3697,
       "hash": "sha256:301aad16ca203f2c1451e76992ec6faaf4035d74a059edaa63cf1b2fa3f14ad5"
+    },
+    {
+      "path": "runtime-preview/src/storage/node-stat-verification.d.ts",
+      "sizeBytes": 385,
+      "hash": "sha256:c4e6e1c61e70e90f651e612bf36acbbaeff4b0cd3f4550384fca97b49728f610"
+    },
+    {
+      "path": "runtime-preview/src/storage/node-stat-verification.js",
+      "sizeBytes": 1318,
+      "hash": "sha256:2c57c49f53bc2b7cc5184e7d4d50eb236555fc66129f3c2bc20e06879fda9f30"
     },
     {
       "path": "runtime-preview/src/storage/normalize-model-id.d.ts",
@@ -43308,18 +43402,18 @@
     },
     {
       "path": "runtime-preview/src/tooling/node-webgpu-provider.v1.json",
-      "sizeBytes": 690,
-      "hash": "sha256:930cc0ed5404bdc14e3cb2753ebc7d9b21366a29c28653c6701385afa954f608"
+      "sizeBytes": 718,
+      "hash": "sha256:dc19b01ad731dfe8ed73d3f34c633ecf6fbcef1e7bf78ba6d43d4e19ccd0817a"
     },
     {
       "path": "runtime-preview/src/tooling/node-webgpu.d.ts",
-      "sizeBytes": 1906,
-      "hash": "sha256:63ae3d780cd77555e5885936be9a31305759e0db1345fb5f074927d4a3ca08b8"
+      "sizeBytes": 1968,
+      "hash": "sha256:95b10e842992e84c18e0f11d8e84582adea8a5f8f9dab16b644f2c92a04168bf"
     },
     {
       "path": "runtime-preview/src/tooling/node-webgpu.js",
-      "sizeBytes": 7628,
-      "hash": "sha256:8caedbefe733472a1fcd7fa215004164c5c7504cdb9f650fce5a3f74dd79746b"
+      "sizeBytes": 8105,
+      "hash": "sha256:11fcc300205b730992c4248c8841f92df6fcc96f172c4c722df1bf835f1ede66"
     },
     {
       "path": "runtime-preview/src/tooling/opfs-cache.d.ts",
@@ -43668,8 +43762,8 @@
     },
     {
       "path": "runtime-preview/src/tooling/trainer-artifact-handoff.js",
-      "sizeBytes": 17365,
-      "hash": "sha256:6d1ea8ebd075af0af95e9ebfdfeb0ea3173b06879495eb076d84ae5b144ad43a"
+      "sizeBytes": 18407,
+      "hash": "sha256:1c4911f821ef671bb1a7a8f9dd6006372aec444a2d8bc1172b1ce1e51add0d34"
     },
     {
       "path": "runtime-preview/src/tooling/translation-artifact-competition.d.ts",
@@ -43809,7 +43903,7 @@
     {
       "path": "runtime-preview/src/version.js",
       "sizeBytes": 98,
-      "hash": "sha256:3b45fea76e49d46560da26fb659e81cb6928c63dc775c0971579fbb4140b282a"
+      "hash": "sha256:1a76333db7831eb5e3aa32a934287aa4ee92a58b2211e58d6f0e1c0365b1bd48"
     },
     {
       "path": "runtimes.js",
@@ -43902,6 +43996,11 @@
       "hash": "sha256:fa5082d8035177a5f4cfd399d06809fc6598d3e59d00cb765509eb3442e3ab1d"
     },
     {
+      "path": "viz/answer-text.js",
+      "sizeBytes": 4469,
+      "hash": "sha256:bce33452de0f279b16de56c6919f5a24001f60fbeea2f39c184f2c023041edbd"
+    },
+    {
       "path": "viz/dom.js",
       "sizeBytes": 2058,
       "hash": "sha256:b6c78a6b1b69e41ae789479eb15acfe9739d3274af2eb72e967df6c7cd2b7fd8"
@@ -43943,8 +44042,8 @@
     },
     {
       "path": "workspace.css",
-      "sizeBytes": 9714,
-      "hash": "sha256:35e21998c492c4586b710689cdf1470d158a6b41250b635694a38c27ef806435"
+      "sizeBytes": 10742,
+      "hash": "sha256:558f173f19e804a466b2bd57f733b668f5f53615fd462bd5e8e1a794d1dc9c43"
     },
     {
       "path": "workspace.html",
@@ -43953,10 +44052,10 @@
     },
     {
       "path": "workspace.js",
-      "sizeBytes": 45520,
-      "hash": "sha256:8a7e4e45c34abf469518b53972cfb7cfb972cf049d19d8126e5936ccfef7f513"
+      "sizeBytes": 56818,
+      "hash": "sha256:17b3b73951fc4c75236eed15fe837216510370111597cb2ce09780373d30feb1"
     }
   ],
-  "inputHash": "sha256:2fdab254ff90f10487f5e02b0f83ede05bad3eb05baa9d43c9bb0279eb00f3db",
-  "outputHash": "sha256:4b96d771a3d452bac92980f554ddef81cc15e2be27a7dd27e0b09ff43ce54479"
+  "inputHash": "sha256:4aa4ebd4b952393388bf254b948081348808a59ccf433beee79da977f4f50112",
+  "outputHash": "sha256:10c7c80e4060aedc5c18e234bf2a612cc69dbd510a1e4982027cec53ec325a94"
 }

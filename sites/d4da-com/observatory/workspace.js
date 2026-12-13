@@ -1,16 +1,18 @@
-// The workspace: one prompt, its answer streaming below, and every view of the
-// run following one shared selection. Recording needs WebGPU; recorded runs and
-// saved files open without it.
+// The one page: a prompt with a model already chosen, its answer streaming
+// below. Everything else opens from there: the Model chip holds model choice,
+// saved models and the precision comparison; Look inside (or picking a word)
+// holds every view of the run, following one shared selection. Recording needs
+// WebGPU; recorded runs and saved files open without it.
 
 import { loadFlags } from './flags.js';
 import { describeDevice } from './run.js';
-import { mountNav } from './site.js';
 import { take } from './handoff.js';
 import { describeRuntime, loadRuntimeChoice } from './runtimes.js';
 import { answerIndex, availableViews, choiceVectors, createRun, forkRequest, sequencePosition, serializeRun, validateRun } from './shared-run.js';
 import { createSelection } from './selection.js';
 import { $, h, percent, visible } from './viz/dom.js';
 import { answerSignals, DIVERSITY_WINDOW, perplexity } from './viz/signals.js';
+import { layoutAnswer } from './viz/answer-text.js';
 import { renderForestTree, renderTokenPanel } from './views/forest.js';
 import { renderJourney } from './views/journey.js';
 import { renderActivity } from './views/activity.js';
@@ -24,7 +26,12 @@ import { retain, downloadFile, retainedBytes, retainedLimit } from './run-files.
 import { assertRunModel, validateProjection } from './projection-contract.js';
 
 const DEMO = '/doppler/demo';
-const EXAMPLE_PROMPTS = ['Explain why the sky is blue in one sentence.', 'Write a haiku about rain.', 'What is 17 × 23?', 'Name three uses of a paperclip.'];
+// The model a first visit answers with: small, and quick to download.
+const DEFAULT_MODEL = 'qwen-3-5-0-8b-q4k-ehaf16';
+// The runtime profile that asks for 16-bit activations on unchanged weights.
+const F16_PROFILE = 'profiles/demo-f16-comparison';
+// Answer length: long enough that simple answers finish; Continue doubles it up to the most.
+const MAX_LENGTH = 1024;
 // In the order of VIEW_IDS (shared-run.js), which decides which ones a run can draw.
 const VIEWS = [
   { id: 'activity', label: 'Activity', render: renderActivity },
@@ -38,7 +45,7 @@ const VIEWS = [
 // Why a view is not offered for the shown run, as the one line under the views says it.
 const MISSING = {
   'example-activity': 'until you open the recorded activity in Activity',
-  'larger-recording': 'unless the model menu records attention, memory and weights',
+  'larger-recording': 'unless the Model panel records attention, memory and weights',
   'not-captured': 'because this recording lacks them',
   'no-layer-outputs': 'because this run has no layer outputs',
   'no-branches': 'until you branch from a word',
@@ -66,6 +73,7 @@ const state = {
   exampleRun: null,
   unavailable: '', // why this browser cannot answer, once known
   restoreView: null, // a view remembered from an earlier visit, shown once its recording is open
+  inside: false, // Look inside is open
 };
 
 const WEBGPU_BROWSERS = 'Use a recent Chrome or Edge on desktop or Android, or Safari 26 on macOS or iOS. The recorded answer below still opens.';
@@ -79,7 +87,7 @@ function savePlace() {
     sessionStorage.setItem(PLACE_KEY, JSON.stringify({
       example: run?.kind === 'recorded-example', activity: Boolean(run?.kind === 'recorded-example' && run.layerOutputs),
       position: selection.get().position, layer: selection.get().layer, view: state.restoreView ?? state.view,
-      lost: state.runs.filter((item) => item.kind !== 'recorded-example').length,
+      lost: state.runs.filter((item) => item.kind !== 'recorded-example').length, inside: state.inside,
     }));
   } catch { /* storage unavailable: the page still works */ }
 }
@@ -137,19 +145,86 @@ async function loadRuntime() {
   const details = (await dr.listModelDetails()).filter((entry) => entry?.modes?.includes('text') && entry?.classification?.tasks?.includes('generation'));
   let stored = new Set();
   try { stored = new Set((await dr.listPersistentModels()).map((entry) => entry.modelId)); } catch { /* shown as not saved */ }
-  $('ws-model').replaceChildren(...details.map((entry) => h('option', { value: entry.modelId },
-    `${entry.label ?? entry.modelId}${stored.has(entry.modelId) ? ' · saved' : entry.sizeBytes ? ` · ${(entry.sizeBytes / 1e6).toFixed(0)} MB` : ''}`)));
-  const saved = details.find((entry) => stored.has(entry.modelId));
-  if (saved) $('ws-model').value = saved.modelId;
-  $('ws-model').disabled = false;
   state.runtime = { dr, version: module.DOPPLER_VERSION ?? null, commit: state.choice.release?.sourceCommit ?? null, channel: state.choice.id, details, stored, policies };
-  syncMenuLabel();
+  renderModelOptions();
+  // The default model when it is saved, else any saved model, else the default (a download).
+  const pick = [DEFAULT_MODEL, ...stored].find((id) => stored.has(id) && details.some((entry) => entry.modelId === id))
+    ?? details.find((entry) => entry.modelId === DEFAULT_MODEL)?.modelId ?? details[0]?.modelId;
+  if (pick) $('ws-model').value = pick;
+  $('ws-model').disabled = false;
+  syncModel();
 }
 
-function syncMenuLabel() {
+const megabytes = (bytes) => `${Math.ceil(bytes / 1e6)} MB`;
+const modelEntry = (id) => state.runtime?.details.find((entry) => entry.modelId === id) ?? null;
+const modelName = (id) => modelEntry(id)?.label ?? id;
+// The chip's short name: the catalog label without its configuration, e.g. "Gemma 3 270M".
+const shortName = (id) => modelName(id).replace(/\s*\(.*\)\s*$/, '').replace(/\s+Instruct$/, '');
+const chipWhere = (id) => ({ loaded: 'ready', 'saved on this device': 'saved' })[modelWhere(id)] ?? (modelEntry(id)?.sizeBytes ? megabytes(modelEntry(id).sizeBytes) : 'size not stated');
+// Where a model is: loaded for answering, saved in this browser, or a download of a stated size.
+function modelWhere(id) {
+  if (state.model?.modelId === id) return 'loaded';
+  if (state.runtime?.stored.has(id)) return 'saved on this device';
+  const size = modelEntry(id)?.sizeBytes;
+  return size ? `${megabytes(size)} download` : 'download size not stated';
+}
+
+function renderModelOptions() {
+  const value = $('ws-model').value;
+  $('ws-model').replaceChildren(...state.runtime.details.map((entry) => h('option', { value: entry.modelId }, `${modelName(entry.modelId)} · ${modelWhere(entry.modelId)}`)));
+  if (state.runtime.details.some((entry) => entry.modelId === value)) $('ws-model').value = value;
+}
+
+// The chip names the model the next answer uses and what sending will fetch.
+function syncModel() {
   updateSend();
-  const option = $('ws-model').selectedOptions[0];
-  $('ws-menu-label').textContent = state.runtime && option ? `Next answer: ${option.textContent.split(' · ')[0]}` : 'Next answer model';
+  const id = $('ws-model').value;
+  $('ws-model-chip').replaceChildren(h('span', { className: 'sr-only' }, 'Model: '), state.runtime && modelEntry(id) ? `${shortName(id)} · ${chipWhere(id)}` : state.unavailable ? 'unavailable here' : 'checking this browser…');
+  if (!state.runtime) return;
+  const entry = modelEntry(id);
+  $('ws-model-facts').textContent = entry ? `${modelWhere(id) === 'loaded' ? 'Loaded and ready.' : state.runtime.stored.has(id) ? 'Saved in this browser; loads without a download.' : `Sending downloads it once (${entry.sizeBytes ? megabytes(entry.sizeBytes) : 'size not stated'}) and saves it in this browser.`}` : '';
+  const saved = state.runtime.details.filter((item) => state.runtime.stored.has(item.modelId));
+  $('ws-saved').replaceChildren(...(saved.length ? [h('span', { className: 'demo-note' }, 'Saved on this device'), h('ul', {}, ...saved.map((item) => h('li', {},
+    h('span', {}, `${modelName(item.modelId)}${item.sizeBytes ? ` · ${megabytes(item.sizeBytes)}` : ''}`),
+    h('button', { type: 'button', className: 'btn btn-small btn-ghost', disabled: state.busy, on: { click: () => removeModel(item.modelId) } }, 'Remove'))))] : []));
+  const precision = precisionSupport(id);
+  $('ws-precision').hidden = !precision.ok;
+  $('ws-precision').disabled = state.busy || Boolean(state.importing);
+  $('ws-precision-note').textContent = precision.ok
+    ? 'Answers the prompt twice, once asking for 16-bit math, and shows where the two answers first differ.' : precision.why;
+}
+
+// Whether Doppler will run this model with 16-bit math. A model's files can fix
+// its activation precision; Doppler then refuses an override rather than
+// rewriting it, so the comparison is offered only when the loaded files leave it open.
+function precisionSupport(id) {
+  if (state.model?.modelId !== id) return { ok: false, why: '16-bit comparison: available after this model has answered once, if its files allow it.' };
+  const pinned = state.model.handle.manifest?.inference?.session?.compute?.defaults?.activationDtype ?? null;
+  if (pinned === 'f16') return { ok: false, why: '16-bit comparison: this model already runs 16-bit math.' };
+  if (pinned) return { ok: false, why: `16-bit comparison: not available for this model. Its files fix its math at ${pinned === 'f32' ? '32-bit' : pinned}, and Doppler does not override that.` };
+  return { ok: true };
+}
+
+function toggleModelPanel(open = $('ws-model-panel').hidden) {
+  $('ws-model-panel').hidden = !open;
+  $('ws-model-chip').setAttribute('aria-expanded', String(open));
+}
+
+// Deletes the browser's copy of a model; it can be downloaded again.
+async function removeModel(id) {
+  if (state.busy || !confirm(`Remove ${modelName(id)} from this device? You can download it again.`)) return;
+  setBusy(true);
+  try {
+    if (state.model?.modelId === id) { await state.model.handle.unload?.().catch(() => {}); state.model = null; }
+    const removed = await state.runtime.dr.removePersistentModel(id);
+    state.runtime.stored.delete(id);
+    status(removed === false ? `${modelName(id)} had no saved copy left to remove.` : `Removed ${modelName(id)} from this device.`);
+  } catch (error) {
+    status(`Could not remove ${modelName(id)}: ${error.message}`);
+  }
+  setBusy(false);
+  renderModelOptions();
+  syncModel();
 }
 
 async function ensureModel(modelId, signal) {
@@ -171,7 +246,7 @@ function observationFor({ witnesses }) {
   const policyId = witnesses ? 'demo/model-activity' : 'demo/activation-grid';
   const policy = state.runtime.policies.find((item) => item.id === policyId);
   if (!policy || (witnesses && policy.activationTrace?.activitySelection === undefined)) {
-    throw new Error(witnesses ? 'This runtime cannot record attention, memory and weights. Turn that off in the model menu.' : 'This runtime cannot record layer outputs.');
+    throw new Error(witnesses ? 'This runtime cannot record attention, memory and weights. Turn that off in the Model panel.' : 'This runtime cannot record layer outputs.');
   }
   return { policyId };
 }
@@ -180,13 +255,29 @@ const environment = () => ({ runtimeVersion: state.runtime.version, runtimeCommi
 
 // ------------------------------------------------------------------ asking
 
+// Deterministic, so the same prompt gives the same run and two runs compare.
+const answerGeneration = (maxTokens) => ({ temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, presencePenalty: 0, maxTokens, useChatTemplate: true });
+
+// Streams an answer's tokens into state.live as they arrive.
+function streamInto(signal) {
+  return (event) => {
+    if (event.type !== 'token' || !state.live || signal.aborted) return;
+    const record = event.token ?? null;
+    state.live.tokens.push({ index: event.index, tokenId: event.tokenId, text: record?.text ?? null, probability: record?.probability ?? null, entropy: record?.entropy ?? null,
+      candidates: record?.topCandidates?.map((c) => ({ tokenId: c.tokenId, text: c.text, probability: c.probability })) ?? null });
+    scheduleRender();
+  };
+}
+
+// Returns the finished run, or null when the answer stopped or failed.
 async function ask(prompt, captures = menuCaptures()) {
-  if (!prompt || state.busy || state.importing || !state.runtime) return;
+  if (!prompt || state.busy || state.importing || !state.runtime) return null;
   const maxTokens = Number($('ws-length').value);
-  if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > 256) { status('Answer length must be between 2 and 256 tokens.'); return; }
+  if (!Number.isInteger(maxTokens) || maxTokens < 2 || maxTokens > MAX_LENGTH) { status(`Answer length must be between 2 and ${MAX_LENGTH} tokens.`); return null; }
   let observation;
-  try { observation = observationFor(captures); } catch (error) { status(error.message); return; }
-  if (!leavePartial()) return;
+  try { observation = observationFor(captures); } catch (error) { status(error.message); return null; }
+  if (!leavePartial()) return null;
+  let run = null;
   state.partialSaved = false;
   state.partialDownload = false;
   state.abort = new AbortController();
@@ -201,18 +292,11 @@ async function ask(prompt, captures = menuCaptures()) {
     const receipt = await handle.inspect.generate(prompt, {
       ...observation,
       topKSize: 8,
-      // Deterministic, so the same prompt gives the same run and two runs compare.
-      generation: { temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, presencePenalty: 0, maxTokens, useChatTemplate: true, signal: state.abort.signal },
-      onEvent(event) {
-        if (event.type !== 'token' || !state.live || state.abort?.signal.aborted) return;
-        const record = event.token ?? null;
-        state.live.tokens.push({ index: event.index, tokenId: event.tokenId, text: record?.text ?? null, probability: record?.probability ?? null, entropy: record?.entropy ?? null,
-          candidates: record?.topCandidates?.map((c) => ({ tokenId: c.tokenId, text: c.text, probability: c.probability })) ?? null });
-        scheduleRender();
-      },
+      generation: { ...answerGeneration(maxTokens), signal: state.abort.signal },
+      onEvent: streamInto(state.abort.signal),
     });
     state.abort.signal.throwIfAborted();
-    const run = await createRun({ receipt, prompt, environment: environment() });
+    run = await createRun({ receipt, prompt, environment: environment() });
     state.abort.signal.throwIfAborted();
     addRun(run);
     state.live = null;
@@ -230,6 +314,62 @@ async function ask(prompt, captures = menuCaptures()) {
   }
   state.abort = null;
   setBusy(false);
+  return run;
+}
+
+// The same prompt twice: as usual, then on a second copy of the model that asks
+// for 16-bit activations. Both are runs, and the comparison opens on them.
+async function comparePrecision() {
+  if (!precisionSupport($('ws-model').value).ok) return;
+  const prompt = $('ws-prompt').value.trim() || shown()?.prompt || '';
+  if (!state.runtime) { status('Comparing precision needs WebGPU, which this browser does not provide.'); return; }
+  if (!prompt) { status('Write a prompt first; both answers use it.'); $('ws-prompt').focus(); return; }
+  if (state.busy || state.importing) return;
+  toggleModelPanel(false);
+  const usual = await ask(prompt);
+  if (!usual) return;
+  if (!usual.inputTokenIds?.length) { status('The first answer did not keep its exact prompt tokens, so a 16-bit run cannot be given the same input.'); return; }
+  state.abort = new AbortController();
+  const signal = state.abort.signal;
+  state.live = { prompt, tokens: [], stopped: false };
+  setBusy(true);
+  selection.select({ runId: null });
+  let copy = null;
+  try {
+    status('Loading a second copy of the model that asks for 16-bit math…');
+    const { loadRuntimeProfile } = await import(new URL('./tooling-exports/runtime.js', state.choice.moduleUrl).href);
+    const { runtime } = await loadRuntimeProfile(F16_PROFILE);
+    signal.throwIfAborted();
+    copy = await state.runtime.dr.load(usual.model.modelId, { cache: 'opfs', runtimeConfig: runtime, isolatedLoader: true, signal });
+    if (copy.manifestHash !== usual.model.manifestHash) throw new Error('the second copy loaded different model files');
+    status('Answering again with 16-bit math…');
+    const chosen = usual.observation.captureSelection;
+    const receipt = await copy.inspect.generate(prompt, {
+      policyId: usual.observation.policyId,
+      ...(chosen ? { capture: { roles: chosen.roles, layers: chosen.layers, tokens: chosen.tokens } } : {}),
+      topKSize: 8,
+      inputTokenIds: usual.inputTokenIds,
+      generation: { ...answerGeneration(Number($('ws-length').value)), signal },
+      onEvent: streamInto(signal),
+    });
+    signal.throwIfAborted();
+    const sixteen = await createRun({ receipt, prompt, environment: environment() });
+    state.live = null;
+    addRun(sixteen, { select: false });
+    state.inside = true;
+    selection.select({ runId: sixteen.id, compareRunId: usual.id, position: null });
+    const same = sixteen.tokens.length === usual.tokens.length && sixteen.tokens.every((token, i) => token.tokenId === usual.tokens[i].tokenId);
+    status(same ? `With 16-bit math the model wrote the same ${usual.tokens.length} tokens; Compare two runs shows where the numbers inside first differ.`
+      : 'With 16-bit math the answer changed; Compare two runs shows the first different token.');
+  } catch (error) {
+    if (state.live) state.live = state.live.tokens.length ? { ...state.live, stopped: true } : null;
+    status(signal.aborted ? 'Stopped. The usual answer is kept.' : `Could not compare: ${error.message.replace(/\.+$/, '')}. Not every model or device supports 16-bit math.`);
+  } finally {
+    await copy?.unload?.().catch(() => {});
+  }
+  state.abort = null;
+  setBusy(false);
+  if (state.inside) document.querySelector('.ws-compare')?.scrollIntoView({ block: 'start' });
 }
 
 function stop() {
@@ -259,6 +399,7 @@ function updateSend() {
 
 function setBusy(busy) {
   state.busy = busy;
+  if (state.runtime) renderModelOptions();
   updateSend();
   render();
 }
@@ -431,13 +572,11 @@ async function openExampleActivity() {
 
 // ---------------------------------------------------------------- rendering
 
-function renderExamples() {
-  const live = Boolean(state.runtime);
-  $('ws-examples').replaceChildren(
-    h('button', { type: 'button', className: 'btn btn-small btn-ghost ws-chip', disabled: state.busy, on: { click: () => (state.exampleRun ? showRun(state.exampleRun) : openExample()) } }, 'Recorded: why the sky is blue'),
-    ...EXAMPLE_PROMPTS.slice(1).map((prompt) => h('button', { type: 'button', className: 'btn btn-small btn-ghost ws-chip', disabled: !live || state.busy, title: live ? '' : 'Needs WebGPU to answer',
-      on: { click: () => { $('ws-prompt').value = prompt; $('ws-prompt').focus(); } } }, prompt)),
-  );
+// The recorded answer is offered beside the model chip until it is the one shown.
+function renderExample() {
+  const button = $('ws-example');
+  button.hidden = Boolean(shown()?.kind === 'recorded-example' && !state.live);
+  button.disabled = state.busy || Boolean(state.importing);
 }
 
 // The answer's tokens, coloured by surprise. Selecting one selects it everywhere.
@@ -445,32 +584,53 @@ function renderAnswer(run, tokens, display) {
   const picked = run ? pickedIndex(run, display) : null;
   const known = (token) => (token && Number.isFinite(token.probability) ? token.probability : null);
   $('ws-prompt-echo').textContent = run?.prompt ?? state.live?.prompt ?? '';
-  $('ws-tokens').replaceChildren(...tokens.map((token, i) => {
+  // The model's Markdown is shown as formatting; each token stays one selectable piece.
+  const chip = (piece) => {
+    const i = piece.token, token = tokens[i];
     const p = known(token);
     const near = (offset) => known(tokens[i + offset]) ?? p ?? 0.5;
     const text = token.text ?? `[${token.tokenId}]`;
-    const space = !text.trim();
-    const empty = text === '';
+    const markup = piece.first && piece.runs.length === 0;
     return h('button', {
       type: 'button',
-      className: ['token-chip', space ? 'token-chip--space' : '', p === null ? 'token-chip--unavailable' : '', i === picked ? 'is-selected' : '',
+      className: ['token-chip', piece.first ? '' : 'ws-cont', markup ? 'ws-markup' : '', piece.heading ? 'ws-heading' : '', p === null ? 'token-chip--unavailable' : '', i === picked ? 'is-selected' : '',
         token.inherited && !token.forked ? 'ws-inherited' : '', token.forked ? 'ws-forked' : ''].filter(Boolean).join(' '),
       ariaPressed: String(i === picked),
       disabled: !run,
+      tabIndex: piece.first ? 0 : -1,
       title: `${token.forked ? 'The token this branch put here' : token.inherited ? 'Inherited from the run this branched from' : `Token ${i + 1}`}${text === '' ? ' · empty text' : ''}${p === null ? '' : ` · ${percent(p)} likely`}`,
       style: `--token-surprisal: ${p === null ? 0.5 : 1 - p}; --token-gradient-start: ${1 - (near(-1) + (p ?? 0.5)) / 2}; --token-gradient-end: ${1 - (near(1) + (p ?? 0.5)) / 2}`,
-      attrs: { 'aria-label': `Token ${i + 1}: ${empty ? 'empty text' : visible(text)}` },
+      attrs: piece.first ? { 'aria-label': `Token ${i + 1}: ${text === '' ? 'empty text' : visible(text)}` } : { 'aria-hidden': 'true' },
       data: { index: i },
-      on: { click: () => run && selection.select({ position: display.base === null ? sequencePosition(run, i) : display.base + i }), mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
-    }, empty ? '∅' : space && text.includes('\n') ? `↵${text}` : text);
-  }));
+      on: { click: () => { if (!run) return; const position = display.base === null ? sequencePosition(run, i) : display.base + i; const before = selection.get(); state.inside = true; selection.select({ position }); if (selection.get() === before) render(); }, mouseenter: () => highlight(i), mouseleave: () => highlight(null) },
+    }, ...piece.runs.map((part) => (part.bold || part.italic || part.code ? h(part.code ? 'code' : part.bold ? 'strong' : 'em', {}, part.text) : part.text)));
+  };
+  $('ws-tokens').replaceChildren(...layoutAnswer(tokens.map((token) => token.text ?? `[${token.tokenId}]`)).map((item) => (
+    item.kind === 'piece' ? chip(item)
+      : item.kind === 'bullet' ? h('span', { className: 'ws-bullet', attrs: { 'aria-hidden': 'true' } }, item.label)
+        : h('span', { className: item.blank ? 'ws-break ws-paragraph' : 'ws-break' }))));
   const recorded = run?.kind === 'recorded-example';
+  $('ws-continue').hidden = true;
   if (state.live?.stopped) { $('ws-answer-note').textContent = 'Stopped. You can save the partial answer as a transcript.'; return; }
   const underline = 'Underline: blue where the model was sure, red where it was surprised.';
-  $('ws-answer-note').textContent = !tokens.length ? (state.busy ? '' : 'Ask something, or open the recorded answer.')
+  // An answer that used its whole length limit was cut, not finished: say so and offer more.
+  const limit = run?.sampling?.maxTokens;
+  const cut = Boolean(run && !display?.parent && !recorded && Number.isInteger(limit) && run.tokens.length >= limit);
+  $('ws-continue').hidden = !cut;
+  $('ws-continue').disabled = state.busy || !state.runtime || limit >= MAX_LENGTH;
+  $('ws-answer-note').textContent = !tokens.length ? ''
+    : cut ? `Stopped at the length limit (${limit} tokens).`
     : display?.parent ? `Branch of run ${display.parent.id.slice(4, 10)}: lighter words are inherited, the outlined one is where it branched. ${underline}`
     : recorded ? `Recorded answer from ${run.model.modelId ?? 'a model'}. ${underline}`
-      : `${underline} Pick a word to look inside.`;
+      : `${underline} Pick a word to see how it formed.`;
+}
+
+// The same question with twice the room: the deterministic settings repeat the
+// words already written, then the answer goes on.
+function continueRun(run) {
+  const longer = Math.min(MAX_LENGTH, run.sampling.maxTokens * 2);
+  $('ws-length').value = String(longer);
+  return ask(run.prompt, { witnesses: Boolean(run.activityTrace) });
 }
 
 function highlight(index) {
@@ -688,7 +848,15 @@ function render() {
   const run = state.live ? null : shown();
   const display = run ? displayOf(run) : { tokens: state.live?.tokens ?? [], inherited: 0, base: null, parent: null };
   const tokens = display.tokens;
-  renderExamples();
+  renderExample();
+  if (state.runtime || state.unavailable) syncModel();
+  // Runs stay reachable after a stopped answer, when no run is shown.
+  const more = state.inside && (Boolean(run) || state.runs.length > 0);
+  $('ws-more').hidden = !more;
+  $('ws-glossary').hidden = !more;
+  $('ws-look').hidden = !run && !state.runs.length;
+  $('ws-look').textContent = more ? 'Hide the inside view' : 'Look inside';
+  $('ws-look').setAttribute('aria-expanded', String(more));
   renderAnswer(run, tokens, display);
   renderSignals(run, tokens, display);
   $('ws-token-empty').hidden = !run || pickedIndex(run, display) !== null;
@@ -705,18 +873,25 @@ selection.subscribe(render);
 // ---------------------------------------------------------------------- boot
 
 async function boot() {
-  mountNav('explore', {});
   const flags = await loadFlags().catch(() => ({}));
-  mountNav('explore', flags);
   $('ws-form').addEventListener('submit', (event) => { event.preventDefault(); if (state.abort) stop(); else ask($('ws-prompt').value.trim()); });
   $('ws-prompt').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (!state.busy) ask($('ws-prompt').value.trim()); }
   });
-  $('ws-model').addEventListener('change', syncMenuLabel);
+  $('ws-model').addEventListener('change', syncModel);
+  $('ws-model-chip').addEventListener('click', () => toggleModelPanel());
+  $('ws-precision').addEventListener('click', comparePrecision);
+  $('ws-continue').addEventListener('click', () => { const run = shown(); if (run && !state.busy) continueRun(run); });
+  $('ws-example').addEventListener('click', () => (state.exampleRun ? showRun(state.exampleRun) : openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`))));
+  $('ws-look').addEventListener('click', () => {
+    state.inside = !state.inside;
+    render();
+    if (state.inside) document.querySelector('.ws-signals')?.scrollIntoView({ block: 'start' });
+  });
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !$('ws-menu').open) return;
-    $('ws-menu').open = false;
-    $('ws-menu').querySelector('summary').focus();
+    if (event.key !== 'Escape' || $('ws-model-panel').hidden) return;
+    toggleModelPanel(false);
+    $('ws-model-chip').focus();
   });
   $('ws-tabs').addEventListener('keydown', event => {
     const tabs = [...$('ws-tabs').querySelectorAll('[role=tab]')];
@@ -747,8 +922,12 @@ async function boot() {
   globalThis.__DOPPLER_WORKSPACE__ = state;
   const place = readPlace();
   if (place && VIEWS.some((view) => view.id === place.view)) state.view = state.restoreView = place.view;
+  state.inside = Boolean(place?.inside);
+  // The demo's old address lands here with the model panel open.
+  if (location.hash === '#model') toggleModelPanel(true);
   render();
-  await openExample().catch((error) => status(`The recorded example did not open: ${error.message}`));
+  // A first visit starts empty; the recorded answer opens on request, or when it was open before.
+  if (place?.example) await openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`));
   if (place?.example && state.exampleRun) {
     try { selection.select({ runId: state.exampleRun, position: place.position ?? selection.get().position, layer: place.layer ?? null }); } catch { /* a stale place is ignored */ }
     if (place.activity) openExampleActivity();
@@ -776,6 +955,8 @@ async function boot() {
     $('ws-runtime').textContent = 'This browser can’t run models here: WebGPU isn’t available. Recorded answers and saved runs still open.';
     $('ws-prompt').placeholder = 'This browser can’t run models. Explore the recorded answer below.';
     state.unavailable = needsWebGpu(state.device.webgpu);
+    // Without WebGPU the recorded answer is the page.
+    if (!state.exampleRun) await openExample().catch((error) => status(`The recorded answer did not open: ${error.message}`));
     render();
     return;
   }

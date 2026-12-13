@@ -385,7 +385,12 @@
     },
     {
       "match": {
-        "actualWeightDtype": "f16",
+        "actualWeightDtype": {
+          "in": [
+            "f16",
+            "f32"
+          ]
+        },
         "requiredWeightDtype": "q4k"
       },
       "value": "fallthrough"
@@ -646,6 +651,13 @@
         "weightDtype": "q6k"
       },
       "value": "q6k_f32"
+    },
+    {
+      "match": {
+        "weightDtype": "q4k",
+        "hasSubgroups": true
+      },
+      "value": "q4k_subgroup_f32"
     },
     {
       "match": {
