@@ -48,8 +48,8 @@ export function mountBrand(root){
 }
 export function mountHeadingBrand(root){
   if(!root||roots.has(root))return;
-  root.setAttribute('aria-label','Design 4 Depth and Adaptability');
-  root.innerHTML='<span data-brand-part="d1"><span class="tree-root-d tree-root-d1">D</span>esign</span> '+four+' <span data-brand-part="d2"><span class="tree-root-d tree-root-d2">D</span>epth</span> and <span data-brand-part="a"><span class="tree-root-a">A</span>daptability</span>';
+  root.setAttribute('aria-label','Design for Dialogue and Agency');
+  root.innerHTML='<span data-brand-part="d1"><span class="tree-root-d tree-root-d1">D</span>esign</span> for <span data-brand-part="d2"><span class="tree-root-d tree-root-d2">D</span>ialogue</span> and <span data-brand-part="a"><span class="tree-root-a">A</span>gency</span>';
   register(root);
 }
 export function animateBrandTransition(){

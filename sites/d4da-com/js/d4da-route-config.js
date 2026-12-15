@@ -69,12 +69,18 @@
       titleLong: 'D4DA',
       eyebrow: 'Hailey and Anthony Robledo',
       deck:
-        'Hailey and Anthony Robledo build browser-native AI products and the infrastructure under them.',
+        'We help humans understand what it means to think with machines. We aim to develop understanding, not fluency.',
       // Tab title and search description: say what D4DA is and name its products,
       // so "D4DA" is not mistaken for another organization with the same letters.
-      metaTitle: 'D4DA: browser-native AI by Hailey and Anthony Robledo',
+      metaTitle: 'D4DA · Design for Dialogue and Agency | Doppler and Reploid',
       metaDescription:
-        'D4DA is Hailey and Anthony Robledo’s browser-native AI company. Doppler runs open LLMs in the browser with WebGPU, Reploid pools computers to run open models, and Fawn’s Doe is a native WebGPU runtime written in C.',
+        'Hailey and Anthony Robledo help humans understand what it means to think with machines. Projects include Doppler for WebGPU inference and Reploid for shared computing.',
+      missionTitle: 'Design for Dialogue and Agency',
+      featured: Object.freeze([
+        destination('Simulatte', 'Try Simulatte', 'https://simulatte.world/', {note: 'Turn a scenario into a simulation.'}),
+        destination('Doppler', 'Try Doppler', '/doppler/', {note: 'Run a model in your browser.'}),
+        destination('Research', 'Read the research', 'https://256.one/works/', {note: 'Papers, experiments, and selected work.'}),
+      ]),
       status: 'World',
       colorwayLabel: 'Unified field',
       nodes: Object.freeze([]),
@@ -315,7 +321,7 @@
       path: '/about/',
       title: 'About',
       titleLong: 'About',
-      deck: 'Design 4 Depth and Adaptability. Engineering experience at Google and Codecademy, startups, film, and marketing.',
+      deck: 'Design for Dialogue and Agency. An independent studio by Hailey and Anthony Robledo.',
     }),
   });
 
@@ -370,15 +376,15 @@
   // Projects can belong to several themes. These are navigation associations,
   // not capability qualification or replacements for the project descriptions.
   const PROJECT_THEMES = Object.freeze(Object.fromEntries([
-    ['depth', 'Design 4 Depth and Adaptability',
+    ['depth', 'Tools for building',
       ['infra-doe', 'infra-doppler', 'infra-reploid', 'systems-simulatte']],
-    ['agents', 'Develop 4 Decentralized Agents',
+    ['agents', 'Shared compute',
       ['infra-reploid', 'infra-doppler']],
-    ['analysis', 'Data 4 Deeper Analysis',
+    ['analysis', 'Compare data',
       ['systems-data']],
-    ['dependable', 'Design 4 Dependable AI',
+    ['dependable', 'Review documents',
       ['systems-valera']],
-    ['decisions', 'Design 4 Decisions and Action',
+    ['decisions', 'Explore outcomes',
       ['systems-simulatte', 'systems-data', 'systems-valera']],
   ].map(([id, phrase, nodeIds]) => [id, Object.freeze({
     id, phrase, nodeIds: Object.freeze(nodeIds),

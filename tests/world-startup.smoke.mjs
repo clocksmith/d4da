@@ -63,13 +63,15 @@ try {
   assert.equal(await notice.getByRole('link',{name:'Try again'}).getAttribute('href'),origin+'/');
   assert.equal(await failed.locator('#shell-fallback').isVisible(),false,'no floating pill over the index');
   assert.equal(await failed.locator('.static-index').count(),1);
+  assert.equal(await index.getByRole('navigation',{name:'Start here'}).getByRole('link').count(),3);
+  await index.getByText('More projects',{exact:true}).click();
   for(const name of ['Valera','simulatte.world','data.d4da.com','Doppler','Fawn','Reploid']) assert.ok(await index.getByRole('link',{name,exact:true}).first().isVisible(),name+' link is visible');
   assert.equal(await failed.locator('.surface-switch, .render-stats, #field').evaluateAll(nodes=>nodes.length===3&&nodes.every(node=>node.getClientRects().length===0)),true,'dead world controls are not rendered');
   assert.equal(await failed.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   for(const size of [{width:390,height:844},{width:1280,height:800}]){
     await failed.setViewportSize(size);
     assert.equal(await failed.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no sideways scroll at '+size.width);
-    assert.ok(await index.getByRole('link',{name:'Reploid',exact:true}).first().evaluate(node=>{node.scrollIntoView();const r=node.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'the last product link can be scrolled to at '+size.width);
+    assert.ok(await index.getByRole('link',{name:'Reploid',exact:true}).first().evaluate(node=>{node.scrollIntoView({behavior:'instant',block:'center'});const r=node.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'the last product link can be scrolled to at '+size.width);
   }
   console.log('PASS a failed start shows the plain index with every product link');
 
@@ -82,7 +84,9 @@ try {
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.equal(await mobile.locator('.scene-step').count(),2);
   assert.equal(await mobile.evaluate(()=>D4DAScenes.scene.elapsed===D4DAScenes.scene.duration),true);
-  await mobile.getByRole('link',{name:'Design 4 Depth and Adaptability'}).tap();
+  assert.equal(await mobile.getByRole('navigation',{name:'Start here'}).getByRole('link').count(),3);
+  assert.match(await mobile.locator('meta[name=description]').getAttribute('content'),/Doppler.*WebGPU.*Reploid/);
+  await mobile.getByRole('link',{name:'Design for Dialogue and Agency'}).tap();
   await mobile.locator('#about-title').waitFor();
   assert.deepEqual(mobileErrors,[]);
   console.log('PASS mobile reduced-motion startup, touch policy, all targets and title-to-About');

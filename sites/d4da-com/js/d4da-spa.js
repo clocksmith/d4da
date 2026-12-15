@@ -5,7 +5,7 @@
   }
 
   const doc = document;
-  const brandModule = import('./d4da-brand.js?v=prism-20260919b');
+  const brandModule = import('./d4da-brand.js?v=dialogue-20261214');
   let aboutViewPromise = null;
   let navigationRequest = 0;
   const reducedRouteMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
@@ -471,7 +471,7 @@
     });
     doc.head.appendChild(sheet);
     aboutViewPromise = Promise.all([
-      import('./d4da-about-view.js?v=about-trim-20261206'),
+      import('./d4da-about-view.js?v=dialogue-20261214'),
       stylesReady,
     ]).then(([module]) => module.mountAboutView()).catch(error => {
       sheet.remove();
@@ -536,7 +536,7 @@
     });
     const aboutReady = syncAboutView(route, options);
     const description = doc.querySelector('meta[name="description"]');
-    if (description) description.content = route.deck;
+    if (description) description.content = route.metaDescription || route.deck;
 
     if (!silent) {
       const currentNormalized = config.normalizePath(global.location.pathname);
@@ -754,7 +754,7 @@
     const title = doc.createElement('h1');
     const about = doc.createElement('a');
     about.href = '/about/';
-    about.textContent = config.projectThemes.depth.phrase;
+    about.textContent = config.routes.home.missionTitle;
     brandModule.then(({mountHeadingBrand}) => mountHeadingBrand(about));
     title.appendChild(about);
     sceneLine = doc.createElement('p');
@@ -795,7 +795,19 @@
     sceneCountdown.setAttribute('aria-hidden', 'true');
     timer.append(sceneProgress, sceneCountdown);
     controls.append(sceneBack, timer, sceneForward);
-    header.append(title, sceneLine, controls);
+    const mission = doc.createElement('p');
+    mission.className = 'scene-mission';
+    mission.textContent = config.routes.home.deck;
+    const featured = doc.createElement('nav');
+    featured.className = 'scene-featured';
+    featured.setAttribute('aria-label', 'Start here');
+    for (const item of config.routes.home.featured) {
+      const link = doc.createElement('a');
+      link.href = item.url;
+      link.textContent = item.label;
+      featured.appendChild(link);
+    }
+    header.append(title, mission, featured, sceneLine, controls);
     doc.body.appendChild(header);
     doc.addEventListener('pointerover', event => {
       if (event.pointerType !== 'touch' && event.target instanceof Element &&

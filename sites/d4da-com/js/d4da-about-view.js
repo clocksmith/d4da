@@ -9,8 +9,9 @@ export function mountAboutView() {
   view.hidden = true;
   view.innerHTML = `
     <section class="about-intro" aria-labelledby="about-title">
-      <h1 id="about-title" tabindex="-1">Design 4 Depth and Adaptability</h1>
-      <p>Our combined experience spans engineering leadership at Google, product engineering at Codecademy, startups, film, and marketing.</p>
+      <h1 id="about-title" tabindex="-1">Design for Dialogue and Agency</h1>
+      <p>We’re Hailey and Anthony Robledo. We help humans understand what it means to think with machines. We aim to develop understanding, not fluency.</p>
+      <p>Our background includes engineering leadership at Google, product engineering at Codecademy, startups, film, and marketing.</p>
       <blockquote class="about-quote">
         <p>“The price of reliability is the pursuit of the utmost simplicity.”</p>
         <footer>— C. A. R. Hoare, <cite><a href="https://noncombatant.org/hoare-emperors-old-clothes-turing-award/hoare-emperors-old-clothes.pdf" target="_blank" rel="noopener noreferrer">The Emperor’s Old Clothes</a></cite> (1981)</footer>

@@ -1,8 +1,14 @@
 # D4DA
 
-> D4DA is Hailey and Anthony Robledo’s browser-native AI company. Doppler runs open LLMs in the browser with WebGPU, Reploid pools computers to run open models, and Fawn’s Doe is a native WebGPU runtime written in C.
+> Design for Dialogue and Agency. We help humans understand what it means to think with machines. We aim to develop understanding, not fluency.
 
-Systems: User-facing products for legal workflows, simulations, and durable data memory. Infrastructure: Browser-native inference, agent runtimes, and verified WebGPU compute substrate.
+Hailey and Anthony Robledo help humans understand what it means to think with machines. Projects include Doppler for WebGPU inference and Reploid for shared computing.
+
+## Start here
+
+- [Try Simulatte](https://simulatte.world/): Turn a scenario into a simulation.
+- [Try Doppler](https://d4da.com/doppler/): Run a model in your browser.
+- [Read the research](https://256.one/works/): Papers, experiments, and selected work.
 
 ## Systems
 
@@ -29,7 +35,7 @@ Systems: User-facing products for legal workflows, simulations, and durable data
 
 - [Systems](https://d4da.com/systems/): User-facing products for legal workflows, simulations, and durable data memory.
 - [Infrastructure](https://d4da.com/infra/): Browser-native inference, agent runtimes, and verified WebGPU compute substrate.
-- [About](https://d4da.com/about/): Design 4 Depth and Adaptability. Engineering experience at Google and Codecademy, startups, film, and marketing.
+- [About](https://d4da.com/about/): Design for Dialogue and Agency. An independent studio by Hailey and Anthony Robledo.
 - [Data](https://d4da.com/data/): Shared forecasting rooms for comparing data across time.
 - [WebGPU to CSL | D4DA Research](https://d4da.com/c/): Doppler browser references, Doe-generated Cerebras kernels, and the evidence still needed for full-model hardware execution.
 - [d4da.com / forge / Gemma 4 31B selected-logit splice](https://d4da.com/c/forge/): Recorded Doppler reference, live in-browser CSL tail, hash-bound receipt. The hardware lane shows what's publishable today.

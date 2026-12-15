@@ -116,11 +116,11 @@ export function createSceneController(seed, themeIds) {
     return disturbedHeight(x,z,base + (Math.max(-1.8, Math.min(2, bowl)) - (base - ripple)) * influence,source);
   }
   const summaries = {
-    depth: 'Build engines that different models, applications, and hardware can use.',
-    agents: 'Run AI models using storage and computing power shared across participating computers.',
-    analysis: 'Compare data across time and forecast what could happen next.',
-    dependable: 'Review private documents with evidence and redactions a person approves.',
-    decisions: 'Simulate cities, supply chains, and other systems to see what changes when you intervene.',
+    depth: 'Explore tools for AI and simulation.',
+    agents: 'Run models on shared computers.',
+    analysis: 'Compare data and make forecasts.',
+    dependable: 'Check sources and approve redactions.',
+    decisions: 'Change a simulation and see what happens.',
   };
   function workers() {
     if (scene.themeId !== 'agents') return [];
@@ -185,7 +185,7 @@ export function createSceneController(seed, themeIds) {
   return { scene, nextThemeId, begin, step, goal, interact,
     captureTerrain() { const source = structuredClone(scene); return (x,z,base,ripple) => terrainHeight(x,z,base,ripple,source); },
     rememberAtmosphere(index) { scene.atmosphereIndex = index; history[historyIndex].atmosphereIndex = index; }, terrainHeight, workers, routes, channel, sceneRandom: random,
-    explanation(passing = false) { return passing ? 'Pass complete. Change viewpoint.' : summaries[scene.themeId] || 'Explore the shared foundation.'; },
+    explanation(passing = false) { return passing ? 'Pass complete. Change viewpoint.' : summaries[scene.themeId] || 'Explore the projects.'; },
     get canGoBack() { return historyIndex > 0; },
     update(dt, blocked = false) { scene.clockBlocked = blocked; if (!scene.paused && !blocked) scene.elapsed = Math.min(scene.duration, scene.elapsed + dt); },
     get motionReady() { return scene.themeId !== 'decisions' || scene.elapsed >= scene.duration - 1; },

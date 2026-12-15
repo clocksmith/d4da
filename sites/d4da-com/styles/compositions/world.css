@@ -396,8 +396,14 @@ body.is-about .mesh-projects { display: none; }
 .scene-header { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); width: min(920px, calc(100% - 48px)); text-align: center; z-index: 8; pointer-events: none; }
 .scene-header h1 { margin: 0; color: var(--fg); font: 400 clamp(24px, 3vw, 38px)/1.2 var(--font-display); }
 .scene-header h1 a { pointer-events: auto; color: inherit; text-decoration: none; }
+/* The animated first letters are inline-blocks; keep each word whole when the title wraps. */
+.scene-header [data-brand-part] { white-space: nowrap; }
 .scene-header h1 a:hover, .scene-header h1 a:focus-visible { text-decoration: underline; text-underline-offset: 6px; }
 .scene-header p { margin: 16px auto 0; max-width: 70ch; color: var(--fg-dim); font: 14px/1.6 var(--font-body); }
+.scene-header p.scene-mission { margin: 8px auto 0; max-width: 53ch; color: var(--fg); }
+.scene-featured { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; margin-top: 5px; pointer-events: none; }
+.scene-featured a { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg); font: 12px/1.4 var(--font-ui); text-underline-offset: 3px; pointer-events: auto; }
+.scene-featured a:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 body.is-about .scene-header { display: none; }
 .shell { z-index: 9; }
 .panel.hero { pointer-events: none; }
