@@ -4,11 +4,11 @@
   "revisions": [
     {
       "repo": "grid",
-      "revision": "44094b73594bec5e5d9e537231e1669eaf5d08fc"
+      "revision": "6f1f9bae002191198ea9563768cf06aa1bb2d0b8"
     },
     {
       "repo": "plasma",
-      "revision": "a24aa88347df07039a9c0eadbeadc4dbbbc28847"
+      "revision": "1957477730420ab932990f64b441e4bb436a888b"
     }
   ],
   "recipe": [
