@@ -63,7 +63,8 @@ try {
   assert.equal(await notice.getByRole('link',{name:'Try again'}).getAttribute('href'),origin+'/');
   assert.equal(await failed.locator('#shell-fallback').isVisible(),false,'no floating pill over the index');
   assert.equal(await failed.locator('.static-index').count(),1);
-  assert.equal(await index.getByRole('navigation',{name:'Start here'}).getByRole('link').count(),3);
+  assert.equal(await index.getByRole('navigation',{name:'Start here'}).count(),0);
+  assert.ok(await index.getByText('We aim to develop understanding, not fluency.',{exact:true}).isVisible());
   await index.getByText('More projects',{exact:true}).click();
   for(const name of ['Valera','simulatte.world','data.d4da.com','Doppler','Fawn','Reploid']) assert.ok(await index.getByRole('link',{name,exact:true}).first().isVisible(),name+' link is visible');
   assert.equal(await failed.locator('.surface-switch, .render-stats, #field').evaluateAll(nodes=>nodes.length===3&&nodes.every(node=>node.getClientRects().length===0)),true,'dead world controls are not rendered');
@@ -82,9 +83,10 @@ try {
   assert.equal(await mobile.locator('.mesh-project').count(),6);
   assert.equal(await mobile.locator('#field').evaluate(e=>getComputedStyle(e).touchAction),'pan-y pinch-zoom');
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  assert.equal(await mobile.locator('.scene-step').count(),2);
+  assert.equal(await mobile.locator('.scene-step, .scene-line, .scene-countdown').count(),0);
   assert.equal(await mobile.evaluate(()=>D4DAScenes.scene.elapsed===D4DAScenes.scene.duration),true);
-  assert.equal(await mobile.getByRole('navigation',{name:'Start here'}).getByRole('link').count(),3);
+  assert.equal(await mobile.getByRole('navigation',{name:'Start here'}).count(),0);
+  assert.equal(await mobile.locator('.scene-mission').textContent(),'We aim to develop understanding, not fluency.');
   assert.match(await mobile.locator('meta[name=description]').getAttribute('content'),/Doppler.*WebGPU.*Reploid/);
   await mobile.getByRole('link',{name:'Design for Dialogue and Agency'}).tap();
   await mobile.locator('#about-title').waitFor();

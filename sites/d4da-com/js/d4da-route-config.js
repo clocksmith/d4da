@@ -69,18 +69,13 @@
       titleLong: 'D4DA',
       eyebrow: 'Hailey and Anthony Robledo',
       deck:
-        'We help humans understand what it means to think with machines. We aim to develop understanding, not fluency.',
+        'We aim to develop understanding, not fluency.',
       // Tab title and search description: say what D4DA is and name its products,
       // so "D4DA" is not mistaken for another organization with the same letters.
       metaTitle: 'D4DA · Design for Dialogue and Agency | Doppler and Reploid',
       metaDescription:
         'Hailey and Anthony Robledo help humans understand what it means to think with machines. Projects include Doppler for WebGPU inference and Reploid for shared computing.',
       missionTitle: 'Design for Dialogue and Agency',
-      featured: Object.freeze([
-        destination('Simulatte', 'Try Simulatte', 'https://simulatte.world/', {note: 'Turn a scenario into a simulation.'}),
-        destination('Doppler', 'Try Doppler', '/doppler/', {note: 'Run a model in your browser.'}),
-        destination('Research', 'Read the research', 'https://256.one/works/', {note: 'Papers, experiments, and selected work.'}),
-      ]),
       status: 'World',
       colorwayLabel: 'Unified field',
       nodes: Object.freeze([]),

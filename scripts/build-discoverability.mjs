@@ -187,7 +187,6 @@ function buildWorld() {
     const parts = [`  <noscript>`, `  <div class="noscript-fallback">`];
     if (routeId === 'home') {
       parts.push(`    <h1>${escapeHtml(home.missionTitle)}</h1>`, `    <p>${escapeHtml(home.deck)}</p>`);
-      parts.push('    <nav aria-label="Start here"><ul>', ...home.featured.map(item => `      <li><a href="${escapeHtml(item.url)}">${escapeHtml(item.label)}</a></li>`), '    </ul></nav>');
       parts.push('    <details><summary>More projects</summary>');
       for (const id of config.treeRouteOrder) parts.push(routeSection(route(id), 2));
       parts.push('    </details>');
@@ -317,10 +316,6 @@ function buildWorld() {
     `> ${home.missionTitle}. ${home.deck}`,
     '',
     home.metaDescription,
-    '',
-    '## Start here',
-    '',
-    ...home.featured.map(item => llmsLink(item.label, item.external ? item.url : ORIGIN + item.url, item.note)),
     '',
     `## ${route('systems').titleLong}`,
     '',

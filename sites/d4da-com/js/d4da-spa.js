@@ -673,10 +673,8 @@
   }
 
   let overProject = false;
-  let sceneLine, sceneBack, sceneForward, sceneProgress, sceneCountdown;
+  let sceneHeader;
   let sceneViewKey = '';
-  let captionAnimation = null;
-  const CAPTION_ANIMATION_MS = 400;
   let brandSceneRevision = -1;
 
   function syncScenePause() {
@@ -685,129 +683,38 @@
     controller.scene.paused = overProject || reducedRouteMotion.matches ||
       doc.hidden || state.currentRouteId === 'about' ||
       Boolean(doc.activeElement?.closest('.mesh-project[data-node-id]'));
-    renderSceneProgress(controller);
-  }
-
-  function renderSceneProgress(controller) {
-    const passing = Boolean(global.SimulatteWorldRuntime?.isWormholeActive());
-    const seconds = Math.max(0, Math.ceil(controller.scene.duration - controller.scene.elapsed));
-    const progress = Math.min(1, controller.scene.elapsed / controller.scene.duration);
-    const label = reducedRouteMotion.matches ? 'Still' : controller.scene.paused ? 'Paused' :
-      passing ? 'Changing view' : controller.scene.clockBlocked ? 'Paused' : controller.scene.endsPass ? 'Pass ends in ' + seconds + 's' : 'Next in ' + seconds + 's';
-    sceneProgress.style.setProperty('--scene-progress', progress.toFixed(4));
-    sceneProgress.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
-    if (sceneCountdown.textContent !== label) {
-      sceneCountdown.textContent = label;
-      sceneProgress.setAttribute('aria-valuetext', label);
-    }
-  }
-
-  function renderCaption(caption, dt) {
-    const first = !sceneLine.hasAttribute('data-caption');
-    const changed = sceneLine.dataset.caption !== caption;
-    if (changed) {
-      captionAnimation = first || reducedRouteMotion.matches ? null :
-        { from: sceneLine.textContent, to: caption, elapsed: 0 };
-      sceneLine.dataset.caption = caption;
-      sceneLine.setAttribute('aria-label', caption);
-      if (!captionAnimation) sceneLine.textContent = caption;
-    }
-    if (reducedRouteMotion.matches) {
-      captionAnimation = null;
-      sceneLine.textContent = caption;
-      return;
-    }
-    if (!captionAnimation) return;
-    if (!changed) captionAnimation.elapsed = Math.min(CAPTION_ANIMATION_MS, captionAnimation.elapsed + dt * 1000);
-    const { from, to, elapsed } = captionAnimation;
-    const completed = Math.floor((from.length + to.length) * elapsed / CAPTION_ANIMATION_MS);
-    sceneLine.textContent = completed < from.length ? from.slice(0, from.length - completed) : to.slice(0, completed - from.length);
-    if (elapsed >= CAPTION_ANIMATION_MS) { sceneLine.textContent = to; captionAnimation = null; }
   }
 
   function renderScene(dt = 0) {
     const controller = global.D4DAScenes;
-    if (!controller || !sceneLine) return;
-    renderSceneProgress(controller);
-    const identity = config.projectThemes[controller.scene.themeId]?.phrase || '';
-    const explanation = controller.explanation(Boolean(global.SimulatteWorldRuntime?.isWormholeActive()));
-    const caption = identity && controller.scene.themeId !== 'depth' ? identity + ' — ' + explanation : explanation;
-    renderCaption(caption, dt);
+    if (!controller || !sceneHeader) return;
     renderProjectHighlights(dt);
-    const key = controller.revision + '|' + controller.phase + '|' + caption;
+    const key = controller.revision + '|' + controller.phase;
     if (key === sceneViewKey) return;
     sceneViewKey = key;
     if (brandSceneRevision !== controller.revision) {
       if (brandSceneRevision >= 0) brandModule.then(({animateBrandTransition}) => animateBrandTransition());
       brandSceneRevision = controller.revision;
     }
-    sceneBack.disabled = !controller.canGoBack;
-    const header = sceneLine.closest('.scene-header');
-    header.dataset.theme = controller.scene.themeId || 'neutral';
-    header.dataset.phase = controller.phase;
+    sceneHeader.dataset.theme = controller.scene.themeId || 'neutral';
+    sceneHeader.dataset.phase = controller.phase;
     syncProjectTheme();
   }
 
   function installSceneView() {
     const header = doc.createElement('header');
     header.className = 'scene-header';
+    sceneHeader = header;
     const title = doc.createElement('h1');
     const about = doc.createElement('a');
     about.href = '/about/';
     about.textContent = config.routes.home.missionTitle;
     brandModule.then(({mountHeadingBrand}) => mountHeadingBrand(about));
     title.appendChild(about);
-    sceneLine = doc.createElement('p');
-    sceneLine.id = 'scene-explanation';
-    sceneLine.className = 'scene-line';
-    sceneLine.setAttribute('aria-live', 'off');
-    const controls = doc.createElement('div');
-    controls.className = 'scene-controls';
-    function stepButton(label, direction) {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.className = 'scene-step';
-      button.textContent = label;
-      button.setAttribute('aria-label', direction < 0 ? 'Previous scene' : 'Next scene');
-      button.addEventListener('click', () => {
-        global.D4DAScenes?.step(direction, reducedRouteMotion.matches);
-        syncScenePause();
-        // The runtime applies and renders the selected scene before updating this line.
-      });
-      return button;
-    }
-    sceneBack = stepButton('Back', -1);
-    sceneForward = stepButton('Forward', 1);
-    const timer = doc.createElement('span');
-    timer.className = 'scene-timer';
-    timer.setAttribute('aria-live', 'off');
-    sceneProgress = doc.createElement('span');
-    sceneProgress.className = 'scene-progress';
-    sceneProgress.setAttribute('role', 'progressbar');
-    sceneProgress.setAttribute('aria-label', 'Automatic scene progress');
-    sceneProgress.setAttribute('aria-valuemin', '0');
-    sceneProgress.setAttribute('aria-valuemax', '100');
-    const fill = doc.createElement('span');
-    fill.className = 'scene-progress-fill';
-    sceneProgress.appendChild(fill);
-    sceneCountdown = doc.createElement('span');
-    sceneCountdown.className = 'scene-countdown';
-    sceneCountdown.setAttribute('aria-hidden', 'true');
-    timer.append(sceneProgress, sceneCountdown);
-    controls.append(sceneBack, timer, sceneForward);
     const mission = doc.createElement('p');
     mission.className = 'scene-mission';
     mission.textContent = config.routes.home.deck;
-    const featured = doc.createElement('nav');
-    featured.className = 'scene-featured';
-    featured.setAttribute('aria-label', 'Start here');
-    for (const item of config.routes.home.featured) {
-      const link = doc.createElement('a');
-      link.href = item.url;
-      link.textContent = item.label;
-      featured.appendChild(link);
-    }
-    header.append(title, mission, featured, sceneLine, controls);
+    header.append(title, mission);
     doc.body.appendChild(header);
     doc.addEventListener('pointerover', event => {
       if (event.pointerType !== 'touch' && event.target instanceof Element &&

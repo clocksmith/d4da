@@ -1,14 +1,8 @@
 # D4DA
 
-> Design for Dialogue and Agency. We help humans understand what it means to think with machines. We aim to develop understanding, not fluency.
+> Design for Dialogue and Agency. We aim to develop understanding, not fluency.
 
 Hailey and Anthony Robledo help humans understand what it means to think with machines. Projects include Doppler for WebGPU inference and Reploid for shared computing.
-
-## Start here
-
-- [Try Simulatte](https://simulatte.world/): Turn a scenario into a simulation.
-- [Try Doppler](https://d4da.com/doppler/): Run a model in your browser.
-- [Read the research](https://256.one/works/): Papers, experiments, and selected work.
 
 ## Systems
 
