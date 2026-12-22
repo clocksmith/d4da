@@ -9,13 +9,22 @@ const output = path.join(root, '.fawn-hosting');
 const dreamvisionFiles = JSON.parse(readFileSync(path.join(source, 'dreamvision/package-assets.json'), 'utf8'));
 const files = [
   'fawn-cycle.js',
+  'fawn-camera.js',
+  'fawn-person.js',
+  'fawn-person.bin',
+  'fawn-person.LICENSE.txt',
+  'fawn-portrait.js',
   'fawn-drawing.js',
+  'fawn-voice.js',
+  'fawn-voice-worklet.js',
+  'fawn-voice-worklet.LICENSE.txt',
   'fawn-dreamvision.js',
   'fawn-cycle-clock.js',
   'fawn-cycle-interaction.js',
   'fawn-cycle-gpu.js',
   'fawn-cycle-transfers.js',
   'fawn-scenes.js',
+  'fawn-silk.js',
   'fawn-scene-passes.js',
   'fawn-parcels.js',
   'fawn-parcel-renderer.js',
@@ -73,8 +82,9 @@ self.addEventListener('activate', event => {
 });
 `);
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const demoSourceDirty = execFileSync('git', ['status', '--porcelain', '--', 'browser/chromium/resources'], { cwd: path.join(root, '../fawn'), encoding: 'utf8' }).trim() !== '';
 const demoSourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: path.join(root, '../fawn'), encoding: 'utf8' }).trim();
 writeFileSync(path.join(output, 'release.json'), JSON.stringify({
-  sourceCommit, demoSourceCommit, application: 'fawn-demo', canonicalUrl: 'https://canvascontext.com/',
+  sourceCommit, demoSourceCommit, demoSourceDirty, application: 'fawn-demo', canonicalUrl: 'https://canvascontext.com/',
 }, null, 2) + '\n');
 console.log(`Packaged Fawn demo from Fawn ${demoSourceCommit}: ${output}`);

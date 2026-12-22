@@ -77,35 +77,42 @@ try {
     assert.equal(await page.locator('.demo-switcher').count(), 0);
     const controls = page.getByRole('navigation', { name: 'Demo controls' });
     const restart = controls.getByRole('button', { name: 'Restart animation' });
+    const settings = controls.locator('#canvas-settings > summary');
+    await expect(controls.getByRole('button', { name: 'Camera', exact: true })).toBeEnabled();
+    await settings.click();
     await expect(controls.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
     await expect(restart).toBeEnabled();
     await expect(restart).toHaveCSS('min-height', '44px');
+    await settings.click();
     await expect(page.locator('#drawing-scene option[value="dreamvision"]')).toHaveText('DreamVision');
     await expect(page.getByRole('button', { name: 'Try gravity' })).toBeHidden();
-    assert.equal(await controls.locator('#canvas-settings > summary').textContent(), 'Settings');
+    assert.equal(await controls.locator('#canvas-settings > summary').getAttribute('aria-label'), 'More');
+    assert.deepEqual(await controls.locator('#effects button').allTextContents(), ['Flows', 'Magnets', 'Particles']);
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
     await expect(controls.locator('#fps-graph')).toBeHidden();
-    const centers = await page.locator('header .metrics #frame, header .metrics .project-link').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; }));
+    const centers = await page.locator('header .brand, header .metrics .project-link').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; }));
     assert.equal(centers.length, 2);
-    assert.ok(Math.max(...centers) - Math.min(...centers) < 2, 'FPS and GitHub share a header row');
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 2, 'Brand and GitHub share a header row');
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
     if (route === '/') {
       // Observe a real scene change so a no-op Restart cannot pass.
       await expect(page.locator('#effect')).toHaveText('Magnets', { timeout: 90000 });
+      await settings.click();
       await controls.getByRole('button', { name: 'Pause', exact: true }).click();
       await expect(page.locator('#frame')).toHaveText('Paused');
       await restart.click();
       await expect(page.locator('#effect')).toHaveText('Flows');
       await expect(page.locator('#status')).toHaveText('Paused');
       await controls.getByRole('button', { name: 'Resume' }).click();
+      await settings.click();
       await expect(page.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
     }
     await page.locator('#view').press('Space');
     await controls.locator('#canvas-settings > summary').click();
     await expect(controls.locator('#fps-graph')).toBeVisible();
     assert.deepEqual(await page.locator('#formation-select option').allTextContents(), ['Free', 'Branded']);
-    assert.deepEqual(await page.locator('.settings label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)), ['Formation', 'Hand force', 'Particles', 'Steps']);
+    assert.deepEqual(await page.locator('.settings label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)), ['Effect', 'Formation', 'Hand force', 'Particles', 'Steps']);
     assert.deepEqual(await page.locator('#steps-select option').allTextContents(), ['1', '2', '4', '8']);
     await page.selectOption('#count-select', '16384');
     await page.selectOption('#steps-select', '8');
@@ -128,26 +135,30 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
     await expect(page.locator('#status')).toHaveText('Paused', { timeout: 30000 });
+    const settings = page.locator('#canvas-settings > summary');
+    await settings.tap();
     await page.getByRole('button', { name: 'Resume' }).tap();
     await expect(page.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
     assert.equal(await page.locator('#count-select').inputValue(),
       await page.evaluate(() => String(FawnFormation.WORKLOAD.mobileCycleCount)), 'Mobile starts at the mobile default');
-    assert.equal(await page.locator('#steps-select').inputValue(), '4');
+    assert.equal(await page.locator('#steps-select').inputValue(), '2');
     await page.getByRole('button', { name: 'Pause', exact: true }).tap();
     await page.getByRole('button', { name: 'Restart animation' }).tap();
+    await settings.tap();
     await expect(page.locator('#status')).toHaveText('Paused');
     await expect(page.locator('#gesture')).toBeHidden();
-    const controlPosition = () => page.locator('#motion, #drawing-export > summary').evaluateAll(controls =>
+    const controlPosition = () => page.locator('#camera, #canvas-settings > summary').evaluateAll(controls =>
       controls.map(control => {
         const rect = control.getBoundingClientRect();
         return { left: rect.left, bottomInset: innerHeight - rect.bottom, width: rect.width };
       }));
     const anchor = await controlPosition();
+    await settings.tap();
     await page.getByRole('button', { name: 'Draw', exact: true }).tap();
     assert.deepEqual(await controlPosition(), anchor, 'Draw actions do not move the main toolbar');
     await page.setViewportSize({ ...viewport, height: viewport.height - 110 });
     assert.deepEqual(await controlPosition(), anchor, 'A shorter viewport preserves the toolbar anchor');
-    await page.getByRole('button', { name: 'Move', exact: true }).tap();
+    await page.getByRole('button', { name: 'Done', exact: true }).tap();
     assert.deepEqual(await controlPosition(), anchor);
     await page.setViewportSize(viewport);
     await page.locator('#canvas-settings > summary').click();
@@ -195,13 +206,20 @@ try {
     dreamvision.on('pageerror', error => errors.push(error.message));
     await dreamvision.goto(origin);
     await expect(dreamvision.locator('#status')).toHaveText('Paused', { timeout: 30000 });
+    const more = dreamvision.locator('#canvas-settings > summary');
+    const effect = async value => {
+      await more.click();
+      await dreamvision.selectOption('#drawing-scene', value);
+      await more.click();
+    };
+    await more.click();
     await dreamvision.locator('#draw').click();
     await dreamvision.locator('#view').click({ position: { x: 300, y: 160 } });
     await expect(dreamvision.locator('body')).toHaveClass(/\bdrawing\b/);
     await dreamvision.locator('#move').click();
     const cycleBefore = await dreamvision.evaluate(() => cycleParticleHashes());
     assert.equal(cycleBefore.length, 3);
-    await dreamvision.selectOption('#drawing-scene', 'dreamvision');
+    await effect('dreamvision');
     await expect(dreamvision).toHaveURL(new URL('/', origin).href);
     await expect(dreamvision.locator('#effect')).toHaveText('DreamVision');
     await expect(dreamvision.locator('#dream-status')).toContainText('Ready.');
@@ -222,18 +240,19 @@ try {
     await apply.click();
     await expect(dreamvision.locator('#dream-status')).toContainText('all six frames');
     assert.equal(await pixels(original), selected);
-    await dreamvision.selectOption('#drawing-scene', '');
+    await effect('');
     await expect(tryBoth).toBeHidden();
     await expect(dreamvision.locator('#dream-choices')).toBeHidden();
     await expect(dreamvision.locator('#restore-fawn')).toBeVisible();
     await expect(dreamvision.locator('#status')).toHaveText('Paused');
     assert.deepEqual(await dreamvision.evaluate(() => cycleParticleHashes()), cycleBefore);
-    await dreamvision.selectOption('#drawing-scene', 'dreamvision');
+    await effect('dreamvision');
     await expect(tryBoth).toBeEnabled();
     await tryBoth.click();
-    await dreamvision.selectOption('#drawing-scene', '');
+    await effect('');
     await expect(tryBoth).toBeHidden();
     assert.deepEqual(await dreamvision.evaluate(() => cycleParticleHashes()), cycleBefore);
+    await dreamvision.locator('#canvas-settings > summary').click();
     await dreamvision.getByRole('button', { name: 'Resume' }).click();
     await expect(dreamvision.locator('#frame')).toHaveText(/\d+ fps/, { timeout: 30000 });
     assert.deepEqual(errors, []);
