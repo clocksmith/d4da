@@ -40,7 +40,21 @@
     })();
   }
   const api = { ensureLoaded,
-    start: () => starting ||= ensureLoaded().then(runtime => runtime.start()),
+    start: () => starting ||= (async () => {
+      let milestones;
+      try { milestones = window.D4DAAnalytics?.beginWorld?.(); } catch {}
+      try {
+        const runtime = await ensureLoaded();
+        const result = await runtime.start();
+        try {
+          if (milestones && runtime.isStarted()) milestones.ready(runtime.getRendererCapability());
+        } catch {}
+        return result;
+      } catch (error) {
+        try { milestones?.failed(); } catch {}
+        throw error;
+      }
+    })(),
     isStarted: () => Boolean(window.SimulatteWorldRuntime?.isStarted()),
   };
   window.SimulatteWorld = api;

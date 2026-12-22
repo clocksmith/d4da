@@ -1,290 +1,197 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {
-  getAnalytics,
-  isSupported,
-  logEvent,
-  setUserProperties,
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js";
-import { probeWebGPU, probeDeviceContext } from "/js/d4da-webgpu-probe.js";
+// Optional world analytics. The build switch stays off until authorized.
+// Basic Consent Mode: no provider script or requests before explicit consent.
+(function installD4DAAnalytics(win) {
+  'use strict';
+  const DESTINATION = 'G-8QPKEV06ZP';
+  const CONSENT_KEY = 'd4da:world-analytics-consent:v1';
+  const COLLECTION_ENABLED = false;
+  const SITE_ORIGIN = 'https://d4da.com';
+  const BUCKETS = ['under_1s', '1_to_3s', '3_to_10s', '10s_or_more', 'unknown'];
+  const inactive = Object.freeze({ ready: () => false, failed: () => false });
 
-const CAPABILITY_SESSION_KEY = "d4da:capabilities-reported:v1";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCX8E-lGifzJ-5bVgxZwhSPnjYyE0I4vBg",
-  authDomain: "d4da-21169.firebaseapp.com",
-  projectId: "d4da-21169",
-  storageBucket: "d4da-21169.firebasestorage.app",
-  messagingSenderId: "1076226048608",
-  appId: "1:1076226048608:web:03fa958ccea0e43c5cf905",
-  measurementId: "G-8QPKEV06ZP",
-};
-
-let analytics = null;
-let ready = false;
-const pending = [];
-
-function flushPending() {
-  while (pending.length) {
-    const [name, params] = pending.shift();
-    try {
-      logEvent(analytics, name, params);
-    } catch (err) {
-      console.warn("[d4da-analytics] logEvent failed", err);
-    }
-  }
-}
-
-function track(name, params) {
-  const safeParams = params || {};
-  if (!ready || !analytics) {
-    pending.push([name, safeParams]);
-    return;
-  }
-  try {
-    logEvent(analytics, name, safeParams);
-  } catch (err) {
-    console.warn("[d4da-analytics] logEvent failed", err);
-  }
-}
-
-function getRouteId() {
-  const cfg = window.D4DARouteConfig;
-  if (cfg && typeof cfg.getRouteIdFromPath === "function") {
-    try {
-      return cfg.getRouteIdFromPath(window.location.pathname);
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-function pageViewParams(extra) {
-  return {
-    page_location: window.location.href,
-    page_path: window.location.pathname + window.location.search,
-    page_title: document.title,
-    route_id: getRouteId() || "unknown",
-    ...(extra || {}),
-  };
-}
-
-(async function initAnalytics() {
-  try {
-    if (!(await isSupported())) {
-      console.info("[d4da-analytics] analytics not supported in this environment");
-      return;
-    }
-    const app = initializeApp(firebaseConfig);
-    analytics = getAnalytics(app);
-    ready = true;
-    setUserProperties(analytics, {
-      site: "d4da-com",
-      entry_route: getRouteId() || "unknown",
+  function createGate({ browser = win, enabled = false, observeStorage = true } = {}) {
+    let revision = 0;
+    let revoked = false;
+    const observers = new Set();
+    const invalidate = () => { revision += 1; for (const observer of observers) observer(); };
+    if (enabled && observeStorage) browser.addEventListener?.('storage', event => {
+      if (event.key === null || event.key === CONSENT_KEY) invalidate();
     });
-    flushPending();
-    reportCapabilitiesOnce();
-  } catch (err) {
-    console.warn("[d4da-analytics] init failed", err);
-  }
-})();
-
-function alreadyReportedCapabilities() {
-  try {
-    return window.sessionStorage?.getItem(CAPABILITY_SESSION_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markCapabilitiesReported() {
-  try {
-    window.sessionStorage?.setItem(CAPABILITY_SESSION_KEY, "1");
-  } catch {
-    // ignore (private mode etc.)
-  }
-}
-
-function chunkObject(obj, maxKeys) {
-  const entries = Object.entries(obj);
-  const chunks = [];
-  for (let i = 0; i < entries.length; i += maxKeys) {
-    chunks.push(Object.fromEntries(entries.slice(i, i + maxKeys)));
-  }
-  return chunks;
-}
-
-async function reportCapabilitiesOnce() {
-  if (alreadyReportedCapabilities()) return;
-  markCapabilitiesReported();
-  try {
-    const device = probeDeviceContext();
-    chunkObject(device, 24).forEach((chunk, idx) => {
-      track("device_info", { chunk_index: idx, ...chunk });
-    });
-    if (analytics && device.user_agent) {
+    function status() {
+      if (enabled !== true) return 'off';
       try {
-        setUserProperties(analytics, {
-          platform: (device.platform || "").slice(0, 36) || "unknown",
-          screen_class:
-            device.screen_w >= 1600 ? "xl" :
-            device.screen_w >= 1200 ? "lg" :
-            device.screen_w >= 768 ? "md" : "sm",
-        });
-      } catch (err) {
-        console.warn("[d4da-analytics] setUserProperties device failed", err);
+        if (revoked || browser.top !== browser.self
+          || browser.navigator?.globalPrivacyControl === true
+          || browser['ga-disable-' + DESTINATION] === true) return 'blocked';
+        const stored = browser.localStorage.getItem(CONSENT_KEY);
+        return stored === 'granted' ? 'allowed' : stored === 'denied' ? 'blocked' : 'awaiting_consent';
+      } catch {
+        return 'blocked';
       }
     }
-  } catch (err) {
-    console.warn("[d4da-analytics] device probe failed", err);
-  }
-  try {
-    const gpu = await probeWebGPU();
-    chunkObject(gpu, 24).forEach((chunk, idx) => {
-      track("webgpu_capability", { chunk_index: idx, ...chunk });
-    });
-    if (analytics) {
+    const eligible = () => status() === 'allowed';
+    function choose(value) {
+      if (!enabled) return false;
+      if (value === 'denied') { revoked = true; invalidate(); }
+      if (value === 'granted' && browser.navigator?.globalPrivacyControl === true) return false;
       try {
-        setUserProperties(analytics, {
-          has_webgpu: gpu.webgpu_api ? "yes" : "no",
-          gpu_vendor: (gpu.adapter_vendor || "unknown").slice(0, 36),
-          gpu_architecture: (gpu.adapter_architecture || "unknown").slice(0, 36),
-          gpu_compat_mode: gpu.compat_mode ? "yes" : "no",
-        });
-      } catch (err) {
-        console.warn("[d4da-analytics] setUserProperties gpu failed", err);
+        browser.localStorage.setItem(CONSENT_KEY, value);
+        if (value === 'granted') revoked = false;
+        return true;
+      } catch {
+        return false;
       }
     }
-  } catch (err) {
-    console.warn("[d4da-analytics] webgpu probe failed", err);
-  }
-}
-
-window.addEventListener("d4da:routechange", function (event) {
-  const detail = event.detail || {};
-  track("page_view", pageViewParams({
-    route_id: detail.routeId || getRouteId() || "unknown",
-    previous_route_id: detail.previousRouteId || undefined,
-    navigation_kind: "spa_route",
-  }));
-  track("route_change", {
-    route_id: detail.routeId || null,
-    previous_route_id: detail.previousRouteId || null,
-    page_path: window.location.pathname,
-  });
-});
-
-window.addEventListener("d4da:nodechange", function (event) {
-  const detail = event.detail || {};
-  if (!detail.nodeId) return;
-  track("node_select", {
-    route_id: detail.routeId || null,
-    node_id: detail.nodeId,
-    previous_node_id: detail.previousNodeId || null,
-    page_path: window.location.pathname,
-  });
-});
-
-window.addEventListener("d4da:productevent", function (event) {
-  const detail = event.detail || {};
-  if (!detail.action) return;
-  track("product_action", {
-    ...detail,
-    page_path: window.location.pathname,
-  });
-});
-
-document.addEventListener("click", function (event) {
-  const el = event.target instanceof Element ? event.target : null;
-  if (!el) return;
-
-  if (el.closest("#contact-copy")) {
-    track("contact_copy", { page_path: window.location.pathname });
-    return;
-  }
-  const modeBtn = el.closest(".mode-control");
-  if (modeBtn) {
-    track("mode_change", {
-      mode: modeBtn.dataset.mode || null,
-      step: Number(modeBtn.dataset.step) || 0,
-      page_path: window.location.pathname,
+    return Object.freeze({ eligible, status, revision: () => revision,
+      observe: callback => observers.add(callback),
+      grant: () => choose('granted'), revoke: () => choose('denied'),
     });
-    return;
   }
-  const alphaBtn = el.closest(".alpha-mode");
-  if (alphaBtn) {
-    track("alpha_mode_change", {
-      alpha: alphaBtn.dataset.alphaMode || null,
-      page_path: window.location.pathname,
-    });
-    return;
-  }
-  const rendererBtn = el.closest(".renderer-mode");
-  if (rendererBtn) {
-    track("renderer_mode_change", {
-      renderer: rendererBtn.dataset.rendererMode || null,
-      page_path: window.location.pathname,
-    });
-    return;
-  }
-  if (el.closest("#jitter")) {
-    track("jitter_click", { page_path: window.location.pathname });
-    return;
-  }
-  if (el.closest("#reset-energy")) {
-    track("reset_energy_click", { page_path: window.location.pathname });
-    return;
-  }
-  const anchor = el.closest("a[href]");
-  if (anchor) {
-    const href = anchor.getAttribute("href") || "";
-    const isMailto = href.startsWith("mailto:");
-    const isBlank = anchor.target === "_blank";
-    const isExternal = anchor.dataset.external === "true";
-    let crossOrigin = false;
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      crossOrigin = url.origin !== window.location.origin;
-    } catch {
-      crossOrigin = false;
+
+  function createReadiness({ gate, send, now = () => win.performance.now() }) {
+    if (typeof send !== 'function' || !gate?.eligible()) return inactive;
+    const revision = gate.revision();
+    const startedAt = now();
+    const emit = (event, fields) => {
+      if (!gate.eligible() || gate.revision() !== revision) return false;
+      try { return send(DESTINATION, event, Object.freeze({ experience_id: 'world', ...fields })) !== false; }
+      catch { return false; }
+    };
+    if (!emit('experience_start')) return inactive;
+    let ended = false;
+    function terminal(event, fields) {
+      if (ended) return false;
+      ended = true;
+      const elapsed = now() - startedAt;
+      const time_bucket = !Number.isFinite(elapsed) || elapsed < 0 ? 'unknown'
+        : elapsed < 1000 ? 'under_1s' : elapsed < 3000 ? '1_to_3s'
+          : elapsed < 10000 ? '3_to_10s' : '10s_or_more';
+      return emit(event, { ...fields, time_bucket });
     }
-    if (isMailto || isBlank || isExternal || crossOrigin) {
-      track("outbound_link", {
-        href: anchor.href,
-        link_text: (anchor.textContent || "").trim().slice(0, 80),
-        link_target: anchor.target || "_self",
-        link_kind: isMailto ? "mailto" : crossOrigin ? "external" : "internal_blank",
-        page_path: window.location.pathname,
-      });
-    }
-  }
-}, true);
-
-document.addEventListener("DOMContentLoaded", function () {
-  const advancedDetails = document.querySelector("details.advanced-controls");
-  if (advancedDetails) {
-    advancedDetails.addEventListener("toggle", function () {
-      track("advanced_controls_toggle", {
-        open: advancedDetails.open,
-        page_path: window.location.pathname,
-      });
+    return Object.freeze({
+      ready(backend) {
+        const renderer = backend === 'webgpu' ? 'webgpu'
+          : backend === 'webgl' || backend === 'fallback' ? 'fallback' : 'unknown';
+        return terminal('experience_ready', { renderer });
+      },
+      failed() { return terminal('experience_outcome', { outcome: 'failed' }); },
     });
   }
-});
 
-let lastVisibilityState = document.visibilityState;
-document.addEventListener("visibilitychange", function () {
-  const next = document.visibilityState;
-  if (next === lastVisibilityState) return;
-  track("visibility_change", {
-    state: next,
-    page_path: window.location.pathname,
+  function createGoogleTagSender({ browser = win, gate }) {
+    const disableKey = 'ga-disable-' + DESTINATION;
+    const buffered = [];
+    let script, layer, loaded = false, stopped = false;
+    function stop() {
+      stopped = true;
+      buffered.length = 0;
+      browser[disableKey] = true;
+      if (!loaded && layer) layer.length = 0;
+      script?.remove();
+    }
+    gate.observe(stop);
+    function command() { layer.push(arguments); }
+    function emit(name, fields) {
+      command('event', name, { ...fields, send_to: DESTINATION,
+        page_location: 'https://d4da.com/', page_referrer: '', page_title: 'D4DA World' });
+    }
+    return function send(destination, name, fields) {
+      if (stopped || !gate.eligible() || destination !== DESTINATION || fields?.experience_id !== 'world') return false;
+      const clean = { experience_id: 'world' };
+      if (name === 'experience_ready' || name === 'experience_outcome') {
+        if (!BUCKETS.includes(fields.time_bucket)) return false;
+        clean.time_bucket = fields.time_bucket;
+        if (name === 'experience_ready') {
+          if (!['webgpu', 'fallback', 'unknown'].includes(fields.renderer)) return false;
+          clean.renderer = fields.renderer;
+        } else {
+          if (fields.outcome !== 'failed') return false;
+          clean.outcome = 'failed';
+        }
+      } else if (name !== 'experience_start') return false;
+      if (loaded) { emit(name, clean); return true; }
+      if (buffered.length >= 2 || (!script && (browser.dataLayer != null || browser.gtag != null))) return false;
+      buffered.push([name, clean]);
+      if (script) return true;
+      const revision = gate.revision();
+      script = browser.document.createElement('script');
+      script.async = true;
+      script.referrerPolicy = 'no-referrer';
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + DESTINATION;
+      layer = browser.dataLayer = [];
+      command('consent', 'default', { analytics_storage: 'granted',
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      command('js', new Date());
+      command('config', DESTINATION, { send_page_view: false,
+        allow_google_signals: false, allow_ad_personalization_signals: false,
+        page_location: 'https://d4da.com/', page_referrer: '', page_title: 'D4DA World' });
+      script.addEventListener('load', () => {
+        if (stopped || gate.revision() !== revision || !gate.eligible()) { stop(); return; }
+        loaded = true;
+        for (const [event, payload] of buffered.splice(0)) emit(event, payload);
+      }, { once: true });
+      script.addEventListener('error', stop, { once: true });
+      browser.document.head.append(script);
+      return true;
+    };
+  }
+
+  function mountPreferences(gate) {
+    if (!win.document?.body || win.top !== win.self || win.navigator?.globalPrivacyControl === true) return;
+    const details = win.document.createElement('details');
+    details.style.cssText = 'position:fixed;bottom:1rem;right:1rem;z-index:20;padding:.5rem;background:Canvas;color:CanvasText';
+    const summary = win.document.createElement('summary');
+    const notice = win.document.createElement('p');
+    const allow = win.document.createElement('button');
+    const revoke = win.document.createElement('button');
+    const status = win.document.createElement('p');
+    summary.textContent = 'Analytics preferences';
+    notice.textContent = 'Optional: share whether the D4DA world starts, roughly how long startup takes, and the renderer category. Google Analytics may use cookies or browser identifiers, device information, and approximate location. You can turn this off anytime.';
+    status.setAttribute('role', 'status');
+    const updateStatus = () => { status.textContent = gate.eligible() ? 'Analytics is allowed in this browser.' : 'Analytics is off.'; };
+    updateStatus();
+    gate.observe(updateStatus);
+    allow.type = revoke.type = 'button';
+    allow.textContent = 'Allow analytics and reload';
+    revoke.textContent = 'Turn analytics off';
+    allow.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      if (gate.grant()) win.location.reload();
+      else status.textContent = 'Consent could not be saved. Analytics stays off.';
+    });
+    revoke.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      if (gate.revoke()) win.location.reload();
+      else status.textContent = 'Analytics stopped for this page, but the preference could not be saved.';
+    });
+    details.append(summary, notice, status, allow, revoke);
+    win.document.body.append(details);
+  }
+
+  let gate, send;
+  function beginWorld() {
+    if (!COLLECTION_ENABLED || win.location?.origin !== SITE_ORIGIN) return inactive;
+    if (!gate) {
+      gate = createGate({ enabled: COLLECTION_ENABLED });
+      send = createGoogleTagSender({ gate });
+      mountPreferences(gate);
+    }
+    return createReadiness({ gate, send });
+  }
+
+  win.D4DAAnalytics = Object.freeze({
+    track: () => false,
+    isReady: () => false,
+    consentStatus() {
+      if (!COLLECTION_ENABLED || win.location?.origin !== SITE_ORIGIN) return 'off';
+      return (gate || createGate({ enabled: true, observeStorage: false })).status();
+    },
+    pageView: () => false,
+    beginWorld,
   });
-  lastVisibilityState = next;
-});
 
-window.D4DAAnalytics = {
-  track,
-  isReady: () => ready,
-  pageView: (extra) => track("page_view", pageViewParams(extra)),
-};
+  if (typeof module === 'object' && module.exports) {
+    module.exports = { DESTINATION, CONSENT_KEY, COLLECTION_ENABLED,
+      createGate, createReadiness, createGoogleTagSender };
+  }
+})(window);
