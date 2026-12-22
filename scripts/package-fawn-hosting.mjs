@@ -14,6 +14,7 @@ const files = [
   'fawn-person.bin',
   'fawn-person.LICENSE.txt',
   'fawn-portrait.js',
+  'fawn-portrait-worker.js',
   'fawn-drawing.js',
   'fawn-voice.js',
   'fawn-voice-worklet.js',
