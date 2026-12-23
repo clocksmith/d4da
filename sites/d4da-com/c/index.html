@@ -113,19 +113,19 @@
             <span class="tag blue">IR</span>
             <div class="pipe-title">Doe TSIR</div>
             <div class="pipe-body">Tiled Spatial IR describes shapes and operations. Live CSL execution wiring remains incomplete.</div>
-            <a class="pipe-link" href="https://github.com/clocksmith/fawn/tree/37358a057/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
+            <a class="pipe-link" href="https://github.com/clocksmith/fawn/tree/6612f673a/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
           </div>
           <div class="pipe-node orange">
             <span class="tag orange">TARGET</span>
             <div class="pipe-title">Generated CSL</div>
             <div class="pipe-body">PE kernels, routing, memory movement, and run order emitted by Doe.</div>
-            <a class="pipe-link" href="https://github.com/clocksmith/fawn/blob/37358a057/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
+            <a class="pipe-link" href="https://github.com/clocksmith/fawn/blob/6612f673a/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
           </div>
           <div class="pipe-node purple">
             <span class="tag purple">CHECK</span>
             <div class="pipe-title">Diff against browser</div>
             <div class="pipe-body">Hardware or simulator output compared to the browser reference with a recorded tolerance.</div>
-            <a class="pipe-link" href="https://github.com/clocksmith/fawn/blob/37358a057/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Proof file</a>
+            <a class="pipe-link" href="https://github.com/clocksmith/fawn/blob/6612f673a/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Proof file</a>
           </div>
         </div>
       </div>
@@ -183,9 +183,9 @@
       </div>
       <div class="source-actions">
         <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Doppler bundle</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/tree/37358a057/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> Doe TSIR</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/tree/6612f673a/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> Doe TSIR</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
       </div>
     </section>
 
@@ -218,7 +218,7 @@ input[base_idx + second_idx] = y1;</code></pre>
         <article class="code-panel orange">
           <div class="code-head">
             <span>RoPE</span>
-            <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
+            <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
           </div>
           <pre><code>const q0: f32 = buf_out[q_base + a + 0];
 const q1: f32 = buf_out[q_base + a + 1];
@@ -250,7 +250,7 @@ fn main(...) {
         <article class="code-panel orange">
           <div class="code-head">
             <span>Matmul (SUMMA on P×P PE grid)</span>
-            <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+            <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
           </div>
           <pre><code>param Mt: i16; param Kt: i16; param Nt: i16; param P: u16;
 
@@ -267,7 +267,7 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
       <article class="code-panel orange">
         <div class="code-head">
           <span>RMSNorm post-emission pack</span>
-          <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
+          <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
         </div>
         <pre><code>for (@range(i16, 128)) |word| {
     const base = (@as(u32, word) + chunk_offset) * 2;
@@ -308,13 +308,13 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
         </article>
       </div>
       <div class="source-actions">
-        <a class="btn" href="https://github.com/clocksmith/fawn/raw/37358a057/bench/out/doe-cerebras-evidence-20260506-1318-2dd569878f30.tar.gz"><span class="btn-label">ARCHIVE</span> May 6 archive</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/docs/cerebras-hardware-runbook.md"><span class="btn-label">DOCS</span> Hardware runbook</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Bundle README</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/docs/cerebras-evidence-bundle-pointer.md"><span class="btn-label">DOCS</span> Archive pointer</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/bench/tools/run_gemma4_31b_af16_hardware_path.sh"><span class="btn-label">SOURCE</span> Gemma run command</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/bench/tools/run_qwen3_6_27b_af16_hardware_path.sh"><span class="btn-label">SOURCE</span> Qwen run command</a>
-        <a class="btn" href="https://github.com/clocksmith/fawn/blob/37358a057/bench/tools/verify_cerebras_validation_archive.py"><span class="btn-label">SOURCE</span> Verifier</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/raw/6612f673a/bench/out/doe-cerebras-evidence-20260506-1318-2dd569878f30.tar.gz"><span class="btn-label">ARCHIVE</span> May 6 archive</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/docs/cerebras-hardware-runbook.md"><span class="btn-label">DOCS</span> Hardware runbook</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Bundle README</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/docs/cerebras-evidence-bundle-pointer.md"><span class="btn-label">DOCS</span> Archive pointer</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/bench/tools/run_gemma4_31b_af16_hardware_path.sh"><span class="btn-label">SOURCE</span> Gemma run command</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/bench/tools/run_qwen3_6_27b_af16_hardware_path.sh"><span class="btn-label">SOURCE</span> Qwen run command</a>
+        <a class="btn" href="https://github.com/clocksmith/fawn/blob/6612f673a/bench/tools/verify_cerebras_validation_archive.py"><span class="btn-label">SOURCE</span> Verifier</a>
       </div>
     </section>
 
