@@ -169,8 +169,9 @@ function estimateEmbeddingTensorBytes(location, embeddingKernel = null, material
     return null;
   }
   const dtype = materializedDtype ?? getEmbeddingFloatDtype(location, embeddingKernel);
-  const packed = isGgufBlockDtype(dtype);
-  const tensorSizeBytes = packed ? ggufBlockBytes(location.shape, dtype) : rows * hidden * DTYPE_SIZES[dtype];
+  const packed = dtype === 'q4k' || isGgufBlockDtype(dtype);
+  const tensorSizeBytes = dtype === 'q4k' ? location.size
+    : packed ? ggufBlockBytes(location.shape, dtype) : rows * hidden * DTYPE_SIZES[dtype];
   const bytesPerElement = packed ? tensorSizeBytes / (rows * hidden) : DTYPE_SIZES[dtype];
   if (!Number.isFinite(bytesPerElement) || bytesPerElement <= 0) {
     return null;
@@ -298,11 +299,11 @@ export function resolveManifestGpuResidentEmbeddingLimitError(manifest, options 
     manifest?.inference?.largeWeights?.gpuResidentOverrides,
     options.runtimeConfig
   );
-  if (!Array.isArray(overrides) || overrides.length === 0) {
-    return null;
-  }
   const embeddingKernel = resolveEmbeddingKernel(manifest, options.resolvedKernelPaths ?? []);
-  for (const name of overrides) {
+  // A table gathered as packed Q4_K is one binding: it is never split, so the manifest alone decides before any weight
+  // is fetched. Without subgroups the table loads dense instead, and the loader decides.
+  const packed = embeddingKernel?.kernel === 'gather_q4k_vec4.wgsl' && getDevice()?.features?.has('subgroups') === true;
+  for (const name of packed ? Object.keys(tensorLocations) : overrides ?? []) {
     const location = tensorLocations[name];
     if (location?.role !== 'embedding') {
       continue;
@@ -311,6 +312,7 @@ export function resolveManifestGpuResidentEmbeddingLimitError(manifest, options 
       name,
       location,
       embeddingKernel,
+      materializedDtype: packed ? 'q4k' : null,
     });
     if (error) {
       return error;

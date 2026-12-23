@@ -15,6 +15,7 @@ import {
   executeFixedLoopSchedule,
 } from "../../execution/schedule-executor.js";
 import { withLoopSequenceTransaction } from "../../loop/loop-transaction.js";
+import { assertNotAborted } from "../../contracts/abort-contract.js";
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from "../../../../../gpu/weight-buffer.js";
 import { sumProfileTimings, FinitenessError } from "../generator-steps.js";
 import { buildLayerContext, debugCheckBuffer as debugCheckBufferHelper } from "../session/session-context.js";
@@ -138,6 +139,7 @@ async function _prefillBody(inputIds, opts) {
     context.skipKVCacheWrites = returnHidden
       && opts?._embeddingOnly === true
       && this._state.runtimeConfig?.inference?.session?.skipEmbeddingKVCacheWrites === true;
+    context.packedSequenceStarts = opts?._packedSequenceStarts ?? null;
     context.multimodalBidirectionalSpan = multimodalBidirectionalSpan == null
       ? null
       : {
@@ -397,13 +399,7 @@ async function _prefillBody(inputIds, opts) {
           // continuing to burn GPU on superseded work. Granularity is one
           // layer (~5-50ms), which is the fastest cancel granularity WebGPU
           // exposes today.
-          if (opts?.signal?.aborted) {
-            const reason = typeof opts.signal.reason === "string" ? opts.signal.reason : "Doppler: prefill aborted";
-            const err = new Error(reason);
-            err.name = "AbortError";
-            err.code = "ABORT_ERR";
-            throw err;
-          }
+          assertNotAborted(opts?.signal);
           context.recorder = currentRecorder;
           context.perLayerInputBuffer = perLayerInputs?.[l] ?? null;
 

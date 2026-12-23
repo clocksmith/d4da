@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:896421b7277db14465f1c2c446fa6ada77ce20493964e9d940a1d97aa657dc23';
-export const CACHE_NAME = 'doppler-world-shell-896421b7277db144';
+export const SHELL_MANIFEST_DIGEST = 'sha256:0dd9d264bdb8c605792ed85d906f4675d3a322cbfeb0110959ce8e75052b22e2';
+export const CACHE_NAME = 'doppler-world-shell-0dd9d264bdb8c605';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -282,7 +282,6 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/device-state.js",
   "/doppler/src/gpu/device.js",
   "/doppler/src/gpu/greedy-speculative-frame.js",
-  "/doppler/src/gpu/kernel-selection-cache.js",
   "/doppler/src/gpu/kernel-selection-log.js",
   "/doppler/src/gpu/kernels/activation-static-qdq.js",
   "/doppler/src/gpu/kernels/attention.js",
@@ -374,7 +373,6 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/rmsnorm-qk.js",
   "/doppler/src/gpu/kernels/rmsnorm-stats.js",
   "/doppler/src/gpu/kernels/rmsnorm.js",
-  "/doppler/src/gpu/kernels/rope-dispatch.js",
   "/doppler/src/gpu/kernels/rope-precompute.js",
   "/doppler/src/gpu/kernels/rope-qk.js",
   "/doppler/src/gpu/kernels/rope.js",
@@ -389,12 +387,10 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/soft-embedding.js",
   "/doppler/src/gpu/kernels/softmax.js",
   "/doppler/src/gpu/kernels/speculative-accept.js",
-  "/doppler/src/gpu/kernels/split-dispatch.js",
   "/doppler/src/gpu/kernels/split-qkv-rmsnorm-qk.js",
   "/doppler/src/gpu/kernels/split-qkv-rmsnorm-rope-qk.js",
   "/doppler/src/gpu/kernels/split_qg.js",
   "/doppler/src/gpu/kernels/split_qkv.js",
-  "/doppler/src/gpu/kernels/subgroup-partition.js",
   "/doppler/src/gpu/kernels/turboquant-codebook.js",
   "/doppler/src/gpu/kernels/types.js",
   "/doppler/src/gpu/kernels/uniform-encoding.js",
@@ -744,7 +740,6 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/loader/shard-cache.js",
   "/doppler/src/loader/shard-resolver.js",
   "/doppler/src/loader/tensor-load-error.js",
-  "/doppler/src/loader/tensor-shard-indices.js",
   "/doppler/src/loader/tensors/bf16-loader.js",
   "/doppler/src/loader/tensors/buffer-write.js",
   "/doppler/src/loader/tensors/fp8-loader.js",
@@ -802,6 +797,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/storage/model-cache.js",
   "/doppler/src/storage/model-read-session.js",
   "/doppler/src/storage/node-file-access.js",
+  "/doppler/src/storage/node-stat-verification.js",
   "/doppler/src/storage/normalize-model-id.js",
   "/doppler/src/storage/quota.js",
   "/doppler/src/storage/registry.js",

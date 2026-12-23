@@ -40,6 +40,7 @@ import { createResidentPartitionSession } from "../../inference/pipelines/text/p
 import { resolveResidentPartitionAllocation } from "../../inference/pipelines/text/partitions/resident-partition-contract.js";
 import { createCapsuleArtifactSource } from '../runtime/capsule-artifact-source.js';
 import { resolveProgramLoadRuntimeConfig } from '../../config/initial-execution-identity.js';
+import { DEFAULT_SHARD_CACHE_CONFIG } from '../../config/schema/runtime/loading.schema.js';
 import { normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
 import { assertBundledResolutionNotRevoked } from '../../config/revocation-policy.js';
 import {
@@ -149,7 +150,7 @@ export function resolveCapsuleProgramLoadOptions(targetPlan) {
   return runtimeConfig === null ? {} : { runtimeConfig };
 }
 
-async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onProgress) {
+async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onProgress, signal) {
   if (!isNodeRuntime()) {
     return null;
   }
@@ -157,6 +158,7 @@ async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onPr
   const { resolveNodeQuickstartCachedSource } = await import(/* @vite-ignore */ quickstartCacheUrl);
   return resolveNodeQuickstartCachedSource(resolved, manifestPayload, {
     onProgress,
+    signal,
   });
 }
 
@@ -180,7 +182,11 @@ async function acquireHostDeviceBinding(signal) {
   }, signal);
 }
 
-function resolveArtifactStorageContext(loadSource) {
+function resolveRetainedVerifiedBytes(runtimeConfig) {
+  return runtimeConfig?.loading?.shardCache?.retainedVerifiedBytes ?? DEFAULT_SHARD_CACHE_CONFIG.retainedVerifiedBytes;
+}
+
+function resolveArtifactStorageContext(loadSource, runtimeConfig) {
   const providedStorageContext = loadSource?.storageContext ?? loadSource?.storage;
   if (providedStorageContext && typeof providedStorageContext === 'object') {
     return providedStorageContext;
@@ -191,7 +197,9 @@ function resolveArtifactStorageContext(loadSource) {
     return null;
   }
   return createNodeFileArtifactStorageContext(baseUrl, manifest)
-    ?? createHttpArtifactStorageContext(baseUrl, manifest);
+    ?? createHttpArtifactStorageContext(baseUrl, manifest, {
+      retainedVerifiedBytes: resolveRetainedVerifiedBytes(runtimeConfig),
+    });
 }
 
 export function createDopplerRuntimeService({
@@ -226,7 +234,7 @@ export function createDopplerRuntimeService({
     return (await loadProgram(model, options)).modelHandle;
   }
 
-  async function loadProgram(model, options = {}, partition = null, deviceBinding = null) {
+  async function loadProgram(model, options = {}, partition = null, deviceBinding = null, useSavedCopy = true) {
     options.signal?.throwIfAborted();
     assertPersistentCacheMode(options.cache);
     const resolutionPolicy = resolveResolutionPolicy(options.resolutionPolicy);
@@ -237,11 +245,12 @@ export function createDopplerRuntimeService({
     await ensureWebGPUAvailable();
 
     emitLoadProgress(userProgress, 'manifest', 15, 'Fetching manifest');
-    const persistentSource = options.cache === 'opfs' && !isNodeRuntime()
+    const persistentSource = useSavedCopy && options.cache === 'opfs' && !isNodeRuntime()
       ? await loadPersistentModelSource(
         resolved.modelId,
         (event) => emitPersistentCacheProgress(userProgress, event),
-        options.signal
+        options.signal,
+        { verifyOnRead: true, retainedVerifiedBytes: resolveRetainedVerifiedBytes(options.runtimeConfig) }
       )
       : null;
     let loadSource = null;
@@ -322,7 +331,8 @@ export function createDopplerRuntimeService({
         ? await resolveCachedNodeQuickstartSource(
           resolvedArtifactSource,
           manifestPayload,
-          userProgress
+          userProgress,
+          options.signal
         )
         : null;
       loadSource = await resolvePersistentBrowserLoadSource(
@@ -340,8 +350,9 @@ export function createDopplerRuntimeService({
         });
       }
       const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource);
-      storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource);
+      storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource, options.runtimeConfig);
       await storageContext?.preflight?.();
+      if (!partition) storageContext?.startReadAhead?.();
 
       const effectiveBaseUrl = loadSource.storageBaseUrl ?? loadSource.baseUrl;
       const isolatedLoader = options.isolatedLoader === true
@@ -367,6 +378,7 @@ export function createDopplerRuntimeService({
           )
           : undefined,
       });
+      storageContext?.releaseRetainedSources?.();
       pipeline.revocationIdentity = revocationIdentity;
 
       emitLoadProgress(userProgress, 'ready', 100, 'Model ready');
@@ -393,16 +405,21 @@ export function createDopplerRuntimeService({
           // Preserve the original load/handle construction error.
         }
       }
+      if (persistentSource && options.signal?.aborted !== true) {
+        // Damaged saved bytes surface during the load. Check the whole copy, and import it again if it is bad.
+        const intact = await loadPersistentModelSource(resolved.modelId, null, options.signal).catch(() => persistentSource);
+        if (intact === null) return loadProgram(model, options, partition, deviceBinding, false);
+        if (intact !== persistentSource) await intact.storageContext?.close?.().catch(() => {});
+      }
       throw error;
     }
   }
 
   function convenienceKey(resolved) {
-    // A pinned registry ID may resolve its manifest and payload from separate
-    // origins or from an explicit local directory.
-    return resolved.expectedManifestHash
-      ? JSON.stringify([resolved.modelId, resolved.baseUrl, resolved.manifestUrl ?? null, resolved.expectedManifestHash])
-      : resolved.modelId;
+    // One ID may resolve its manifest and payload from separate origins or from
+    // an explicit local directory, so the source is part of the identity.
+    return JSON.stringify([resolved.modelId, resolved.baseUrl ?? null, resolved.manifestUrl ?? null,
+      resolved.expectedManifestHash ?? null]);
   }
 
   async function getCachedModel(model, options = {}) {
@@ -610,6 +627,8 @@ export function createDopplerRuntimeService({
   doppler.evict = async function evict(model) {
     const resolved = await resolveModelSource(model);
     const key = convenienceKey(resolved);
+    // A load still under way lands in the cache when it ends; wait so it is evicted too.
+    await inFlightLoadCache.get(key)?.catch(() => {});
     const cached = convenienceModelCache.get(key);
     if (!cached) {
       return false;
@@ -619,9 +638,20 @@ export function createDopplerRuntimeService({
     return true;
   };
   doppler.evictAll = async function evictAll() {
+    // Loads still under way land in the cache when they end; wait so they are evicted too.
+    await Promise.allSettled([...inFlightLoadCache.values()]);
     const cached = [...convenienceModelCache.values()];
     convenienceModelCache.clear();
-    await Promise.allSettled(cached.map((entry) => entry.unload()));
+    const settled = await Promise.allSettled(cached.map((entry) => entry.unload()));
+    const errors = settled
+      .filter((entry) => entry.status === 'rejected')
+      .map((entry) => entry.reason);
+    if (errors.length === 1) {
+      throw errors[0];
+    }
+    if (errors.length > 1) {
+      throw new AggregateError(errors, 'Model eviction unload failed.', { cause: errors[0] });
+    }
   };
   doppler.listModels = async function listModels() {
     const models = await listQuickstartModels();

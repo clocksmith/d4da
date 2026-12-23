@@ -367,6 +367,7 @@ export async function _loadEmbeddings(_onProgress) {
       preserveF32Embeddings: String(this.manifest?.quantizationInfo?.embeddings ?? '').toLowerCase() === 'f32',
       hostHasShaderF16: this.gpuCapabilities?.hasF16 ?? null,
       embeddingKernel: resolveEmbeddingKernel(this.manifest, this.representationPaths ?? []),
+      weightRepresentationPlan: this.weightRepresentationPlan,
     };
 
     this.embeddings = await loadEmbeddings(ctx);
@@ -464,6 +465,7 @@ export async function _loadFinalWeights(_onProgress) {
       modelType: this.manifest?.modelType ?? null,
       tieWordEmbeddings,
       gpuBuffers: this.gpuBuffers,
+      gpuCapabilities: this.gpuCapabilities,
       keepF32Weights: this.keepF32Weights,
       normOffsetDebugLogged: this._normOffsetDebugLogged,
     };

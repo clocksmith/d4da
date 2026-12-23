@@ -1,12 +1,12 @@
 {
   "application": "doppler-demo",
   "canonicalUrl": "https://d4da.com/doppler/",
-  "sourceCommit": "84541ff4d45d642942cfffb67c2f0cb29a5fdfb5",
-  "demoSourceCommit": "84541ff4d45d642942cfffb67c2f0cb29a5fdfb5",
+  "sourceCommit": "7477f5c82b798e436767e8f82fe6a719669a15f9",
+  "demoSourceCommit": "7477f5c82b798e436767e8f82fe6a719669a15f9",
   "runtime": {
-    "sourceCommit": "f12e6d6b92d75e20afb0b1901a906f8aefdab89d",
-    "version": "0.2.12",
-    "inventorySha256": "d55e15d5d85ae64b9739718032b819fec5a9434478bf2defa6e41f726add7396"
+    "sourceCommit": "7477f5c82b798e436767e8f82fe6a719669a15f9",
+    "version": "0.2.15",
+    "inventorySha256": "cf5b38cd5da2499aaabd587cdd7ea12351f3ffb45564eeb519def23978365715"
   },
   "hostingRecipeSha256": "878ea5d2a27826370f78d087e765f79f7bb7b4d13c97329d75129e26fa37bfe1"
 }
