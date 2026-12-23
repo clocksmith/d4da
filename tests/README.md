@@ -159,12 +159,8 @@ Each peer runs in its own container with separate network:
 
 ### Signaling Server Only
 
-```bash
-npm run signaling
-# Or with Docker
-docker build -t d4da-signaling -f server/Dockerfile .
-docker run -p 8080:8080 -p 8081:8081 d4da-signaling
-```
+See [Legacy WebSocket signaling](../server/README.md#legacy-websocket-signaling)
+for `npm run signaling`, Docker and ports.
 
 ### Test Peer (Node.js)
 

@@ -186,19 +186,9 @@ Catalog types are re-exported for convenience:
 
 ## WebRTC Signaling Server
 
-The signaling server is implemented in `server/signaling.ts`. Run with:
-
-```bash
-npm run signaling
-```
-
-**Features:**
-- WebSocket-based SDP offer/answer exchange
-- ICE candidate relay
-- Peer presence tracking
-- Room-based peer discovery
-
-**Deployment Status:** Implemented locally, not yet deployed to production.
+The legacy WebSocket server is `server/signaling.ts`; its commands, messages and
+deployment are in [server/README.md](../../server/README.md#legacy-websocket-signaling).
+Rooms on `data.d4da.com` use separate signed HTTP signaling.
 
 **Integration Points:**
 - `WebRTCConnection.onSignal` handler

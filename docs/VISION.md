@@ -123,10 +123,9 @@ existing economic constraints; settlement deployment does not gate a free room.
 
 ## What is true today
 
-There is useful code across the six existing layers, but no qualified complete
-forecasting-room product or independent network episode in the inspected
-evidence. Selected tests pass; type checking fails at a known Arrow boundary.
-[STATUS](STATUS.md) records both findings and their limits. Research references
+There is useful code across the six existing layers, but no fully qualified
+release for independent networks or physical phones. [STATUS](STATUS.md) records
+the evidence and its limits. Research references
 are in [forecasting-room research](research/2026-09-05-forecast-rooms.md). A
 candidate room type from Reploid, not adopted, is in
 [Research Room-1](research/2026-12-11-reploid-room-1-candidate.md).

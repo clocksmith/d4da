@@ -106,14 +106,11 @@ episode reconstructs the real Pack through a forced relay, restarts that relay
 and resumes a frozen page. Ephemeral test secrets and TLS keys are removed after
 the episode. Physical phones and public networks require their own evidence.
 
-Use `npm run qualify:rooms:network -- --origin=https://data.d4da.com` to exercise
-the deployed room over public TURN/UDP. Add `--tcp` or `--tls` to require that
-transport, or `--all-transports` to keep the issued server list unchanged.
-`--interrupt-transfer` checks cancellation and persisted Pack resume.
-The [hosting procedure](docs/hosting-surfaces.md#room-service-and-turn-deployment)
-documents build pinning, real credential-expiry checks, and the explicit operator
-option for a controlled public relay outage. Ordinary public checks do not restart
-the relay. Every attempt retains its build identity and failures.
+Add `--origin=https://data.d4da.com` to exercise the deployed room over public
+TURN. The [hosting procedure](docs/hosting-surfaces.md#room-service-and-turn-deployment)
+documents the transport options, build pinning, credential-expiry checks and the
+operator option for a controlled relay outage. Ordinary public checks do not
+restart the relay. Every attempt retains its build identity and failures.
 
 The custody fault harness imports source modules from a dev server on port 5184:
 `npm run qualify:rooms:peers -- <complete-room-export.json>`. It retains corrupted

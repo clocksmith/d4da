@@ -1,7 +1,8 @@
 # D4DA server entry points
 
 The room HTTP service is `room-source-server.mjs`: `npm run source:start` runs
-signed room signaling/expiring TURN credentials and the fixed EIA source endpoint.
+signed room signaling, expiring TURN credentials, the fixed public source endpoints
+under `/api/room-sources/`, release receipts and release vintages.
 `npm run build:room-service` produces its self-contained source package. Its
 deployment, secret references, coturn launcher and qualification procedures are
 owned by [hosting surfaces](../docs/hosting-surfaces.md#room-service-and-turn-deployment).

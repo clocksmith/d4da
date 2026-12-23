@@ -329,22 +329,9 @@ Owned by `sites/d4da-com/`:
 - world sprites and media assets under `assets/`
 - shared JS and CSS for the world renderer
 - the hosted Cerebras deck under `c/`
-- the hosted `doe/` static surface, including:
-  - `doe/fawn-start.html`
-  - `doe/fawn-heavy-particles.html`
-  - `doe/fawn-magnetic-fluids.html`
-  - `doe/fawn-prismatic-fluids.html`
-- the hosted `doppler/` static surface, including:
-  - `doppler/index.html`
-  - `doppler/demo/*`
-  - `doppler/benchmarks/vendors/**/*`
-  - `doppler/models/catalog.json`
-  - `doppler/src/*`
-  - `doppler/LICENSE`
-  - `doppler/NOTICE`
-  - `doppler/atlas/index.html`, a standalone generated page. `sync-world-doppler`
-    resets only its runtime and demo paths, so the atlas survives Doppler syncs;
-    it is replaced by regenerating it, not by the Doppler sync.
+- the hosted `doppler/`, `dream/` and `grid/` copies, listed in
+  [Doppler world sync](#doppler-world-sync), [Dream world sync](#dream-world-sync)
+  and [Grid compatibility sync](#grid-compatibility-sync)
 - the hosted `bench/` static surface: Bench Explorer copied from the built
   `../hatch/bench-explorer/public/` by `npm run sync:world:bench` (pinned in
   `scripts/hosting-pins/bench.json`; `--check` verifies the hosted copy). Build it
@@ -363,18 +350,6 @@ Owned by `sites/d4da-com/`:
   `DOPPLER_WORLD_SOURCE` at the runtime revision's checkout, then run
   `npm run check:world:observatory`. To adopt new sources, run
   `npm run sync:world:observatory -- --update-pin` with those same source paths.
-- the hosted `dream/` static surface, including:
-  - `dream/index.html`
-  - `dream/app/*`
-  - `dream/core/*`
-  - `dream/adapters/*`
-  - Plasma browser modules copied from `../plasma/` under `dream/vendor/plasma/`
-  - runtime asset subsets under `dream/assets/*`
-  - selected non-HF model artifacts under `dream/assets/models/*`
-- the hosted `grid/` legacy compatibility surface, including:
-  - `grid/index.html`
-  - the Grid WebGPU scene engine synced from `../256one/public/labs/grid/`
-  - Plasma browser modules under `grid/vendor/plasma/`
 
 These assets do not belong in the app's `public/` folder. The world site's
 hosted extension surfaces are refreshed by explicit sync steps wired into
@@ -382,12 +357,13 @@ hosted extension surfaces are refreshed by explicit sync steps wired into
 
 ## Doppler hosting
 
-The canonical demo is https://d4da.com/doppler/. D4DA serves it directly from
-`sites/d4da-com/doppler/` using the existing `world` target and project
-`d4da-21169`. Doppler's hosting scripts delegate here. There is no redirect
-from `/doppler` to a separate domain and no new DNS record is required.
+Doppler's front page is https://d4da.com/observatory/, and `/doppler/` redirects
+there. D4DA serves the runtime, catalog, benchmarks and atlas under `/doppler/`
+from `sites/d4da-com/doppler/` using the existing `world` target and project
+`d4da-21169`. Doppler's hosting scripts delegate here. There is no redirect to a
+separate domain and no new DNS record is required.
 `/doppler/release.json` identifies the upstream source commit and sync recipe
-hash. The PWA launches at `/doppler/`, and its worker covers that exact scope.
+hash.
 D4DA's application and other world routes retain their existing ownership.
 The old Doe routes redirect to CanvasContext.
 
@@ -448,13 +424,16 @@ of the latest static Doppler assets from the sibling `../doppler` repo.
   - `benchmarks/vendors/` -> `sites/d4da-com/doppler/benchmarks/vendors/`
   - `models/catalog.json` -> `sites/d4da-com/doppler/models/catalog.json`
   - `LICENSE` and `NOTICE`
+- generated separately: `sites/d4da-com/doppler/atlas/index.html`, a standalone
+  page. `sync-world-doppler` resets only its runtime and demo paths, so the atlas
+  survives Doppler syncs; it is replaced by regenerating it.
 
 The sync script excludes hidden files and the `demo/archive/` folder so
 repo-local Firebase state and old demo snapshots do not leak into the world
 deploy surface.
 
 For a demo UI change, `npm run sync:world:doppler -- --demo-only` refreshes the
-demo and wrapper while retaining the hosted runtime, catalog, benchmarks and Doe.
+demo and wrapper while retaining the hosted runtime, catalog and benchmarks.
 It resolves the updated module graph against that retained runtime and regenerates
 the shell manifest and byte budget from the actual hosted files. Missing imports
 fail the refresh. Run `npm run check:world:doppler` and the demo browser contract
