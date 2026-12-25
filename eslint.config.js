@@ -44,6 +44,8 @@ export default tseslint.config(
         noEmoji(`Literal[value=${EMOJI}]`),
         noEmoji(`TemplateElement[value.raw=${EMOJI}]`),
         noEmoji(`JSXText[value=${EMOJI}]`),
+        // no-restricted-imports below does not see dynamic imports.
+        { selector: 'ImportExpression > Literal[value=/^@duckdb\\u002fduckdb-wasm/]', message: 'Only src/lib/db_internal.ts may load DuckDB.' },
       ],
 
       // Security: no eval, under any of its names
@@ -63,7 +65,7 @@ export default tseslint.config(
     files: ['src/**/*.ts', 'src/**/*.tsx'],
     ignores: ['src/lib/db_internal.ts'],
     rules: {
-      'no-restricted-imports': ['error', { paths: [{ name: '@duckdb/duckdb-wasm', message: 'Only src/lib/db_internal.ts may load DuckDB.' }] }],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['@duckdb/duckdb-wasm', '@duckdb/duckdb-wasm/*'], message: 'Only src/lib/db_internal.ts may load DuckDB.' }] }],
     },
   },
   {
