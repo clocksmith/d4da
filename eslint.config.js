@@ -8,6 +8,12 @@ const noEmoji = (selector) => ({
   message: 'Emoji are not allowed. Use Unicode symbols from EMOJI.md instead.',
 });
 
+const NO_EMOJI = [
+  noEmoji(`Literal[value=${EMOJI}]`),
+  noEmoji(`TemplateElement[value.raw=${EMOJI}]`),
+  noEmoji(`JSXText[value=${EMOJI}]`),
+];
+
 export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -41,11 +47,9 @@ export default tseslint.config(
       // Enforce no emoji (per EMOJI.md)
       'no-restricted-syntax': [
         'error',
-        noEmoji(`Literal[value=${EMOJI}]`),
-        noEmoji(`TemplateElement[value.raw=${EMOJI}]`),
-        noEmoji(`JSXText[value=${EMOJI}]`),
+        ...NO_EMOJI,
         // no-restricted-imports below does not see dynamic imports.
-        { selector: 'ImportExpression > Literal[value=/^@duckdb\\u002fduckdb-wasm/]', message: 'Only src/lib/db_internal.ts may load DuckDB.' },
+        { selector: 'ImportExpression > Literal[value=/^@duckdb\\u002fduckdb-wasm(?![\\w-])/]', message: 'Only src/lib/db_internal.ts may load DuckDB.' },
       ],
 
       // Security: no eval, under any of its names
@@ -67,6 +71,10 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': ['error', { patterns: [{ group: ['@duckdb/duckdb-wasm', '@duckdb/duckdb-wasm/*'], message: 'Only src/lib/db_internal.ts may load DuckDB.' }] }],
     },
+  },
+  {
+    files: ['src/lib/db_internal.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...NO_EMOJI] },
   },
   {
     // Relaxed rules for test files

@@ -39,7 +39,10 @@ describe('lint rules from EMOJI.md, AGENTS.md and the no-eval policy', () => {
     expect(await errors("import '@duckdb/duckdb-wasm';")).toEqual(['no-restricted-imports']);
     expect(await errors("import '@duckdb/duckdb-wasm/dist/duckdb-browser.mjs';")).toEqual(['no-restricted-imports']);
     expect(await errors("void import('@duckdb/duckdb-wasm');")).toEqual(['no-restricted-syntax']);
+    expect(await errors("void import('@duckdb/duckdb-wasm-other');")).toEqual([]);
     expect(await errors("import '@duckdb/duckdb-wasm';", 'src/lib/db_internal.ts')).toEqual([]);
+    expect(await errors("void import('@duckdb/duckdb-wasm');", 'src/lib/db_internal.ts')).toEqual([]);
+    expect(await errors(`export const a = '${party}';`, 'src/lib/db_internal.ts')).toEqual(['no-restricted-syntax']);
   });
 
   it('has no second model runtime (AGENTS.md: no ONNX or hosted inference)', () => {
