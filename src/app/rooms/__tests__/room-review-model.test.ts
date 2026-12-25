@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   canSaveReview,
   createLatestGuard,
@@ -11,6 +11,14 @@ import {
   type ReviewOutcome,
 } from '../room-review-model';
 import type { RoomState } from '../../../rooms/types';
+
+// The room policy below is valid from 2026-10-01 to 2026-12-31, so the tests run on a date inside it.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-15T00:00:00.000Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function makeRoom(accountKeyId = 'key-a'): RoomState {
   const createdAt = '2026-10-01T00:00:00.000Z';
@@ -190,6 +198,9 @@ describe('room-review-model', () => {
     expect(canSaveReview({ room, accountKeyId: 'acct-a', busy: false, submitting: false, outcomeId: 'o1', decision: 'rejected', confirmed: false })).toBe(true);
     expect(canSaveReview({ room, accountKeyId: 'acct-a', busy: false, submitting: true, outcomeId: 'o1', decision: 'admitted', confirmed: true })).toBe(false);
     expect(canSaveReview({ room, accountKeyId: 'acct-other', busy: false, submitting: false, outcomeId: 'o1', decision: 'admitted', confirmed: true })).toBe(false);
+
+    vi.setSystemTime(Date.parse('2026-12-31T00:00:00.000Z'));
+    expect(canSaveReview({ room, accountKeyId: 'acct-a', busy: false, submitting: false, outcomeId: 'o1', decision: 'admitted', confirmed: true })).toBe(false);
 
     const guard = createLatestGuard();
     const first = guard.next();

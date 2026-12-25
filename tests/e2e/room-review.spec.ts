@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
 const REVIEW_MODULE = '/src/app/rooms/RoomReview.ts';
 
 async function mountTrialHarness(page: Page) {
+  // The room policy below expires on 2026-12-31, so the page runs on a date before that.
+  await page.clock.setFixedTime(new Date('2026-11-15T00:00:00.000Z'));
   await page.goto('/dash');
   await page.evaluate(async (modulePath: string) => {
     const { mountRoomReview } = await import(/* @vite-ignore */ modulePath) as typeof import('../../src/app/rooms/RoomReview');
