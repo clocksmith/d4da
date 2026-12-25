@@ -20,6 +20,9 @@ describe('composed transfer signatures', () => {
     expect(await verifyTransferReceipt(signed.value)).toEqual({ ok: true, value: true });
     expect(await verifyTransferReceipt({ ...signed.value, sizeBytes: 257 })).toEqual({ ok: true, value: false });
   });
+  it('answers false, not an error, for a receipt nobody signed', async () => {
+    expect(await verifyTransferReceipt(input())).toEqual({ ok: true, value: false });
+  });
   it('verifies wallet-free custody without making it a settlement authorization', async () => {
     const signed = await signCustodyReceipt(input());
     expect(signed.signature.length).toBeGreaterThan(0);
