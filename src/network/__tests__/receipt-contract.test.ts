@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWalletClient, custom } from 'viem';
+import { createWalletClient, custom, type WalletClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { address, feedId, hash } from '../../catalog/types';
 import { createTransferReceipt, signReceipt, verifyTransferReceipt } from '../receipts';
@@ -19,6 +19,10 @@ describe('composed transfer signatures', () => {
     if (!signed.ok) throw signed.error;
     expect(await verifyTransferReceipt(signed.value)).toEqual({ ok: true, value: true });
     expect(await verifyTransferReceipt({ ...signed.value, sizeBytes: 257 })).toEqual({ ok: true, value: false });
+  });
+  it('refuses an empty signature from the wallet', async () => {
+    const wallet = { account, signMessage: async () => '' } as unknown as WalletClient;
+    expect((await signReceipt(input(), wallet)).ok).toBe(false);
   });
   it('answers false, not an error, for a receipt nobody signed', async () => {
     expect(await verifyTransferReceipt(input())).toEqual({ ok: true, value: false });

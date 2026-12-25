@@ -59,6 +59,14 @@ export default tseslint.config(
     },
   },
   {
+    // DuckDB stays in a worker (AGENTS.md). Everything else asks src/lib/db.ts.
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
+    ignores: ['src/lib/db_internal.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [{ name: '@duckdb/duckdb-wasm', message: 'Only src/lib/db_internal.ts may load DuckDB.' }] }],
+    },
+  },
+  {
     // Relaxed rules for test files
     files: ['**/*.test.ts', '**/*.spec.ts', '**/tests/**'],
     rules: {
