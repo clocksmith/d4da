@@ -1,6 +1,13 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
+// Emoji by default, pictographs, and the emoji presentation selector; EMOJI.md lists approved symbols.
+const EMOJI = '/[\\p{Emoji_Presentation}\\u{1F000}-\\u{1FAFF}\\u{FE0F}]/u';
+const noEmoji = (selector) => ({
+  selector,
+  message: 'Emoji are not allowed. Use Unicode symbols from EMOJI.md instead.',
+});
+
 export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -19,6 +26,10 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.ts', 'src/**/*.tsx'],
+    // The eval rules only recognise globals they are told about.
+    languageOptions: {
+      globals: { window: 'readonly', globalThis: 'readonly', self: 'readonly', setTimeout: 'readonly', setInterval: 'readonly' },
+    },
     rules: {
       // TypeScript handles these
       'no-unused-vars': 'off',
@@ -30,14 +41,15 @@ export default tseslint.config(
       // Enforce no emoji (per EMOJI.md)
       'no-restricted-syntax': [
         'error',
-        {
-          selector: 'Literal[value=/[\\u{1F300}-\\u{1F9FF}]/u]',
-          message: 'Emoji are not allowed. Use Unicode symbols from EMOJI.md instead.',
-        },
+        noEmoji(`Literal[value=${EMOJI}]`),
+        noEmoji(`TemplateElement[value.raw=${EMOJI}]`),
+        noEmoji(`JSXText[value=${EMOJI}]`),
       ],
 
-      // Security: no eval
+      // Security: no eval, under any of its names
       'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
 
       // Prefer const
       'prefer-const': 'warn',

@@ -1,0 +1,40 @@
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+const eslint = new ESLint();
+const errors = async (code: string, filePath = 'src/lint-rules-fixture.tsx') => {
+  const [result] = await eslint.lintText(code, { filePath });
+  return result.messages.filter(({ severity }) => severity === 2).map(({ ruleId }) => ruleId);
+};
+
+const party = String.fromCodePoint(0x1f389);
+const check = String.fromCodePoint(0x2705);
+const warning = String.fromCodePoint(0x26a0, 0xfe0f);
+
+describe('lint rules from EMOJI.md and the no-eval policy', () => {
+  it.each([
+    ['string', `export const a = '${party}';`],
+    ['template literal', `export const a = (n: number) => \`${check} \${n}\`;`],
+    ['JSX text', `export const a = <b>${check} done</b>;`],
+    ['presentation selector', `export const a = '${warning}';`],
+  ])('rejects emoji in a %s', async (_, code) => {
+    expect(await errors(code)).toEqual(['no-restricted-syntax']);
+  });
+
+  it('accepts approved symbols', async () => {
+    expect(await errors("export const a = '● ★ ☁ ▲ ☒';")).toEqual([]);
+  });
+
+  it.each([
+    ['eval("1")', 'no-eval'],
+    ['window.eval("1")', 'no-eval'],
+    ['new Function("return 1")()', 'no-new-func'],
+    ['setTimeout("run()", 1)', 'no-implied-eval'],
+  ])('rejects %s', async (code, rule) => {
+    expect(await errors(`${code};`)).toContain(rule);
+  });
+
+  it('accepts a timer with a function', async () => {
+    expect(await errors('setTimeout(() => undefined, 1);')).toEqual([]);
+  });
+});
