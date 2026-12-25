@@ -14,6 +14,12 @@ const NO_EMOJI = [
   noEmoji(`JSXText[value=${EMOJI}]`),
 ];
 
+// AGENTS.md: parameterize SQL. A statement first stored in a variable is not seen.
+const BOUND_SQL = {
+  selector: 'CallExpression[callee.property.name=/^(?:query|prepare|send|executeQuery)$/] > TemplateLiteral.arguments:first-child[expressions.length>0]',
+  message: 'Bind values with ? instead of writing them into the SQL text.',
+};
+
 export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -48,6 +54,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         ...NO_EMOJI,
+        BOUND_SQL,
         // no-restricted-imports below does not see dynamic imports.
         ...['Literal[value=DUCKDB]', 'TemplateLiteral > TemplateElement:first-child[value.raw=DUCKDB]'].map((source) => ({
           selector: `ImportExpression > ${source.replace('DUCKDB', '/^@duckdb\\u002fduckdb-wasm(?![\\w-])/')}`,
@@ -77,7 +84,7 @@ export default tseslint.config(
   },
   {
     files: ['src/lib/db_internal.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...NO_EMOJI] },
+    rules: { 'no-restricted-syntax': ['error', ...NO_EMOJI, BOUND_SQL] },
   },
   {
     // Relaxed rules for test files

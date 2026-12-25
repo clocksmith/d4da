@@ -46,6 +46,11 @@ describe('lint rules from EMOJI.md, AGENTS.md and the no-eval policy', () => {
     expect(await errors(`export const a = '${party}';`, 'src/lib/db_internal.ts')).toEqual(['no-restricted-syntax']);
   });
 
+  it('refuses values written into SQL text', async () => {
+    expect(await errors('export const f = (c: any, id: string) => c.query(`SELECT * FROM t WHERE id = ${id}`);')).toEqual(['no-restricted-syntax']);
+    expect(await errors('export const f = (c: any) => c.prepare(`SELECT * FROM t WHERE id = ?`);', 'src/lib/db_internal.ts')).toEqual([]);
+  });
+
   it('has no second model runtime (AGENTS.md: no ONNX or hosted inference)', () => {
     const { dependencies, devDependencies } = packageJson;
     expect(Object.keys({ ...dependencies, ...devDependencies }).filter((name) => /onnx|transformers|openai|anthropic|generative-ai|genai|web-llm|tensorflow|wllama|mistralai|cohere|ollama|ai-sdk|huggingface/.test(name))).toEqual([]);

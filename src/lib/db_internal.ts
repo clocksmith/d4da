@@ -312,6 +312,7 @@ export class DatabaseInternal {
     const path = `upload-${crypto.randomUUID()}`;
     // withDatabase releases registered files after closing the connection.
     await this.db.registerFileBuffer(path, buffer);
+    // eslint-disable-next-line no-restricted-syntax -- a function name cannot be a parameter; reader is one of three fixed names
     const stmt = await this.conn.prepare(`
       INSERT INTO points (series_id, t_event, t_ingest, value)
       SELECT ?, t_event, t_ingest, value FROM ${reader}(?);
@@ -932,6 +933,7 @@ export class DatabaseInternal {
 
     let deleted = 0;
     for (const table of ['network_stats', 'peer_history', 'transfer_log']) {
+      // eslint-disable-next-line no-restricted-syntax -- a table name cannot be a parameter; these three are fixed above
       const stmt = await this.conn.prepare(`DELETE FROM ${table} WHERE timestamp < ?;`);
       try {
         const result = await stmt.query(olderThan);
