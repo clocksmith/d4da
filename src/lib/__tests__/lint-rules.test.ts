@@ -1,5 +1,6 @@
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+import packageJson from '../../../package.json';
 
 const eslint = new ESLint();
 const errors = async (code: string, filePath = 'src/lint-rules-fixture.tsx') => {
@@ -11,7 +12,7 @@ const party = String.fromCodePoint(0x1f389);
 const check = String.fromCodePoint(0x2705);
 const warning = String.fromCodePoint(0x26a0, 0xfe0f);
 
-describe('lint rules from EMOJI.md and the no-eval policy', () => {
+describe('lint rules from EMOJI.md, AGENTS.md and the no-eval policy', () => {
   it.each([
     ['string', `export const a = '${party}';`],
     ['template literal', `export const a = (n: number) => \`${check} \${n}\`;`],
@@ -32,6 +33,18 @@ describe('lint rules from EMOJI.md and the no-eval policy', () => {
     ['setTimeout("run()", 1)', 'no-implied-eval'],
   ])('rejects %s', async (code, rule) => {
     expect(await errors(`${code};`)).toContain(rule);
+  });
+
+  it('lets only the storage worker load DuckDB', async () => {
+    expect(await errors("import '@duckdb/duckdb-wasm';")).toEqual(['no-restricted-imports']);
+    expect(await errors("import '@duckdb/duckdb-wasm/dist/duckdb-browser.mjs';")).toEqual(['no-restricted-imports']);
+    expect(await errors("void import('@duckdb/duckdb-wasm');")).toEqual(['no-restricted-syntax']);
+    expect(await errors("import '@duckdb/duckdb-wasm';", 'src/lib/db_internal.ts')).toEqual([]);
+  });
+
+  it('has no second model runtime (AGENTS.md: no ONNX or hosted inference)', () => {
+    const { dependencies, devDependencies } = packageJson;
+    expect(Object.keys({ ...dependencies, ...devDependencies }).filter((name) => /onnx|transformers|openai|anthropic|generative-ai/.test(name))).toEqual([]);
   });
 
   it('accepts a timer with a function', async () => {
