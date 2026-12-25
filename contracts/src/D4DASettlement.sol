@@ -4,11 +4,11 @@ pragma solidity ^0.8.20;
 /**
  * @title D4DA Settlement Contract
  * @notice Handles batch settlement of data transfer payments on Base L2
- * @dev Implements 50/20/20/10 reward split:
- *      - 50% Contributor (data provider)
- *      - 20% Validator (verifies data integrity)
- *      - 20% Protocol (development treasury)
- *      - 10% Data Fund (public goods subsidy)
+ * @dev Pays the amounts it is given. It does not check how they are divided.
+ *      The caller calculates the 50/20/20/10 split (Contributor, Validator,
+ *      Protocol, Data Fund) in src/settlement/batch.ts. One batch can hold part
+ *      of a split, and a missing validator's share goes to the contributor and
+ *      the data fund, so a fixed ratio per batch would refuse valid batches.
  */
 contract D4DASettlement {
     // =========================================================================
@@ -16,10 +16,10 @@ contract D4DASettlement {
     // =========================================================================
 
     enum RecipientType {
-        Contributor,  // 0 - Data provider (50%)
-        Validator,    // 1 - Data verifier (20%)
-        Protocol,     // 2 - Treasury (20%)
-        DataFund      // 3 - Public goods (10%)
+        Contributor,  // 0 - Data provider
+        Validator,    // 1 - Data verifier
+        Protocol,     // 2 - Treasury
+        DataFund      // 3 - Public goods
     }
 
     enum BatchStatus {

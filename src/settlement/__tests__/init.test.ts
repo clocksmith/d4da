@@ -12,6 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Address } from '../../catalog/types';
 import { address } from '../../catalog/types';
+import { DEFAULT_REWARD_SPLIT } from '../types';
 
 // =============================================================================
 // Test Data Factories
@@ -541,32 +542,16 @@ describe('Error Handling', () => {
 
 describe('Reward Split Verification', () => {
   it('Default reward split is 50/20/20/10', () => {
-    const rewardSplit = {
+    expect(DEFAULT_REWARD_SPLIT).toEqual({
       contributorPercent: 50,
       validatorPercent: 20,
       protocolPercent: 20,
       dataFundPercent: 10,
-    };
-
-    expect(rewardSplit.contributorPercent).toBe(50);
-    expect(rewardSplit.validatorPercent).toBe(20);
-    expect(rewardSplit.protocolPercent).toBe(20);
-    expect(rewardSplit.dataFundPercent).toBe(10);
+    });
   });
 
   it('Reward split percentages sum to 100', () => {
-    const rewardSplit = {
-      contributorPercent: 50,
-      validatorPercent: 20,
-      protocolPercent: 20,
-      dataFundPercent: 10,
-    };
-
-    const total =
-      rewardSplit.contributorPercent +
-      rewardSplit.validatorPercent +
-      rewardSplit.protocolPercent +
-      rewardSplit.dataFundPercent;
+    const total = Object.values(DEFAULT_REWARD_SPLIT).reduce((sum, percent) => sum + percent, 0);
 
     expect(total).toBe(100);
   });

@@ -70,3 +70,15 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Local EVM only: no RPC endpoint, key or deployment.
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test
+        working-directory: contracts

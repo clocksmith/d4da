@@ -4,7 +4,7 @@ Settlement contract for the D4DA peer-to-peer data network, deployed on Base L2.
 
 ## Overview
 
-The contract handles batch settlement of data transfer payments with a 50/20/20/10 reward split:
+The contract pays batches of data transfer rewards. It checks the total, not how the total is divided. The app calculates the division in [`src/settlement/batch.ts`](../src/settlement/batch.ts):
 
 - **50%** - Contributor (data provider)
 - **20%** - Validator (data verifier)
