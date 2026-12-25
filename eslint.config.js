@@ -49,7 +49,10 @@ export default tseslint.config(
         'error',
         ...NO_EMOJI,
         // no-restricted-imports below does not see dynamic imports.
-        { selector: 'ImportExpression > Literal[value=/^@duckdb\\u002fduckdb-wasm(?![\\w-])/]', message: 'Only src/lib/db_internal.ts may load DuckDB.' },
+        ...['Literal[value=DUCKDB]', 'TemplateLiteral > TemplateElement:first-child[value.raw=DUCKDB]'].map((source) => ({
+          selector: `ImportExpression > ${source.replace('DUCKDB', '/^@duckdb\\u002fduckdb-wasm(?![\\w-])/')}`,
+          message: 'Only src/lib/db_internal.ts may load DuckDB.',
+        })),
       ],
 
       // Security: no eval, under any of its names
