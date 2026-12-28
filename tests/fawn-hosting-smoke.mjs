@@ -79,6 +79,8 @@ try {
     const restart = controls.getByRole('button', { name: 'Restart animation' });
     const settings = controls.locator('#canvas-settings > summary');
     await expect(controls.getByRole('button', { name: 'Camera', exact: true })).toBeEnabled();
+    assert.equal(await controls.locator('#mic, #voices, #listen').count(), 0);
+    await expect(controls.getByRole('button', { name: 'Record', exact: true })).toBeEnabled();
     await settings.click();
     await expect(controls.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
     await expect(restart).toBeEnabled();
