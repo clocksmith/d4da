@@ -1,6 +1,8 @@
+import { applyModelSessionDeclaration } from '../../../../config/model-session-declarations.js';
 import { expandExecutionV1, EXECUTION_V1_SCHEMA_ID } from "../../../../config/schema/index.js";
+import { DEFAULT_KVCACHE_CONFIG } from "../../../../config/schema/execution/kvcache.schema.js";
 import { buildInlineKernelPath, buildLayerPipelineFromExecution, buildSessionRuntimePatch, requireSessionActivationDtype, requireSessionKVDtype } from "./execution-runtime-builders.js";
-import { mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
+import { allowsKernelRemap, mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
 import { mergeRuntimeValues } from "../../../../config/runtime-merge.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { buildOpIdFromExecutionStep } from "./operator-identity.js";
@@ -8,14 +10,14 @@ import { resolveCapabilityTransforms, resolveFinitenessFallbackTransform } from 
 import { composeTransforms } from "../../../../config/transforms/execution-graph-transforms.js";
 import { log } from "../../../../debug/index.js";
 import { resolveRangeAwareSelectiveWideningConfig } from "../policy/finiteness-policy.js";
-import { applyExecutionPatch } from "../execution-v1/validation.js";
-import { preserveConfiguredKernelPath, preserveRuntimeDecodeLoop, resolveRuntimeInferenceOverrideSection } from "../execution-v1/plan.js";
-import { assertHybridLinearProjectionIsolation } from "../execution-v1/hybrid-projection-contract.js";
+import { applyExecutionPatch } from "./execution-v1-patches.js";
+import { preserveConfiguredKernelPath, preserveRuntimeDecodeLoop, resolveRuntimeInferenceOverrideSection } from "./execution-v1-overrides.js";
+import { assertHybridLinearProjectionIsolation } from "./hybrid-projection-contract.js";
+import { nameMissingFeatures } from "./missing-features.js";
+import { DENSE_Q4_PREFILL_FILES } from '../../../../config/transforms/execution-graph/validation.js';
+import { LAYER_PROJECTION_OPS } from '../../../../config/transforms/execution-graph/fusion.js';
 
-const SESSION_CAPABILITY_TRANSFORMS = new Set([
-  'disableRetainQ4KMaterialization',
-  'useSubgroupLinearAttentionPrefill',
-]);
+const SESSION_CAPABILITY_TRANSFORMS = new Set(['disableRetainQ4KMaterialization']);
 
 export function hasExecutionV1(manifestInference) {
   return manifestInference?.schema === EXECUTION_V1_SCHEMA_ID
@@ -88,18 +90,6 @@ function hasOwnProperty(value, key) {
   return value != null && Object.prototype.hasOwnProperty.call(value, key);
 }
 
-const EXECUTION_V1_PROJECTION_OPS = new Set([
-  'q_proj', 'k_proj', 'v_proj', 'o_proj',
-  'gate_proj', 'up_proj', 'down_proj',
-]);
-
-const EXECUTION_V1_DENSE_Q4_PREFILL_FILES = new Set([
-  'matmul_f16w_f32a.wgsl',
-  'matmul_f16w_f32a_tiled.wgsl',
-  'matmul_f16.wgsl',
-  'matmul_f16_tiled.wgsl',
-]);
-
 const EXECUTION_V1_F32_ACTIVATION_NARROWING_FILES = new Set([
   'rmsnorm.wgsl',
   'rope.wgsl',
@@ -116,6 +106,7 @@ const EXECUTION_V1_F32_ACTIVATION_NARROWING_FILES = new Set([
   'attention_streaming_f16kv.wgsl',
   'attention_decode.wgsl',
   'attention_small.wgsl',
+  'attention_small_two_sided.wgsl',
   'attention_streaming.wgsl',
   'silu.wgsl',
 ]);
@@ -135,7 +126,7 @@ function summarizeExecutionGraphContext(execution) {
 
   for (const [phase, steps] of phases) {
     for (const step of steps) {
-      if (!EXECUTION_V1_PROJECTION_OPS.has(step[0])) {
+      if (!LAYER_PROJECTION_OPS.has(step[0])) {
         continue;
       }
       const kernelEntry = execution?.kernels?.[step[1]];
@@ -145,7 +136,7 @@ function summarizeExecutionGraphContext(execution) {
       if (phase === 'decode' && kernelEntry.kernel === 'fused_matmul_q4.wgsl') {
         summary.hasQ4DecodeProjectionKernel = true;
       }
-      if (phase === 'prefill' && EXECUTION_V1_DENSE_Q4_PREFILL_FILES.has(kernelEntry.kernel)) {
+      if (phase === 'prefill' && DENSE_Q4_PREFILL_FILES.has(kernelEntry.kernel)) {
         summary.hasDensePrefillProjectionKernel = true;
       }
       if (phase === 'prefill' && kernelEntry.kernel.startsWith('fused_matmul_q4')) {
@@ -235,15 +226,7 @@ function buildFinitenessFallbackKernelPath({
     return null;
   }
 
-  const fallback = resolveFinitenessFallbackTransform({
-    activationDtype,
-    mathDtype,
-    accumDtype,
-    kvDtype,
-    headDim,
-    modelId,
-    layerTypes,
-  });
+  const fallback = resolveFinitenessFallbackTransform({ activationDtype, headDim });
   if (!fallback) {
     return null;
   }
@@ -286,6 +269,15 @@ function buildFinitenessFallbackKernelPath({
 }
 
 export function compileExecutionV1(options = {}) {
+  try {
+    return compileForDevice(options);
+  } catch (error) {
+    throw nameMissingFeatures(error, options, (trial) => compileForDevice(trial, true));
+  }
+}
+
+// A trial compile describes a device that is not there, so it stays out of the log.
+function compileForDevice(options, trial = false) {
   const manifestInference = options.manifestInference;
   const modelId = options.modelId ?? 'model';
   const numLayers = options.numLayers ?? 0;
@@ -372,10 +364,7 @@ export function compileExecutionV1(options = {}) {
       reason: resolved.reason ?? null,
       evidence: Array.isArray(resolved.evidence) ? [...resolved.evidence] : [],
     };
-    const sourceScope = kernelPathPolicy.sourceScope ?? kernelPathPolicy.allowSources ?? [];
-    const remapAllowed = kernelPathPolicy.mode === 'capability-aware'
-      && kernelPathPolicy.onIncompatible === 'remap'
-      && sourceScope.includes('manifest');
+    const remapAllowed = allowsKernelRemap(kernelPathPolicy, 'manifest');
 
     if (resolved.transforms.length > 0) {
       if (!remapAllowed) {
@@ -411,13 +400,13 @@ export function compileExecutionV1(options = {}) {
       if (sessionTransformNames.length > 0) {
         appliedTransformNames.push(...sessionTransformNames);
       }
-      if (appliedTransformNames.length > 0) {
+      if (appliedTransformNames.length > 0 && !trial) {
         log.info(
           'ExecutionV1',
           `Capability transforms applied: [${appliedTransformNames.join(', ')}] (${resolved.reason})`
         );
       }
-    } else {
+    } else if (!trial) {
       log.debug('ExecutionV1', `No capability transforms needed (${resolved.reason})`);
     }
 
@@ -447,10 +436,8 @@ export function compileExecutionV1(options = {}) {
     && !appliedTransformNames.includes('narrowToF16Activations');
   const retainQ4KMaterializationDisabled =
     appliedTransformNames.includes('disableRetainQ4KMaterialization');
-  const linearAttentionPrefillSelected =
-    appliedTransformNames.includes('useSubgroupLinearAttentionPrefill');
   let effectiveSession = session;
-  if (activationWidened || useSelectiveF16Primary || retainQ4KMaterializationDisabled || linearAttentionPrefillSelected) {
+  if (activationWidened || useSelectiveF16Primary || retainQ4KMaterializationDisabled) {
     const f32Defaults = fullF32
       ? { activationDtype: 'f32', mathDtype: 'f32', accumDtype: 'f32', outputDtype: 'f32' }
       : useSelectiveF16Primary
@@ -459,7 +446,6 @@ export function compileExecutionV1(options = {}) {
     effectiveSession = {
       ...session,
       ...(retainQ4KMaterializationDisabled ? { retainQ4KMaterialization: false } : {}),
-      ...(linearAttentionPrefillSelected ? { useLinearAttentionRegisterPrefill: true } : {}),
       ...(activationWidened || useSelectiveF16Primary ? {
         compute: {
           ...session.compute,
@@ -577,6 +563,42 @@ export function compileExecutionV1(options = {}) {
   };
 }
 
+// A load without its own settings brings the library's defaults here. The model's kernels are
+// built for one KV-cache number format, so its manifest decides when only the default differs.
+function withoutDefaultCacheFormat(session, manifestSession) {
+  if (!manifestSession?.kvcache?.kvDtype || session?.kvcache?.kvDtype !== DEFAULT_KVCACHE_CONFIG.kvDtype) {
+    return session;
+  }
+  const { kvDtype: _default, ...kvcache } = session.kvcache;
+  return { ...session, kvcache };
+}
+
+function selectRuntimeSession(runtimeConfig, runtimeOverrides, manifest) {
+  return runtimeOverrides != null
+    ? resolveRuntimeInferenceOverrideSection(runtimeOverrides, 'session')
+    : withoutDefaultCacheFormat(runtimeConfig.inference?.session ?? null, manifest.inference.session);
+}
+
+// The number formats a load starts from, before any capability transform.
+export function resolveExecutionDtypes(runtimeConfig, runtimeOverrides, manifest, capabilities) {
+  if (!hasExecutionV1(manifest.inference)) {
+    return { activationDtype: null, requestedActivationDtype: null, kvDtype: null, statePrecision: null };
+  }
+  const session = resolveExecutionSessionKVDtype(
+    mergeExecutionV1Session(applyModelSessionDeclaration(manifest), selectRuntimeSession(runtimeConfig, runtimeOverrides, manifest)),
+    manifest.inference,
+    capabilities,
+    capabilities ? true : null
+  );
+  const activationDtype = session.compute?.defaults?.activationDtype ?? null;
+  return {
+    activationDtype,
+    requestedActivationDtype: runtimeConfig.inference?.compute?.activationDtype ?? activationDtype,
+    kvDtype: session.kvcache?.kvDtype ?? null,
+    statePrecision: [session.intermediatePrecision, session.linearRecurrentStatePrecision].includes('two-f32') ? 'two-f32' : 'f32',
+  };
+}
+
 // Patch order contract for applyExecutionV1RuntimeConfig:
 //   1. compileExecutionV1 — resolves execution graph, applies capability transforms,
 //      builds inline kernel path and layer pipeline from the execution graph.
@@ -596,7 +618,6 @@ export function compileExecutionV1(options = {}) {
 export function applyExecutionV1RuntimeConfig(options = {}) {
   const runtimeConfig = options.runtimeConfig ?? null;
   const runtimeOverrides = options.runtimeOverrides;
-  const hasExplicitRuntimeOverrides = runtimeOverrides != null;
   const manifest = options.manifest ?? null;
   if (!runtimeConfig || !manifest?.inference) {
     return { runtimeConfig, executionV1State: null };
@@ -614,16 +635,14 @@ export function applyExecutionV1RuntimeConfig(options = {}) {
   }
 
   const executionV1State = compileExecutionV1({
-    manifestInference: manifest.inference,
+    manifestInference: { ...manifest.inference, session: applyModelSessionDeclaration(manifest) },
     modelId: manifest.modelId ?? options.modelId,
     numLayers: options.numLayers ?? manifest.architecture?.numLayers ?? 0,
     headDim: options.headDim ?? manifest.architecture?.headDim ?? null,
     weightDtype: manifest.quantizationInfo?.weights ?? null,
     capabilities: options.capabilities ?? null,
     platform: options.platform ?? null,
-    runtimeSession: hasExplicitRuntimeOverrides
-      ? resolveRuntimeInferenceOverrideSection(runtimeOverrides, 'session')
-      : (runtimeConfig.inference?.session ?? null),
+    runtimeSession: selectRuntimeSession(runtimeConfig, runtimeOverrides, manifest),
     runtimeCompute: runtimeConfig.inference?.compute ?? null,
     kernelPathPolicy: runtimeConfig.inference?.kernelPathPolicy ?? null,
     executionPatch: runtimeConfig.inference?.executionPatch ?? null,

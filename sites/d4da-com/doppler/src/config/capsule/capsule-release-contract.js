@@ -1,8 +1,7 @@
 import { isPlainObject as isObject } from "../../formats/plain-object.js";
-import { requireObject, requireExactKeys, requireString, requireDigest } from "../../formats/contract-validation.js";
+import { requireObject, requireExactKeys, requireString, requireDigest, requireId, requireIdentity } from "../../formats/contract-validation.js";
 export const CAPSULE_RELEASE_SCHEMA_ID = 'doppler.capsule-release/v1';
 export const CAPSULE_STATE_SNAPSHOT_SCHEMA_ID = 'doppler.capsule-state-snapshot/v1';
-const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 const SEMVER_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const REJECTION_TYPES = new Set([
   'acceptance-failed',
@@ -13,17 +12,6 @@ const REJECTION_TYPES = new Set([
   'revoked',
   'unsupported-device',
 ]);
-
-function requireId(value, label, errors) {
-  if (!ID_PATTERN.test(value || '')) errors.push(`${label} must be a kebab-case identifier.`);
-}
-
-function validateIdentity(value, label, errors) {
-  if (!requireObject(value, label, errors)) return;
-  requireExactKeys(value, new Set(['id', 'digest']), label, errors);
-  requireId(value.id, `${label}.id`, errors);
-  requireDigest(value.digest, `${label}.digest`, errors);
-}
 
 function validateSource(source, errors) {
   if (!requireObject(source, 'release.source', errors)) return;
@@ -49,8 +37,8 @@ function validateApplication(application, errors) {
   requireId(application.applicationId, 'release.application.applicationId', errors);
   requireString(application.applicationRevision, 'release.application.applicationRevision', errors);
   requireDigest(application.applicationRevisionDigest, 'release.application.applicationRevisionDigest', errors);
-  validateIdentity(application.workload, 'release.application.workload', errors);
-  validateIdentity(application.oracle, 'release.application.oracle', errors);
+  requireIdentity(application.workload, 'release.application.workload', errors);
+  requireIdentity(application.oracle, 'release.application.oracle', errors);
 }
 
 function validateExclusions(exclusions, errors) {
@@ -123,15 +111,18 @@ function validateLifecycle(lifecycle, errors) {
   }
 }
 
-function validateRevocation(revocation, errors) {
-  if (!requireObject(revocation, 'release.revocation', errors)) return;
-  requireExactKeys(revocation, new Set(['authorityId', 'policyDigest', 'offlineExpirySeconds', 'failClosedAfterExpiry']), 'release.revocation', errors);
-  requireId(revocation.authorityId, 'release.revocation.authorityId', errors);
-  requireDigest(revocation.policyDigest, 'release.revocation.policyDigest', errors);
-  if (!Number.isSafeInteger(revocation.offlineExpirySeconds) || revocation.offlineExpirySeconds < 1) {
-    errors.push('release.revocation.offlineExpirySeconds must be a positive integer.');
+const REVOCATION_FIELDS = new Set(['authorityId', 'policyDigest', 'offlineExpirySeconds', 'failClosedAfterExpiry']);
+
+export function validateRevocationContract(value, label, errors) {
+  if (!requireObject(value, label, errors)) return;
+  requireExactKeys(value, REVOCATION_FIELDS, label, errors);
+  requireId(value.authorityId, `${label}.authorityId`, errors);
+  requireDigest(value.policyDigest, `${label}.policyDigest`, errors);
+  if (typeof value.offlineExpirySeconds !== 'number' || !Number.isSafeInteger(value.offlineExpirySeconds)
+    || value.offlineExpirySeconds < 1) {
+    errors.push(`${label}.offlineExpirySeconds must be a positive integer.`);
   }
-  if (revocation.failClosedAfterExpiry !== true) errors.push('release.revocation.failClosedAfterExpiry must be true.');
+  if (value.failClosedAfterExpiry !== true) errors.push(`${label}.failClosedAfterExpiry must be true.`);
 }
 
 function validateStateSnapshot(stateSnapshot, targetIds, errors) {
@@ -164,7 +155,7 @@ export function validateCapsuleReleaseContract(release, options = {}) {
   validateApplication(release.application, errors);
   validateExclusions(release.exclusions, errors);
   validateLifecycle(release.lifecycle, errors);
-  validateRevocation(release.revocation, errors);
+  validateRevocationContract(release.revocation, 'release.revocation', errors);
   validateStateSnapshot(release.stateSnapshot, options.targetIds || [], errors);
   return { ok: errors.length === 0, errors };
 }

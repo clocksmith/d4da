@@ -17,6 +17,7 @@ import { requireDeclaredKVMaxSeqLen } from "../../../../config/schema/execution/
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { hasLinearAttentionLayers } from "../linear-attention/linear-attention.js";
 import { assertScheduleSlotGeometry, isConvLayerType, isSlidingLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
+import { requirePositiveInteger, requireText } from '../../../../formats/require-value.js';
 
 function isRuntimeInferenceConfigInput(value) {
   if (!isPlainObject(value)) {
@@ -81,6 +82,12 @@ function hasFullAttentionLayers(layerTypes) {
 }
 
 function resolveContiguousKVPolicy(modelConfig) {
+  if (modelConfig.causalAttention === false) {
+    return {
+      forceContiguousKVCache: true,
+      reason: 'notCausal',
+    };
+  }
   if (hasFullAttentionLayers(modelConfig.layerTypes)) {
     return {
       forceContiguousKVCache: true,
@@ -127,7 +134,9 @@ function usesMixedGeometryKVCache(modelConfig) {
 function resolveMixedGeometrySlidingLayerLayout(modelConfig) {
   const diffusionGemmaContract = modelConfig?.diffusionGemma ?? null;
   if (diffusionGemmaContract == null) {
-    return 'ring';
+    // A ring holds one window, too few keys for a prefill of more than one token past it. Only the
+    // fixed-loop executor adds the chunk's own keys to the ring.
+    return modelConfig?.executionSchedule?.kind === 'fixed-loop' ? 'ring' : 'contiguous';
   }
   if (diffusionGemmaContract.decoderCacheMode === 'encoder-kv-readonly-canvas-concat') {
     return 'contiguous';
@@ -152,7 +161,7 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
     runtimeKV?.tiering,
     'runtime.inference.session.kvcache.tiering'
   );
-  const tieringMode = requireNonEmptyString(
+  const tieringMode = requireText(
     tiering.mode,
     'runtime.inference.session.kvcache.tiering.mode'
   ).toLowerCase();
@@ -161,7 +170,7 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
     tiering.compression,
     'runtime.inference.session.kvcache.tiering.compression'
   );
-  const compressionMode = requireNonEmptyString(
+  const compressionMode = requireText(
     compression.mode,
     'runtime.inference.session.kvcache.tiering.compression.mode'
   ).toLowerCase();
@@ -173,7 +182,7 @@ function resolveTieredRequestedQuantMode(runtimeKV) {
     tiering.gating,
     'runtime.inference.session.kvcache.tiering.gating'
   );
-  const gatingMode = requireNonEmptyString(
+  const gatingMode = requireText(
     gating.mode,
     'runtime.inference.session.kvcache.tiering.gating.mode'
   ).toLowerCase();
@@ -192,7 +201,7 @@ function resolveContiguousRequestedQuantMode(runtimeKV) {
     runtimeKV?.quantization,
     'runtime.inference.session.kvcache.quantization'
   );
-  const quantMode = requireNonEmptyString(
+  const quantMode = requireText(
     quantization.mode,
     'runtime.inference.session.kvcache.quantization.mode'
   ).toLowerCase();
@@ -207,7 +216,15 @@ function resolveContiguousRequestedQuantMode(runtimeKV) {
   return quantMode;
 }
 
-function assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV) {
+// Refused at load, because an answer would otherwise end with an error once it passes the limit.
+function assertCacheFitsKernel(label, cacheMaxSeqLen, operation, variant) {
+  const maxKVLen = getRequiredKernelMaxKVLen(operation, variant, label);
+  if (cacheMaxSeqLen > maxKVLen) {
+    throw new Error(`${label} requires maxSeqLen <= ${maxKVLen}; got ${cacheMaxSeqLen}.`);
+  }
+}
+
+function assertCacheKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV) {
   if (cacheLayout === 'contiguous-quantized') {
     if (modelConfig.headDim > 256) {
       throw new Error(
@@ -229,12 +246,21 @@ function assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen
     return;
   }
 
+  if (cacheLayout === 'bdpa') {
+    assertCacheFitsKernel('BDPA KV cache', cacheMaxSeqLen, 'attention_bdpa', 'decode_bdpa_f16');
+    return;
+  }
+
   if (cacheLayout !== 'tiered') {
     return;
   }
 
   const coldQuantMode = resolveTieredRequestedQuantMode(runtimeKV);
   if (coldQuantMode === 'none') {
+    for (const useF16 of [true, false]) {
+      assertCacheFitsKernel('Tiered KV cache', cacheMaxSeqLen, 'attention_tiered',
+        selectKernelRuleValue('attention', 'tieredVariant', { useF16 }));
+    }
     return;
   }
   if (modelConfig.headDim > 256) {
@@ -439,7 +465,7 @@ export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig,
     }
   }
 
-  assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV);
+  assertCacheKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen, runtimeKV);
 
   
 	  const cacheConfig = {
@@ -585,16 +611,3 @@ function requirePlainObject(value, label) {
   return value;
 }
 
-function requireNonEmptyString(value, label) {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`${label} is required.`);
-  }
-  return value.trim();
-}
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return value;
-}

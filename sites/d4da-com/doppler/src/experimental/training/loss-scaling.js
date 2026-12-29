@@ -2,19 +2,13 @@
 import { readBuffer } from '../../memory/buffer-pool.js';
 import { tensorBytes } from '../../gpu/tensor.js';
 import { runScale } from '../../gpu/kernels/scale.js';
-import { f16ToF32Array } from '../../inference/kv-cache/types.js';
+import { decodeFloatBuffer } from './tensor-factory.js';
 
-function toFloat32(buffer, dtype) {
-  if (dtype === 'f16') {
-    return f16ToF32Array(new Uint16Array(buffer));
-  }
-  return new Float32Array(buffer);
-}
-
+/** @type {typeof import('./loss-scaling.js').detectOverflow} */
 export async function detectOverflow(grads) {
   for (const grad of grads.values()) {
     const bytes = tensorBytes(grad.shape, grad.dtype);
-    const data = toFloat32(await readBuffer(grad.buffer, bytes), grad.dtype);
+    const data = decodeFloatBuffer(await readBuffer(grad.buffer, bytes), grad.dtype);
     for (let i = 0; i < data.length; i += 1) {
       const value = data[i];
       if (!Number.isFinite(value)) {
@@ -26,6 +20,9 @@ export async function detectOverflow(grads) {
 }
 
 export class DynamicLossScaler {
+  /**
+   * @param {{ enabled: unknown; initialScale: number; minScale: number; maxScale: number; scaleFactor: number; backoffFactor: number; growthInterval: number; overflowCheck: boolean; }} config
+   */
   constructor(config) {
     this.enabled = Boolean(config?.enabled);
     this.scale = config?.initialScale ?? 1024;
@@ -42,6 +39,9 @@ export class DynamicLossScaler {
     return this.enabled && this.scale !== 1;
   }
 
+  /**
+   * @param {import("../../gpu/tensor.js").Tensor} loss
+   */
   async scaleLoss(loss) {
     if (!this.shouldScale()) {
       return loss;
@@ -49,6 +49,9 @@ export class DynamicLossScaler {
     return runScale(loss, this.scale, { inplace: true });
   }
 
+  /**
+   * @param {Map<import("../../gpu/tensor.js").Tensor, import("../../gpu/tensor.js").Tensor>} grads
+   */
   async unscaleGradients(grads) {
     if (!this.shouldScale()) {
       return grads;
@@ -62,6 +65,9 @@ export class DynamicLossScaler {
     return unscaled;
   }
 
+  /**
+   * @param {unknown} hasOverflow
+   */
   update(hasOverflow) {
     if (!this.enabled) {
       return;

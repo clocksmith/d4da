@@ -7,6 +7,7 @@ import {
   resolveTensorRole,
   sortGroupIds,
 } from '../formats/rdrr/index.js';
+import { bytesToHex } from '../formats/hex.js';
 
 
 export class ShardPacker {
@@ -392,34 +393,4 @@ export class ShardPacker {
 }
 
 
-function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
 
-
-export function sortTensorsByGroup(tensors, modelType) {
-  if (typeof modelType !== 'string' || modelType.trim().length === 0) {
-    throw new Error('sortTensorsByGroup requires an explicit modelType.');
-  }
-  return [...tensors].sort((a, b) => {
-    const groupA = resolveTensorGroup(a, modelType);
-    const groupB = resolveTensorGroup(b, modelType);
-
-    // Use sortGroupIds logic for consistent ordering
-    const sorted = sortGroupIds([groupA, groupB]);
-    if (sorted[0] === groupA && sorted[1] === groupB) return -1;
-    if (sorted[0] === groupB && sorted[1] === groupA) return 1;
-    return 0;
-  });
-}
-
-
-export function estimateShardCount(tensors, shardSize) {
-  if (!shardSize || shardSize <= 0) {
-    throw new Error('Missing shard size for shard count estimate');
-  }
-  const totalSize = tensors.reduce((sum, t) => sum + t.size, 0);
-  return Math.ceil(totalSize / shardSize);
-}

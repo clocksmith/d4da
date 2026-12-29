@@ -10,7 +10,7 @@ import type { CommandRecorder } from '../../../../gpu/command-recorder.js';
 import type { KVCacheInterface } from '../types.js';
 import type { Tensor } from '../../../../gpu/tensor.js';
 import type { LinearAttentionRuntime } from "../linear-attention/linear-attention.js";
-import type { ResolvedRuntimeSession } from "../configuration/resolved-runtime-session.js";
+import type { ResolvedRuntimeSession } from "../config/resolved-runtime-session.js";
 import type { ObservationContext } from '../../../observation-context.js';
 import type { ExecutionV1PoliciesSchema } from "../../../../config/schema/execution/execution-v1.schema.js";
 
@@ -124,11 +124,6 @@ export interface AttentionDebugFlags {
  * Check if a layer should be debugged
  */
 export function shouldDebugLayer(layerIdx: number, debugLayers: number[] | null | undefined): boolean;
-
-/**
- * Release buffer or track for later cleanup (recording mode).
- */
-export function releaseOrTrack(recorder: CommandRecorder | undefined, buffer: GPUBuffer): void;
 
 /**
  * Get or create a buffer of ones for Q/K norm when per-head weights are absent.

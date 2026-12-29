@@ -407,7 +407,7 @@ export class EmulatedVramStore {
     getStats() {
     const partitionStats = [];
 
-    for (const [name, config] of this._partitions) {
+    for (const name of this._partitions.keys()) {
       let allocated = 0;
       let count = 0;
       for (const chunk of this._chunks.values()) {
@@ -527,10 +527,6 @@ export class EmulatedVramStore {
 // =============================================================================
 // Factory Functions
 // =============================================================================
-
-export function createEmulatedVramStore(rootPath) {
-  return new EmulatedVramStore(rootPath);
-}
 
 export async function detectLocalResources() {
   let vramBytes = DEFAULT_EMULATED_STORAGE_CONFIG.vramBudgetBytes;

@@ -5,22 +5,20 @@ import { dispatch } from '../dispatch.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
 const WORKGROUP_SIZE = 128;
 
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
-
+/**
+ * @param {import('../../tensor.js').Tensor | undefined} tensor
+ * @param {number} expected
+ * @param {string} label
+ */
 function requireElements(tensor, expected, label) {
   if (tensor?.dtype !== 'f32') {
     throw new Error(`Qwen linear-attention prepare backward requires f32 ${label}.`);
   }
-  const actual = tensor.shape?.reduce((product, value) => product * value, 1);
+  const actual = tensor.shape?.reduce((/** @type {number} */ product, /** @type {number} */ value) => product * value, 1);
   if (actual !== expected) {
     throw new Error(
       `Qwen linear-attention prepare backward requires ${label} to have ${expected} elements.`
@@ -28,12 +26,16 @@ function requireElements(tensor, expected, label) {
   }
 }
 
+/**
+ * @param {import("./qwen_linear_attention_prepare_backward.js").QwenLinearAttentionPrepareBackwardInputs} inputs
+ * @param {import("../qwen_linear_attention_prepare.js").QwenLinearAttentionPrepareOptions} options
+ */
 function resolveDimensions(inputs, options) {
-  const numTokens = positiveInteger(options?.numTokens, 'numTokens');
-  const numKeyHeads = positiveInteger(options?.numKeyHeads, 'numKeyHeads');
-  const numValueHeads = positiveInteger(options?.numValueHeads, 'numValueHeads');
-  const keyDim = positiveInteger(options?.keyDim, 'keyDim');
-  const valueDim = positiveInteger(options?.valueDim, 'valueDim');
+  const numTokens = floorPositiveInteger(options?.numTokens, 'numTokens');
+  const numKeyHeads = floorPositiveInteger(options?.numKeyHeads, 'numKeyHeads');
+  const numValueHeads = floorPositiveInteger(options?.numValueHeads, 'numValueHeads');
+  const keyDim = floorPositiveInteger(options?.keyDim, 'keyDim');
+  const valueDim = floorPositiveInteger(options?.valueDim, 'valueDim');
   const eps = Number(options?.eps);
   if (numValueHeads % numKeyHeads !== 0) {
     throw new Error('numValueHeads must be divisible by numKeyHeads.');
@@ -48,7 +50,8 @@ function resolveDimensions(inputs, options) {
   const queryElements = numTokens * numValueHeads * keyDim;
   const valueElements = numTokens * valueSize;
   const scalarElements = numTokens * numValueHeads;
-  for (const [label, expected] of [
+  /** @type {Array<[keyof typeof inputs, number]>} */
+  const requirements = [
     ['mixed', numTokens * convSize],
     ['a', scalarElements],
     ['b', scalarElements],
@@ -59,7 +62,8 @@ function resolveDimensions(inputs, options) {
     ['gradValue', valueElements],
     ['gradLogDecay', scalarElements],
     ['gradBeta', scalarElements],
-  ]) {
+  ];
+  for (const [label, expected] of requirements) {
     requireElements(inputs[label], expected, label);
   }
   return {
@@ -80,7 +84,8 @@ function resolveDimensions(inputs, options) {
   };
 }
 
-export async function runQwenLinearAttentionPrepareBackward(inputs, options = {}) {
+/** @type {typeof import('./qwen_linear_attention_prepare_backward.js').runQwenLinearAttentionPrepareBackward} */
+export async function runQwenLinearAttentionPrepareBackward(inputs, options = /** @type {import('../qwen_linear_attention_prepare.js').QwenLinearAttentionPrepareOptions} */ ({})) {
   const dims = resolveDimensions(inputs, options);
   const device = getDevice();
   if (!device) {
@@ -89,7 +94,6 @@ export async function runQwenLinearAttentionPrepareBackward(inputs, options = {}
   const elementBytes = Float32Array.BYTES_PER_ELEMENT;
   const mixedBytes = dims.numTokens * dims.convSize * elementBytes;
   const queryBytes = dims.queryElements * elementBytes;
-  const valueBytes = dims.valueElements * elementBytes;
   const scalarBytes = dims.scalarElements * elementBytes;
   const headBytes = dims.numValueHeads * elementBytes;
   const packedAB = acquireBuffer(scalarBytes * 2, undefined, 'qwen_linear_prepare_backward_a_b');

@@ -1,12 +1,22 @@
 import { isPlainObject } from '../../plain-object.js';
-import { ERROR_CODES } from '../../../errors/doppler-error.js';
+import { createDopplerError, ERROR_CODES } from '../../../errors/doppler-error.js';
 
+/**
+ * @param {string[]} errors
+ * @param {unknown} value
+ * @param {string} path
+ */
 function validateNonEmptyString(errors, value, path) {
   if (typeof value !== 'string' || value.trim().length === 0) {
     errors.push(`Missing or invalid ${path}`);
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {unknown} value
+ * @param {string} path
+ */
 function validateNullableHash(errors, value, path) {
   if (value === null) {
     return;
@@ -14,6 +24,13 @@ function validateNullableHash(errors, value, path) {
   validateNonEmptyString(errors, value, path);
 }
 
+/**
+ * @param {string[]} errors
+ * @param {unknown} actual
+ * @param {unknown} expected
+ * @param {string} path
+ * @param {import('../../../errors/doppler-error.js').DopplerErrorCode} code
+ */
 function compareExpectedHash(errors, actual, expected, path, code) {
   if (expected == null) {
     return null;
@@ -25,7 +42,11 @@ function compareExpectedHash(errors, actual, expected, path, code) {
   return null;
 }
 
+/** @type {typeof import('./validation.js').validateDistributedPlan} */
 export function validateDistributedPlan(plan, options = {}) {
+  /**
+   * @type {string[]}
+   */
   const errors = [];
   let code = null;
 
@@ -126,3 +147,23 @@ export function validateDistributedPlan(plan, options = {}) {
   };
 }
 
+/** @type {typeof import('./validation.js').parseDistributedPlan} */
+export function parseDistributedPlan(jsonString, options = {}) {
+  let plan;
+  try {
+    plan = JSON.parse(jsonString);
+  } catch (error) {
+    throw createDopplerError(
+      ERROR_CODES.DISTRIBUTED_PLAN_INVALID,
+      `Failed to parse distributed plan JSON: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  const validation = validateDistributedPlan(plan, options);
+  if (!validation.valid) {
+    throw createDopplerError(
+      validation.code ?? ERROR_CODES.DISTRIBUTED_PLAN_INVALID,
+      `Invalid distributed plan:\n  - ${validation.errors.join('\n  - ')}`
+    );
+  }
+  return plan;
+}

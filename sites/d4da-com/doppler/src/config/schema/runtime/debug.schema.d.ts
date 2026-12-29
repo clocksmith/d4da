@@ -196,18 +196,14 @@ export interface ProfilerConfigSchema {
   enabled: boolean;
   /** Maximum number of timestamp pairs to allocate */
   queryCapacity: number;
-  /** Absolute upper bound for query capacity */
+  /** Most timestamp queries one recorder may use, across all its query sets; a timed pass takes two */
   maxQueries: number;
-  /** Fallback query capacity when device limit is unavailable */
+  /** Queries in one set when the device does not report its limit */
   defaultQueryLimit: number;
-  /** Maximum samples retained per label */
-  maxSamples: number;
   /** GPU timing sanity limit before falling back to CPU */
   maxDurationMs: number;
   /** Log every N decode profile steps (<=1 logs all steps) */
   logEveryDecodeSteps: number;
-  /** Maximum number of distinct labels retained in history */
-  maxHistoryLabels: number;
 }
 
 /** Default profiler configuration */
@@ -300,6 +296,16 @@ export interface ProbeConfigSchema {
  *
  * Combines log output, log history, log level, and trace settings.
  */
+/** Step-by-step kernel tracing. */
+export interface KernelTraceConfigSchema {
+  enabled: boolean;
+  layers: number[];
+  breakOnAnomaly: boolean;
+  explosionThreshold: number;
+  collapseThreshold: number;
+  maxSteps: number;
+}
+
 export interface DebugConfigSchema {
   logOutput: LogOutputConfigSchema;
   logHistory: LogHistoryConfigSchema;
@@ -309,6 +315,7 @@ export interface DebugConfigSchema {
   loader: LoaderDebugConfigSchema;
   matmul: MatmulDebugConfigSchema;
   probes: ProbeConfigSchema[];
+  kernelTrace: KernelTraceConfigSchema;
   profiler: ProfilerConfigSchema;
   perfGuards: PerfGuardsConfigSchema;
 }

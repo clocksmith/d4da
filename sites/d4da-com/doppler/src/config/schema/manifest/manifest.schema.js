@@ -1,5 +1,6 @@
 export const DEFAULT_LINEAR_ATTENTION_SOURCE_LAYOUT = 'hf';
 import { MB } from "../runtime/units.schema.js";
+import { readManifestFormat } from "../../manifest-format.js";
 import {
   assertSupportedManifestInference,
   LINEAR_NORM_GATE_ACTIVATIONS,
@@ -10,7 +11,7 @@ import {
 // Hash & Versioning
 // =============================================================================
 
-export const RDRR_VERSION = 1;
+export { RDRR_VERSION } from "../../manifest-format.js";
 
 export const SHARD_SIZE = 64 * MB;
 
@@ -75,6 +76,10 @@ export const DEFAULT_MANIFEST_INFERENCE = {
     queryScale: 1,
     attnLogitSoftcapping: null,  // No softcapping (null = disabled)
     slidingWindow: null,  // Full attention (null = no sliding window)
+    // Which way the window reaches: null or 'past' (slidingWindow tokens ending with the token
+    // itself) or 'both' (|query - key| < slidingWindow). Causal models look back only; a model that
+    // is not causal and has a window must say 'both'.
+    slidingWindowSides: null,
     queryKeyNorm: false,
     // Q/K normalization is normally per attention head RMSNorm (Qwen/Gemma).
     // Encoder families such as ESMC normalize the complete Q/K projection with
@@ -197,14 +202,17 @@ export const DEFAULT_MANIFEST_INFERENCE = {
 // Validation Helpers
 // =============================================================================
 
+/** @type {typeof import('./manifest.schema.js').isV1Manifest} */
 export function isV1Manifest(manifest) {
   return manifest.version === 1 && !!manifest.groups;
 }
 
+/** @type {typeof import('./manifest.schema.js').hasMoEConfig} */
 export function hasMoEConfig(manifest) {
   return manifest.moeConfig != null && manifest.moeConfig.numExperts > 1;
 }
 
+/** @type {typeof import('./manifest.schema.js').validateManifestInference} */
 export function validateManifestInference(
   manifest
 ) {
@@ -218,19 +226,22 @@ export function validateManifestInference(
 
   assertSupportedManifestInference(manifest);
 
-  if (manifest.modelType === 'diffusion' || manifest.modelType === 'energy') {
+  const { modelType } = /** @type {{ modelType?: string }} */ (manifest);
+  if (modelType === 'diffusion' || modelType === 'energy') {
     return;
   }
 
+  const read = readManifestFormat(manifest).inference;
   const inference = typeof structuredClone === 'function'
-    ? structuredClone(manifest.inference)
-    : JSON.parse(JSON.stringify(manifest.inference));
+    ? structuredClone(read)
+    : JSON.parse(JSON.stringify(read));
   validateRequiredInferenceFields(
     inference,
     manifest.modelId ?? 'unknown'
   );
 }
 
+/** @type {typeof import('./manifest.schema.js').hasInferenceConfig} */
 export function hasInferenceConfig(
   manifest
 ) {
@@ -241,13 +252,14 @@ export { LINEAR_NORM_GATE_ACTIVATIONS };
 
 // Only an absent field takes the schema default; null or an unknown spelling
 // is a malformed manifest, never a request for the legacy meaning.
+/** @type {typeof import('./manifest.schema.js').resolveLinearNormGateActivation} */
 export function resolveLinearNormGateActivation(normalization, label = 'inference.normalization') {
   if (!normalization || typeof normalization !== 'object' || Array.isArray(normalization)) {
     throw new Error(`${label} must be an object to resolve linearNormGateActivation.`);
   }
   const declared = normalization.linearNormGateActivation;
   if (declared === undefined) {
-    return DEFAULT_MANIFEST_INFERENCE.normalization.linearNormGateActivation;
+    return /** @type {import('../execution/inference.schema.js').LinearNormGateActivation} */ (DEFAULT_MANIFEST_INFERENCE.normalization.linearNormGateActivation);
   }
   if (!LINEAR_NORM_GATE_ACTIVATIONS.includes(declared)) {
     throw new Error(
@@ -263,11 +275,13 @@ export function resolveLinearNormGateActivation(normalization, label = 'inferenc
 // models opt in via inference.supportsEmbedding=true so the harness will
 // dispatch workload="embedding" through pipeline.embed() instead of
 // rejecting it as a model-type mismatch.
+/** @type {typeof import('./manifest.schema.js').modelSupportsEmbedding} */
 export function modelSupportsEmbedding(manifest) {
   if (manifest?.modelType === 'embedding') return true;
   return manifest?.inference?.supportsEmbedding === true;
 }
 
+/** @type {typeof import('./manifest.schema.js').modelSupportsSequence} */
 export function modelSupportsSequence(manifest) {
   return manifest?.inference?.supportsSequence === true
     && manifest?.inference?.sequence != null
@@ -275,24 +289,10 @@ export function modelSupportsSequence(manifest) {
     && !Array.isArray(manifest.inference.sequence);
 }
 
+/** @type {typeof import('./manifest.schema.js').modelSupportsRerank} */
 export function modelSupportsRerank(manifest) {
   return manifest?.inference?.supportsRerank === true
     && manifest?.inference?.rerank != null
     && typeof manifest.inference.rerank === 'object'
     && !Array.isArray(manifest.inference.rerank);
-}
-
-// Returns true when the manifest declares audio-input capability. Pipelines
-// expose transcribeAudio + embedAudio when this is set. The de-facto runtime
-// gate (audio_token_id + audio encoder weights) still applies; this field is
-// the manifest-first declaration consumers can check before calling the
-// transcribe/embedAudio methods.
-export function modelSupportsTranscription(manifest) {
-  return manifest?.inference?.supportsTranscription === true;
-}
-
-// Returns true when the manifest declares vision-input capability. Pipelines
-// expose transcribeImage + transcribeVideo + embedImage when this is set.
-export function modelSupportsVision(manifest) {
-  return manifest?.inference?.supportsVision === true;
 }

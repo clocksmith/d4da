@@ -17,7 +17,7 @@ const MODEL_FILE_TYPES = [
   },
 ];
 
-function attachRelativePath(file, relativePath) {
+export function attachRelativePath(file, relativePath) {
   if (!file || !relativePath) return;
   try {
     Object.defineProperty(file, 'relativePath', {
@@ -263,19 +263,5 @@ function pickDirectoryWithFileInput() {
 // Utility Functions
 // ============================================================================
 
-
-export function canStreamFile(file) {
-  return typeof file.stream === 'function';
-}
-
-
-export function detectModelFormat(files) {
-  for (const file of files) {
-    const name = file.name.toLowerCase();
-    if (name.endsWith('.gguf')) return 'gguf';
-    if (name.endsWith('.safetensors')) return 'safetensors';
-  }
-  return 'unknown';
-}
 
 export default pickGGUFFile;

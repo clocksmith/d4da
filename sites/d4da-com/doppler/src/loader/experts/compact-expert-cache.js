@@ -2,7 +2,7 @@ import { DEFAULT_EXPERT_CACHE_CONFIG, validateQwen35RoutedConfig } from "../../c
 import { createWeightBuffer } from '../../gpu/weight-buffer.js';
 import { isDeviceLost } from '../../memory/device-residency.js';
 import { readRoutedExpertRange, readRoutedExpertPayload, readRoutedExpertsLease, readRoutedExpertPlaneLeases, recordRoutedExpertSourceTimings, assertExpertReadShape } from './routed-expert-source.js';
-import { getMappedExpertStaging, stageRoutedExperts } from './mapped-expert-staging.js';
+import { CompactStagingRing, getMappedExpertStaging, stageRoutedExperts } from './mapped-expert-staging.js';
 
 /** @type {typeof import('./compact-expert-cache.js').compactExpertCapacity} */
 export function compactExpertCapacity(plan, options) {
@@ -35,6 +35,8 @@ export class CompactExpertCache {
   #staging = 0;
   /** @type {Array<{ bytes: Uint8Array | null }>} */
   #readers = [];
+  /** @type {CompactStagingRing} */
+  #ring;
 
   /** @param {import('./compact-expert-cache.js').CompactExpertCacheOptions} options
    * @param {import('./routed-expert-source.js').RoutedExpertCounters} stats */
@@ -51,6 +53,15 @@ export class CompactExpertCache {
     }
     this.#staging = lease?.memoryBytes ?? 0;
     this.#stats.peakStagingBytes = Math.max(this.#stats.peakStagingBytes, this.#staging);
+    this.#ring = new CompactStagingRing({
+      options, stats,
+      getStaging: () => this.#staging,
+      addStaging: bytes => { this.#staging += bytes; },
+      subStaging: bytes => { this.#staging -= bytes; },
+      reservedCacheGpuBytes: options.reservedCacheGpuBytes ?? options.policy.cacheBytes,
+      reservedStagingBytes: options.reservedStagingBytes ?? 0,
+      externalStagingBytes: options.externalStagingBytes ?? (() => 0),
+    });
   }
 
   #chunkBytes() {
@@ -124,17 +135,19 @@ export class CompactExpertCache {
     let failure;
     try {
       signal.throwIfAborted();
-      for (const [index, plane] of plan.planes.entries()) {
-        signal.throwIfAborted();
-        const buffer = pool.planes.get(plane.role);
-        if (!buffer) throw new Error('Compact expert plane is missing.');
-        const uploadStart = performance.now();
-        this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes, leases[index].bytes);
-        const elapsed = performance.now() - uploadStart;
-        this.#stats.uploadEnqueueMs += elapsed;
-        pool.stats.uploadEnqueueMs += elapsed;
-        this.#stats.uploadBytes += plane.expertBytes;
-        pool.stats.uploadBytes += plane.expertBytes;
+      if (!(await this.#ring.uploadPlaneLeases(plan, pool, slot, leases, signal))) {
+        for (const [index, plane] of plan.planes.entries()) {
+          signal.throwIfAborted();
+          const buffer = pool.planes.get(plane.role);
+          if (!buffer) throw new Error('Compact expert plane is missing.');
+          const uploadStart = performance.now();
+          this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes, leases[index].bytes);
+          const elapsed = performance.now() - uploadStart;
+          this.#stats.uploadEnqueueMs += elapsed;
+          pool.stats.uploadEnqueueMs += elapsed;
+          this.#stats.uploadBytes += plane.expertBytes;
+          pool.stats.uploadBytes += plane.expertBytes;
+        }
       }
     } catch (error) { failure = error; throw error; }
     finally {
@@ -157,7 +170,6 @@ export class CompactExpertCache {
     if (this.#options.policy.sourceReadMode === 'expert-lease-batch') {
       return this.#fillBatch(plan, pool, [{ expert, slot }], signal);
     }
-    if (this.#copyCached(plan, pool, expert, slot, signal)) return;
     const chunkBytes = this.#chunkBytes();
     if (this.#options.policy.sourceReadMode === 'expert-parallel') {
       if (!reader.bytes) {
@@ -258,7 +270,7 @@ export class CompactExpertCache {
    * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
   async #stage(plan, pool, misses, signal) {
     // A host cache both supplies and remembers expert bytes; staged bytes never reach JavaScript memory.
-    if (this.#options.copyCachedExpert || this.#options.rememberExpert) return false;
+    if (this.#options.copyCachedExperts || this.#options.copyCachedExpert || this.#options.rememberExpert) return false;
     const staging = getMappedExpertStaging(this.#options, plan);
     if (!staging) return false;
     const slots = new Map(misses.map(({ expert, slot }) => [expert, slot]));
@@ -271,32 +283,58 @@ export class CompactExpertCache {
 
   /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
    * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
+   * @param {Uint8Array} leaseBytes
+   * @param {ReadonlyArray<{expert: number, slot: number}>} items
+   * @param {ReadonlyMap<number, number>} indexByExpert @param {AbortSignal} signal */
+  #writeBatchFallback(plan, pool, leaseBytes, items, indexByExpert, signal) {
+    for (const { expert, slot } of items) {
+      const index = indexByExpert.get(expert);
+      if (index === undefined) throw new Error('Compact expert fallback source index is missing.');
+      const bytes = leaseBytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
+      let offset = 0;
+      for (const plane of plan.planes) {
+        signal.throwIfAborted();
+        const buffer = pool.planes.get(plane.role);
+        if (!buffer) throw new Error('Compact expert plane is missing.');
+        const uploadStart = performance.now();
+        this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes,
+          bytes.subarray(offset, offset + plane.expertBytes));
+        const elapsed = performance.now() - uploadStart;
+        this.#stats.uploadEnqueueMs += elapsed;
+        pool.stats.uploadEnqueueMs += elapsed;
+        this.#stats.uploadBytes += plane.expertBytes;
+        pool.stats.uploadBytes += plane.expertBytes;
+        offset += plane.expertBytes;
+      }
+    }
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
    * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
   async #fillBatch(plan, pool, misses, signal) {
     if (await this.#stage(plan, pool, misses, signal)) return;
-    const pending = misses.filter(({ expert, slot }) => !this.#copyCached(plan, pool, expert, slot, signal));
-    if (!pending.length) return;
+    if (!misses.length) return;
     const started = performance.now();
-    const lease = await readRoutedExpertsLease(this.#options, this.#stats, plan, pending.map(row => row.expert), signal, pool.stats);
+    const lease = await readRoutedExpertsLease(this.#options, this.#stats, plan, misses.map(row => row.expert), signal, pool.stats);
     try {
-      for (const [index, { expert, slot }] of pending.entries()) {
-        const bytes = lease.bytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
-        await this.#options.rememberExpert?.(plan, expert, bytes, signal);
-        if (this.#copyCached(plan, pool, expert, slot, signal)) continue;
-        let offset = 0;
-        for (const plane of plan.planes) {
+      const indexByExpert = new Map(misses.map((row, index) => [row.expert, index]));
+      let unadmitted = misses;
+      if (this.#options.rememberExpert) {
+        for (const [index, { expert }] of misses.entries()) {
           signal.throwIfAborted();
-          const buffer = pool.planes.get(plane.role);
-          if (!buffer) throw new Error('Compact expert plane is missing.');
-          const uploadStart = performance.now();
-          this.#options.device.queue.writeBuffer(buffer, slot * plane.expertBytes,
-            bytes.subarray(offset, offset + plane.expertBytes));
-          const elapsed = performance.now() - uploadStart;
-          this.#stats.uploadEnqueueMs += elapsed;
-          pool.stats.uploadEnqueueMs += elapsed;
-          this.#stats.uploadBytes += plane.expertBytes;
-          pool.stats.uploadBytes += plane.expertBytes;
-          offset += plane.expertBytes;
+          const bytes = lease.bytes.subarray(index * plan.expertBytes, (index + 1) * plan.expertBytes);
+          await this.#options.rememberExpert(plan, expert, bytes, signal);
+        }
+        signal.throwIfAborted();
+        unadmitted = this.#copyCachedBatch(plan, pool, misses, signal);
+      }
+      if (unadmitted.length) {
+        signal.throwIfAborted();
+        const fallback = (/** @type {ReadonlyArray<{expert: number, slot: number}>} */ remaining) =>
+          this.#writeBatchFallback(plan, pool, lease.bytes, remaining, indexByExpert, signal);
+        if (!(await this.#ring.uploadBatch(plan, pool, lease.bytes, unadmitted, indexByExpert, fallback, signal))) {
+          fallback(unadmitted);
         }
       }
     } finally {
@@ -317,6 +355,31 @@ export class CompactExpertCache {
     pool.stats.uploadEnqueueMs += elapsed;
     this.#stats.uploadEnqueueMs += elapsed;
     return true;
+  }
+
+  /** @param {import('./routed-expert-plan.js').RoutedExpertBankPlan} plan
+   * @param {import('./compact-expert-cache.js').CompactExpertPool} pool
+   * @param {Array<{expert: number, slot: number}>} misses @param {AbortSignal} signal */
+  #copyCachedBatch(plan, pool, misses, signal) {
+    if (!misses.length) return misses;
+    if (this.#options.copyCachedExperts) {
+      signal.throwIfAborted();
+      const start = performance.now();
+      const remaining = this.#options.copyCachedExperts(plan, misses, pool.planes, signal);
+      const copiedCount = misses.length - remaining.length;
+      if (copiedCount > 0) {
+        const elapsed = performance.now() - start;
+        pool.stats.uploadBytes += copiedCount * plan.expertBytes;
+        pool.stats.uploadEnqueueMs += elapsed;
+        this.#stats.uploadEnqueueMs += elapsed;
+      }
+      return remaining;
+    }
+    if (!this.#options.copyCachedExpert) return misses;
+    return misses.filter(({ expert, slot }) => {
+      signal.throwIfAborted();
+      return !this.#copyCached(plan, pool, expert, slot, signal);
+    });
   }
 
   /** @type {import('./compact-expert-cache.js').CompactExpertCache['prepare']} */
@@ -384,42 +447,48 @@ export class CompactExpertCache {
           this.#stats.prefillSeedBytes += bytes;
           this.#stats.prefillSeedSubmissions++;
         }
-      } else if (this.#options.policy.sourceReadMode === 'expert-lease-batch' && misses.length === 1
-        && Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease?.concurrency ?? 1) >= plan.planes.length
-        && !this.#options.copyCachedExpert && !this.#options.rememberExpert) {
-        await this.#fillSinglePlanes(plan, pool, misses[0], controller.signal);
       } else {
-        // A small miss set must still use the admitted lease lanes. Flatten only
-        // the explicit leased mode; slots stay unpublished until every plane settles.
-        const lanes = this.#options.rangeLease
-          ? Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease.concurrency ?? 1)
-          : this.#options.policy.readConcurrency;
-        const parallelPlanes = this.#options.policy.sourceReadMode === 'lease-parallel';
-        const tasksPerExpert = parallelPlanes ? plan.planes.length : 1;
-        const requestedBatch = this.#options.policy.expertBatchSize ?? DEFAULT_EXPERT_CACHE_CONFIG.qwen35Routed.expertBatchSize;
-        // Keep admitted lanes busy before amortizing several experts in one job.
-        // A fixed maximum-sized group serializes small miss sets on one worker.
-        const batchSize = this.#options.policy.sourceReadMode === 'expert-lease-batch'
-          ? Math.max(1, Math.min(requestedBatch, Math.ceil(misses.length / lanes),
-            Math.floor(Number(this.#options.rangeLease?.maxPartBytes) / plan.expertBytes))) : 1;
-        const taskCount = batchSize > 1 ? Math.ceil(misses.length / batchSize) : misses.length * tasksPerExpert;
-        const outcomes = await Promise.allSettled(Array.from({ length: lanes }, async (_, index) => {
-          const reader = this.#readers[index] ??= { bytes: null };
-          while (cursor < taskCount) {
-            const task = cursor++;
-            try {
-              if (batchSize > 1) await this.#fillBatch(plan, pool, misses.slice(task * batchSize, (task + 1) * batchSize), controller.signal);
-              else {
-                const { expert, slot } = misses[Math.floor(task / tasksPerExpert)];
-                const plane = parallelPlanes ? plan.planes[task % tasksPerExpert] : null;
-                await this.#fill(plan, pool, expert, slot, controller.signal, reader, plane);
+        // Issue host-cached GPU copies in one batched submission before awaiting storage reads
+        // so H2D copies overlap with storage I/O and batch sizing covers only true storage misses.
+        const storageMisses = this.#copyCachedBatch(plan, pool, misses, controller.signal);
+        if (storageMisses.length === 1
+          && this.#options.policy.sourceReadMode === 'expert-lease-batch'
+          && Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease?.concurrency ?? 1) >= plan.planes.length
+          && !this.#options.copyCachedExperts && !this.#options.copyCachedExpert && !this.#options.rememberExpert) {
+          await this.#fillSinglePlanes(plan, pool, storageMisses[0], controller.signal);
+        } else if (storageMisses.length > 0) {
+          // A small miss set must still use the admitted lease lanes. Flatten only
+          // the explicit leased mode; slots stay unpublished until every plane settles.
+          const lanes = this.#options.rangeLease
+            ? Math.min(this.#options.policy.readConcurrency, this.#options.rangeLease.concurrency ?? 1)
+            : this.#options.policy.readConcurrency;
+          const parallelPlanes = this.#options.policy.sourceReadMode === 'lease-parallel';
+          const tasksPerExpert = parallelPlanes ? plan.planes.length : 1;
+          const requestedBatch = this.#options.policy.expertBatchSize ?? DEFAULT_EXPERT_CACHE_CONFIG.qwen35Routed.expertBatchSize;
+          // Keep admitted lanes busy before amortizing several experts in one job.
+          // A fixed maximum-sized group serializes small miss sets on one worker.
+          const batchSize = this.#options.policy.sourceReadMode === 'expert-lease-batch'
+            ? Math.max(1, Math.min(requestedBatch, Math.ceil(storageMisses.length / lanes),
+              Math.floor(Number(this.#options.rangeLease?.maxPartBytes) / plan.expertBytes))) : 1;
+          const taskCount = batchSize > 1 ? Math.ceil(storageMisses.length / batchSize) : storageMisses.length * tasksPerExpert;
+          const outcomes = await Promise.allSettled(Array.from({ length: lanes }, async (_, index) => {
+            const reader = this.#readers[index] ??= { bytes: null };
+            while (cursor < taskCount) {
+              const task = cursor++;
+              try {
+                if (batchSize > 1) await this.#fillBatch(plan, pool, storageMisses.slice(task * batchSize, (task + 1) * batchSize), controller.signal);
+                else {
+                  const { expert, slot } = storageMisses[Math.floor(task / tasksPerExpert)];
+                  const plane = parallelPlanes ? plan.planes[task % tasksPerExpert] : null;
+                  await this.#fill(plan, pool, expert, slot, controller.signal, reader, plane);
+                }
               }
+              catch (error) { controller.abort(error); throw error; }
             }
-            catch (error) { controller.abort(error); throw error; }
-          }
-        }));
-        const failed = outcomes.find(result => result.status === 'rejected');
-        if (failed) throw failed.reason;
+          }));
+          const failed = outcomes.find(result => result.status === 'rejected');
+          if (failed) throw failed.reason;
+        }
       }
       signal.throwIfAborted();
       for (const { expert, slot } of misses) pool.entries.set(expert, slot);
@@ -486,7 +555,9 @@ export class CompactExpertCache {
   /** @param {number} layer */
   hasLayer(layer) { return (this.#pools.get(layer)?.entries.size ?? 0) > 0; }
 
-  get residentBytes() { return this.#bytes; }
+  get residentBytes() { return this.#bytes + this.#ring.bytes; }
+
+  get stagingRingBytes() { return this.#ring.bytes; }
 
   getStats() {
     return { cacheBytes: this.#bytes, workingBytes: 0,
@@ -496,13 +567,16 @@ export class CompactExpertCache {
 
   async destroy() {
     const errors = [];
+    await this.#ring.beginDestroy();
     try { await this.#options.device.queue.onSubmittedWorkDone(); }
     catch (error) { if (!isDeviceLost(this.#options.device)) errors.push(error); }
     this.#clearReaderStaging();
-    for (const buffer of this.#owned) {
+    this.#ring.retireAll(errors);
+    for (const buffer of [...this.#owned]) {
       try { this.#retire(buffer); } catch (error) { errors.push(error); }
     }
     if (!this.#owned.size) this.#pools.clear();
+    if (!this.#ring.liveSlots && !this.#owned.size) this.#staging = 0;
     if (errors.length) throw new AggregateError(errors, 'Compact expert cleanup failed.');
   }
 }

@@ -37,7 +37,7 @@ import { resetLinearAttentionSequence } from "../linear-attention/linear-attenti
 // Extracted standalone helpers
 import { resolveEffectiveThinking, resolvePromptInput } from "./request/prompt-input.js";
 import { resolveChatTemplateSetting } from "./request/generation-request.js";
-import { resolvePrefillTokenChunkSize } from "./prefill/prefill-policy.js";
+import { resolvePrefillTokenChunkSize, resolvePrefillWorkChunk } from "./prefill/prefill-policy.js";
 import { usesReplayPrefillDecode, summarizeExecutionPlan } from "../policy/generator-decode-policy.js";
 import {
   _createDiffusionGemmaSelfConditioningEmbeddings as _createDiffusionGemmaSelfConditioningEmbeddingsImpl,
@@ -155,6 +155,7 @@ export class PipelineGenerator {
       this._state.stats.plePreparedTokenCacheBytes = 0;
       this._state.stats.decodeMode = null;
       this._state.stats.batchGuardReason = null;
+      this._state.stats.preparedDecodeWorkspace = null;
       this._state.stats.stopReason = null;
       this._state.stats.stopTokenId = null;
       this._state.stats.ttftMs = 0;
@@ -302,6 +303,7 @@ export class PipelineGenerator {
     this._state.stats.prefillProfileSteps = [];
     this._state.stats.decodeMode = null;
     this._state.stats.batchGuardReason = null;
+    this._state.stats.preparedDecodeWorkspace = null;
     this._state.stats.decodeProfileSteps = [];
     this._state.stats.ttftMs = 0;
     this._state.stats.decodeTimeMs = 0;
@@ -434,8 +436,9 @@ export class PipelineGenerator {
     return tokenId;
   }
 
-  _resolvePrefillTokenChunkSize(inputIds) {
-    return resolvePrefillTokenChunkSize(this._state, inputIds.length);
+  _resolvePrefillTokenChunkSize(inputIds, opts) {
+    return resolvePrefillTokenChunkSize(this._state, inputIds.length)
+      ?? resolvePrefillWorkChunk(this._state, inputIds.length, opts);
   }
 
   async _commitPrefillHiddenChunk(prefillResult) {

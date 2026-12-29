@@ -1,7 +1,9 @@
-import { normalizeText } from './catalog-io.js';
+import { trimmedText } from '../../formats/require-value.js';
 
+
+/** @type {typeof import('./network-probes.js').probeUrl} */
 export async function probeUrl(url, options = {}) {
-  const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : 30000;
+  const timeoutMs = typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) ? options.timeoutMs : 30000;
   const methods = Array.isArray(options.methods) && options.methods.length > 0
     ? options.methods
     : ['HEAD', 'GET'];
@@ -9,6 +11,7 @@ export async function probeUrl(url, options = {}) {
 
   for (const method of methods) {
     try {
+      /** @type {Record<string, string>} */
       const headers = method === 'GET'
         ? { Connection: 'close', Range: 'bytes=0-0' }
         : { Connection: 'close' };
@@ -41,8 +44,9 @@ export async function probeUrl(url, options = {}) {
   };
 }
 
+/** @type {typeof import('./network-probes.js').fetchJson} */
 export async function fetchJson(url, options = {}) {
-  const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : 30000;
+  const timeoutMs = typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) ? options.timeoutMs : 30000;
   const response = await fetch(url, {
     headers: {
       Connection: 'close',
@@ -56,8 +60,9 @@ export async function fetchJson(url, options = {}) {
   return response.json();
 }
 
+/** @type {typeof import('./network-probes.js').fetchRepoHeadSha} */
 export async function fetchRepoHeadSha(repoId, options = {}) {
-  const normalizedRepoId = normalizeText(repoId);
+  const normalizedRepoId = trimmedText(repoId);
   if (!normalizedRepoId) {
     throw new Error('repoId is required to fetch Hugging Face repo head SHA.');
   }
@@ -65,7 +70,7 @@ export async function fetchRepoHeadSha(repoId, options = {}) {
     `https://huggingface.co/api/models/${normalizedRepoId}`,
     options
   );
-  const sha = normalizeText(payload?.sha).toLowerCase();
+  const sha = trimmedText(payload?.sha).toLowerCase();
   if (!/^[a-f0-9]{40}$/.test(sha)) {
     throw new Error(`Could not resolve HEAD commit SHA for Hugging Face repo "${normalizedRepoId}".`);
   }

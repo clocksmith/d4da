@@ -1,13 +1,14 @@
 import { markWarmed as markKernelCacheWarmed } from "../../../../gpu/kernel-selection-log.js";
 import { getKernelCapabilities } from "../../../../gpu/device.js";
 import { log } from "../../../../debug/index.js";
-import { resolveKernelPath, getKernelPathStats, getKernelPathActivationDtype, getKernelPathOutputDtype, getKernelPathKVDtype, setActiveKernelPath } from "../../../../config/kernel-path-loader.js";
+import { resolveKernelPath, getKernelPathStats, getKernelPathActivationDtype, getKernelPathOutputDtype, getKernelPathKVDtype, getKernelPathAttentionVariant, setActiveKernelPath } from "../../../../config/kernel-path-loader.js";
 import { prewarmKernels } from "../../../../gpu/kernels/kernel-prewarm.js";
-import { getKernelRegistry } from "../../../../gpu/kernels/kernel-configs.js";
+import { getKernelConfig, getKernelRegistry } from "../../../../gpu/kernels/kernel-configs.js";
+import { isSlidingLayerType } from "../../../../config/schema/execution/execution-schedule.schema.js";
 import { initTokenizer } from "../init.js";
 import { selectRuleValue } from "../../../../rules/rule-registry.js";
 import { mergeRuntimeValues } from "../../../../config/runtime-merge.js";
-import { mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
+import { allowsKernelRemap, mergeKernelPathPolicy } from "../../../../config/merge/kernel-path-policy.js";
 import { resolveRuntimeActivationDtype, buildSessionRuntimePatch } from "../execution/execution-runtime-builders.js";
 export { applyModelBatchingRuntimeDefaults } from "./decode-session-config.js";
 
@@ -161,13 +162,9 @@ function assertKernelPathFeatureCompatibility(
   const unsupportedUsages = findKernelPathUnsupportedFeatureUsages(resolvedKernelPath, capabilities, registry);
   if (unsupportedUsages.length === 0) return;
 
-  const sourceScope = kernelPathPolicy.sourceScope ?? kernelPathPolicy.allowSources ?? [];
-  const policyAllowsSource = kernelPathPolicy.mode === 'capability-aware'
-    && sourceScope.includes(kernelPathSource);
-  const remapRequested = policyAllowsSource && kernelPathPolicy.onIncompatible === 'remap';
   const summary = summarizeUnsupportedKernelUsages(unsupportedUsages);
 
-  if (remapRequested) {
+  if (allowsKernelRemap(kernelPathPolicy, kernelPathSource)) {
     throw new Error(
       `KernelPath "${resolvedKernelPath?.id ?? 'unknown'}" requires unsupported GPU features (${summary}) ` +
       `for source "${kernelPathSource}". String registry remaps are removed; use execution graph ` +
@@ -486,6 +483,20 @@ export function resolveKernelPathState(options) {
     kernelPathPolicy,
     runtimeConfig: nextRuntimeConfig,
   };
+}
+
+export function assertDecodeLengthLimits(modelConfig, kernelPath, maxSeqLen) {
+  if (!kernelPath) return;
+  const window = Number(modelConfig.slidingWindow) > 0 ? Number(modelConfig.slidingWindow) : Infinity;
+  for (let layer = 0; layer < modelConfig.numLayers; layer += 1) {
+    const variant = getKernelPathAttentionVariant('decode', layer, kernelPath);
+    const maxKVLen = variant && getKernelConfig('attention', variant).variantMetadata?.maxKVLen;
+    if (!maxKVLen) continue;
+    const keys = isSlidingLayerType(modelConfig.layerTypes?.[layer]) ? Math.min(window, maxSeqLen) : maxSeqLen;
+    if (keys > maxKVLen) {
+      throw new Error(`Attention kernel "${variant}" requires maxSeqLen <= ${maxKVLen}; got ${maxSeqLen}.`);
+    }
+  }
 }
 
 export function activateKernelPathState(kernelPathState) {

@@ -96,13 +96,11 @@ function resolvesCharacterSplitPretokenizer(preTokenizer) {
 
 export class TransformersTokenizer extends BaseTokenizer {
   #tokenizer = null;
-  #modelId;
   constructor(config = {}) {
     // TransformersTokenizer gets vocabSize from setTokenizer(), so defer validation
     super({
       ...config,
     });
-    this.#modelId = config.modelId;
   }
 
   setTokenizer(tokenizer) {
@@ -160,7 +158,6 @@ export class BundledTokenizer extends BaseTokenizer {
   #mergeRanks = new Map();
   #ignoreMerges = false;
   #scores = [];
-  #tokenTypes = [];
   #type = null;
   #normalizeText = null;
   #byteTokens = new Map();
@@ -190,7 +187,6 @@ export class BundledTokenizer extends BaseTokenizer {
     this.#mergeRanks.clear();
     this.#ignoreMerges = false;
     this.#scores = [];
-    this.#tokenTypes = [];
     this.#type = null;
     this.#normalizeText = null;
     this.#byteTokens.clear();
@@ -458,11 +454,6 @@ export class BundledTokenizer extends BaseTokenizer {
       this.#scores = tokenizerJson.scores;
     }
 
-    // Load token types if available
-    if (tokenizerJson.tokenTypes) {
-      this.#tokenTypes = tokenizerJson.tokenTypes;
-    }
-
     const addedTokens = Array.isArray(tokenizerJson.added_tokens) ? tokenizerJson.added_tokens : [];
     const tokenPatterns = [];
     const specialTokenIds = new Set();
@@ -584,13 +575,13 @@ export class BundledTokenizer extends BaseTokenizer {
 
     const ids = [];
 
-    if (this.addBosToken) {
-      ids.push(this.specialTokens.bos);
-    }
-
     // Split text around literal added tokens and special tokens, then tokenize
     // the remaining plain-text segments normally.
     const segments = this.#splitOnSpecialTokens(text);
+    // A chat template that writes the start token itself (Llama 3, Gemma 4) must not get a second one.
+    if (this.addBosToken && !(segments[0]?.isSpecial && segments[0].id === this.specialTokens.bos)) {
+      ids.push(this.specialTokens.bos);
+    }
     for (const seg of segments) {
       if (seg.isSpecial && seg.id !== undefined) {
         ids.push(seg.id);

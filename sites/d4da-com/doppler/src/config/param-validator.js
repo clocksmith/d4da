@@ -5,7 +5,6 @@ import {
   REFACTOR_RECEIPT_POLICIES,
   TOOLING_DIAGNOSTICS,
 } from "./schema/runtime/tooling.schema.js";
-import { validateEcosystemConfig } from "./schema/runtime/ecosystem.schema.js";
 import { isPlainObject } from '../formats/plain-object.js';
 import { validateExpertPreparationConfig } from "./schema/runtime/loading.schema.js";
 
@@ -153,6 +152,9 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
   if (session?.prefillTokenChunkSize !== undefined) {
     assertNullablePositiveInt('runtime.inference.session.prefillTokenChunkSize', session.prefillTokenChunkSize);
   }
+  if (session?.prefillChunkWork !== undefined) {
+    assertNullablePositiveInt('runtime.inference.session.prefillChunkWork', session.prefillChunkWork);
+  }
   if (session?.prefillMaxInFlightChunks !== undefined) {
     const limit = session.prefillMaxInFlightChunks;
     if (!Number.isSafeInteger(limit) || limit <= 0) {
@@ -208,7 +210,6 @@ function validateResolvedRuntimeConfig(runtimeConfig) {
   }
 
   validateToolingDiagnostics(runtimeConfig);
-  validateEcosystemConfig(runtimeConfig.shared?.ecosystem);
 
   const debug = runtimeConfig.shared?.debug;
   const debugEnabled = isDebugMode(debug);

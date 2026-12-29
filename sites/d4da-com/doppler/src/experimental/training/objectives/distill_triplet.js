@@ -1,69 +1,12 @@
 import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
-import { readBuffer } from '../../../memory/buffer-pool.js';
-import { f16ToF32Array, f32ToF16Array } from '../../../inference/kv-cache/types.js';
-import { createUploadedTensor } from '../tensor-factory.js';
-
-function toFinite(value, fallback) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
+import { finiteNumberOr } from '../../../formats/require-value.js';
+import { createGradientTensor, allowHintFallback } from './distill_kd.js';
+import { createLossGradient } from '../tensor-factory.js';
+import { isTensorLike, readLogitsRows } from '../logits-math.js';
 
 function resolveDistillConfig(config) {
   return config?.training?.distill || {};
-}
-
-function allowHintFallback(config, batch) {
-  const distill = resolveDistillConfig(config);
-  return distill.allowHintFallback === true || batch?.distill?.allowHintFallback === true;
-}
-
-function isTensorLike(value) {
-  return !!value
-    && typeof value === 'object'
-    && Array.isArray(value.shape)
-    && value.buffer != null;
-}
-
-function createLossGradient(loss, lossScale) {
-  const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
-  const gradData = new Float32Array(lossElements);
-  gradData.fill(lossScale);
-  return createUploadedTensor(gradData, 'f32', loss.shape, 'distill_triplet_loss_grad_output');
-}
-
-function createGradientTensor(values, shape, dtype, label) {
-  const floatValues = values instanceof Float32Array ? values : new Float32Array(values);
-  const tensorDtype = dtype === 'f16' ? 'f16' : 'f32';
-  const payload = tensorDtype === 'f16'
-    ? f32ToF16Array(floatValues)
-    : floatValues;
-  return createUploadedTensor(payload, tensorDtype, shape, label);
-}
-
-async function readLogitsRows(logitsTensor) {
-  if (!isTensorLike(logitsTensor) || logitsTensor.shape.length < 2) {
-    throw new Error('Distill triplet objective requires logits tensor with shape [batch, dim].');
-  }
-  const rows = Math.max(1, Math.floor(Number(logitsTensor.shape[0]) || 0));
-  const cols = Math.max(1, Math.floor(Number(logitsTensor.shape[1]) || 0));
-  const raw = await readBuffer(logitsTensor.buffer);
-  const flat = logitsTensor.dtype === 'f16'
-    ? f16ToF32Array(new Uint16Array(raw))
-    : new Float32Array(raw);
-  const requiredSize = rows * cols;
-  if (flat.length < requiredSize) {
-    throw new Error(
-      `Distill triplet objective logits readback underflow: expected ${requiredSize}, got ${flat.length}.`
-    );
-  }
-  const slices = [];
-  for (let row = 0; row < rows; row += 1) {
-    const start = row * cols;
-    const end = start + cols;
-    slices.push(flat.subarray(start, end));
-  }
-  return { rows, cols, slices };
 }
 
 function resolveTripletMask(batch, rowCount) {
@@ -176,17 +119,17 @@ export function createDistillTripletObjective(options = {}) {
     async computeLoss({ batch, config, tape, forwardState, options: runOptions }) {
       const loss = await lossFn(forwardState.logits, batch.targets, config, tape);
       const distill = resolveDistillConfig(config);
-      const margin = Math.max(0, toFinite(batch?.distill?.tripletMargin, toFinite(distill.tripletMargin, 0.2)));
+      const margin = Math.max(0, finiteNumberOr(batch?.distill?.tripletMargin, finiteNumberOr(distill.tripletMargin, 0.2)));
       const stageAContext = runOptions?.stageAArtifactContext;
-      const referenceKdMean = toFinite(stageAContext?.metricsSummary?.kdMean, 0.08);
+      const referenceKdMean = finiteNumberOr(stageAContext?.metricsSummary?.kdMean, 0.08);
       const hintFallbackAllowed = allowHintFallback(config, batch);
       let anchorRows = null;
       let positiveRows = null;
       let negativeRows = null;
       try {
-        anchorRows = await readLogitsRows(forwardState.logits);
-        positiveRows = await readLogitsRows(forwardState.positiveLogits);
-        negativeRows = await readLogitsRows(forwardState.negativeLogits);
+        anchorRows = await readLogitsRows(forwardState.logits, 'Distill triplet objective');
+        positiveRows = await readLogitsRows(forwardState.positiveLogits, 'Distill triplet objective');
+        negativeRows = await readLogitsRows(forwardState.negativeLogits, 'Distill triplet objective');
       } catch (error) {
         if (!hintFallbackAllowed) {
           throw error;
@@ -200,14 +143,14 @@ export function createDistillTripletObjective(options = {}) {
         let tripletSumFallback = 0;
         let tripletCountFallback = 0;
         for (const value of tripletValues) {
-          const normalized = toFinite(value, NaN);
+          const normalized = finiteNumberOr(value, NaN);
           if (!Number.isFinite(normalized)) continue;
           tripletSumFallback += normalized;
           tripletCountFallback += 1;
         }
         const fallbackMean = tripletCountFallback > 0
           ? (tripletSumFallback / tripletCountFallback)
-          : toFinite(batch?.distill?.tripletLossMean, 0);
+          : finiteNumberOr(batch?.distill?.tripletLossMean, 0);
         const lossTripletFallback = Math.max(0, fallbackMean + margin);
         const teacherModelIdFallback = batch?.distill?.teacherModelId || distill.teacherModelId || null;
         const studentModelIdFallback = batch?.distill?.studentModelId || distill.studentModelId || null;
@@ -218,7 +161,7 @@ export function createDistillTripletObjective(options = {}) {
             distill_stage: 'stage-b',
             distill_triplet_margin: margin,
             distill_triplet_active_count: tripletCountFallback,
-            distill_stage_a_step_count: toFinite(stageAContext?.metricsSummary?.stepCount, 0),
+            distill_stage_a_step_count: finiteNumberOr(stageAContext?.metricsSummary?.stepCount, 0),
             distill_stage_a_kd_mean: referenceKdMean,
             distill_teacher_model_id: teacherModelIdFallback,
             distill_student_model_id: studentModelIdFallback,
@@ -321,7 +264,7 @@ export function createDistillTripletObjective(options = {}) {
           distill_stage: 'stage-b',
           distill_triplet_margin: margin,
           distill_triplet_active_count: activeTriplets,
-          distill_stage_a_step_count: toFinite(stageAContext?.metricsSummary?.stepCount, 0),
+          distill_stage_a_step_count: finiteNumberOr(stageAContext?.metricsSummary?.stepCount, 0),
           distill_stage_a_kd_mean: referenceKdMean,
           distill_teacher_model_id: teacherModelId,
           distill_student_model_id: studentModelId,
@@ -347,7 +290,7 @@ export function createDistillTripletObjective(options = {}) {
     },
     backwardTargets({ loss, lossScale, lossResult, forwardState }) {
       const seeds = [];
-      const ceSeed = createLossGradient(loss, lossScale);
+      const ceSeed = createLossGradient(loss, lossScale, 'distill_triplet_loss_grad_output');
       seeds.push({ tensor: loss, grad: ceSeed });
       const distillBackward = lossResult?._distillBackward;
       if (distillBackward && isTensorLike(forwardState?.logits)) {
@@ -387,7 +330,7 @@ export function createDistillTripletObjective(options = {}) {
         distill_stage: 'stage-b',
         distill_triplet_margin: Number.isFinite(components.distill_triplet_margin)
           ? components.distill_triplet_margin
-          : toFinite(distill.tripletMargin, 0.2),
+          : finiteNumberOr(distill.tripletMargin, 0.2),
         distill_triplet_active_count: Number.isFinite(components.distill_triplet_active_count)
           ? components.distill_triplet_active_count
           : 0,

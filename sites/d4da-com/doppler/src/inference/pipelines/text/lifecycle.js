@@ -1,5 +1,6 @@
 import { createHyperConnectionSession } from './hyper-connection/session.js';
 import { assertHyperConnectionLoad } from './hyper-connection/sequence-transaction.js';
+import { assertAttentionWindowShaders } from './attention/window-shaders.js';
 import { createLoopSlotSession } from './loop/loop-session.js';
 export { _initRoPE } from "./initialization/init-rope.js";
 import { getDevice, initDevice, getKernelCapabilities } from '../../../gpu/device.js';
@@ -7,6 +8,7 @@ import { log } from '../../../debug/index.js';
 import { configurePerfGuards } from '../../../debug/perf-guards.js';
 import { MoERouter } from '../../moe-router.js';
 import { applyPipelineContexts } from '../context.js';
+import { resolveFlashPrefill } from './attention/flash-prefill.js';
 import { parseModelConfig } from './config.js';
 import {
   createKVCache,
@@ -20,6 +22,7 @@ import {
   runKernelWarmup,
   applyModelBatchingRuntimeDefaults,
   resolveKernelPathState,
+  assertDecodeLengthLimits,
   initTokenizerFromManifest,
   assertManifestComputeLaneBinding,
 } from "./loading/model-load.js";
@@ -35,7 +38,7 @@ import {
 } from "./linear-attention/linear-attention.js";
 import { createDopplerLoader } from '../../../loader/doppler-loader.js';
 import { createObservationContext } from '../../observation-context.js';
-import { createResolvedRuntimeSession } from "./configuration/resolved-runtime-session.js";
+import { createResolvedRuntimeSession } from "./config/resolved-runtime-session.js";
 import { resolveLayerPartition } from "./execution/layer-partition-contract.js";
 import { assertPartitionExecutionSupported } from "./partitions/partition-execution.js";
 import { initConvLayerState, releaseConvLayerStates } from "./execution/ops.js";
@@ -43,14 +46,15 @@ import {
   createPipelineLoadTiming,
   destroyMoERouter,
   finishPipelineLoadTimingPhase,
-  roundPipelineTimingMs,
   timedPipelineLoadPhase,
 } from "./loading/pipeline-load-timing.js";
 import { resolveVisionWeightLoader } from '../vision/weight-loading.js';
 import { resolveVisionCapability, describeVisionUnavailable } from '../vision/support.js';
 import { resolveKVCacheAllocation } from "./loading/load-policy.js";
+import { settleSpeedSettings } from "./loading/speed-settings.js";
 import { runWarmGeneration } from "./generator/session/warm-generation.js";
 import { isConvLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
+import { roundLoadTimingMs } from '../../../loader/load-timing.js';
 export async function initialize(contexts = {}) {
     this.modelPartition = contexts.partition == null ? null : structuredClone(contexts.partition);
     const { runtimeConfig, sharedDebug } = applyPipelineContexts(this, contexts, {
@@ -121,6 +125,9 @@ export async function loadModel(manifest, options = {}) {
     // mutate its own documented subset. Reordering passes may change
     // resolved values.
     //
+    // Before them, settleSpeedSettings puts the same speed settings into the runtime config,
+    // the caller's overrides and the manifest that these passes read.
+    //
     // Phase 1 — applyExecutionV1RuntimeConfig
     //   Reads: manifest.inference.execution, kernelCapabilities, platform
     //   Mutates: runtimeConfig.inference (kernelPath, pipeline, compute,
@@ -135,7 +142,8 @@ export async function loadModel(manifest, options = {}) {
     //   Reads: manifest, modelConfig.kernelPath, runtimeConfig.inference.kernelPath
     //   Mutates: runtimeConfig.inference.compute.activationDtype,
     //            runtimeConfig.inference.session.kvcache.kvDtype,
-    //            runtimeConfig.inference.session.compute.defaults.outputDtype
+    //            runtimeConfig.inference.session.compute.defaults.outputDtype,
+    //            runtimeConfig.inference.session.useFlashPrefillAttention (resolveFlashPrefill)
     //
     // Phase 4 — _resolveLayerPipeline
     //   Reads: runtimeConfig.inference.pipeline, modelConfig.layerPipeline,
@@ -144,17 +152,19 @@ export async function loadModel(manifest, options = {}) {
     // ========================================================================
     let configResolutionPhase = 0;
     const configResolutionStart = performance.now();
+    let capabilities = null;
+    try {
+      capabilities = getKernelCapabilities();
+    } catch {
+      // Device not yet initialized — transforms will be skipped
+    }
+    const settled = settleSpeedSettings(this.runtimeConfig, this.runtimeOverrides, manifest, capabilities);
+    this.runtimeConfig = settled.runtimeConfig;
     // Phase 1: execution-v1 runtime config
     configResolutionPhase = 1;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: applyExecutionV1RuntimeConfig`);
     if (hasExecutionV1(manifest.inference)) {
-      let capabilities = null;
       let platform = null;
-      try {
-        capabilities = getKernelCapabilities();
-      } catch {
-        // Device not yet initialized — transforms will be skipped
-      }
       try {
         platform = getPlatform();
       } catch {
@@ -163,13 +173,12 @@ export async function loadModel(manifest, options = {}) {
 
       const executionV1Runtime = applyExecutionV1RuntimeConfig({
         runtimeConfig: this.runtimeConfig,
-        runtimeOverrides: this.runtimeOverrides,
-        manifest,
+        runtimeOverrides: settled.runtimeOverrides,
+        manifest: settled.manifest,
         modelId: manifest.modelId ?? 'model',
         numLayers: Number(manifest.architecture?.numLayers ?? 0),
         capabilities,
         platform,
-        useGPU: this.useGPU === true,
       });
       if (executionV1Runtime.executionV1State) {
         this.runtimeConfig = executionV1Runtime.runtimeConfig;
@@ -199,12 +208,12 @@ export async function loadModel(manifest, options = {}) {
     configResolutionPhase = 2;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: parseModelConfig + applyModelBatchingRuntimeDefaults`);
     const modelOverrides = (this.runtimeConfig.inference.modelOverrides);
-    this.modelConfig = parseModelConfig(manifest, modelOverrides);
+    this.modelConfig = parseModelConfig(settled.manifest, modelOverrides);
     this.runtimeConfig = applyModelBatchingRuntimeDefaults(
       this.runtimeConfig,
-      manifest,
+      settled.manifest,
       this.modelConfig,
-      this.runtimeOverrides
+      settled.runtimeOverrides
     );
     this.useTiedEmbeddings = this.modelConfig.useTiedEmbeddings;
     this.embeddingVocabSize = this.modelConfig.embeddingVocabSize;
@@ -258,13 +267,16 @@ export async function loadModel(manifest, options = {}) {
     });
     this.resolvedKernelPath = kernelPathState.resolvedKernelPath;
     this.kernelPathSource = kernelPathState.kernelPathSource;
-    this.runtimeConfig = kernelPathState.runtimeConfig;
+    this.runtimeConfig = resolveFlashPrefill(
+      kernelPathState.runtimeConfig, this.runtimeOverrides, this.modelConfig, this.resolvedKernelPath
+    );
 
     // Phase 4: layer pipeline resolution
     configResolutionPhase = 4;
     log.debug('Pipeline', `Config resolution phase ${configResolutionPhase}: _resolveLayerPipeline`);
     this._resolveLayerPipeline();
     assertHyperConnectionLoad(this);
+    assertAttentionWindowShaders(this.modelConfig, this.resolvedKernelPath);
     log.debug('Pipeline', `Config resolution complete (${configResolutionPhase} phases)`);
 
     const cfg = this.modelConfig;
@@ -313,6 +325,7 @@ export async function loadModel(manifest, options = {}) {
       const partition = resolveLayerPartition(manifest, this.modelPartition);
       this.kvCache = createKVCache(this.modelConfig, this.useGPU, this.debug,
         this.runtimeConfig.inference, partition?.layerRange ?? null);
+      assertDecodeLengthLimits(this.modelConfig, this.resolvedKernelPath, this.kvCache.maxSeqLen);
       if (this.modelConfig.executionSchedule?.kind === 'fixed-loop') {
         this.loopSession = createLoopSlotSession(this.modelConfig);
       }
@@ -422,7 +435,7 @@ export async function loadModel(manifest, options = {}) {
     }
     const loadMs = performance.now() - loadStart;
     this.stats.modelLoadMs = loadMs;
-    pipelineLoadTiming.totalMs = roundPipelineTimingMs(loadMs);
+    pipelineLoadTiming.totalMs = roundLoadTimingMs(loadMs);
     pipelineLoadTiming.status = 'complete';
     log.info('Pipeline', `Model loaded successfully (${loadMs.toFixed(0)}ms)`);
   }

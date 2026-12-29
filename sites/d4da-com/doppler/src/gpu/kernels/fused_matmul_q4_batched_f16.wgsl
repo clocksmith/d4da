@@ -5,7 +5,6 @@
 // Batched version for prefill (M > 1) with f16 output.
 
 enable f16;
-enable subgroups;
 
 // Q4_K constants
 const QK_K: u32 = 256u;           // Elements per super-block
@@ -70,25 +69,6 @@ fn get_scale_min_k4(scales: array<u32, 3>, j: u32) -> vec2<u32> {
     return vec2<u32>(sc, mn);
 }
 
-// Extract 4-bit quantized value from qs array
-fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
-    let chunk = idx / 64u;
-    let pos_in_chunk = idx % 64u;
-    let use_upper = pos_in_chunk >= 32u;
-    let byte_in_range = select(pos_in_chunk, pos_in_chunk - 32u, use_upper);
-    let byte_idx = chunk * 32u + byte_in_range;
-
-    let word_idx = byte_idx / 4u;
-    let byte_in_word = byte_idx % 4u;
-    let byte_val = (qs[word_idx] >> (byte_in_word * 8u)) & 0xFFu;
-
-    if (use_upper) {
-        return (byte_val >> 4u) & 0xFu;
-    } else {
-        return byte_val & 0xFu;
-    }
-}
-
 // ============================================================================
 // Batched version for prefill (M > 1)
 // Uses 2D dispatch: workgroup (x,y) computes output C[y*TILE_M : (y+1)*TILE_M, x]
@@ -97,20 +77,18 @@ fn get_q4(qs: array<u32, 32>, idx: u32) -> u32 {
 
 const MAX_TILE_M: u32 = 4u;
 const MAX_THREADS_PER_COL: u32 = 64u;
-const MAX_SUBGROUPS_PER_ROW: u32 = 64u;  // Support sg_size >= 1 (64/1 = 64)
 
 override TILE_M: u32 = 4u;          // Must be <= MAX_TILE_M
 override THREADS_PER_COL: u32 = 64u; // Must be <= MAX_THREADS_PER_COL
 
-// Shared memory for per-row subgroup reduction: 4 rows × 16 max subgroups = 64
-var<workgroup> batched_wg_sums: array<f32, MAX_TILE_M * MAX_SUBGROUPS_PER_ROW>;
+// One partial sum per lane. WGSL does not say how a subgroup lies inside a
+// workgroup, so a subgroup sum here could mix rows.
+var<workgroup> lane_sums: array<f32, MAX_TILE_M * MAX_THREADS_PER_COL>;
 
 @compute @workgroup_size(THREADS_PER_COL, TILE_M, 1)
 fn main_batched_f16(
     @builtin(local_invocation_id) lid: vec3<u32>,
-    @builtin(workgroup_id) wg_id: vec3<u32>,
-    @builtin(subgroup_invocation_id) sg_id: u32,
-    @builtin(subgroup_size) sg_size: u32
+    @builtin(workgroup_id) wg_id: vec3<u32>
 ) {
     if (TILE_M > MAX_TILE_M || THREADS_PER_COL > MAX_THREADS_PER_COL) {
         return;
@@ -126,22 +104,29 @@ fn main_batched_f16(
     if (is_valid) {
         let num_blocks = u.num_blocks_per_row;
         for (var b: u32 = local_id; b < num_blocks; b = b + THREADS_PER_COL) {
-            let block = B_q4k[col * num_blocks + b];
-            let d = unpack_f16_lo(block.d_dmin);
-            let dmin = unpack_f16_hi(block.d_dmin);
+            let block = col * num_blocks + b;
+            let d_dmin = B_q4k[block].d_dmin;
+            let d = unpack_f16_lo(d_dmin);
+            let dmin = unpack_f16_hi(d_dmin);
             let k_base = b * QK_K;
 
             for (var sb: u32 = 0u; sb < 8u; sb = sb + 1u) {
-                let sm = get_scale_min_k4(block.scales, sb);
+                let sm = get_scale_min_k4(B_q4k[block].scales, sb);
                 let scale = d * f32(sm.x);
                 let min_val = dmin * f32(sm.y);
+
+                // Two sub-blocks share each run of 8 words, one per nibble. Reading words from
+                // the buffer avoids copying the 144-byte block into every lane.
+                let first_word = (sb / 2u) * 8u;
+                let nibble_shift = (sb % 2u) * 4u;
 
                 for (var i: u32 = 0u; i < SUBBLOCK_SIZE; i = i + 1u) {
                     let elem = sb * SUBBLOCK_SIZE + i;
                     let k = k_base + elem;
                     if (k < u.K) {
                         let a_val = A[row * u.K + k];
-                        let q = get_q4(block.qs, elem);
+                        let word = B_q4k[block].qs[first_word + i / 4u];
+                        let q = (word >> ((i % 4u) * 8u + nibble_shift)) & 0xFu;
                         let w = scale * f32(q) - min_val;
                         partial_sum = partial_sum + a_val * w;
                     }
@@ -150,20 +135,16 @@ fn main_batched_f16(
         }
     }
 
-    let sg_sum = subgroupAdd(partial_sum);
-    let num_subgroups = (THREADS_PER_COL + sg_size - 1u) / sg_size;
-
-    if (sg_id == 0u && local_id < THREADS_PER_COL) {
-        let sg_idx = local_id / sg_size;
-        batched_wg_sums[lid.y * MAX_SUBGROUPS_PER_ROW + sg_idx] = sg_sum;
-    }
+    lane_sums[lid.y * MAX_THREADS_PER_COL + local_id] = partial_sum;
 
     workgroupBarrier();
 
+    // Lanes past the last block added nothing, so the row's first lane skips them.
     if (local_id == 0u && is_valid) {
+        let used_lanes = min(THREADS_PER_COL, u.num_blocks_per_row);
         var final_sum: f32 = 0.0;
-        for (var i: u32 = 0u; i < num_subgroups; i = i + 1u) {
-            final_sum = final_sum + batched_wg_sums[lid.y * MAX_SUBGROUPS_PER_ROW + i];
+        for (var i: u32 = 0u; i < used_lanes; i = i + 1u) {
+            final_sum = final_sum + lane_sums[lid.y * MAX_THREADS_PER_COL + i];
         }
         C_f16[row * u.N + col] = f16(final_sum * u.alpha);
     }

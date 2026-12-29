@@ -7,7 +7,7 @@ import { NodeConvertWorkerPool } from './node-convert-worker-pool.js';
 import { createConversionRunTiming } from './conversion-run-timing.js';
 import { bootstrapNodeWebGPU } from './node-webgpu.js';
 import { buildManifestIntegrityFromModelDir } from './rdrr-integrity-refresh.js';
-import { readSourceRotaryFrequencies } from '../converter/source-rotary-frequencies.js';
+import { applySourceRotaryFrequencies } from '../converter/source-rotary-frequencies.js';
 import { applySourceTensorRules } from '../converter/source-tensor-rules.js';
 import { authenticateQwen4ExpSourceBuffers } from '../converter/qwen4-exp-source.js';
 import {
@@ -19,6 +19,8 @@ import { log, trace } from '../debug/index.js';
 import { saveReport } from '../storage/reports.js';
 import { sortTensorsByDeterministicLocality, createNodeGpuTensorTransformer, createNodeLargeTensorTransformer, createNodeTensorTransformer } from './node-converter/input.js';
 import { buildConvertReport, createFileRangeReader, createNodeConvertIO, normalizeExecutionConfig } from './node-converter/output.js';
+import { trimmedTextOrNull } from '../formats/require-value.js';
+import { isGgufPath } from './source-runtime/node-loader.js';
 
 function resolveHostParallelism() {
   if (typeof os.availableParallelism === 'function') {
@@ -118,14 +120,8 @@ function assertPath(value, label) {
   return path.resolve(value);
 }
 
-function readOptionalNonEmptyString(value) {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
 function toRepoRelativePath(filePath) {
-  const normalized = readOptionalNonEmptyString(filePath);
+  const normalized = trimmedTextOrNull(filePath);
   if (!normalized) return null;
   const relative = path.relative(process.cwd(), path.resolve(normalized)).replace(/\\/g, '/');
   return relative && !relative.startsWith('..') ? relative : path.resolve(normalized);
@@ -133,23 +129,23 @@ function toRepoRelativePath(filePath) {
 
 function resolveConfiguredModelId(explicitModelId, converterConfig) {
   return (
-    readOptionalNonEmptyString(explicitModelId)
-    ?? readOptionalNonEmptyString(converterConfig?.output?.modelBaseId)
+    trimmedTextOrNull(explicitModelId)
+    ?? trimmedTextOrNull(converterConfig?.output?.modelBaseId)
   );
 }
 
 function resolveOutputDir(outputDirOverride, converterConfig, modelId) {
-  const override = readOptionalNonEmptyString(outputDirOverride);
+  const override = trimmedTextOrNull(outputDirOverride);
   if (override) {
     return path.resolve(override);
   }
 
-  const configuredDir = readOptionalNonEmptyString(converterConfig?.output?.dir);
+  const configuredDir = trimmedTextOrNull(converterConfig?.output?.dir);
   if (configuredDir) {
     return path.resolve(configuredDir);
   }
 
-  const configuredBaseDir = readOptionalNonEmptyString(converterConfig?.output?.baseDir);
+  const configuredBaseDir = trimmedTextOrNull(converterConfig?.output?.baseDir);
   if (configuredBaseDir) {
     if (!modelId) {
       throw new Error(
@@ -172,10 +168,6 @@ function normalizeConverterConfigOverride(value) {
     throw new Error('node convert: converterConfig must be an object when provided.');
   }
   return value;
-}
-
-function isGgufPath(filePath) {
-  return String(filePath || '').toLowerCase().endsWith('.gguf');
 }
 
 async function getPathStats(targetPath, label) {
@@ -309,7 +301,7 @@ function normalizeTokenizerManifest(manifest) {
 export async function convertSafetensorsDirectory(options) {
   const conversionRunTiming = createConversionRunTiming();
   const inputDir = assertPath(options?.inputDir, 'inputDir');
-  const outputDirOverride = readOptionalNonEmptyString(options?.outputDir);
+  const outputDirOverride = trimmedTextOrNull(options?.outputDir);
   const converterConfigOverride = normalizeConverterConfigOverride(options?.converterConfig);
   const onProgress = typeof options?.onProgress === 'function' ? options.onProgress : null;
   const inputStats = await getPathStats(inputDir, 'inputDir');
@@ -616,18 +608,8 @@ export async function convertSafetensorsDirectory(options) {
     architectureHint = parsedTransformer.architectureHint;
     embeddingPostprocessor = parsedTransformer.embeddingPostprocessor ?? null;
     rerankScoring = parsedTransformer.rerankScoring ?? null;
-    const sourceFrequencies = await readSourceRotaryFrequencies(
-      tensors, converterConfig.sourceRotaryFrequencies,
-      (tensor) => fileRangeReader.readRange(tensor.sourcePath, tensor.offset, tensor.size)
-    );
-    if (sourceFrequencies) {
-      const configured = converterConfig.inference?.rope?.ropeInverseFrequencies;
-      if (configured != null && JSON.stringify(configured) !== JSON.stringify(sourceFrequencies)) {
-        throw new Error('inference.rope.ropeInverseFrequencies conflicts with source tensors.');
-      }
-      converterConfig.inference = { ...converterConfig.inference,
-        rope: { ...converterConfig.inference?.rope, ropeInverseFrequencies: sourceFrequencies } };
-    }
+    await applySourceRotaryFrequencies(converterConfig, config, tensors,
+      (tensor) => fileRangeReader.readRange(tensor.sourcePath, tensor.offset, tensor.size));
     await authenticateQwen4ExpSourceBuffers(tensors, converterConfig, (t) => fileRangeReader.readRange(t.sourcePath, t.offset, t.size));
     tensors = applySourceTensorRules(tensors, converterConfig.sourceTensors);
     architecture = converterConfig.architecture ?? extractArchitecture(config, null);

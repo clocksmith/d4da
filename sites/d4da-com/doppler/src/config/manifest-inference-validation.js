@@ -220,6 +220,17 @@ export function validateRequiredInferenceFields(inf, modelId) {
   if (inf.attention.slidingWindow === undefined) {
     errors.push('attention.slidingWindow must be explicitly set (null for no sliding window, or number)');
   }
+  const windowSides = inf.attention.slidingWindowSides ?? null;
+  const hasWindow = inf.attention.slidingWindow > 0;
+  if (![null, 'past', 'both'].includes(windowSides)) {
+    errors.push('attention.slidingWindowSides must be null, "past" or "both"');
+  } else if (windowSides !== null && !hasWindow) {
+    errors.push('attention.slidingWindowSides needs attention.slidingWindow');
+  } else if (hasWindow && inf.attention.causal === false && windowSides !== 'both') {
+    errors.push('attention.slidingWindowSides must be "both" for a model that is not causal and has a sliding window');
+  } else if (inf.attention.causal === true && windowSides === 'both') {
+    errors.push('attention.slidingWindowSides "both" contradicts attention.causal=true');
+  }
   if (inf.attention.attnLogitSoftcapping === undefined) {
     errors.push('attention.attnLogitSoftcapping must be explicitly set (null for no softcapping, or number)');
   }
@@ -498,11 +509,20 @@ export function validateRequiredInferenceFields(inf, modelId) {
   if (inf.layerPattern?.globalPattern === undefined) {
     errors.push('layerPattern.globalPattern must be explicitly set (null if not applicable)');
   }
-  if (inf.layerPattern?.period === undefined) {
-    errors.push('layerPattern.period must be explicitly set (null if not applicable)');
-  }
-  if (inf.layerPattern?.offset === undefined) {
-    errors.push('layerPattern.offset must be explicitly set (null if not applicable)');
+  if (inf.layerPattern?.type === 'every-n') {
+    if (!Number.isInteger(inf.layerPattern.period) || inf.layerPattern.period < 1) {
+      errors.push('layerPattern.period must be a whole number above 0 for every-n');
+    }
+    if (!Number.isInteger(inf.layerPattern.offset)) {
+      errors.push('layerPattern.offset must be a whole number for every-n: the first global layer, counted from 0 (period - 1 when the source counts its global layers as period, 2 x period, ...)');
+    }
+  } else {
+    if (inf.layerPattern?.period === undefined) {
+      errors.push('layerPattern.period must be explicitly set (null if not applicable)');
+    }
+    if (inf.layerPattern?.offset === undefined) {
+      errors.push('layerPattern.offset must be explicitly set (null if not applicable)');
+    }
   }
   if (inf.layerPattern?.residualBranchScale == null) {
     errors.push('layerPattern.residualBranchScale is required');

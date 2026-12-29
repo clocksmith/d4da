@@ -1,3 +1,5 @@
+import { requirePlainObject } from '../formats/require-value.js';
+
 export const DEMO_CONTRACT_RECEIPT_SCHEMA = 'doppler.demo-contract-receipt/v1';
 export const DEMO_HARDWARE_RECEIPT_SCHEMA = 'doppler.demo-hardware-receipt/v1';
 
@@ -12,20 +14,23 @@ const HARDWARE_EXECUTION_CLASSES = new Set([
 ]);
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
-function assertObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-}
-
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertDigest(value, label) {
   if (!DIGEST_PATTERN.test(String(value ?? ''))) {
     throw new Error(`${label} must be a sha256 digest.`);
   }
 }
 
+/**
+ * @param {{ [x: string]: unknown; catalogRendered?: boolean; modelSelected?: boolean; modelLoaded?: boolean; generationCompleted?: boolean; allPagesClosed?: boolean; networkDisabled?: boolean; persistentCacheRestored?: boolean; upgradeChecked?: boolean; partialCacheFailureChecked?: boolean; }} value
+ * @param {string[]} fields
+ * @param {string} label
+ */
 function assertBooleanFields(value, fields, label) {
-  assertObject(value, label);
+  requirePlainObject(value, label);
   for (const field of fields) {
     if (typeof value[field] !== 'boolean') {
       throw new Error(`${label}.${field} must be boolean.`);
@@ -33,19 +38,24 @@ function assertBooleanFields(value, fields, label) {
   }
 }
 
+/**
+ * @param {{ outputText: unknown; tokenIds: unknown; transcriptHash: unknown; }} value
+ * @param {string} label
+ */
 function assertGeneration(value, label) {
-  assertObject(value, label);
+  requirePlainObject(value, label);
   if (typeof value.outputText !== 'string') {
     throw new Error(`${label}.outputText must be a string.`);
   }
-  if (!Array.isArray(value.tokenIds) || value.tokenIds.some((id) => !Number.isInteger(id) || id < 0)) {
+  if (!Array.isArray(value.tokenIds) || value.tokenIds.some((/** @type {any} */ id) => !Number.isInteger(id) || id < 0)) {
     throw new Error(`${label}.tokenIds must contain non-negative integers.`);
   }
   assertDigest(value.transcriptHash, `${label}.transcriptHash`);
 }
 
+/** @type {typeof import('./demo-receipts.js').validateDemoContractReceipt} */
 export function validateDemoContractReceipt(receipt) {
-  assertObject(receipt, 'demo contract receipt');
+  requirePlainObject(receipt, 'demo contract receipt');
   if (receipt.schema !== DEMO_CONTRACT_RECEIPT_SCHEMA) {
     throw new Error(`Demo contract receipt schema must be ${DEMO_CONTRACT_RECEIPT_SCHEMA}.`);
   }
@@ -70,8 +80,9 @@ export function validateDemoContractReceipt(receipt) {
   return receipt;
 }
 
+/** @type {typeof import('./demo-receipts.js').validateDemoHardwareReceipt} */
 export function validateDemoHardwareReceipt(receipt) {
-  assertObject(receipt, 'demo hardware receipt');
+  requirePlainObject(receipt, 'demo hardware receipt');
   if (receipt.schema !== DEMO_HARDWARE_RECEIPT_SCHEMA) {
     throw new Error(`Demo hardware receipt schema must be ${DEMO_HARDWARE_RECEIPT_SCHEMA}.`);
   }
@@ -81,9 +92,9 @@ export function validateDemoHardwareReceipt(receipt) {
   if (!HARDWARE_EXECUTION_CLASSES.has(receipt.executionClass)) {
     throw new Error('Demo hardware receipt cannot claim a mocked execution class.');
   }
-  assertObject(receipt.browser, 'demo hardware receipt browser');
-  assertObject(receipt.adapter, 'demo hardware receipt adapter');
-  assertObject(receipt.artifact, 'demo hardware receipt artifact');
+  requirePlainObject(receipt.browser, 'demo hardware receipt browser');
+  requirePlainObject(receipt.adapter, 'demo hardware receipt adapter');
+  requirePlainObject(receipt.artifact, 'demo hardware receipt artifact');
   assertDigest(receipt.artifact.manifestHash, 'demo hardware receipt artifact.manifestHash');
   assertGeneration(receipt.online, 'demo hardware receipt online');
   assertGeneration(receipt.offline, 'demo hardware receipt offline');
@@ -98,7 +109,7 @@ export function validateDemoHardwareReceipt(receipt) {
     ],
     'demo hardware receipt lifecycle'
   );
-  assertObject(receipt.fingerprint, 'demo hardware receipt fingerprint');
+  requirePlainObject(receipt.fingerprint, 'demo hardware receipt fingerprint');
   if (receipt.status === 'passed') {
     for (const [field, value] of Object.entries(receipt.lifecycle)) {
       if (value !== true) {

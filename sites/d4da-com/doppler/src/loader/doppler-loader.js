@@ -1,6 +1,5 @@
 import { cancelRoutedExpertTrace } from './experts/routed-expert-trace.js';
 import { getMemoryCapabilities } from '../memory/capability.js';
-import { detectUnifiedMemory } from '../memory/unified-detect.js';
 import { getHeapManager } from '../memory/heap-manager.js';
 import {
   initStorage,
@@ -133,6 +132,7 @@ export class DopplerLoader {
   expertCache = null;
   expertDequantCache = new ExpertDequantCache();
   routedExpertCache = null;
+  inkling2ExpertPool = null;
 
   // Loading state
   
@@ -310,8 +310,7 @@ export class DopplerLoader {
     log.info('Loader', 'Initializing...');
 
     this.memoryCapabilities = await getMemoryCapabilities();
-    const unifiedInfo = await detectUnifiedMemory();
-    this.isUnifiedMemory = unifiedInfo.isUnified;
+    this.isUnifiedMemory = this.memoryCapabilities.isUnifiedMemory;
 
     const device = await initDevice();
     if (!device) {
@@ -648,6 +647,8 @@ export class DopplerLoader {
     }
     releaseSplitCandidate(this.lmHead);
     this.gpuBuffers.clear();
+    this.inkling2ExpertPool?.close();
+    this.inkling2ExpertPool = null;
 
     if (this.expertCache) {
       this.expertCache.clear();

@@ -1,8 +1,5 @@
-
-
 import { parseGGUFHeaderFromSource } from './gguf-parser-browser.js';
 import { isTensorSource, normalizeTensorSource } from './tensor-source-file.js';
-import { createRemoteTensorSource } from './tensor-source-download.js';
 import {
   parseSafetensorsFile,
   parseSafetensorsSharded,
@@ -27,7 +24,7 @@ import {
   createStreamingHasher,
   getStorageBackendType,
 } from '../../storage/shard-manager.js';
-import { classifyTensorRole } from '../../formats/rdrr/index.js';
+import { classifyTensorRole, serializeManifest } from '../../formats/rdrr/index.js';
 import { registerModel } from '../../storage/registry.js';
 import {
   checkSpaceAvailable,
@@ -69,15 +66,12 @@ import { parseGGUFModel as parseSharedGGUFModel } from '../../converter/parsers/
 import { createConverterConfig } from '../../config/schema/index.js';
 import { MB, GB } from "../../config/schema/runtime/units.schema.js";
 import { log, trace } from '../../debug/index.js';
+import { attachRelativePath } from './file-picker.js';
 
 // Re-export types for consumers
 export {
   ConvertStage,
 };
-
-export function isConversionSupported() {
-  return isOPFSAvailable() || isIndexedDBAvailable();
-}
 
 const LARGE_MODEL_THRESHOLD_BYTES = 8 * GB;
 const LARGE_MODEL_CHUNK_BYTES = 128 * MB;
@@ -110,35 +104,6 @@ function createStageTimer(label) {
   };
 }
 
-function resolveRemoteOptions(options) {
-  const http = options?.converterConfig?.http || null;
-  return {
-    headers: options?.headers,
-    signal: options?.signal,
-    name: options?.name,
-    allowDownloadFallback: http?.allowDownloadFallback,
-    maxDownloadBytes: http?.maxDownloadBytes,
-  };
-}
-
-export async function createRemoteModelSources(urls, options = {}) {
-  if (!Array.isArray(urls) || urls.length === 0) {
-    throw new Error('Remote conversion requires at least one URL.');
-  }
-
-  const sources = [];
-  const remoteOptions = resolveRemoteOptions(options);
-  for (const url of urls) {
-    if (typeof url !== 'string' || url.length === 0) {
-      throw new Error('Remote conversion URLs must be non-empty strings.');
-    }
-    const result = await createRemoteTensorSource(url, remoteOptions);
-    sources.push(result.source);
-  }
-
-  return sources;
-}
-
 // ============================================================================
 // Main Convert Function
 // ============================================================================
@@ -158,18 +123,6 @@ function getFilePath(file) {
 
 function normalizePath(path) {
   return String(path || '').replace(/\\/g, '/');
-}
-
-function attachRelativePath(file, relativePath) {
-  if (!file || !relativePath) return;
-  try {
-    Object.defineProperty(file, 'relativePath', {
-      value: relativePath,
-      configurable: true,
-    });
-  } catch {
-    // Ignore if File is non-extensible in this environment.
-  }
 }
 
 function getBaseName(path) {
@@ -587,10 +540,7 @@ export async function convertModel(files, options = {}) {
         getData = getF16Data;
         getChunks = () => createF16ChunkStream(sourceChunksFor(tensor), tensor.dtype);
       } else {
-        getData = async () => {
-          const data = await readTensorData(tensor);
-          return new Uint8Array(data);
-        };
+        getData = () => collectChunks(sourceChunksFor(tensor));
         getChunks = () => sourceChunksFor(tensor);
       }
 
@@ -767,7 +717,7 @@ export async function convertModel(files, options = {}) {
     }
 
     // Save manifest
-    await saveManifest(JSON.stringify(manifest, null, 2));
+    await saveManifest(serializeManifest(manifest));
 
     try {
       await registerModel({

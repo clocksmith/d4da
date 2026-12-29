@@ -3,7 +3,7 @@ import { log } from "../../../debug/index.js";
 import { mergeConfig, dumpConfigSources } from "../../../config/merge.js";
 import { validateModelOverrides } from "../../../config/param-validator.js";
 import { selectRuleValue } from "../../../rules/rule-registry.js";
-import { resolveLinearAttentionConfig } from "./configuration/config-components.js";
+import { resolveLinearAttentionConfig } from "./config/config-components.js";
 import { resolveHeterogeneousAttentionContract } from "../../../config/heterogeneous-attention-contract.js";
 import { compileExecutionSchedule, isSlidingLayerType, layerTypeTag, normalizeLayerType } from "../../../config/schema/execution/execution-schedule.schema.js";
 import { resolvePostNormContract } from "./normalization-contract.js";
@@ -12,9 +12,10 @@ import { resolveEmbeddingNormalization } from "./embedding/embedding-contract.js
 import { CHAT_FORMATTER_TYPES } from "./generator/request/chat-format.js";
 import { assertSupportedManifestInference, validateLayerIntermediateSizesAgainstManifest, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
 import { resolveAudioConfig, resolvePerLayerInputsSession, resolveSessionSettings, resolveVisionConfig } from "./config/normalization.js";
-import { buildPerLayerIntermediateSizes, resolveRotaryDim, resolveFrequencyBaseDim } from "./configuration/model-geometry.js";
+import { resolveLoopSettings } from "./loop/loop-settings.js";
+import { buildPerLayerIntermediateSizes, resolveRotaryDim, resolveFrequencyBaseDim } from "./config/model-geometry.js";
 export { assertSupportedManifestInference, validateRequiredInferenceFields } from "../../../config/manifest-inference-validation.js";
-export { resolveLayerIntermediateSize } from "./configuration/model-geometry.js";
+export { resolveLayerIntermediateSize } from "./config/model-geometry.js";
 
 const UNSUPPORTED_RUNTIME_MODEL_TYPES = new Set(['mamba', 'rwkv']);
 
@@ -204,20 +205,8 @@ function toParsedConfigFromMerged(merged, manifest) {
         );
       }
 
-      // Fail fast if every-n pattern lacks required period
-      if (patternType === 'every-n' && inf.layerPattern.period == null) {
-        throw new Error(
-          `Manifest "${merged.modelId}" has layerPattern.type='every-n' but period is missing. ` +
-          `Re-convert the model to include layerPattern.period.`
-        );
-      }
-      const period = inf.layerPattern.period;
-      const rawOffset = inf.layerPattern.offset;
-      const offset = (
-        Number.isFinite(rawOffset) && period != null && period > 0
-      )
-        ? ((Math.trunc(rawOffset) % period) + period) % period
-        : 0;
+      // Validated above: an every-n pattern has a whole period and offset.
+      const { period, offset } = inf.layerPattern;
       const pattern = inf.layerPattern.globalPattern;
       const patternKind = selectRuleValue(
         'inference',
@@ -509,6 +498,10 @@ function toParsedConfigFromMerged(merged, manifest) {
     }
   );
   const loopArchitecture = inf.loopArchitecture ?? null;
+  if (executionSchedule?.kind === 'fixed-loop') {
+    const { rmsNormEps } = inf.normalization, { slidingWindow } = inf.attention;
+    resolveLoopSettings({ rmsNormEps, slidingWindow, executionSchedule, loopArchitecture });
+  }
   return {
     modelType: manifest.modelType,
     numLayers: arch.numLayers,

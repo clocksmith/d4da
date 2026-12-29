@@ -204,7 +204,7 @@ export interface ExecutionV1SessionSchema {
   /** Hashed n-gram table cache, staging and read bounds; required with inference.ngramEmbedding, else null. */
   ngramEmbedding?: NgramEmbeddingSessionSchema | null;
   speculation: ExecutionV1SelfSpeculationSchema | null;
-  /** "sync" (default): wait each prefill chunk. "async": queue within the runtime in-flight limit. */
+  /** "sync": wait each prefill chunk. "async": queue within the runtime in-flight limit. */
   prefillChunkSubmitMode: 'sync' | 'async';
   /** Optional resolved runtime limit on layers retained by one prefill recorder. */
   prefillChunkLayers?: number;
@@ -212,6 +212,8 @@ export interface ExecutionV1SessionSchema {
   prefillMaxInFlightChunks?: number;
   /** Nullable token count for streaming prompt prefill before final logits. */
   prefillTokenChunkSize: number | null;
+  /** Runtime-only budget of full-attention work per token chunk, or null. */
+  prefillChunkWork?: number | null;
   /** Skip KV-cache writes for embedding-only hidden-state prefill routes. */
   skipEmbeddingKVCacheWrites: boolean;
   /** Opt into flash-attention prefill kernel. Requires head_dim=256, f16 KV, contiguous layout. */

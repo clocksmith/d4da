@@ -2,6 +2,7 @@
 
 import { generateShardFilename } from '../../formats/rdrr/index.js';
 import { createStreamingHasher, getOpfsPathConfig } from '../../storage/shard-manager.js';
+import { bytesToHex } from '../../formats/hex.js';
 
 
 export class BrowserShardIO {
@@ -74,16 +75,3 @@ export class BrowserShardIO {
 }
 
 
-export function isOPFSSupported() {
-  return (
-    typeof navigator !== 'undefined' &&
-    'storage' in navigator &&
-    'getDirectory' in (navigator.storage)
-  );
-}
-
-function bytesToHex(bytes) {
-  return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}

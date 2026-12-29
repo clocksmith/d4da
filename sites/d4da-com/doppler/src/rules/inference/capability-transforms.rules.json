@@ -85,6 +85,27 @@
       ]
     },
     {
+      "kind": "capability-optimization",
+      "dtypeEffect": "none",
+      "match": {
+        "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
+        "activationDtype": "f32",
+        "kvDtype": "f16",
+        "hasF16": true,
+        "hasSubgroups": true,
+        "subgroupSize": 32,
+        "hasSubgroupId": true
+      },
+      "transforms": [
+        "useLanesPrefillAttention",
+        "useLanesDecodeAttention"
+      ],
+      "reason": "One subgroup per prompt query and eight per written token in attention, for 64-wide heads.",
+      "evidence": [
+        "tests/kernels/attention-prefill-lanes.test.js"
+      ]
+    },
+    {
       "kind": "explicit-lane",
       "dtypeEffect": "narrow-to-f16",
       "match": {
@@ -229,6 +250,7 @@
         "modelId": {
           "in": [
             "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple",
             "inkling-2-mini-text-bf16-af32"
           ]
         },
@@ -308,14 +330,12 @@
       "transforms": [
         "useLanesPrefillAttention",
         "useF16ProductPrefillProjections",
-        "useF16ProductDecodeProjections",
-        "useSubgroupLinearAttentionPrefill"
+        "useF16ProductDecodeProjections"
       ],
-      "reason": "Faster kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections for prefill and decode. Linear-attention state stays in registers across the prompt.",
+      "reason": "Faster kernels with the same F32 activations: one subgroup per attention query, and F16 four-term products with F32 totals in Q4_K projections for prefill and decode. The products round, and the two shaders cut a prompt differently: read in one pass or in two, the same prompt gives logits up to 0.012 apart (Qwen 3.5 0.8B on an Apple M6, 2026-12-27), so two tokens that nearly tie can swap.",
       "evidence": [
         "tests/kernels/attention-prefill-lanes.test.js",
-        "tests/kernels/fused-matmul-q4-widetile-parity.test.js",
-        "tests/kernels/gated-delta-lanes-prefill.test.js"
+        "tests/kernels/fused-matmul-q4-widetile-parity.test.js"
       ]
     },
     {

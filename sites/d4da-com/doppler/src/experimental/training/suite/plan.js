@@ -2,16 +2,15 @@ import { hasNodeVersion as isNodeRuntime } from '../../../storage/runtime-env.js
 import { getDevice } from '../../../gpu/device.js';
 import { createTrainingConfig } from '../../../config/training-defaults.js';
 import { runMatmul } from '../../../gpu/kernels/matmul.js';
-import { createTensor } from '../../../gpu/tensor.js';
-import { acquireBuffer, uploadData } from '../../../memory/buffer-pool.js';
+import { uploadData } from '../../../memory/buffer-pool.js';
 import { OpType } from '../autograd.js';
+import { DISTILL_LOGIT_FALLBACK } from '../objectives/distill_kd.js';
 import { parseJsonl } from '../datasets/jsonl.js';
 import {
   buildDistillCandidatePrompt,
   buildDistillPrompt,
   encodeDistillRow,
   normalizeDistillDatasetPath,
-  normalizeOptionalString,
   resolveDistillDataScope,
   summarizeDirectionCounts,
 } from '../distillation/suite-data.js';
@@ -20,51 +19,19 @@ import { createPipeline } from '../../../inference/pipelines/text.js';
 import { parseManifest } from '../../../formats/rdrr/index.js';
 import { openModelStore, loadManifestFromStore } from '../../../storage/shard-manager.js';
 import { disposePrefillSnapshot, releaseTensor } from '../tensor-release.js';
+import { finiteNumberOr, stringifiedTextOrNull } from '../../../formats/require-value.js';
+import { argmax, softmax } from '../logits-math.js';
+import { normalizeDistillStudentGraphMode, makeTensorFromUint32 } from '../distillation/student-fixture/execution.js';
+import { makeTensorFromFloat32, clampDistillTopK } from '../distillation/student-fixture/model.js';
 
 export { disposePrefillSnapshot, releaseTensor };
 
 export const DISTILL_ADAPTER_TOP_K = 64;
 
-export const DISTILL_LOGIT_FALLBACK = -80;
 
 export const DISTILL_STUDENT_GRAPH_PROJECTION = 'projection-head';
 
 export const DISTILL_STUDENT_GRAPH_FULL = 'transformer-full';
-
-export function makeTensorFromFloat32(values, shape, label) {
-  const data = values instanceof Float32Array ? values : new Float32Array(values);
-  const buffer = acquireBuffer(data.byteLength, undefined, label || 'train_tensor');
-  uploadData(buffer, data);
-  return createTensor(buffer, 'f32', shape, label || 'train_tensor');
-}
-
-export function makeTensorFromUint32(values, shape, label) {
-  const data = values instanceof Uint32Array ? values : new Uint32Array(values);
-  const buffer = acquireBuffer(data.byteLength, undefined, label || 'train_tokens');
-  uploadData(buffer, data);
-  // Token tensors are wrapped as f32 by contract; kernels read the underlying u32 bytes.
-  return createTensor(buffer, 'f32', shape, label || 'train_tokens');
-}
-
-export function toFiniteNumber(value, fallback) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-export function clampDistillTopK(value) {
-  const parsed = Math.floor(toFiniteNumber(value, DISTILL_ADAPTER_TOP_K));
-  return Math.max(2, Math.min(256, parsed));
-}
-
-export function normalizeDistillStudentGraphMode(value) {
-  const normalized = normalizeOptionalString(value);
-  if (!normalized) return DISTILL_STUDENT_GRAPH_FULL;
-  const compact = normalized.toLowerCase().replace(/[-\s]/g, '_');
-  if (compact === 'projection-head' || compact === 'projection') {
-    return DISTILL_STUDENT_GRAPH_PROJECTION;
-  }
-  return DISTILL_STUDENT_GRAPH_FULL;
-}
 
 export function toFloat32Array(values, label = 'values') {
   if (values instanceof Float32Array) return values;
@@ -116,44 +83,6 @@ export function gatherLogitsByIndices(logits, indices, fallback = DISTILL_LOGIT_
     gathered[i] = fallback;
   }
   return gathered;
-}
-
-export function argmax(values) {
-  let bestIndex = 0;
-  let bestValue = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i < values.length; i += 1) {
-    const value = Number.isFinite(values[i]) ? values[i] : Number.NEGATIVE_INFINITY;
-    if (value > bestValue) {
-      bestValue = value;
-      bestIndex = i;
-    }
-  }
-  return bestIndex;
-}
-
-export function softmax(values, temperature = 1) {
-  const t = Math.max(1e-4, toFiniteNumber(temperature, 1));
-  let max = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i < values.length; i += 1) {
-    const candidate = values[i] / t;
-    if (candidate > max) max = candidate;
-  }
-  const exps = new Float32Array(values.length);
-  let sum = 0;
-  for (let i = 0; i < values.length; i += 1) {
-    const value = Math.exp((values[i] / t) - max);
-    exps[i] = value;
-    sum += value;
-  }
-  if (!Number.isFinite(sum) || sum <= 0) {
-    const uniform = 1 / Math.max(1, values.length);
-    exps.fill(uniform);
-    return exps;
-  }
-  for (let i = 0; i < exps.length; i += 1) {
-    exps[i] /= sum;
-  }
-  return exps;
 }
 
 export function buildShuffledIndices(length, seed = 1337) {
@@ -309,10 +238,10 @@ export function createDistillTensorDataset(samples, options = {}) {
               batchSampleCount: batchIndices.length,
               directionCounts,
               distillStage: stage,
-              temperature: toFiniteNumber(distillRuntime.temperature, 1),
-              alphaKd: toFiniteNumber(distillRuntime.alphaKd, 1),
-              alphaCe: toFiniteNumber(distillRuntime.alphaCe, 0),
-              tripletMargin: Math.max(0, toFiniteNumber(distillRuntime.tripletMargin, 0.2)),
+              temperature: finiteNumberOr(distillRuntime.temperature, 1),
+              alphaKd: finiteNumberOr(distillRuntime.alphaKd, 1),
+              alphaCe: finiteNumberOr(distillRuntime.alphaCe, 0),
+              tripletMargin: Math.max(0, finiteNumberOr(distillRuntime.tripletMargin, 0.2)),
               teacherModelId: distillRuntime.teacherModelId || null,
               studentModelId: distillRuntime.studentModelId || null,
             },
@@ -542,7 +471,7 @@ export async function initializeInferenceFromStore(modelId) {
 }
 
 export async function loadDistillModelHandle(modelRef, role, loadOptions = {}) {
-  const normalizedRef = normalizeOptionalString(modelRef);
+  const normalizedRef = stringifiedTextOrNull(modelRef);
   if (!normalizedRef) {
     throw new Error(`Distill ${role} model reference is required.`);
   }
@@ -592,8 +521,8 @@ export async function loadDistillModelHandle(modelRef, role, loadOptions = {}) {
 export function resolveDistillModelRefs(options = {}, trainingConfig = null) {
   const distillConfig = trainingConfig?.distill || {};
   return {
-    teacherModelRef: normalizeOptionalString(options.teacherModelId ?? distillConfig.teacherModelId),
-    studentModelRef: normalizeOptionalString(options.studentModelId ?? distillConfig.studentModelId),
+    teacherModelRef: stringifiedTextOrNull(options.teacherModelId ?? distillConfig.teacherModelId),
+    studentModelRef: stringifiedTextOrNull(options.studentModelId ?? distillConfig.studentModelId),
   };
 }
 
@@ -649,10 +578,10 @@ export async function createDistillRuntimeContext(options = {}, trainingConfig =
     teacherModelUrl: teacher.modelUrl || null,
     studentModelUrl: student.modelUrl || null,
     topK: clampDistillTopK(distillConfig.topK ?? DISTILL_ADAPTER_TOP_K),
-    temperature: Math.max(1e-4, toFiniteNumber(distillConfig.temperature, 1)),
-    alphaKd: toFiniteNumber(distillConfig.alphaKd, 1),
-    alphaCe: toFiniteNumber(distillConfig.alphaCe, 0),
-    tripletMargin: Math.max(0, toFiniteNumber(distillConfig.tripletMargin, 0.2)),
+    temperature: Math.max(1e-4, finiteNumberOr(distillConfig.temperature, 1)),
+    alphaKd: finiteNumberOr(distillConfig.alphaKd, 1),
+    alphaCe: finiteNumberOr(distillConfig.alphaCe, 0),
+    tripletMargin: Math.max(0, finiteNumberOr(distillConfig.tripletMargin, 0.2)),
     studentGraphMode,
     targetTokenMode: studentGraphMode === DISTILL_STUDENT_GRAPH_FULL
       ? 'teacher-top-token'

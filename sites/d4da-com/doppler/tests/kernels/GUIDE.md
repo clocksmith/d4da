@@ -16,7 +16,7 @@ Open the harness in a WebGPU-capable browser:
 
 ```
 tests/kernels/
-├── harness/              # Test utilities (tolerance, buffer-utils, benchmark)
+├── harness/              # Test utilities (tolerance, benchmark)
 ├── reference/            # CPU reference implementations
 └── browser/              # WebGPU test page
 ```
@@ -60,5 +60,5 @@ and that the browser allows file/HTTP access for local hosting.
 ## Related
 
 - [benchmarks.md](./benchmarks.md) - Benchmark baselines and expected ranges
-- [testing.md](../../docs/testing.md) - Full testing guide
+- [testing-runbook.md](../../docs/testing-runbook.md) - How to run tests and what CI runs
 - [operations.md](../../docs/operations.md) - Troubleshooting and validation workflows

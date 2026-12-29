@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
 import http from 'node:http';
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { DOPPLER_VERSION, doppler } from '../index.js';
+import { isAbsoluteUrl, isWindowsDrivePath, windowsDrivePathToFileUrl } from '../formats/absolute-url.js';
 import { getCachedModel } from '../client/doppler-api.js';
 import { listQuickstartModels, resolveQuickstartModel } from '../client/doppler-registry.js';
 import {
@@ -19,6 +19,7 @@ import {
   createServePrefixCache,
   deriveServePrefixKey,
 } from './serve/prefix-cache.js';
+import { isMainModule } from './main-module.js';
 
 export { buildServeFailureReceipt, buildServeReceipt } from './serve/receipt.js';
 export {
@@ -71,7 +72,7 @@ function usage() {
     '',
     'Examples:',
     '  node src/cli/doppler-serve.js --model qwen3-0.8b-text',
-    '  node src/cli/doppler-serve.js --model gemma4-e2b --port 3000',
+    '  node src/cli/doppler-serve.js --model gemma4-e2b-int4ple --port 3000',
     '',
     'Then use with any OpenAI-compatible client:',
     '  curl http://localhost:8080/v1/chat/completions \\',
@@ -168,7 +169,10 @@ function normalizeModelUrl(value) {
   if (!value) {
     throw new Error('--model-url must be non-empty.');
   }
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) {
+  if (isWindowsDrivePath(value)) {
+    return windowsDrivePathToFileUrl(value);
+  }
+  if (isAbsoluteUrl(value)) {
     return value;
   }
   return pathToFileURL(path.resolve(value)).href;
@@ -205,6 +209,12 @@ function jsonResponse(res, statusCode, data) {
 
 function requestError(message, statusCode = 400, type = 'invalid_request_error') {
   return new ServeRequestError(message, statusCode, type);
+}
+
+// A user of the server cannot change the length of the context, so the advice is the server's own.
+function asRequestError(error) {
+  if (error?.code !== 'DOPPLER_PROMPT_TOO_LONG') return error;
+  return requestError(`The prompt has ${error.promptTokens} tokens and the context holds ${error.contextTokens}. Shorten the prompt.`);
 }
 
 async function readRequestBody(req) {
@@ -335,6 +345,11 @@ function resolveServeDependencies(dependencies = {}) {
   };
 }
 
+// An answer cut at the token budget or at the end of the context is "length" in this API.
+function finishReason(stopReason) {
+  return stopReason === 'max-tokens' || stopReason === 'context-limit' ? 'length' : 'stop';
+}
+
 async function acquireServePrefixLease(dependencies, registryEntry, runtimeModel, messages) {
   const { prefixCache } = dependencies;
   if (!prefixCache || !prefixCache.policy?.enabled || typeof dependencies.getCachedModel !== 'function') {
@@ -426,20 +441,21 @@ async function handleNonStreamingCompletion(
       result = await dependencies.dopplerClient.chatText(messages, { model: runtimeModel, ...generationOptions });
     }
     completed = true;
-  } catch (error) {
+  } catch (cause) {
+    const error = asRequestError(cause);
     if (includeReceipt) {
       return jsonError(
         res,
-        500,
+        error instanceof ServeRequestError ? error.statusCode : 500,
         error?.message || String(error),
-        'server_error',
+        error instanceof ServeRequestError ? error.type : 'server_error',
         {
           doppler_receipt: buildServeFailureReceipt({
             requestedModel,
             registryEntry,
             messages,
             generationOptions,
-            error,
+            error: cause,
             runtimeModel,
           }),
         }
@@ -470,7 +486,7 @@ async function handleNonStreamingCompletion(
           role: 'assistant',
           content: result.content,
         },
-        finish_reason: 'stop',
+        finish_reason: finishReason(result.evidence?.stats?.stopReason),
       },
     ],
     usage,
@@ -521,20 +537,8 @@ async function handleStreamingCompletion(
     choices: [{ index: 0, delta, finish_reason: finishReason }],
   });
 
-  let lease = null;
-  let completed = false;
-  try {
-    const acquired = await acquireServePrefixLease(dependencies, registryEntry, runtimeModel, messages);
-    lease = acquired.lease;
-    const effectiveOptions = {
-      ...generationOptions,
-      ...(lease ? { generationContext: lease.context } : {}),
-      signal: controller.signal,
-    };
-    const stream = acquired.modelHandle && typeof acquired.modelHandle.chat === 'function'
-      ? acquired.modelHandle.chat(messages, effectiveOptions)
-      : dependencies.dopplerClient.chat(messages, { model: runtimeModel, ...effectiveOptions });
-
+  const openStream = () => {
+    if (res.headersSent || isResponseClosed()) return;
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
@@ -542,14 +546,35 @@ async function handleStreamingCompletion(
       'Access-Control-Allow-Origin': '*',
     });
     sendCompletionDelta({ role: 'assistant' });
+  };
+
+  let lease = null;
+  let completed = false;
+  let stopReason = null;
+  try {
+    const acquired = await acquireServePrefixLease(dependencies, registryEntry, runtimeModel, messages);
+    lease = acquired.lease;
+    const effectiveOptions = {
+      ...generationOptions,
+      onStopReason: (reason) => { stopReason = reason; },
+      // The first phase says that the prompt fits. Until then a refusal can have its own status.
+      onPhase: openStream,
+      ...(lease ? { generationContext: lease.context } : {}),
+      signal: controller.signal,
+    };
+    const stream = acquired.modelHandle && typeof acquired.modelHandle.chat === 'function'
+      ? acquired.modelHandle.chat(messages, effectiveOptions)
+      : dependencies.dopplerClient.chat(messages, { model: runtimeModel, ...effectiveOptions });
 
     for await (const token of stream) {
       if (isResponseClosed() || controller.signal.aborted) break;
+      openStream();
       sendCompletionDelta({ content: token });
     }
     if (!isResponseClosed() && !controller.signal.aborted) {
+      openStream();
       completed = true;
-      sendCompletionDelta({}, 'stop');
+      sendCompletionDelta({}, finishReason(stopReason));
       res.write('data: [DONE]\n\n');
       res.end();
     }
@@ -562,7 +587,8 @@ async function handleStreamingCompletion(
       }
       return;
     }
-    throw error;
+    if (isResponseClosed()) return;
+    throw asRequestError(error);
   } finally {
     if (typeof req?.off === 'function') req.off('close', abortStream);
     if (typeof res?.off === 'function') res.off('close', abortStream);
@@ -710,15 +736,6 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   await startServer(settings);
-}
-
-function isMainModule(metaUrl) {
-  const entryPath = process.argv[1];
-  if (!entryPath) {
-    return false;
-  }
-  // npm starts bins through a symbolic link, so compare real paths.
-  return realpathSync(path.resolve(fileURLToPath(metaUrl))) === realpathSync(path.resolve(entryPath));
 }
 
 if (isMainModule(import.meta.url)) {

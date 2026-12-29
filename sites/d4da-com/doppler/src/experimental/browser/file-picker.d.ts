@@ -50,14 +50,6 @@ export declare function pickModelFiles(options?: { multiple?: boolean }): Promis
  */
 export declare function pickModelDirectory(): Promise<PickResult | null>;
 
-/**
- * Check if streaming read is available (for large files)
- */
-export declare function canStreamFile(file: File): boolean;
-
-/**
- * Detect model format from files
- */
-export declare function detectModelFormat(files: File[]): 'gguf' | 'safetensors' | 'unknown';
-
 export default pickGGUFFile;
+
+export declare function attachRelativePath(file: File | null | undefined, relativePath: string | null | undefined): void;

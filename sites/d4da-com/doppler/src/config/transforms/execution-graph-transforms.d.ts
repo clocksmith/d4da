@@ -116,8 +116,11 @@ export declare function swapPrefillAttention(
   options: { from: string; to: string }
 ): ExecutionGraph | null;
 
-/** Use one 32-lane subgroup per query for F32-query, F16-KV prefill attention with 128- or 256-wide heads. */
+/** Use one 32-lane subgroup per query for F32-query, F16-KV prefill attention with 64-, 128- or 256-wide heads. */
 export declare function useLanesPrefillAttention(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
+
+/** Share one head's keys between eight 32-lane subgroups for F32-query, F16-KV decode attention with 64-wide heads. */
+export declare function useLanesDecodeAttention(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
 
 /** Use F16 four-term products with F32 totals for F32 Q4_K prefill projections. */
 export declare function useF16ProductDecodeProjections(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
@@ -128,104 +131,6 @@ export declare function useF16ProductPrefillProjections(graph: ExecutionGraph, c
  * 256-dim shared-block variant.
  */
 export declare function useHead256SmallPrefillAttention(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace eligible prefill f16kv attention kernels with the fixed 256-dim
- * shared-block variant when the graph is eligible.
- */
-export declare function useHead256PrefillAttention(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace projection matmul kernels with f32-weight variants for numeric debugging.
- */
-export declare function widenProjectionWeightsToF32(graph: ExecutionGraph, ctx: TransformContext): ExecutionGraph | null;
-
-/**
- * Replace dense Q4K prefill projections with explicit Q4-native prefill kernels
- * when the graph already exposes a compatible fused Q4 decode kernel.
- */
-export declare function remapDenseQ4KPrefillToQ4Native(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace fused Q4K prefill projections with dense tiled matmul kernels while
- * leaving decode unchanged.
- */
-export declare function remapQ4KPrefillToDense(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Mark Qwen linear-attention decode q/o projections as f16 for targeted
- * Apple/WebGPU decode throughput work while keeping full-attention layers on
- * the manifest-owned f32 activation contract.
- */
-export declare function useLinearDecodeProjectionF16(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace fused Q4K decode projection kernels with GEMV subgroup variants.
- * On pre-dequantized f16 weights the GEMV path is ~2.3x faster than the fused
- * Q4K kernel for M=1 decode.
- */
-export declare function remapQ4KDecodeToGemv(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace ONLY attention-projection decode kernels (q/k/v/o_proj) with GEMV
- * subgroup variants, leaving FFN projections as fused Q4K.
- *
- * Diagnostic transform for isolating GEMV correctness regressions between the
- * attention and FFN decode paths.
- */
-export declare function remapQ4KDecodeAttentionToGemv(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace ONLY attention-projection decode kernels (q/k/v/o_proj) with the
- * optimised fused Q4K GEMV variant (main_gemv). Combines shared-A cooperative
- * loading with fast nibble extraction for maximum M=1 throughput while
- * preserving full Q4K dequant precision (no f16 weight materialization).
- *
- * Production fix for the f16-precision-loss regression in the attention path.
- */
-export declare function remapQ4KDecodeAttentionToFusedQ4KGemv(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Replace ONLY FFN-projection decode kernels (gate/up/down_proj) with GEMV
- * subgroup variants, leaving attention projections as fused Q4K.
- *
- * Diagnostic complement to `remapQ4KDecodeAttentionToGemv` for isolating
- * GEMV correctness regressions to the FFN decode path.
- */
-export declare function remapQ4KDecodeFFNToGemv(
-  graph: ExecutionGraph,
-  ctx: TransformContext
-): ExecutionGraph | null;
-
-/**
- * Narrow selected Qwen decode FFN + lm_head matmuls onto explicit f16 kernels
- * while keeping the manifest-owned activation contract intact.
- */
-export declare function useQwenDecodeF16Matmuls(
   graph: ExecutionGraph,
   ctx: TransformContext
 ): ExecutionGraph | null;
@@ -319,4 +224,3 @@ export declare const useGemma431BTextF16Activations: ExecutionGraphTransform;
 
 /** Drop the retain-Q4K materialization flag (used by perf investigations). */
 export declare const disableRetainQ4KMaterialization: ExecutionGraphTransform;
-export declare const useSubgroupLinearAttentionPrefill: ExecutionGraphTransform;

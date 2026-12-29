@@ -1,40 +1,24 @@
 import { crossEntropyLoss as defaultCrossEntropyLoss } from '../loss.js';
 import { createTrainingObjective } from './base.js';
-import { readBuffer } from '../../../memory/buffer-pool.js';
-import { f16ToF32Array, f32ToF16Array } from '../../../inference/kv-cache/types.js';
-import { createUploadedTensor } from '../tensor-factory.js';
+import { f32ToF16Array } from '../../../inference/kv-cache/types.js';
+import { createUploadedTensor, createLossGradient } from '../tensor-factory.js';
+import { finiteNumberOr } from '../../../formats/require-value.js';
+import { argmax, softmax, isTensorLike, readLogitsRows } from '../logits-math.js';
 
 const EPS = 1e-8;
-
-function toFinite(value, fallback) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
+// Stands in for a logit the student row does not have.
+export const DISTILL_LOGIT_FALLBACK = -80;
 
 function resolveDistillConfig(config) {
   return config?.training?.distill || {};
 }
 
-function allowHintFallback(config, batch) {
+export function allowHintFallback(config, batch) {
   const distill = resolveDistillConfig(config);
   return distill.allowHintFallback === true || batch?.distill?.allowHintFallback === true;
 }
 
-function isTensorLike(value) {
-  return !!value
-    && typeof value === 'object'
-    && Array.isArray(value.shape)
-    && value.buffer != null;
-}
-
-function createLossGradient(loss, lossScale) {
-  const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
-  const gradData = new Float32Array(lossElements);
-  gradData.fill(lossScale);
-  return createUploadedTensor(gradData, 'f32', loss.shape, 'distill_kd_loss_grad_output');
-}
-
-function createGradientTensor(values, shape, dtype, label) {
+export function createGradientTensor(values, shape, dtype, label) {
   const floatValues = values instanceof Float32Array ? values : new Float32Array(values);
   const tensorDtype = dtype === 'f16' ? 'f16' : 'f32';
   const payload = tensorDtype === 'f16'
@@ -43,63 +27,13 @@ function createGradientTensor(values, shape, dtype, label) {
   return createUploadedTensor(payload, tensorDtype, shape, label);
 }
 
-async function readLogitsRows(logitsTensor) {
-  if (!isTensorLike(logitsTensor) || logitsTensor.shape.length < 2) {
-    throw new Error('Distill KD objective requires logits tensor with shape [batch, dim].');
-  }
-  const rows = Math.max(1, Math.floor(Number(logitsTensor.shape[0]) || 0));
-  const cols = Math.max(1, Math.floor(Number(logitsTensor.shape[1]) || 0));
-  const raw = await readBuffer(logitsTensor.buffer);
-  const flat = logitsTensor.dtype === 'f16'
-    ? f16ToF32Array(new Uint16Array(raw))
-    : new Float32Array(raw);
-  const requiredSize = rows * cols;
-  if (flat.length < requiredSize) {
-    throw new Error(
-      `Distill KD objective logits readback underflow: expected ${requiredSize}, got ${flat.length}.`
-    );
-  }
-  const slices = [];
-  for (let row = 0; row < rows; row += 1) {
-    const start = row * cols;
-    const end = start + cols;
-    slices.push(flat.subarray(start, end));
-  }
-  return { rows, cols, slices };
-}
-
-function softmax(values, temperature = 1) {
-  const t = Math.max(1e-4, toFinite(temperature, 1));
-  let max = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i < values.length; i += 1) {
-    const candidate = values[i] / t;
-    if (candidate > max) max = candidate;
-  }
-  const exps = new Float32Array(values.length);
-  let sum = 0;
-  for (let i = 0; i < values.length; i += 1) {
-    const value = Math.exp((values[i] / t) - max);
-    exps[i] = value;
-    sum += value;
-  }
-  if (!Number.isFinite(sum) || sum <= 0) {
-    const uniform = 1 / Math.max(1, values.length);
-    exps.fill(uniform);
-    return exps;
-  }
-  for (let i = 0; i < exps.length; i += 1) {
-    exps[i] /= sum;
-  }
-  return exps;
-}
-
 function normalizeProbRow(values, expectedSize) {
   const output = new Float32Array(expectedSize);
   if (Array.isArray(values) || ArrayBuffer.isView(values)) {
     const source = Array.isArray(values) ? values : Array.from(values);
     const count = Math.min(expectedSize, source.length);
     for (let i = 0; i < count; i += 1) {
-      output[i] = Math.max(0, toFinite(source[i], 0));
+      output[i] = Math.max(0, finiteNumberOr(source[i], 0));
     }
   }
   let sum = 0;
@@ -147,19 +81,6 @@ function klDivergence(teacherProbs, studentProbs) {
   return total;
 }
 
-function argmax(values) {
-  let bestIndex = 0;
-  let bestValue = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i < values.length; i += 1) {
-    const value = Number.isFinite(values[i]) ? values[i] : Number.NEGATIVE_INFINITY;
-    if (value > bestValue) {
-      bestValue = value;
-      bestIndex = i;
-    }
-  }
-  return bestIndex;
-}
-
 async function resolveForwardLogits(model, batch, tape) {
   if (model && typeof model.forwardDistill === 'function') {
     const output = await model.forwardDistill(batch, tape, { phase: 'anchor', stage: 'stage-a' });
@@ -189,9 +110,9 @@ export function createDistillKdObjective(options = {}) {
     async computeLoss({ batch, config, tape, forwardState }) {
       const loss = await lossFn(forwardState.logits, batch.targets, config, tape);
       const distill = resolveDistillConfig(config);
-      const temperature = Math.max(1e-4, toFinite(batch?.distill?.temperature, toFinite(distill.temperature, 1)));
-      const alphaKd = toFinite(batch?.distill?.alphaKd, toFinite(distill.alphaKd, 1));
-      const alphaCe = toFinite(batch?.distill?.alphaCe, toFinite(distill.alphaCe, 0));
+      const temperature = Math.max(1e-4, finiteNumberOr(batch?.distill?.temperature, finiteNumberOr(distill.temperature, 1)));
+      const alphaKd = finiteNumberOr(batch?.distill?.alphaKd, finiteNumberOr(distill.alphaKd, 1));
+      const alphaCe = finiteNumberOr(batch?.distill?.alphaCe, finiteNumberOr(distill.alphaCe, 0));
       const teacherRowsRaw = Array.isArray(batch?.distill?.teacherTopProbs)
         ? batch.distill.teacherTopProbs
         : null;
@@ -202,7 +123,7 @@ export function createDistillKdObjective(options = {}) {
       const hintFallbackAllowed = allowHintFallback(config, batch);
       let logitsRows = null;
       try {
-        logitsRows = await readLogitsRows(forwardState.logits);
+        logitsRows = await readLogitsRows(forwardState.logits, 'Distill KD objective');
       } catch (error) {
         logitsRows = null;
         if (
@@ -312,7 +233,7 @@ export function createDistillKdObjective(options = {}) {
     },
     backwardTargets({ loss, lossScale, lossResult, forwardState }) {
       const seeds = [];
-      const ceSeed = createLossGradient(loss, lossScale);
+      const ceSeed = createLossGradient(loss, lossScale, 'distill_kd_loss_grad_output');
       seeds.push({ tensor: loss, grad: ceSeed });
       const distillBackward = lossResult?._distillBackward;
       if (
@@ -339,13 +260,13 @@ export function createDistillKdObjective(options = {}) {
         distill_stage: 'stage-a',
         distill_temperature: Number.isFinite(components.distill_temperature)
           ? components.distill_temperature
-          : toFinite(distill.temperature, 1),
+          : finiteNumberOr(distill.temperature, 1),
         distill_alpha_kd: Number.isFinite(components.distill_alpha_kd)
           ? components.distill_alpha_kd
-          : toFinite(distill.alphaKd, 1),
+          : finiteNumberOr(distill.alphaKd, 1),
         distill_alpha_ce: Number.isFinite(components.distill_alpha_ce)
           ? components.distill_alpha_ce
-          : toFinite(distill.alphaCe, 0),
+          : finiteNumberOr(distill.alphaCe, 0),
         distill_loss_ce_aux: Number.isFinite(components.distill_loss_ce_aux)
           ? components.distill_loss_ce_aux
           : 0,

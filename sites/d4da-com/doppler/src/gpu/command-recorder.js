@@ -3,7 +3,7 @@ import { allowReadback, trackAllocation } from '../debug/perf-guards.js';
 import { getUniformCache, toUniformArrayBuffer } from './uniform-cache.js';
 import { isBufferActive, isPersistentBuffer, releaseBuffer, discardBuffer } from '../memory/buffer-pool.js';
 import { log } from '../debug/index.js';
-import { createRecorderTimestampResources } from './recorder-timestamps.js';
+import { RecorderTimestamps } from './recorder-timestamps.js';
 import { getPipelineProvenance } from './kernels/pipeline-cache.js';
 
 
@@ -14,9 +14,10 @@ export class CommandRecorder {
   #encoder;
   #tempBuffers;
   // Pooled buffers to release (not destroy) after submit
-  #pooledBuffers;
   #tempBufferSet;
   #pooledBufferSet;
+  // Pooled buffers no later command uses, with the number of submissions made before each was retired.
+  #retired = new Map();
   #cleanupPromise = null;
   #deferredCleanup = null;
   #completionTasks;
@@ -37,12 +38,9 @@ export class CommandRecorder {
   #profileRequested;
   #profilePhase;
   #profileReport = null;
-  #querySet = null;
-  #queryBuffer = null;
-  #readbackBuffer = null;
+  #timestamps = null;
   #profileEntries = [];
-  #nextQueryIndex = 0;
-  #queryCapacity = 0;
+  #timestampedPassCount = 0;
   #submitLatencyMs = null;
   #uniformCache = null;
 
@@ -59,7 +57,6 @@ export class CommandRecorder {
     // Temporary buffers to destroy after submit (created directly by recorder)
     this.#tempBuffers = [];
     // Pooled buffers to release after submit (came from buffer pool)
-    this.#pooledBuffers = [];
     this.#tempBufferSet = new Set();
     this.#pooledBufferSet = new Set();
     this.#cleanupPromise = null;
@@ -87,11 +84,7 @@ export class CommandRecorder {
 
   #initProfiling() {
     try {
-      const resources = createRecorderTimestampResources(this.device, this.label);
-      this.#querySet = resources.querySet;
-      this.#queryBuffer = resources.queryBuffer;
-      this.#readbackBuffer = resources.readbackBuffer;
-      this.#queryCapacity = resources.capacity;
+      this.#timestamps = new RecorderTimestamps(this.device, this.label);
     } catch (error) {
       log.warn('CommandRecorder', `Failed to initialize profiling: ${error}`);
       this.#profilingEnabled = false;
@@ -231,25 +224,22 @@ export class CommandRecorder {
     this.#computePassCount++;
     const passLabel = `${this.label}_${opLabel}_${this.#computePassCount}`;
 
-    if (this.#profilingEnabled && this.#querySet && this.#nextQueryIndex + 2 <= this.#queryCapacity) {
-      const startIndex = this.#nextQueryIndex;
-      const endIndex = startIndex + 1;
-      this.#nextQueryIndex += 2;
-
+    const queries = this.#timestamps?.takePair();
+    if (queries) {
+      this.#timestampedPassCount++;
       this.#profileEntries.push({
         label: opLabel,
         phase: this.#profilePhase,
         dispatch,
-        startQueryIndex: startIndex,
-        endQueryIndex: endIndex,
+        queries,
       });
 
       return this.#encoder.beginComputePass({
         label: passLabel,
         timestampWrites: {
-          querySet: this.#querySet,
-          beginningOfPassWriteIndex: startIndex,
-          endOfPassWriteIndex: endIndex,
+          querySet: queries.block.querySet,
+          beginningOfPassWriteIndex: queries.start,
+          endOfPassWriteIndex: queries.start + 1,
         },
       });
     }
@@ -357,12 +347,25 @@ export class CommandRecorder {
     }
     if (isBufferActive(buffer)) {
       this.#pooledBufferSet.add(buffer);
-      this.#pooledBuffers.push(buffer);
       return;
     }
     // Recorder cleanup owns only recorder-created buffers and pooled buffers that are
     // still active. External raw GPUBuffer instances may be persistent model weights.
     // Treating them as temporary would destroy weights at submit time.
+  }
+
+  retireBuffer(buffer) {
+    this.trackTemporaryBuffer(buffer);
+    if (this.#pooledBufferSet.has(buffer) && !this.#retired.has(buffer)) this.#retired.set(buffer, this.#submissionCount);
+  }
+
+  reclaimRetiredBuffers() {
+    for (const [buffer, submissions] of this.#retired) {
+      if (submissions === this.#submissionCount) continue; // Its commands are not submitted yet.
+      this.#retired.delete(buffer);
+      this.#pooledBufferSet.delete(buffer);
+      releaseBuffer(buffer);
+    }
   }
 
   enqueueCompletionTask(task) {
@@ -420,11 +423,11 @@ export class CommandRecorder {
 
   #takeTrackedBuffers() {
     const buffersToDestroy = this.#tempBuffers;
-    const buffersToRelease = this.#pooledBuffers;
+    const buffersToRelease = [...this.#pooledBufferSet];
     this.#tempBuffers = [];
-    this.#pooledBuffers = [];
     this.#tempBufferSet.clear();
     this.#pooledBufferSet.clear();
+    this.#retired.clear();
     return { buffersToDestroy, buffersToRelease };
   }
 
@@ -559,8 +562,8 @@ export class CommandRecorder {
         timingClass: this.#profileRequested ? 'instrumented-diagnostic' : 'ordinary-request',
         enabled: this.#profilingEnabled,
         phase: this.#profilePhase,
-        timestampedPassCount: this.#nextQueryIndex / 2,
-        untimestampedPassCount: this.#computePassCount - this.#nextQueryIndex / 2,
+        timestampedPassCount: this.#timestampedPassCount,
+        untimestampedPassCount: this.#computePassCount - this.#timestampedPassCount,
       },
       ...(this.#profileRequested ? { profile: structuredClone({
         status: this.#profilingEnabled ? 'pending' : 'unavailable',
@@ -570,7 +573,7 @@ export class CommandRecorder {
         scope: 'Recorded compute passes only; copies and other queues are unaccounted for.',
       }) } : {}),
       tempBufferCount: this.#tempBuffers.length,
-      pooledBufferCount: this.#pooledBuffers.length,
+      pooledBufferCount: this.#pooledBufferSet.size,
       submitted: this.#submitted,
       submissionCount: this.#submissionCount,
     };
@@ -582,7 +585,7 @@ export class CommandRecorder {
 
   abort() {
     if (this.#submitted) {
-      if (!this.#querySet) return this.#cleanupPromise;
+      if (!this.#timestamps) return this.#cleanupPromise;
       // A queue failure can prevent timing resolution after submit. Query
       // resources remain owned until completion or device-loss notification.
       this.#cleanupPromise = Promise.allSettled([
@@ -601,7 +604,7 @@ export class CommandRecorder {
 
   async resolveProfileTimings(options = {}) {
     this.#profileReport ??= { status: 'unavailable', measuredPasses: 0, intervals: [] };
-    if (!this.#profilingEnabled || !this.#querySet || !this.#queryBuffer || !this.#readbackBuffer) {
+    if (!this.#profilingEnabled || !this.#timestamps) {
       if (options.requireComplete) throw new Error('[CommandRecorder] Complete timestamp profiling is unavailable.');
       return null;
     }
@@ -623,8 +626,6 @@ export class CommandRecorder {
       return {};
     }
 
-    let mapped = false;
-
     try {
       this.#profileReport.status = 'failed';
       await this.device.queue.onSubmittedWorkDone();
@@ -633,26 +634,20 @@ export class CommandRecorder {
         throw new Error('[CommandRecorder] Timestamp query capacity did not cover every compute pass.');
       }
 
-      const maxIndex = Math.max(...this.#profileEntries.map(e => e.endQueryIndex)) + 1;
-      const resolveEncoder = this.device.createCommandEncoder({ label: 'profile_resolve' });
-      resolveEncoder.resolveQuerySet(this.#querySet, 0, maxIndex, this.#queryBuffer, 0);
-      resolveEncoder.copyBufferToBuffer(this.#queryBuffer, 0, this.#readbackBuffer, 0, maxIndex * 8);
-      this.device.queue.submit([resolveEncoder.finish()]);
+      this.#timestamps.resolve();
 
       if (!allowReadback('CommandRecorder.resolveProfileTimings')) {
         if (options.requireComplete) throw new Error('[CommandRecorder] Timestamp readback is disabled.');
         return null;
       }
 
-      await this.#readbackBuffer.mapAsync(GPUMapMode.READ);
-      mapped = true;
-      const timestamps = new BigUint64Array(this.#readbackBuffer.getMappedRange());
+      const timestamps = await this.#timestamps.read();
       const timings = {};
 
       for (const entry of this.#profileEntries) {
-        const startNs = timestamps[entry.startQueryIndex];
-        const endNs = timestamps[entry.endQueryIndex];
-        const durationMs = Number(endNs - startNs) / 1_000_000;
+        const { block, start } = entry.queries;
+        const times = timestamps.get(block);
+        const durationMs = Number(times[start + 1] - times[start]) / 1_000_000;
 
         if (options.requireComplete && durationMs < 0) {
           throw new Error('[CommandRecorder] GPU timestamp order is invalid.');
@@ -673,9 +668,6 @@ export class CommandRecorder {
       this.#profileReport.status = this.#profileReport.measuredPasses === this.#computePassCount ? 'complete' : 'incomplete';
       return timings;
     } finally {
-      if (mapped && this.#readbackBuffer) {
-        this.#readbackBuffer.unmap();
-      }
       this.#destroyProfilingResources();
     }
   }
@@ -701,18 +693,8 @@ export class CommandRecorder {
   }
 
   #destroyProfilingResources() {
-    if (this.#querySet) {
-      this.#querySet.destroy();
-      this.#querySet = null;
-    }
-    if (this.#queryBuffer) {
-      this.#queryBuffer.destroy();
-      this.#queryBuffer = null;
-    }
-    if (this.#readbackBuffer) {
-      this.#readbackBuffer.destroy();
-      this.#readbackBuffer = null;
-    }
+    this.#timestamps?.destroy();
+    this.#timestamps = null;
     this.#profileEntries = [];
   }
 }
@@ -726,3 +708,7 @@ export function createProfilingRecorder(label = 'profiled_recorder', device = nu
 }
 
 export default CommandRecorder;
+
+export function isCommandRecorder(target) {
+  return typeof target?.beginComputePass === 'function';
+}

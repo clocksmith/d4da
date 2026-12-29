@@ -4,7 +4,7 @@ import { getDeviceLimits, getKernelCapabilities } from '../../device.js';
 import { acquireBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { createTensor } from '../../tensor.js';
 import { KernelBase } from '../kernel-base.js';
-import { withKernelOutput } from '../kernel-execution.js';
+import { withKernelOutput, resolveExecution } from '../kernel-execution.js';
 import { padToQ4KBlock } from '../../../config/schema/index.js';
 import { createKernelUniformBuffer } from '../uniform-utils.js';
 import { getKernelConfig, getKernelValidator } from '../kernel-configs.js';
@@ -13,7 +13,7 @@ import { hasRequiredFeatures } from '../feature-check.js';
 import { dispatchIndirect, recordDispatchIndirect } from '../dispatch.js';
 import { trace } from '../../../debug/index.js';
 import { getRuntimeConfig } from '../../../config/runtime.js';
-import { declareDecodeAttentionLimit, resolveAttentionPlan, resolveOnlineDecodePipelineConstants } from './plan.js';
+import { assertTwoSidedWindowVariant, declareDecodeAttentionLimit, resolveAttentionPlan, resolveOnlineDecodePipelineConstants } from './plan.js';
 import {
   F32_BYTES,
   getKvLenFallbackBuffer,
@@ -22,7 +22,6 @@ import {
   AttentionBDPAKernel,
   attentionSeqLenWord,
   createAttentionUniformBuffer,
-  resolveAttentionExecution,
   assertAttentionBindGroupBuffer,
   releaseAttentionUniform,
   dispatchAttentionKernel,
@@ -40,7 +39,6 @@ export {
   AttentionKernel,
   AttentionBDPAKernel,
   createAttentionUniformBuffer,
-  resolveAttentionExecution,
   assertAttentionBindGroupBuffer,
   releaseAttentionUniform,
   dispatchAttentionKernel,
@@ -60,7 +58,7 @@ export async function executeAttentionBDPA(
   headDim,
   options = {}
 ) {
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = seqLen,
@@ -195,7 +193,7 @@ export async function executeAttention(
   if (Q.precision !== undefined || Q.components !== undefined || Q.elementStrideBytes !== undefined) {
     return executePairedAttention(recorder, Q, K, V, mask, numHeads, headDim, options);
   }
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = seqLen,
@@ -261,6 +259,7 @@ export async function executeAttention(
     ?.some((field) => field.name === 'bidirectional_span_length')) {
     throw new Error(`[Attention] Variant "${plan.variant}" has no bidirectional-span mask; select a span-capable attention kernel.`);
   }
+  if (!causal && slidingWindow > 0) assertTwoSidedWindowVariant(plan.variant);
   if (kvLayout === 'packed') {
     if (getKernelConfig('attention', plan.variant).variantMetadata?.packedSequences !== true) {
       throw new Error(`[Attention] Variant "${plan.variant}" cannot separate packed sequences.`);
@@ -554,7 +553,7 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
   if (headDim !== FLASH_HEAD_DIM) {
     throw new Error(`[FlashAttention] headDim must be ${FLASH_HEAD_DIM}, got ${headDim}.`);
   }
-  const execution = resolveAttentionExecution(recorder);
+  const execution = resolveExecution(recorder);
   const {
     seqLen = 1,
     kvLen = seqLen,
@@ -727,8 +726,6 @@ export async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, 
     }
   });
 }
-
-export const ORT_FLASH_WG = 64;
 
 export async function executeOrtFlashAttentionPrefill() {
   throw new Error('[OrtFlashAttention] unsupported: no registered ORT flash kernel. Select a registered attention kernel in the execution graph.');

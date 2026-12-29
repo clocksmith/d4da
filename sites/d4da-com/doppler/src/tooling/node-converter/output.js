@@ -8,6 +8,7 @@ import {
   CONVERSION_REPORT_SCHEMA_VERSION,
   validateConversionReport,
 } from "../../config/schema/manifest/conversion-report.schema.js";
+import { generateShardFilename, serializeManifest } from '../../formats/rdrr/manifest.js';
 
 export function asPositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) {
@@ -76,10 +77,6 @@ export function normalizeExecutionConfig(value, defaults) {
   };
 }
 
-export function generateShardFilename(index) {
-  return `shard_${String(index).padStart(5, '0')}.bin`;
-}
-
 export function createFileRangeReader() {
   const handleMap = new Map();
   const maxNodeFdReadInt32 = 0x7fff_ffff;
@@ -146,7 +143,14 @@ export function createFileRangeReader() {
       }
 
       const out = Buffer.allocUnsafe(end - start);
-      await entry.fd.read(out, 0, out.length, start);
+      let position = 0;
+      while (position < out.length) {
+        const { bytesRead } = await entry.fd.read(out, position, out.length - position, start + position);
+        if (bytesRead === 0) {
+          throw new Error(`node convert: ${filePath} ended after ${start + position} bytes; expected ${end}.`);
+        }
+        position += bytesRead;
+      }
       return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
     },
     async closeAll() {
@@ -216,7 +220,7 @@ export function createNodeConvertIO(outputDir, options) {
     async writeManifest(manifest) {
       await fs.writeFile(
         path.join(outputDir, 'manifest.json'),
-        JSON.stringify(manifest, null, 2),
+        serializeManifest(manifest),
         'utf8'
       );
     },

@@ -1,4 +1,4 @@
-import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
+import { releaseBuffer } from '../../../../memory/buffer-pool.js';
 import { createTensor } from '../../../../gpu/tensor.js';
 import { runMatmul, recordMatmul } from '../../../../gpu/kernels/matmul.js';
 import { runRMSNorm, recordRMSNorm } from '../../../../gpu/kernels/rmsnorm.js';
@@ -7,6 +7,7 @@ import { castF32ToF16 } from '../../../../gpu/kernels/cast.js';
 import { getWeightBuffer } from '../loading/weights.js';
 import { getLoRAModule } from '../lora.js';
 import { applyLoRA } from '../lora-apply.js';
+import { resolveLoopSettings } from './loop-settings.js';
 import {
   runInklingDepthMixer,
   runInklingExtractQuery,
@@ -19,6 +20,7 @@ import {
   runInklingAttention,
   runInklingMoE,
 } from '../../../../gpu/kernels/inkling-ops.js';
+import { retireOrReleaseBuffer } from '../../../../gpu/kernels/kernel-execution.js';
 
 /** @typedef {import('../../../../gpu/command-recorder.js').CommandRecorder} CommandRecorder */
 /** @typedef {import('../../../../gpu/weight-buffer.js').WeightBuffer} WeightBuffer */
@@ -63,16 +65,6 @@ import {
  * }} InklingLayerWeights
  */
 
-/** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer | null | undefined} buffer */
-function releaseTemp(recorder, buffer) {
-  if (!buffer) return;
-  if (recorder) {
-    recorder.trackTemporaryBuffer(buffer);
-  } else {
-    releaseBuffer(buffer);
-  }
-}
-
 /** @param {CommandRecorder | null | undefined} recorder @param {GPUBuffer} inputBuf @param {WeightBuffer | GPUBuffer} weight @param {number} M @param {number} N @param {number} K @param {string} role @param {import('../lora-types.js').LoRAModuleWeights | null} [adapter] */
 async function doMatmul(recorder, inputBuf, weight, M, N, K, role, adapter = null) {
   const inputTensor = createTensor(inputBuf, 'f32', [M, K], role);
@@ -93,7 +85,7 @@ async function doMatmul(recorder, inputBuf, weight, M, N, K, role, adapter = nul
     return combined;
   } finally {
     if (combined?.buffer !== projected.buffer) {
-      releaseTemp(recorder, projected.buffer);
+      retireOrReleaseBuffer(recorder, projected.buffer);
     }
   }
 }
@@ -178,30 +170,22 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
     throw new Error('[InklingLoop] MixedGeometryKVCache is required for fixed-loop layer execution.');
   }
 
-  const loopArch = /** @type {Record<string, unknown>} */ (config.loopArchitecture ?? {});
+  const {
+    rmsNormEps: eps, slidingWindow, dRel, relExtent: fullRelExtent, qkL2ClipThreshold, relL2ClipThreshold,
+    logScalingAlpha: logAlpha, logScalingNFloor: logNFloor, sconvKernelSize: convKernelSize, gateRank, routeScale,
+    mlpGateSoftcap: gateSoftcap, mlpUpSoftcap: upSoftcap,
+  } = resolveLoopSettings(config);
   const hiddenSize = config.hiddenSize;
   const numHeads = config.numHeads;
   const numKVHeads = config.numKVHeads;
   const headDim = config.headDim;
   const kvWidth = numKVHeads * headDim;
   const qWidth = numHeads * headDim;
-  const eps = config.rmsNormEps ?? 1e-6;
   const isSliding = layerType === 'sliding_attention';
-  const slidingWindow = config.slidingWindow ?? 0;
-  const dRel = Number(loopArch.dRel ?? 16);
-  const relExtent = isSliding ? slidingWindow : Number(loopArch.relExtent ?? 1024);
-  const qkL2ClipThreshold = Number(loopArch.qkL2ClipThreshold ?? 22.627416997969522);
-  const relL2ClipThreshold = Number(loopArch.relL2ClipThreshold ?? 8.0);
-  const logAlpha = Number(loopArch.logScalingAlpha ?? 0.1);
-  const logNFloor = Number(loopArch.logScalingNFloor ?? 8192);
-  const convKernelSize = Number(loopArch.sconvKernelSize ?? loopSession.convKernelSize);
-  const gateRank = Number(config.executionSchedule?.gateRank ?? loopArch.gateRank ?? 64);
+  const relExtent = isSliding ? slidingWindow : fullRelExtent;
   const intermediateSize = config.moeExpertIntermediateSize ?? config.intermediateSize;
   const numExperts = config.numExperts;
   const topK = config.moeTopK;
-  const routeScale = Number(loopArch.routeScale ?? 8.0);
-  const gateSoftcap = Number(loopArch.mlpGateSoftcap ?? 4.0);
-  const upSoftcap = Number(loopArch.mlpUpSoftcap ?? 25.0);
 
   /** @type {GPUBuffer[]} */
   const temps = [];
@@ -520,12 +504,12 @@ export async function processInklingLoopLayer(step, hiddenBuffer, blockStates, m
     const layerOut = (await doAddF32(recorder, residualBuf, postMlp, numTokens * hiddenSize)).buffer;
 
     for (const buf of temps) {
-      releaseTemp(recorder, buf);
+      retireOrReleaseBuffer(recorder, buf);
     }
     return layerOut;
   } catch (error) {
     for (const buf of temps) {
-      releaseTemp(recorder, buf);
+      retireOrReleaseBuffer(recorder, buf);
     }
     throw error;
   }
@@ -561,21 +545,3 @@ export async function runInklingMessageReadout(target, prevBlockStates, prevHidd
   return out.buffer;
 }
 
-/** @type {typeof import('./loop-layer-executor.js').cloneBufferGPU} */
-export function cloneBufferGPU(target, srcBuffer, label) {
-  const recorder = target && 'getEncoder' in target && typeof target.getEncoder === 'function' ? target : null;
-  const dst = acquireBuffer(srcBuffer.size, srcBuffer.usage, label);
-  if (recorder) {
-    recorder.getEncoder().copyBufferToBuffer(srcBuffer, 0, dst, 0, srcBuffer.size);
-    return dst;
-  }
-  const device = target && 'createCommandEncoder' in target && typeof target.createCommandEncoder === 'function' ? target : null;
-  if (!device) {
-    releaseBuffer(dst);
-    throw new Error('cloneBufferGPU requires a recorder or GPUDevice.');
-  }
-  const encoder = device.createCommandEncoder({ label });
-  encoder.copyBufferToBuffer(srcBuffer, 0, dst, 0, srcBuffer.size);
-  device.queue.submit([encoder.finish()]);
-  return dst;
-}

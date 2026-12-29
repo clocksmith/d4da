@@ -3,7 +3,7 @@ import { generationContextInput, prepareGenerationContextPrefill, finishGenerati
 import { releaseBuffer } from "../../../../../memory/buffer-pool.js";
 import { log } from "../../../../../debug/index.js";
 import { readPrefillExpertCounters } from "../../expert-loading-stats.js";
-import { resolveEffectivePrefillTokenChunkSize } from "./prefill-policy.js";
+import { assertPromptFitsContext, resolveEffectivePrefillTokenChunkSize } from "./prefill-policy.js";
 import { yieldPrefillBoundary } from "./prefill-scheduling-policy.js";
 import { snapshotPrefillPhase } from "./prefill-observation.js";
 import { recordPrefillRecorderStats } from "../session/text.js";
@@ -35,10 +35,11 @@ export async function _commitPrefillHiddenChunk(prefillResult) {
   }
 
 // Prefills and commits every token chunk of inputIds except the last, under the session's
-// prefillTokenChunkSize (and, for fixed-loop models, the sliding-window cap), and returns
+// prefillTokenChunkSize or prefillChunkWork (and, for fixed-loop models, the sliding-window cap), and returns
 // the last chunk for the caller's final call. A prompt that fits one chunk is returned whole.
 async function prefillLeadingTokenChunks(generator, inputIds, opts) {
-    const initialChunkSize = generator._resolvePrefillTokenChunkSize(inputIds);
+    assertPromptFitsContext(generator._state, inputIds.length);
+    const initialChunkSize = generator._resolvePrefillTokenChunkSize(inputIds, opts);
     if (initialChunkSize === null) {
       return inputIds;
     }
@@ -52,7 +53,7 @@ async function prefillLeadingTokenChunks(generator, inputIds, opts) {
     }
     for (let offset = 0, end = 0; offset < inputIds.length; offset = end) {
       const remaining = inputIds.length - offset;
-      const dynamicChunk = generator._resolvePrefillTokenChunkSize(inputIds.slice(offset));
+      const dynamicChunk = generator._resolvePrefillTokenChunkSize(inputIds.slice(offset), opts);
       const chunkSize = dynamicChunk === null ? remaining : Math.max(dynamicChunk, trailingRows);
       end = Math.min(offset + chunkSize, inputIds.length);
       if (end < inputIds.length && inputIds.length - end < trailingRows) end = inputIds.length - trailingRows;
@@ -90,7 +91,8 @@ export async function _prefillInputIdsToHidden(inputIds, opts) {
 export async function _prefillPromptToLogits(prompt, opts, contextLabel) {
     const inputStart = performance.now();
     const inputIds = this._resolvePromptOrInputIds(prompt, opts.useChatTemplate, contextLabel, opts.inputIds, opts.thinking);
-    generationContextInput(this._state, inputIds);
+    assertPromptFitsContext(this._state, generationContextInput(this._state, inputIds).length);
+    opts._onPrefillStart?.();
     const prefillStartSeqLen = this._state.currentSeqLen;
     const inputMs = performance.now() - inputStart;
     if (opts.debug) {

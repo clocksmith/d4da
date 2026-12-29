@@ -5,6 +5,8 @@ import { TransformersTokenizer, BundledTokenizer } from './tokenizers/bundled.js
 import { SentencePieceTokenizer } from './tokenizers/sentencepiece.js';
 import { BPETokenizer } from './tokenizers/bpe.js';
 import { toArrayBuffer } from '../formats/array-buffer.js';
+import { roundLoadTimingMs } from '../loader/load-timing.js';
+import { finishPipelineLoadTimingPhase } from './pipelines/text/loading/pipeline-load-timing.js';
 
 const BUNDLED_TOKENIZER_CACHE = new Map();
 const TOKENIZER_LOAD_PHASES = Object.freeze([
@@ -34,10 +36,6 @@ function parseTokenizerJsonPayload(value) {
   throw new Error('Tokenizer JSON loader must return an object, JSON string, or null.');
 }
 
-function roundTokenizerTimingMs(value) {
-  return Number.isFinite(value) ? Number(value.toFixed(3)) : null;
-}
-
 function createTokenizerLoadTiming(modelId) {
   return {
     schemaVersion: 1,
@@ -62,21 +60,12 @@ function cloneTokenizerLoadTiming(loadTiming) {
   return JSON.parse(JSON.stringify(loadTiming));
 }
 
-function finishTokenizerLoadPhase(loadTiming, phase, startMs) {
-  if (!loadTiming?.phasesMs || !phase) return;
-  const elapsedMs = roundTokenizerTimingMs(performance.now() - startMs);
-  const currentMs = loadTiming.phasesMs[phase];
-  loadTiming.phasesMs[phase] = Number.isFinite(currentMs)
-    ? roundTokenizerTimingMs(currentMs + elapsedMs)
-    : elapsedMs;
-}
-
 async function timedTokenizerLoadPhase(loadTiming, phase, run) {
   const startMs = performance.now();
   try {
     return await run();
   } finally {
-    finishTokenizerLoadPhase(loadTiming, phase, startMs);
+    finishPipelineLoadTimingPhase(loadTiming, phase, startMs);
   }
 }
 
@@ -85,13 +74,13 @@ function timedTokenizerLoadPhaseSync(loadTiming, phase, run) {
   try {
     return run();
   } finally {
-    finishTokenizerLoadPhase(loadTiming, phase, startMs);
+    finishPipelineLoadTimingPhase(loadTiming, phase, startMs);
   }
 }
 
 function finishTokenizerLoadTiming(loadTiming, status, startMs, error = null) {
   loadTiming.status = status;
-  loadTiming.totalMs = roundTokenizerTimingMs(performance.now() - startMs);
+  loadTiming.totalMs = roundLoadTimingMs(performance.now() - startMs);
   loadTiming.error = error == null
     ? null
     : (error instanceof Error ? error.message : String(error));

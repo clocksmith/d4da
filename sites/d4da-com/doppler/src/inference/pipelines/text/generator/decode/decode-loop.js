@@ -17,6 +17,7 @@ import { resolveAdvanceEmbeddingMode } from "../session/generator-runtime.js";
 import { resetActiveExecutionPlan, resolveMaxBatchDecodeTokens, resolveActiveExecutionPlan } from "../../execution/execution-plan.js";
 import { hasLinearAttentionLayers } from "../../linear-attention/linear-attention.js";
 import { createPleBufferCache, prefetchPerLayerRow, getPleHotVocabularyRuntime, hasGpuSplitPerLayerInputEmbeddings, hasRangeBackedPerLayerInputEmbeddings } from "../../per-layer/per-layer-inputs.js";
+import { resolveContextLength } from "../prefill/prefill-policy.js";
 import { shouldDisableBatchDecodeAfterShortBatch, resolveHotVocabularyBatchDecodeAvailability, primePleDecodeRuntimeCache, usesReplayPrefillDecode, assertIncrementalDecodeSupport } from "../../policy/generator-decode-policy.js";
 import { assertBatchRetryInPlaceAllowed, assertShortBatchContinuationAllowed } from "./batch-retry-policy.js";
 import { wholeTokenProgramRequested, prepareWholeTokenBatch } from "../whole-token/whole-token-lane.js";
@@ -32,6 +33,9 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
     } = runtime;
 
     let tokensGenerated = 1;
+    // The last token of an answer is sampled and not read, so it needs no room in the cache.
+    const room = resolveContextLength(this._state) - this._state.currentSeqLen + 1;
+    const maxTokens = Math.min(opts.maxTokens, room);
     markKernelCacheWarmed();
 
     // Step 4: Lazily initialise PLE buffer cache for decode-path slice reuse.
@@ -133,6 +137,16 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       this._recordStopReason('aborted');
       return true;
     };
+    // The one stop decision for a token: a stop token outranks a stop sequence, and callers
+    // ask before they look at the token budget.
+    const stopReasonAt = (token, context = generatedIds) => isStopToken(token, stopTokenIds, eosToken) ? 'stop-token'
+      : matchesStopSequence(this._state.tokenizer, context, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)
+        ? 'stop-sequence' : null;
+    const stopAtToken = (token) => {
+      const reason = stopReasonAt(token);
+      if (reason) this._recordStopReason(reason, token);
+      return reason !== null;
+    };
 
     if (logBatchPath && useBatchPath) {
       log.debug(
@@ -148,14 +162,14 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           modelId: this._state.modelConfig.modelId ?? executionPlan.kernelPathId,
           activationDtype: executionPlan.activationDtype,
           currentSeqLen: this._state.currentSeqLen,
-          maxDecodeTokens: opts.maxTokens,
+          maxDecodeTokens: maxTokens,
           numLayers: this._state.modelConfig.numLayers,
           hiddenSize: this._state.modelConfig.hiddenSize,
           configuredMaxBatchDecodeTokens: executionPlan.maxBatchDecodeTokens,
     });
 
     let rejectedDraftBlocks = 0;
-    while (tokensGenerated < opts.maxTokens) {
+    while (tokensGenerated < maxTokens) {
       if (stopIfAborted()) break;
       if (this._hasFinitenessFallbackWindow() && useBatchPath) {
         useBatchPath = false;
@@ -163,12 +177,11 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       const hotVocabularyBatchDecodeAvailable = resolveCurrentHotVocabularyBatchDecodeAvailable();
 
       if (opts.speculation?.mode === 'lookup' && rejectedDraftBlocks < opts.speculation.maxRejectedBlocks) {
-        const remaining = opts.maxTokens - tokensGenerated;
+        const remaining = maxTokens - tokensGenerated;
         const proposal = remaining > 1 ? lookupDraft(generatedIds, Math.min(opts.speculation.tokens, remaining - 1), opts.speculation.maxMatchTokens, opts.speculation.minMatchTokens) : [];
         if (proposal.length) {
-          const stop = (context, token) => isStopToken(token, stopTokenIds, eosToken)
-            || matchesStopSequence(this._state.tokenizer, context, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput);
-          const result = await verifySpeculativeTokens(this, generatedIds, proposal, opts, options.signal, stop);
+          const result = await verifySpeculativeTokens(this, generatedIds, proposal, opts, options.signal,
+            (context, token) => stopReasonAt(token, context) !== null);
           if (result.accepted < proposal.length) rejectedDraftBlocks++;
           if (rejectedDraftBlocks >= opts.speculation.maxRejectedBlocks) useBatchPath = ordinaryBatchPath;
           this._state.stats.decodeMode = 'target-verified-lookup';
@@ -181,17 +194,13 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             yield emitMode === 'token' ? token : text;
             options.onToken?.(token, text);
           }
-          const last = generatedIds[generatedIds.length - 1];
-          if (isStopToken(last, stopTokenIds, eosToken)) { this._recordStopReason('stop-token', last); break; }
-          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-            this._recordStopReason('stop-sequence', last); break;
-          }
+          if (stopAtToken(generatedIds[generatedIds.length - 1])) break;
           continue;
         }
       }
 
       if (wholeTokenReplay && executionPlan.batchSize > 1 && executionPlan.stopCheckMode === 'batch' && !executionPlan.disableMultiTokenDecode) {
-        const requested = Math.min(executionPlan.batchSize, opts.maxTokens - tokensGenerated);
+        const requested = Math.min(executionPlan.batchSize, maxTokens - tokensGenerated);
         const maximum = batchTokenLimit(hotVocabularyBatchDecodeAvailable);
         const bounded = maximum == null ? requested : Math.min(requested, maximum);
         if (maximum != null) this._state.batchingStats.maxBatchTokenCap = Math.max(this._state.batchingStats.maxBatchTokenCap ?? 0, maximum);
@@ -208,10 +217,8 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
               delivered.push({ id: token, text });
               yield emitMode === 'token' ? token : text;
               options.onToken?.(token, text);
-              if (isStopToken(token, stopTokenIds, eosToken)) { this._recordStopReason('stop-token', token); stopped = true; break; }
-              if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-                this._recordStopReason('stop-sequence', token); stopped = true; break;
-              }
+              stopped = stopAtToken(token);
+              if (stopped) break;
             }
             if (delivered.length) options.onBatch?.(delivered);
           } finally { await batch.settle(); }
@@ -221,7 +228,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
       }
 
       if (useBatchPath) {
-        const remaining = opts.maxTokens - tokensGenerated;
+        const remaining = maxTokens - tokensGenerated;
         const maxBatchDecodeTokens = batchTokenLimit(hotVocabularyBatchDecodeAvailable);
         const requestedBatchTokens = executionPlan.batchSize * intervalBatches;
         const boundedBatchTokens = maxBatchDecodeTokens == null
@@ -295,16 +302,11 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             if (options.onToken) options.onToken(nextToken, tokenText);
           }
           this._consumeFinitenessFallbackToken(opts);
-          if (isStopToken(nextToken, stopTokenIds, eosToken)) {
-            this._recordStopReason('stop-token', nextToken);
-            break;
-          }
+          if (stopAtToken(nextToken)) break;
           continue;
         }
         let batchTokens = [];
-        let hitStop = false;
-        let hitStopSequence = false;
-        let stopTokenId = null;
+        let stopReason = null;
         for (const tokenId of batchResult.tokens) {
           if (options.signal?.aborted) break;
           generatedIds.push(tokenId);
@@ -323,27 +325,19 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             if (options.onBatch) options.onBatch(batchTokens);
             batchTokens = [];
           }
-          if (isStopToken(tokenId, stopTokenIds, eosToken)) {
-            hitStop = true;
-            stopTokenId = tokenId;
-          }
           // Checked per token: a stop sequence can complete anywhere in the batch,
           // and the tokens after it never belong to the transcript.
-          hitStopSequence = matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput);
-          if (hitStop || hitStopSequence) break;
+          stopReason = stopReasonAt(tokenId);
+          if (stopReason) break;
         }
         if (batchTokens.length > 0 && options.onBatch) options.onBatch(batchTokens);
         if (stopIfAborted()) break;
-        if (hitStopSequence) {
-          this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
-          break;
-        }
-        if (hitStop) {
-          this._recordStopReason('stop-token', stopTokenId);
+        if (stopReason) {
+          this._recordStopReason(stopReason, generatedIds[generatedIds.length - 1]);
           break;
         }
         if (shouldDisableBatchDecodeAfterShortBatch({
-          hitStop,
+          hitStop: false,
           actualCount: batchResult.actualCount,
           requestedCount: thisBatchSize,
         })) {
@@ -391,19 +385,12 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
         }
         this._consumeFinitenessFallbackToken(opts);
 
-        if (isStopToken(baseToken, stopTokenIds, eosToken)) {
-          this._recordStopReason('stop-token', baseToken);
-          break;
-        }
-        if (tokensGenerated >= opts.maxTokens) break;
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-          this._recordStopReason('stop-sequence', baseToken);
-          break;
-        }
+        if (stopAtToken(baseToken) || tokensGenerated >= maxTokens) break;
+        let stopped = false;
 
         for (let specIndex = 0; specIndex < speculativeBurstTokens; specIndex += 1) {
           if (stopIfAborted()) break;
-          if (tokensGenerated >= opts.maxTokens) {
+          if (tokensGenerated >= maxTokens) {
             break;
           }
           let specToken;
@@ -438,23 +425,10 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             log.debug('Decode', `#${tokensGenerated} speculation:self (${tokPerSec.toFixed(2)} tok/s avg)`);
           }
 
-          if (isStopToken(specToken, stopTokenIds, eosToken)) {
-            this._recordStopReason('stop-token', specToken);
-            break;
-          }
-          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-            this._recordStopReason('stop-sequence', specToken);
-            break;
-          }
+          stopped = stopAtToken(specToken);
+          if (stopped) break;
         }
-        if (isStopToken(generatedIds[generatedIds.length - 1], stopTokenIds, eosToken)) {
-          this._recordStopReason('stop-token', generatedIds[generatedIds.length - 1]);
-          break;
-        }
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-          this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
-          break;
-        }
+        if (stopped) break;
       } else {
         const tokenStart = performance.now();
         let nextToken;
@@ -508,19 +482,14 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           log.debug('Decode', `#${tokensGenerated} "${tokenText}" ${tokenTime.toFixed(0)}ms (${tokPerSec.toFixed(2)} tok/s avg)`);
         }
 
-        if (isStopToken(nextToken, stopTokenIds, eosToken)) {
-          this._recordStopReason('stop-token', nextToken);
-          break;
-        }
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
-          this._recordStopReason('stop-sequence', nextToken);
-          break;
-        }
+        if (stopAtToken(nextToken)) break;
       }
     }
 
     if (!this._state.stats.stopReason) {
-      this._recordStopReason(tokensGenerated >= opts.maxTokens ? 'max-tokens' : 'completed');
+      // A full context outranks the token budget: the caller cannot continue this answer.
+      this._recordStopReason(tokensGenerated >= room ? 'context-limit'
+        : tokensGenerated >= opts.maxTokens ? 'max-tokens' : 'completed');
     }
     this._state.stats.decodeTimeMs = performance.now() - decodeStart;
     this._state.stats.tokensGenerated = tokensGenerated;

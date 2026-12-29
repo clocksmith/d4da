@@ -18,8 +18,6 @@ export {
 
 export {
   DEFAULT_QUOTA_CONFIG,
-  DEFAULT_VRAM_ESTIMATION_CONFIG,
-  DEFAULT_STORAGE_ALIGNMENT_CONFIG,
   DEFAULT_STORAGE_FULL_CONFIG,
 } from "./storage.schema.js";
 
@@ -47,7 +45,6 @@ export {
   DEFAULT_BENCHMARK_RUN_CONFIG,
   DEFAULT_BENCHMARK_STATS_CONFIG,
   DEFAULT_BENCHMARK_COMPARISON_CONFIG,
-  DEFAULT_BENCHMARK_BASELINE_CONFIG,
   DEFAULT_BENCHMARK_CONFIG,
 } from "./benchmark.schema.js";
 
@@ -62,20 +59,6 @@ export {
   validateRuntimeProfileMetadata,
   assertRuntimeProfileIntentCompatibility,
 } from "./runtime-profile.schema.js";
-
-export {
-  ECOSYSTEM_STABILITY_MODES,
-  ECOSYSTEM_RANKING_MODES,
-  ECOSYSTEM_INCENTIVE_MODES,
-  ECOSYSTEM_ANTISYBIL_COST,
-  ECOSYSTEM_ENFORCEMENT_MODES,
-  ECOSYSTEM_FAILOVER_TIERS,
-  ECOSYSTEM_NOTARIZATION_ALGORITHMS,
-  DEFAULT_ECOSYSTEM_CONFIG,
-  mergeEcosystemConfig,
-  createEcosystemConfig,
-  validateEcosystemConfig,
-} from "./ecosystem.schema.js";
 
 export {
   DEFAULT_HOTSWAP_CONFIG,

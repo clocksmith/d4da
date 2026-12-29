@@ -2,7 +2,7 @@ import type { ParsedModelConfig } from '../config.js';
 import type { LoRAAdapter } from '../lora-types.js';
 import type { WeightBuffer, CpuWeightBuffer } from '../../../../gpu/weight-buffer.js';
 import type { ProbeConfigSchema, KernelPathSchema } from '../../../../config/schema/index.js';
-import type { ExpertLoader } from '../moe-impl.js';
+import type { ExpertLoader } from '../moe-gpu.js';
 import type { MoERouter } from '../../../moe-router.js';
 import type { DecodeBufferManager } from '../../../decode-buffers.js';
 import type { CommandRecorder } from '../../../../gpu/command-recorder.js';
@@ -23,6 +23,16 @@ import type { TokenizerLoadTiming } from '../../../tokenizer.js';
 import type { LoaderLoadTiming, PerLayerInputWeights } from '../../../../loader/loader-types.js';
 import type { UniformCacheStats } from '../../../../gpu/uniform-cache.js';
 import type { Tensor } from '../../../../gpu/tensor.js';
+
+export interface PreparedDecodeWorkspaceReport {
+  /** 'off': not asked for. 'not-used': asked for, and every step took ordinary decode. */
+  status: 'off' | 'used' | 'partly-used' | 'not-used';
+  /** Recorded decode steps; a batch of several tokens is one step. */
+  usedSteps: number;
+  ordinarySteps: number;
+  /** Why the latest ordinary step could not use it. */
+  reason: string | null;
+}
 
 export interface WorkloadPhaseTiming {
   [key: string]: number | string | boolean | null | Record<string, number> | WorkloadPhaseTiming | WorkloadPhaseTiming[];
@@ -105,6 +115,7 @@ export interface PipelineStats {
   prefillRecordMs?: number;
   prefillRecordOps?: number;
   prefillRecordPasses?: number;
+  prefillSubmitWaitMs?: number;
   prefillRecordOpLabels?: Record<string, number>;
   uniformCache?: UniformCacheStats | null;
   decodeSubmitWaitMs?: number;
@@ -114,6 +125,8 @@ export interface PipelineStats {
   decodeReadbackCopyMs?: number;
   decodeMode?: 'single-token' | 'batched-gpu' | 'batched-gpu-stepwise-ple' | null;
   batchGuardReason?: string | null;
+  /** Whether decode steps reused the session's decode workspace; null before the first step. */
+  preparedDecodeWorkspace?: PreparedDecodeWorkspaceReport | null;
   singleTokenSubmitWaitMs?: number;
   singleTokenReadbackWaitMs?: number;
   singleTokenReadbackMapWaitMs?: number;

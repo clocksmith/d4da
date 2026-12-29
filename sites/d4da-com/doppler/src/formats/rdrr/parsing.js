@@ -1,17 +1,14 @@
 
 
 import { validateManifest } from './validation.js';
-import { RDRR_VERSION } from './types.js';
 import { normalizeTensorStorageDescriptor } from './storage-descriptor.js';
 import {
   assertFunctionalDescriptorManifest,
   getFunctionalDescriptorManifest,
   isFunctionalDescriptorDtype,
 } from './functional-descriptor.js';
-import { log } from '../../debug/index.js';
 import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
-
-const KNOWN_MANIFEST_VERSIONS = new Set([RDRR_VERSION]);
+import { readManifestFormat } from '../../config/manifest-format.js';
 
 let currentManifest = null;
 
@@ -39,21 +36,7 @@ export function parseManifest(jsonString) {
 
   // Manifests published before the kebab-case migration carry snake_case enum
   // spellings; canonicalize them so runtime code only sees the kebab-case form.
-  manifest = canonicalizeLegacyEnumValues(manifest);
-
-  // Warn on unknown manifest version so callers know they may be reading a
-  // newer format than this parser understands.
-  const parsedVersion = typeof manifest.version === 'string'
-    ? parseFloat(manifest.version)
-    : manifest.version;
-  if (typeof parsedVersion === 'number' && !KNOWN_MANIFEST_VERSIONS.has(parsedVersion)) {
-    log.warn(
-      'RDRR',
-      `[RDRR] Unknown manifest version ${manifest.version} ` +
-      `(known: ${[...KNOWN_MANIFEST_VERSIONS].join(', ')}). ` +
-      'Parsing will continue but results may be unreliable.'
-    );
-  }
+  manifest = canonicalizeLegacyEnumValues(readManifestFormat(manifest));
 
   // Normalize shards (handle fileName vs filename, compute offset if missing)
   if (Array.isArray(manifest.shards)) {

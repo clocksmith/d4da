@@ -3,6 +3,10 @@ import { validateDistillTrainingConfig } from "./schema/training/distill-trainin
 import { validateUlTrainingConfig } from "./schema/training/ul-training.schema.js";
 import { cloneJsonValue as cloneConfigTree } from '../formats/clone-json.js';
 
+/**
+ * @param {import('./schema/index.js').TrainingSettingsSchema} base
+ * @param {Partial<import('./schema/index.js').TrainingSettingsSchema> | undefined} overrides
+ */
 function mergeTrainingSettings(base, overrides) {
   const baseConfig = cloneConfigTree(base);
   if (!overrides) {
@@ -62,6 +66,7 @@ function mergeTrainingSettings(base, overrides) {
   return merged;
 }
 
+/** @type {typeof import('./training-defaults.js').createTrainingConfig} */
 export function createTrainingConfig(overrides = {}) {
   const dopplerConfig = createDopplerConfig({
     model: overrides.model,
@@ -74,20 +79,3 @@ export function createTrainingConfig(overrides = {}) {
   };
 }
 
-export const DEFAULT_TRAINING_CONFIG = createTrainingConfig();
-
-let trainingConfig = createTrainingConfig();
-
-export function getTrainingConfig() {
-  return trainingConfig;
-}
-
-export function setTrainingConfig(overrides) {
-  trainingConfig = createTrainingConfig(overrides);
-  return trainingConfig;
-}
-
-export function resetTrainingConfig() {
-  trainingConfig = createTrainingConfig();
-  return trainingConfig;
-}

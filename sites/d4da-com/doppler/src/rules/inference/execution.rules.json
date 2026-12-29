@@ -1,4 +1,211 @@
 {
+  "prefillChunkSubmitMode": [
+    {
+      "match": {},
+      "value": "sync",
+      "basis": "Sync for every model and GPU; async is the caller's choice alone. Measured 2026-12-27 with Qwen 3.5 0.8B on a Radeon 760M under D3D12, with a chunk of four layers over the whole prompt. Async: at 3,000 tokens a request stayed without an answer in 4 of 5 processes, with either prefill shader, and no error. A sixth process that held both modes stopped too, and its log does not say in which. Sync: 12 of 12 logged requests answered at 3,000 tokens in 11.6 to 12.4 s, but at 4,000 one answer in 20.1 s and then a lost device (DXGI_ERROR_DEVICE_HUNG). So sync does not make long prompts safe there. The cause is not known; the program waited 1.8 to 2.1 s for a chunk at 3,000 tokens and 3.0 to 3.4 s at 4,000, of which up to about 0.4 s can be its own garbage collection. Async also costs memory, because the temporary buffers of two chunks are alive: the peak of all GPU buffers above the loaded model, sync and async, is 459 and 867 MiB at 796 tokens, 1,077 and 2,097 at 2,000 and 2,108 and 4,155 at 3,000, each in a process that had read nothing longer than 32 tokens before. It gains under 1% of the first token on an Apple M6. On the other GPUs its gain was measured without controlling Node's garbage collections, so no figure is given."
+    }
+  ],
+  "prefillTokenChunkSize": [
+    {
+      "match": {
+        "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16"
+      },
+      "value": 64,
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": null
+    }
+  ],
+  "prefillChunkWork": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        },
+        "gpuArchitecture": "rdna-3",
+        "operatingSystem": "windows"
+      },
+      "value": 2000000,
+      "basis": "On a Radeon 760M under D3D12 the second request of 4,000 tokens in one piece lost the device. A full-attention layer takes 183.1 ms per million keys read and 85.0 per 1,000 rows there (measured 2026-12-27, fit within -11 and +16%): 1.8 s for 4,000 tokens in one piece, 0.54 s for the longest chunk of 2,000. Split, both files answered 2,000, 3,000 and 4,000 tokens three times each with equal answers. The longest submission by the GPU's timestamps took 528, 580 and 578 ms for the text file and 527, 578 and 579 ms for ehaf16. Up to 2,000 tokens, against one piece, the logits, the K/V cache and the recurrent state kept every bit for both. Prompts up to 2,000 tokens stay one piece. Above that the cost is not known, because one piece is not safe to run there."
+    },
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        },
+        "gpuArchitecture": "xe-2lpg",
+        "operatingSystem": "windows"
+      },
+      "value": 4500000,
+      "basis": "Under Windows a GPU that does not yield for 2 s is reset, and the rdna-3 GPU above lost the device where one layer takes 1.8 s. On an Arc 140V under D3D12 a full-attention layer takes 142.0 ms per million keys read and 68.2 per 1,000 rows (measured 2026-12-27), so it takes 1.8 s near 4,600 tokens and 2 s near 4,800. No device was lost there. The budget is the largest piece that was run safely, 3,000 tokens. Split into 3,000 and 1,000, both files answered 4,000 tokens three times each with equal answers; the longest submission by the GPU's timestamps took up to 0.91 s. Prompts up to 3,000 tokens stay one piece. Above that the cost against one piece is not known; with a budget of 2,000,000 the first token at 3,000 tokens came about 10 to 18% later, most of it GPU time, for a reason not known."
+    },
+    {
+      "match": {},
+      "value": null
+    }
+  ],
+  "speculation": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-canonical-f32",
+            "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32",
+            "qwen-3-5-2b-q4k-ef16-af32",
+            "qwen-3-5-2b-q4k-ehaf16",
+            "qwen-3-5-9b-f16-af32",
+            "qwen-3-5-9b-q4k-ehaf16",
+            "qwen-3-6-27b-q4k-eaf16",
+            "qwen-3-6-27b-q4k-ehaf16"
+          ]
+        }
+      },
+      "value": "self",
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": "none"
+    }
+  ],
+  "useWideTileQ4KPrefill": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
+            "gemma-4-e2b-it-q4k-ehf16-af32",
+            "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
+            "gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
+          ]
+        }
+      },
+      "value": true,
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "retainQ4KMaterialization": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
+            "gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
+          ]
+        }
+      },
+      "value": true,
+      "basis": "carried over from the model files, not measured; the weight loader reads the process configuration, so this has not reached it yet"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "skipEmbeddingKVCacheWrites": [
+    {
+      "match": {
+        "modelType": "embedding",
+        "causalAttention": false
+      },
+      "value": true,
+      "basis": "embed() never reads the cache; causal embedding models keep it because packed batches need it. Without it createGenerationContext() and advanced.prefillKV() refuse"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "usePreparedDecodeWorkspace": [
+    {
+      "match": {
+        "modelId": "qwen-3-5-0-8b-q4k-ehaf16"
+      },
+      "value": true
+    },
+    {
+      "match": {
+        "modelId": "qwen-3-5-0-8b-text-q4k-af32"
+      },
+      "value": true
+    },
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+            "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple"
+          ]
+        }
+      },
+      "value": true,
+      "basis": "carried over from the model files, not measured"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
+  "useLinearAttentionRegisterPrefill": [
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        },
+        "gpuArchitecture": {
+          "in": [
+            "rdna-3",
+            "xe-2lpg"
+          ]
+        },
+        "operatingSystem": "windows",
+        "activationDtype": "f32",
+        "requestedActivationDtype": "f32",
+        "statePrecision": "f32"
+      },
+      "value": true,
+      "basis": "Measured 2026-12-27 on one GPU of each architecture named, under D3D12: a Radeon 760M (rdna-3) and an Arc 140V (xe-2lpg). The recurrent kernel's GPU time for 232 tokens falls from 192.7 to 21.4 ms and from 148.2 to 32.0 ms. In Node, through generate(), sync, a collection forced before each request, normal process priority, 24 pairs, medians of the pairs. Radeon 760M: the first token comes 21% sooner at 232 tokens and 27% at 796 with qwen-3-5-0-8b-text-q4k-af32, 21% and 26% with qwen-3-5-0-8b-q4k-ehaf16 (one loading order), in every pair, with 22 to 24% less GPU time. Arc 140V at 232 tokens: 15 to 16% sooner with the text file, in both loading orders, where two runs without the shader differ by 0.6%; 17.5% sooner with ehaf16 (one loading order). Arc 140V at 796 tokens back to back: about 3% later with either file, in both loading orders, where two runs without the shader differ by 0.4%; the text file came sooner in 7 of 48 pairs, and one of the two ehaf16 orders ran at a process priority above normal. Its GPU time is 14 to 15% less there in every pair. Why the first token comes later while the GPU does less is not established. A browser is unmeasured. Waits for one submission of up to 913 ms (Radeon 760M) and 605 ms (Arc 140V) at 796 tokens became up to 587 and 447, as the program saw them; a wait can contain a stop of the program. That does not make long prompts safe: with this shader the Radeon 760M lost its device at 4,000 tokens. Logits are bit-equal on both. The rule names only what was measured, architecture and system, because a wider one was wrong: on an Intel gen-12lp GPU under Linux the register shader made the prefill slower in 22 of 22 rounds, by about 7% at 232 tokens and 4% at 796; the size was measured without controlling Node's garbage collections. It also covers the other rdna-3 and xe-2lpg devices under Windows, unmeasured. Left out because nobody measured it: both under Linux, every other AMD and Intel GPU, NVIDIA, and larger files. On an Apple GPU without subgroups the shader is 9 to 15% faster, but logits differ by up to 7e-4, so it stays off there."
+    },
+    {
+      "match": {
+        "modelId": {
+          "in": [
+            "qwen-3-5-0-8b-q4k-ehaf16",
+            "qwen-3-5-0-8b-text-q4k-af32"
+          ]
+        },
+        "hasNumberedSubgroupsOf32": true,
+        "hasF16": true,
+        "activationDtype": "f32",
+        "kvDtype": "f16",
+        "statePrecision": "f32"
+      },
+      "value": true,
+      "basis": "32 numbered lanes run a shader of their own (tests/kernels/gated-delta-lanes-prefill.test.js)"
+    },
+    {
+      "match": {},
+      "value": false
+    }
+  ],
   "decodeRecorderEnabled": [
     {
       "match": {

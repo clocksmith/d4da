@@ -268,7 +268,7 @@ export function updateStabilityState(previousArgmaxCanvas, argmaxCanvas, previou
   };
 }
 
-function releaseSelfConditioningState(state) {
+export function releaseSelfConditioningState(state) {
   if (state && !ArrayBuffer.isView(state) && typeof state.release === 'function') {
     state.release();
   }
@@ -382,10 +382,7 @@ export async function denoiseCanvasWithStatsProvider(config, options) {
         inputIds: options.inputIds ?? null,
       });
       selfConditioningLogits = stats.selfConditioningLogits ?? null;
-      const stepResult = applyEntropyBoundStatsStep(canvas, stats, config, {
-        temperature,
-        random,
-      });
+      const stepResult = applyEntropyBoundStatsStep(canvas, stats, config, { random });
       const stability = updateStabilityState(
         previousArgmaxCanvas,
         stepResult.argmaxCanvas,

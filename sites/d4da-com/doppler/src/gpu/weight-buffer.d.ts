@@ -170,12 +170,6 @@ export function createSplitWeightBuffer(
 ): SplitWeightBuffer;
 
 /**
- * Check if weight is stored in column-major (pre-transposed) format.
- * Column-major weights use transposeB=false in matmul.
- */
-export function isColumnMajor(weight: WeightBuffer): boolean;
-
-/**
  * Check if weight buffer is a specific type for type guards.
  */
 export function isWeightBuffer(value: unknown): value is WeightBuffer;
@@ -221,3 +215,7 @@ export function resolveWeightBufferMaterialization(
   weight: GPUBuffer | WeightBuffer | TensorLike | SplitWeightBuffer,
   preferredDtype?: WeightDtype | TensorLike['dtype'] | null
 ): GPUBuffer | WeightBuffer | TensorLike | SplitWeightBuffer;
+
+export declare function requireF32RowWeight(
+  weight: GPUBuffer | WeightBuffer, rows: number, columns: number, label: string
+): GPUBuffer;

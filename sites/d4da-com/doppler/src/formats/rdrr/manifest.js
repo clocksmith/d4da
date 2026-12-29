@@ -1,13 +1,16 @@
 
 
 import { RDRR_VERSION } from './types.js';
+import { writeManifestFormat } from '../../config/manifest-format.js';
 import { validateManifest } from './validation.js';
 import { createDopplerError, ERROR_CODES } from '../../errors/doppler-error.js';
 
+/** @type {typeof import('./manifest.js').generateShardFilename} */
 export function generateShardFilename(index) {
   return `shard_${String(index).padStart(5, '0')}.bin`;
 }
 
+/** @type {typeof import('./manifest.js').createManifest} */
 export function createManifest(options) {
   const manifest = {
     version: RDRR_VERSION,
@@ -42,13 +45,15 @@ export function createManifest(options) {
     );
   }
 
-  return manifest;
+  return /** @type {import('./types.js').RDRRManifest} */ (/** @type {unknown} */ (manifest));
 }
 
+/** @type {typeof import('./manifest.js').serializeManifest} */
 export function serializeManifest(manifest) {
-  return JSON.stringify(manifest, null, 2);
+  return JSON.stringify(writeManifestFormat(manifest), null, 2);
 }
 
+/** @type {typeof import('./manifest.js').getManifestUrl} */
 export function getManifestUrl(baseUrl) {
   const base = baseUrl.replace(/\/$/, '');
   return `${base}/manifest.json`;

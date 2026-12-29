@@ -32,7 +32,10 @@ export function toSummary(result) {
   const failed = Number.isFinite(result.failed) ? result.failed : null;
   const duration = Number.isFinite(result.duration) ? `${result.duration.toFixed(1)}ms` : 'n/a';
   if (passed !== null && failed !== null) {
-    return `${suite} model=${modelId} passed=${passed} failed=${failed} duration=${duration}`;
+    const skipped = (Array.isArray(result.results) ? result.results : []).filter(entry => entry?.skipped);
+    const count = result.skipped > 0 ? ` skipped=${result.skipped}` : '';
+    return [`${suite} model=${modelId} passed=${passed} failed=${failed}${count} duration=${duration}`,
+      ...skipped.map(entry => `  skipped ${entry.name}: ${entry.reason ?? 'no reason given'}`)].join('\n');
   }
   return `${suite} model=${modelId}`;
 }
@@ -298,7 +301,11 @@ function printGpuPhases(metrics) {
     const reason = typeof metrics?.batchGuardReason === 'string' && metrics.batchGuardReason.length > 0
       ? ` guard=${metrics.batchGuardReason}`
       : '';
-    console.log(`[decode] mode=${metrics.decodeMode}${reason}`);
+    const workspace = metrics?.preparedDecodeWorkspace;
+    const reuse = workspace && workspace.status !== 'off'
+      ? ` workspace=${workspace.status}${workspace.reason ? ` (${workspace.reason})` : ''}`
+      : '';
+    console.log(`[decode] mode=${metrics.decodeMode}${reason}${reuse}`);
   }
   const gpu = metrics?.gpu;
   if (!gpu) return;

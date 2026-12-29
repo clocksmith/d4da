@@ -2,22 +2,19 @@ import { resolveKernelConfig as resolveSchema } from "../schema/execution/kernel
 export { mergeBindings } from "../schema/execution/kernel-registry.schema.js";
 import { loadJson } from '../../formats/load-json.js';
 import defaultKernelRegistry from './registry.json' with { type: 'json' };
+import { deepFreezeAll } from '../../formats/deep-freeze.js';
 
+/**
+ * @type {import('../schema/execution/kernel-registry.schema.js').KernelRegistrySchema | null}
+ */
 let cachedRegistry = null;
 
+/**
+ * @type {string | null}
+ */
 let registryUrl = null;
 
-function deepFreeze(value, seen = new WeakSet()) {
-  if (!value || typeof value !== 'object' || seen.has(value)) {
-    return value;
-  }
-  seen.add(value);
-  for (const entry of Object.values(value)) {
-    deepFreeze(entry, seen);
-  }
-  return Object.freeze(value);
-}
-
+/** @type {typeof import('./registry.js').setRegistryUrl} */
 export function setRegistryUrl(url) {
   registryUrl = url;
   cachedRegistry = null;
@@ -31,7 +28,7 @@ export async function getRegistry() {
   const raw = registryUrl
     ? await loadJson(registryUrl, import.meta.url, 'Failed to load kernel registry')
     : structuredClone(defaultKernelRegistry);
-  cachedRegistry = deepFreeze(raw);
+  cachedRegistry = /** @type {import('../schema/execution/kernel-registry.schema.js').KernelRegistrySchema} */ (deepFreezeAll(raw));
   return cachedRegistry;
 }
 
@@ -46,16 +43,24 @@ export function clearRegistryCache() {
   cachedRegistry = null;
 }
 
+/**
+ * @param {string} operation
+ */
 function getOperation(operation) {
   const registry = getRegistrySync();
   return registry.operations[operation];
 }
 
+/**
+ * @param {string} operation
+ * @param {string} variant
+ */
 function getVariant(operation, variant) {
   const op = getOperation(operation);
   return op?.variants[variant];
 }
 
+/** @type {typeof import('./registry.js').resolveKernelConfig} */
 export function resolveKernelConfig(operation, variant) {
   const opSchema = getOperation(operation);
   const variantSchema = getVariant(operation, variant);

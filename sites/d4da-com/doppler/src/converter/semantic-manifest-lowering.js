@@ -5,6 +5,9 @@ import { KERNEL_REF_CONTENT_DIGESTS } from '../config/kernels/kernel-ref-digests
 import { expandExecutionV1 } from '../config/schema/index.js';
 import { validateRequiredInferenceFields } from '../inference/pipelines/text/config.js';
 import { sanitizeModelId } from './core.js';
+import { requirePlainObject, requirePositiveInteger } from '../formats/require-value.js';
+import { requireModelIrNode } from './tensor-role-closure.js';
+import { requireAuthor } from './require-author.js';
 
 export const SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID = 'doppler.semantic-manifest-lowering/v1';
 
@@ -25,27 +28,10 @@ function clone(value) {
   return structuredClone(value);
 }
 
-function requireAuthor(author) {
-  if (!isObject(author) || !['human', 'ai', 'tool'].includes(author.kind)
-    || typeof author.actor !== 'string' || !author.actor.trim()) {
-    throw new Error('Semantic manifest lowering requires attributable authorship.');
-  }
-}
-
-function requireObject(value, label) {
-  if (!isObject(value)) throw new Error(`${label} must be an object.`);
-  return value;
-}
-
 function requireEqual(observed, expected, label) {
   if (JSON.stringify(observed) !== JSON.stringify(expected)) {
     throw new Error(`${label} is unsupported: expected ${JSON.stringify(expected)}, got ${JSON.stringify(observed)}.`);
   }
-}
-
-function requirePositiveInteger(value, label) {
-  if (!Number.isInteger(value) || value <= 0) throw new Error(`${label} must be a positive integer.`);
-  return value;
 }
 
 function requireNonNegativeInteger(value, label) {
@@ -71,15 +57,9 @@ function requireBoolean(value, label) {
 }
 
 function requireExactKeys(value, keys, label) {
-  const observed = Object.keys(requireObject(value, label)).sort();
+  const observed = Object.keys(requirePlainObject(value, label)).sort();
   const expected = [...keys].sort();
   requireEqual(observed, expected, `${label} fields`);
-}
-
-function requireNode(nodes, predicate, label) {
-  const node = nodes.find(predicate);
-  if (!node) throw new Error(`ModelIR is missing ${label}.`);
-  return node;
 }
 
 function requireAcceptedFacts(modelIR, factRefs, label) {
@@ -183,14 +163,14 @@ function validateBlockContracts(blockClasses) {
   requireEqual(feedForward.operation, 'down(silu(gate(x))*up(x))', 'text feed-forward operation');
   requirePositiveInteger(feedForward.intermediateSize, 'text feed-forward intermediateSize');
 
-  const local = requireNode(blockClasses, (blockClass) => blockClass.kind === 'local-attention', 'local-attention block');
+  const local = requireModelIrNode(blockClasses, (blockClass) => blockClass.kind === 'local-attention', 'local-attention block');
   requireExactKeys(local.positional, ['type', 'theta', 'ropeType'], 'local-attention positional contract');
   requireEqual(local.positional.type, 'rope', 'local-attention positional type');
   requireEqual(local.positional.ropeType, 'default', 'local-attention RoPE type');
   const ropeTheta = requirePositiveNumber(local.positional.theta, 'local-attention RoPE theta');
   const slidingWindow = requirePositiveInteger(local.geometry.window, 'local-attention window');
 
-  const full = requireNode(blockClasses, (blockClass) => blockClass.kind === 'full-attention', 'full-attention block');
+  const full = requireModelIrNode(blockClasses, (blockClass) => blockClass.kind === 'full-attention', 'full-attention block');
   requireExactKeys(full.positional, ['type', 'theta'], 'full-attention positional contract');
   requireEqual(full.positional, { type: 'no-rope', theta: 0 }, 'full-attention positional contract');
 
@@ -340,7 +320,7 @@ function bindKernelDigests(value, dispositions) {
 function bindCapsuleModelIR(modelIR, entryPointId, modelId) {
   const capsuleModelIR = clone(modelIR);
   capsuleModelIR.modelId = modelId;
-  const entryPoint = requireNode(capsuleModelIR.entryPoints, (candidate) => candidate.id === entryPointId, `entry point "${entryPointId}"`);
+  const entryPoint = requireModelIrNode(capsuleModelIR.entryPoints, (candidate) => candidate.id === entryPointId, `entry point "${entryPointId}"`);
   entryPoint.status = 'lowered';
   entryPoint.phases = [...TEXT_PHASES];
   delete entryPoint.reason;
@@ -359,11 +339,11 @@ function bindCapsuleModelIR(modelIR, entryPointId, modelId) {
 }
 
 function validateMechanismTemplate(template) {
-  requireObject(template, 'Semantic lowering template');
-  requireObject(template.quantization, 'Semantic lowering template quantization');
-  requireObject(template.session, 'Semantic lowering template session');
-  requireObject(template.execution, 'Semantic lowering template execution');
-  requireObject(template.execution.kernels, 'Semantic lowering template execution kernels');
+  requirePlainObject(template, 'Semantic lowering template');
+  requirePlainObject(template.quantization, 'Semantic lowering template quantization');
+  requirePlainObject(template.session, 'Semantic lowering template session');
+  requirePlainObject(template.execution, 'Semantic lowering template execution');
+  requirePlainObject(template.execution.kernels, 'Semantic lowering template execution kernels');
   requireEqual(template.quantization, {
     weights: 'f16',
     embeddings: 'f16',
@@ -406,7 +386,7 @@ function bindPrefillAttentionMechanism(execution, headDim, dispositions) {
     throw new Error(`Semantic text lowering has no prefill attention mechanism for headDim=${headDim}.`);
   }
   const kernelId = headDim === 256 ? 'attn_head256' : 'attn_stream';
-  const kernel = requireObject(
+  const kernel = requirePlainObject(
     execution.kernels[kernelId],
     `Semantic lowering template execution.kernels.${kernelId}`
   );
@@ -438,7 +418,7 @@ export function materializeSemanticManifestCandidate({ modelIR, template, recipe
   if (!isObject(recipe) || recipe.schema !== SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID) {
     throw new Error(`Semantic manifest lowering requires recipe "${SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID}".`);
   }
-  requireAuthor(recipe.author);
+  requireAuthor(recipe.author, 'Semantic manifest lowering');
   validateMechanismTemplate(template);
   const requestedModelId = recipe.modelId;
   const modelId = sanitizeModelId(requestedModelId);
@@ -459,9 +439,9 @@ export function materializeSemanticManifestCandidate({ modelIR, template, recipe
   }
   requireEqual(recipe.conversion.tool, SEMANTIC_MANIFEST_LOWERING_SCHEMA_ID, 'conversion identity policy tool');
 
-  const entryPoint = requireNode(modelIR.entryPoints, (candidate) => candidate.id === recipe.entryPointId, `entry point "${recipe.entryPointId}"`);
+  const entryPoint = requireModelIrNode(modelIR.entryPoints, (candidate) => candidate.id === recipe.entryPointId, `entry point "${recipe.entryPointId}"`);
   requireEqual(entryPoint.kind, 'generate', 'entry-point kind');
-  const component = requireNode(modelIR.components, (candidate) => candidate.id === entryPoint.componentId, 'entry-point component');
+  const component = requireModelIrNode(modelIR.components, (candidate) => candidate.id === entryPoint.componentId, 'entry-point component');
   requireEqual(component.type, 'text-decoder', 'entry-point component type');
   requireExactKeys(component.properties, [
     'modelType', 'hiddenSize', 'vocabSize', 'numLayers', 'maxPositionEmbeddings',
@@ -502,7 +482,7 @@ export function materializeSemanticManifestCandidate({ modelIR, template, recipe
   if (sourceTopP > 1) throw new Error('entry-point source topP must not exceed 1.');
   requirePositiveInteger(entryPoint.sourceDefaults.sampling.topK, 'entry-point source topK');
 
-  const schedule = requireNode(
+  const schedule = requireModelIrNode(
     modelIR.blockSchedules,
     (candidate) => candidate.componentId === component.id,
     'text block schedule'
@@ -527,7 +507,7 @@ export function materializeSemanticManifestCandidate({ modelIR, template, recipe
     maxSequenceLength,
   }, 'KV state contract');
 
-  const outputHead = requireNode(
+  const outputHead = requireModelIrNode(
     modelIR.outputHeads,
     (candidate) => candidate.componentId === component.id && candidate.kind === 'causal-lm',
     'causal LM output head'

@@ -7,7 +7,7 @@ export interface CrossEntropyObjectiveOptions {
     logits: Tensor,
     targets: Tensor,
     config: TrainingConfigSchema,
-    tape: unknown
+    tape: import('../autograd.js').AutogradTape
   ) => Promise<Tensor>;
 }
 
@@ -16,3 +16,4 @@ export declare function createCrossEntropyObjective(
 ): TrainingObjective;
 
 export declare const CROSS_ENTROPY_OBJECTIVE: TrainingObjective;
+

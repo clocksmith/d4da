@@ -3,6 +3,20 @@ import { DEFAULT_QUANTIZATION_DEFAULTS } from './quantization-defaults.schema.js
 import { MB } from "../runtime/units.schema.js";
 
 // =============================================================================
+// Conversion Progress Schema
+// =============================================================================
+
+export const ConversionStage = {
+  DETECTING: 'detecting',
+  PARSING: 'parsing',
+  QUANTIZING: 'quantizing',
+  WRITING: 'writing',
+  MANIFEST: 'manifest',
+  COMPLETE: 'complete',
+  ERROR: 'error',
+};
+
+// =============================================================================
 // Converter Config
 // =============================================================================
 
@@ -162,7 +176,7 @@ export function createConverterConfig(overrides) {
       ? (overrides.moeConfig ?? null)
       : null,
   };
-  // V1 conversion configs place execution, session, and modelType at the top level.
+  // V1 conversion configs place execution, session, largeWeights, and modelType at the top level.
   // Pass them through so isV1Config() can detect the v1 format and resolveConversionPlanV1
   // can read modelType.
   if (Object.prototype.hasOwnProperty.call(overrides, 'execution')) {
@@ -170,6 +184,9 @@ export function createConverterConfig(overrides) {
   }
   if (Object.prototype.hasOwnProperty.call(overrides, 'session')) {
     config.session = overrides.session;
+  }
+  if (Object.prototype.hasOwnProperty.call(overrides, 'largeWeights')) {
+    config.largeWeights = overrides.largeWeights;
   }
   if (typeof overrides.modelType === 'string') {
     config.modelType = overrides.modelType;

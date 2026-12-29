@@ -203,7 +203,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "95f0b29ec73dea70394c6bcfa8407bc6796df6c9",
+        "revision": "1653236ae6b91e5819ebbd22ea6d3622c95880c8",
         "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
       },
       "baseUrl": null,
@@ -234,12 +234,20 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-06-24",
+          "lastVerifiedAt": "2026-12-28",
           "source": "runtime-verify",
           "contracts": {
             "executionContractOk": true
           },
-          "notes": "Node/WebGPU embedding verification is package-visible at reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json. The report produced finite 768-dimensional unit-norm embeddings and passed the semantic retrieval/pair suite thresholds. Registry verification uses profiles/vector-stability so the manifest-owned f32 KV-cache contract is preserved."
+          "notes": "Verified on 2026-12-28 with manifest sha256 9f02ea493528 and the published weights on Apple Silicon in Node: runtime-verify receipt reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-28T00-51-00.000Z.json (embeddingDim 768, finiteRatio 1, semanticPassed true, retrieval top-1 0.95) and 48-text accuracy judge reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-12-27T20-54-54.000Z.json (measured with sha256 3c907756d6a7 in the earlier window field; bit-equal outputs on 9f02ea493528). On 48 texts of 9 to 1,345 tokens its vectors equal, at cosine >= 0.9999997, those of another runtime and the source model code with the same 4-bit weights. To full-precision weights the mean cosine is 0.974 up to 64 tokens, 0.959 to 257, 0.943 to 600 and 0.920 above (4-bit quantization cost). The earlier hub copy (manifest sha256 e4774b095acb) named the wrong layers as global and had no window; an index built with it has to be built again. DopplerX 0.2.18 refuses this manifest (attention.slidingWindow must be explicitly set); a newer release reads it. Not checked: browsers, other GPUs, speed, longer texts."
+        }
+      },
+      "verify": {
+        "workload": "embedding",
+        "runtimeConfig": {
+          "inference": {
+            "prompt": "Search query: local-first AI with WebGPU inference."
+          }
         }
       },
       "vendorBenchmark": {
@@ -286,7 +294,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "7c3d30e300bcb02cbd68fb0db3eee64fbf738f99",
+        "revision": "67a7bab09bf0d2ab879704c73990cf6f0e51a9ff",
         "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
       },
       "baseUrl": null,
@@ -319,9 +327,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-06-24",
+          "lastVerifiedAt": "2026-12-28",
           "source": "runtime-verify",
-          "notes": "Node/WebGPU quickstart smoke is package-visible at reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json. The report produced coherent text, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "notes": "Verified on 2026-12-28 with manifest sha256 a129d6af7b71 and the published weights on Apple Silicon in Node: runtime-verify receipt reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-28T00-51-30.000Z.json (passed 1/1, executionContractOk true, 33.6 tok/s decode) and 36-text accuracy judge reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-12-27T20-56-00.000Z.json (measured with sha256 63ddfc399071 in the earlier window field; respelled to window { size: 512, sides: \"past\" } in a129d6af7b71). On 36 texts of 51 to 858 tokens, largest score difference to the 4-bit reference is 1.18e-5 up to 512 tokens and 2.08e-6 above 512 tokens (36/36 top-1 equal to 4-bit reference, 29/36 to full-precision source; 182 Q4K tensors within 0.0967 relative error of source). Known limit: unchunked single-prefill prompts above ~2,427 tokens fail loudly at the gelu dispatch limit (gelu dispatch exceeds maxComputeWorkgroupsPerDimension=65535: [110484, 1, 1] at 4,092 tokens); do not claim 4,096-token single-prefill support. DopplerX 0.2.18 refuses this manifest (attention.slidingWindow must be explicitly set). Not offered by name until the updated manifest is published on HF and its revision is recorded here. Not checked: browsers, other GPUs.",
           "contracts": {
             "executionContractOk": true
           }
@@ -377,7 +385,7 @@
         "path": "models/gemma-4-e2b-it-q4k-ehf16-af32"
       },
       "baseUrl": null,
-      "quickstart": true,
+      "quickstart": false,
       "demoVisible": false,
       "sizeBytes": 7094076955,
       "quickstartRequirements": {
@@ -397,17 +405,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-04-18",
-          "source": "runtime-verify",
-          "notes": "Package-visible runtime evidence is staged at reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main. The last passing check was on 2026-04-18, before that change: reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json. The model is not offered by name until a published copy loads and a fresh check is recorded. Measured on 2026-12-27 with a completed manifest: prompts of up to 1365 tokens run, longer ones stop with an error.",
           "contracts": {
             "executionContractOk": true
           }
@@ -496,7 +504,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-04-22",
           "source": "runtime-verify",
-          "notes": "Committed program-bundle reference reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json decodes the sky prompt to blue with executionContractOk=true. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted.",
+          "notes": "Committed program-bundle reference reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json decodes the sky prompt to blue with executionContractOk=true. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted. Checked on 2026-12-27 in Node on an Apple M6 with the published file: it loads by name and answers. Prompts of up to 1365 tokens run, longer ones stop with an error. Loaded with a runtimeConfig, even an empty one, it failed at the first question until the library was repaired that day: the file asks for flash prefill and its graph names no kernel for it. A plain load was not affected.",
           "contracts": {
             "executionContractOk": true,
             "layerPatternContractOk": true
@@ -569,17 +577,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-05-07",
-          "source": "manifest-variant-identity",
-          "notes": "F16 activation sibling over the verified Gemma 4 E2B INT4 PLE weight capsule. Package-visible runtime evidence is staged at reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json; Apple Metal capability resolution still fails closed to the AF32 primary when this lane is incompatible.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest does not state weightsRef.weightCapsuleId, which the library requires where one model's manifest names another's weights. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-05-07: reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -626,11 +634,7 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": {
-        "repoId": "clocksmith/rdrr",
-        "revision": null,
-        "path": "models/gemma-4-12b-it-text-q4k-ehf16-af32"
-      },
+      "hf": null,
       "baseUrl": null,
       "quickstart": false,
       "demoVisible": false,
@@ -647,17 +651,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af32/2026-06-29T22-13-57.102Z.json. The safe-single report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "repository-manifest-check",
+          "notes": "This model cannot be loaded: it is not published, and its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main, by reading the repository's manifest as a load does. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af32/2026-06-29T22-13-57.102Z.json. It stays marked failed until its manifest is remade and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -699,11 +703,7 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": {
-        "repoId": "clocksmith/rdrr",
-        "revision": null,
-        "path": "models/gemma-4-12b-it-text-q4k-ehf16-af16"
-      },
+      "hf": null,
       "baseUrl": null,
       "quickstart": false,
       "demoVisible": false,
@@ -720,17 +720,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json. The f16 activation safe-single report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "repository-manifest-check",
+          "notes": "This model cannot be loaded: it is not published, and its manifest does not state weightsRef.weightCapsuleId, which the library requires where one model's manifest names another's weights. Checked on 2026-12-27 on main, by reading the repository's manifest as a load does. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json. It stays marked failed until its manifest is remade and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -794,17 +794,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json. The report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -931,17 +931,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json. The safe single-token report produced the coherent completion \"blue\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1004,17 +1004,17 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "inference",
           "surface": [
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-29",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json. The f16 activation report produced the coherent completion \"blue\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest does not state weightsRef.weightCapsuleId, which the library requires where one model's manifest names another's weights. Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check was on 2026-06-29: reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1154,7 +1154,7 @@
           "runtime": "active",
           "conversion": "ready",
           "demo": "compare",
-          "tested": "verified"
+          "tested": "failed"
         },
         "tested": {
           "suite": "debug",
@@ -1162,10 +1162,10 @@
             "browser",
             "node"
           ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-03-20",
-          "source": "manual-review",
-          "notes": "Browser/WebGPU on Apple M3 and Node/WebGPU on AMD RDNA-3 verified through 2026-03-20 with structured TranslateGemma requests. en->fr 'Hello world.' -> 'Bonjour le monde.' The working Q4K path is gemma3-q4k-dequant-f32w-f32a-online; the prior failure remained isolated to the older q4k_dequant F16-weight path.",
+          "result": "fail",
+          "lastVerifiedAt": "2026-12-27",
+          "source": "published-copy-check",
+          "notes": "The published copy cannot be loaded: its manifest lacks fields that the library has required since 2026-07-01 and 2026-07-04. It also names the wrong layers as global (layerPattern.offset is empty). Checked on 2026-12-27 on main, by a load from its address that ended at the manifest. The last passing check is recorded for 2026-03-20; the report on file is dated 2026-03-22: reports/release-claims/translategemma-4b-it-q4k-ehf16-af32/2026-03-22T14-48-13.935Z.json. It stays marked failed until a published copy loads and a fresh check is recorded.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1675,7 +1675,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+        "revision": "0a53002b31dde8448f5632f3986971c3bfcbffb8",
         "path": "models/qwen-3-5-0-8b-text-q4k-af32"
       },
       "baseUrl": null,
@@ -1683,7 +1683,7 @@
       "demoVisible": true,
       "demoLabel": "Qwen 3.5 0.8B text",
       "demoSortOrder": 5,
-      "sizeBytes": 445553099,
+      "sizeBytes": 434027744,
       "quickstartRequirements": {
         "vramRequiredBytes": 1610612736,
         "paramCount": "0.8B",
@@ -1710,9 +1710,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-12-23",
+          "lastVerifiedAt": "2026-12-26",
           "source": "runtime-verify",
-          "notes": "Verified on Apple M3 in Chrome (reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-38.461Z.browser.json) and Node (reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-23T12-14-39.640Z.node.json). Same top next token as qwen-3-5-0-8b-q4k-ehaf16 on 48 of 48 prompts, mean KL 0.0016. Speed: reports/doppler-transformersjs-20261223/README.md. Text only. Needs a 143 MB storage buffer binding; a device limited to 128 MB is refused.",
+          "notes": "Verified on Apple M3 in Chrome (reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.browser.json) and Node (reports/release-claims/qwen-3-5-0-8b-text-q4k-af32/2026-12-26T19-49-02.000Z.node.json). Converted again on 2026-12-26 from the upstream weights; the earlier files were repacked from qwen-3-5-0-8b-q4k-ehaf16. Speed was measured on the earlier files: reports/doppler-transformersjs-20261223/README.md. Text only. Needs a 143 MB storage buffer binding; a device limited to 128 MB is refused.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1743,8 +1743,8 @@
         }
       },
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
-      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-a9090c971893",
-      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-7f93dc4da877",
+      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-31e29ccbc6ad",
+      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-b66ca90dface",
       "artifactCompleteness": "complete",
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false
@@ -1839,7 +1839,7 @@
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false,
       "hostedSource": {
-        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/ffb82f54a14e13179e42ada46c3951113396d07d/models/hosted-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
+        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/c5af8d77b609a9b6b77c1ff117820754ace48e83/models/hosted-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
         "expectedManifestHash": "cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
         "weights": {
           "repoId": "clocksmith/rdrr",
@@ -2009,7 +2009,7 @@
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false,
       "hostedSource": {
-        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/ffb82f54a14e13179e42ada46c3951113396d07d/models/hosted-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
+        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/c5af8d77b609a9b6b77c1ff117820754ace48e83/models/hosted-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
         "expectedManifestHash": "eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541",
         "weights": {
           "repoId": "clocksmith/rdrr",
@@ -2083,7 +2083,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-04-28",
           "source": "browser-webgpu-smoke",
-          "notes": "Committed program-bundle reference reports/program-bundles/qwen-3-6-27b-q4k-ehaf16/2026-04-28T01-19-10.497Z.reference.json captured a deterministic reference transcript and executionContractOk=true. Hosted artifact is enabled for web demo download; quickstart remains disabled. Updated manifest/shard authentication and bounded AMD Node functional smoke: reports/qwen-installed-20261107/README.md. Historical browser/quality evidence is not transferred to this refreshed identity; this run establishes only the explicitly recorded smoke checks.",
+          "notes": "Committed program-bundle reference reports/program-bundles/qwen-3-6-27b-q4k-ehaf16/2026-04-28T01-19-10.497Z.reference.json captured a deterministic reference transcript and executionContractOk=true. Hosted artifact is enabled for web demo download; quickstart remains disabled. Updated manifest/shard authentication and bounded AMD Node functional smoke: reports/qwen-installed-20261107/README.md. Historical browser/quality evidence is not transferred to this refreshed identity; this run establishes only the explicitly recorded smoke checks. The repository's own manifest of this model is older than the published one and the library refuses it (2026-12-27): use the published copy, and convert nothing from the repository's.",
           "contracts": {
             "executionContractOk": true
           }
@@ -2157,7 +2157,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-04-29",
           "source": "browser-node-webgpu-smoke",
-          "notes": "Committed program-bundle reference reports/program-bundles/qwen-3-6-27b-q4k-eaf16/capture.node.reference.json produces coherent sky prompt output with f16 compute. Updated manifest/shard authentication and bounded AMD Node functional smoke: reports/qwen-installed-20261107/README.md. Historical browser/quality evidence is not transferred to this refreshed identity; this run establishes only the explicitly recorded smoke checks.",
+          "notes": "Committed program-bundle reference reports/program-bundles/qwen-3-6-27b-q4k-eaf16/capture.node.reference.json produces coherent sky prompt output with f16 compute. Updated manifest/shard authentication and bounded AMD Node functional smoke: reports/qwen-installed-20261107/README.md. Historical browser/quality evidence is not transferred to this refreshed identity; this run establishes only the explicitly recorded smoke checks. The repository's own manifest of this model is older than the published one and the library refuses it (2026-12-27): use the published copy, and convert nothing from the repository's.",
           "contracts": {
             "executionContractOk": true
           }

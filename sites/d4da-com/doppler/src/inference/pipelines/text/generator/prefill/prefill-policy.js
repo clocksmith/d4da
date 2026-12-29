@@ -1,3 +1,6 @@
+import { ERROR_CODES, createDopplerError } from '../../../../../errors/doppler-error.js';
+import { getKernelThresholdSnapshot } from "../../../../../config/schema/index.js";
+
 export { releasePerLayerInputBuffer } from "../../per-layer/per-layer-buffer.js";
 
 /** @type {typeof import('./prefill-policy.js').resolvePrefillMaxInFlightChunks} */
@@ -11,6 +14,29 @@ export function resolvePrefillMaxInFlightChunks(state) {
     throw new Error('inference.session.prefillMaxInFlightChunks is required and must be a positive safe integer.');
   }
   return limit;
+}
+
+/** @type {typeof import('./prefill-policy.js').resolveContextLength} */
+export function resolveContextLength(state) {
+  return Math.min(...[
+    state.modelConfig?.maxSeqLen,
+    state.runtimeConfig?.inference?.session?.kvcache?.maxSeqLen,
+    state.kvCache?.maxSeqLen,
+  ].map((length) => (typeof length === 'number' && length > 0 ? length : Infinity)));
+}
+
+/** @type {typeof import('./prefill-policy.js').assertPromptFitsContext} */
+export function assertPromptFitsContext(state, numTokens) {
+  const length = resolveContextLength(state);
+  const total = state.currentSeqLen + numTokens;
+  if (total <= length) return;
+  const allowed = state.modelConfig?.maxSeqLen;
+  throw Object.assign(createDopplerError(
+    ERROR_CODES.PROMPT_TOO_LONG,
+    `The prompt has ${total} tokens and this session holds ${length}.` +
+    (allowed != null && allowed > length
+      ? ` The model allows ${allowed}: set runtimeConfig.inference.session.kvcache.maxSeqLen, which takes more memory.` : '')
+  ), { promptTokens: total, contextTokens: length });
 }
 
 /** @type {typeof import('./prefill-policy.js').resolveEffectivePrefillTokenChunkSize} */
@@ -55,6 +81,27 @@ export function resolvePrefillTokenChunkSize(state, numTokens) {
   }
   const effectiveChunk = ringCap !== null ? Math.min(chunkSize, ringCap) : chunkSize;
   return effectiveChunk < numTokens ? effectiveChunk : null;
+}
+
+// A full-attention row reads every key up to its own, so a chunk of c tokens after p others reads
+// c * (p + c / 2) keys: the later the chunk, the fewer tokens fit the budget. Only the position decides,
+// never a clock, so a machine splits a prompt alike on every run.
+/** @type {typeof import('./prefill-policy.js').resolvePrefillWorkChunk} */
+export function resolvePrefillWorkChunk(state, numTokens, opts) {
+  const budget = state.runtimeConfig?.inference?.session?.prefillChunkWork ?? null;
+  // A token chunk size is somebody's choice and stands. Media embeddings are placed by their offset in
+  // the whole prompt, so such a prompt stays whole.
+  if (budget === null || resolveEffectivePrefillTokenChunkSize(state) != null
+    || opts?.embeddingOverrides || opts?.embeddingInputSpan || opts?.multimodalBidirectionalSpan) {
+    return null;
+  }
+  // Below this many rows other matmul kernels run, whose results differ in the last bits. The last
+  // chunk also holds every row whose logits the caller asked for.
+  const minRows = Math.max(getKernelThresholdSnapshot().matmul.tiledPrefillMinRows, opts?._trailingLogitRows ?? 1);
+  const position = state.currentSeqLen;
+  const fits = Math.floor(Math.sqrt(position * position + 2 * budget) - position);
+  const chunk = Math.min(Math.max(fits, minRows), numTokens - minRows);
+  return fits >= numTokens || chunk < minRows ? null : chunk;
 }
 
 // call: { startPos, returnHidden } of this _prefill call. Under a token-chunk policy only

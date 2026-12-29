@@ -15,7 +15,7 @@ import {
   assertClipHiddenActivationSupported,
 } from './text-encoder-gpu.js';
 import { buildScheduler, stepScmScheduler } from './scheduler.js';
-import { decodeLatents } from './vae.js';
+import { decodeLatents, sumVaeProfileTimings } from './vae.js';
 import { createDiffusionWeightLoader } from '../../inference/pipelines/diffusion/weights.js';
 import { runSD3Transformer } from '../../inference/pipelines/diffusion/sd3-transformer.js';
 import { createSD3WeightResolver } from '../../inference/pipelines/diffusion/sd3-weights.js';
@@ -77,13 +77,8 @@ function resolveDiffusionLayout(modelConfig) {
   return modelConfig?.layout ?? 'sd3';
 }
 
-function getTextEncoderKeysForLayout() {
-  return SD3_TEXT_ENCODER_KEYS;
-}
-
 function assertLayoutTextEncoderContract(layout, modelConfig, tokenizers) {
-  const requiredKeys = getTextEncoderKeysForLayout(layout);
-  for (const key of requiredKeys) {
+  for (const key of SD3_TEXT_ENCODER_KEYS) {
     if (!modelConfig?.components?.[key]) {
       throw new Error(`Diffusion GPU pipeline requires component "${key}" for layout "${layout}".`);
     }
@@ -112,11 +107,6 @@ function buildTokenizerMaxLengths(layout, runtime) {
 function getTensorSize(shape) {
   if (!Array.isArray(shape)) return 0;
   return shape.reduce((acc, value) => acc * value, 1);
-}
-
-function sumProfileTimings(timings) {
-  if (!timings) return null;
-  return Object.values(timings).reduce((sum, value) => sum + value, 0);
 }
 
 function createRecorderReleaser(recorder) {
@@ -348,10 +338,8 @@ export class DiffusionPipeline {
       });
     }
 
-    const layout = resolveDiffusionLayout(this.diffusionState?.modelConfig);
-    const requiredKeys = getTextEncoderKeysForLayout(layout);
     const weights = {};
-    for (const key of requiredKeys) {
+    for (const key of SD3_TEXT_ENCODER_KEYS) {
       weights[key] = await this.weightLoader.loadComponentWeights(key);
     }
 
@@ -518,7 +506,7 @@ export class DiffusionPipeline {
     if (prefillRecorder) {
       prefillRecorder.submit();
       const timings = await prefillRecorder.resolveProfileTimings();
-      const contextMs = sumProfileTimings(timings);
+      const contextMs = sumVaeProfileTimings(timings);
       if (Number.isFinite(contextMs)) {
         gpuPrefillMs += contextMs;
       }
@@ -629,7 +617,7 @@ export class DiffusionPipeline {
       if (stepRecorder) {
         stepRecorder.submit();
         const timings = await stepRecorder.resolveProfileTimings();
-        const stepMs = sumProfileTimings(timings);
+        const stepMs = sumVaeProfileTimings(timings);
         if (Number.isFinite(stepMs)) {
           gpuDenoiseMs += stepMs;
         }

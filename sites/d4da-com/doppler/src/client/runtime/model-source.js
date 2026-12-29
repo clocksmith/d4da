@@ -1,4 +1,5 @@
 import { canonicalizeLegacyEnumValues } from '../../config/legacy-enum-values.js';
+import { readManifestFormat } from '../../config/manifest-format.js';
 import { log } from '../../debug/index.js';
 import { isCancellation } from '../../errors/doppler-error.js';
 import { getManifestUrl, parseManifest } from '../../formats/rdrr/index.js';
@@ -7,6 +8,7 @@ import {
 } from '../../config/revocation-policy.js';
 import { buildQuickstartModelBaseUrl, resolveQuickstartModel } from '../doppler-registry.js';
 import { importNodeModule } from '../../storage/runtime-env.js';
+import { trimmedText } from '../../formats/require-value.js';
 
 export function createDefaultNodeLoadProgressLogger() {
   return (event) => {
@@ -77,12 +79,8 @@ export function assertRegistryManifest(resolved, payload) {
   }
 }
 
-function normalizeText(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 function normalizeDigest(value) {
-  const normalized = normalizeText(value).toLowerCase();
+  const normalized = trimmedText(value).toLowerCase();
   if (!normalized) return null;
   return normalized.startsWith('sha256:') ? normalized.slice('sha256:'.length) : normalized;
 }
@@ -99,7 +97,7 @@ export async function sha256ManifestText(value) {
 }
 
 function resolveWeightsRefBaseUrl(baseUrl, artifactRoot) {
-  const root = normalizeText(artifactRoot);
+  const root = trimmedText(artifactRoot);
   if (!root) {
     throw new Error('weightsRef.artifactRoot is required.');
   }
@@ -109,7 +107,7 @@ function resolveWeightsRefBaseUrl(baseUrl, artifactRoot) {
   if (root.startsWith('/')) {
     return root.replace(/\/+$/, '');
   }
-  const base = normalizeText(baseUrl);
+  const base = trimmedText(baseUrl);
   if (!base) {
     throw new Error('Relative weightsRef.artifactRoot requires a model baseUrl.');
   }
@@ -121,28 +119,28 @@ function resolveWeightsRefBaseUrl(baseUrl, artifactRoot) {
 
 function assertWeightsRefIdentity(variantManifest, weightsManifest, weightsRef, storageBaseUrl) {
   const modelId = variantManifest?.modelId ?? 'unknown';
-  const expectedWeightCapsuleId = normalizeText(weightsRef?.weightCapsuleId);
+  const expectedWeightCapsuleId = trimmedText(weightsRef?.weightCapsuleId);
   if (!expectedWeightCapsuleId) {
     throw new Error(`${modelId}: weightsRef.weightCapsuleId is required.`);
   }
-  const variantWeightCapsuleId = normalizeText(variantManifest?.artifactIdentity?.weightCapsuleId);
+  const variantWeightCapsuleId = trimmedText(variantManifest?.artifactIdentity?.weightCapsuleId);
   if (variantWeightCapsuleId && variantWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
       `${modelId}: weightsRef.weightCapsuleId "${expectedWeightCapsuleId}" does not match ` +
       `manifest artifactIdentity.weightCapsuleId "${variantWeightCapsuleId}".`
     );
   }
-  const storageWeightCapsuleId = normalizeText(weightsManifest?.artifactIdentity?.weightCapsuleId);
+  const storageWeightCapsuleId = trimmedText(weightsManifest?.artifactIdentity?.weightCapsuleId);
   if (storageWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
       `${modelId}: weightsRef target ${storageBaseUrl} has artifactIdentity.weightCapsuleId ` +
       `"${storageWeightCapsuleId}", expected "${expectedWeightCapsuleId}".`
     );
   }
-  const expectedShardSetHash = normalizeText(weightsRef?.shardSetHash);
+  const expectedShardSetHash = trimmedText(weightsRef?.shardSetHash);
   if (expectedShardSetHash) {
-    const actualShardSetHash = normalizeText(weightsManifest?.artifactIdentity?.shardSetHash)
-      || normalizeText(weightsManifest?.artifactIdentity?.weightCapsuleHash);
+    const actualShardSetHash = trimmedText(weightsManifest?.artifactIdentity?.shardSetHash)
+      || trimmedText(weightsManifest?.artifactIdentity?.weightCapsuleHash);
     if (actualShardSetHash !== expectedShardSetHash) {
       throw new Error(
         `${modelId}: weightsRef.shardSetHash "${expectedShardSetHash}" does not match ` +
@@ -204,12 +202,12 @@ export async function resolveModelSource(model) {
   const trace = [];
   const registryId = typeof model === 'string'
     ? model
-    : normalizeText(model?.registryId);
+    : trimmedText(model?.registryId);
 
   if (registryId) {
     try {
       const entry = await resolveQuickstartModel(registryId);
-      const logicalModelId = normalizeText(model?.logicalModelId) || registryId;
+      const logicalModelId = trimmedText(model?.logicalModelId) || registryId;
       await assertBundledResolutionNotRevoked({
         logicalModelId,
         modelId: entry.modelId,
@@ -222,16 +220,16 @@ export async function resolveModelSource(model) {
       return {
         logicalModelId,
         modelId: entry.modelId,
-        baseUrl: normalizeText(model?.url) || buildQuickstartModelBaseUrl(entry),
+        baseUrl: trimmedText(model?.url) || buildQuickstartModelBaseUrl(entry),
         ...(entry.hostedSource ? {
           expectedManifestHash: entry.hostedSource.expectedManifestHash,
-          manifestUrl: normalizeText(model?.url) ? undefined : entry.hostedSource.manifestUrl,
+          manifestUrl: trimmedText(model?.url) ? undefined : entry.hostedSource.manifestUrl,
         } : {}),
         manifest: null,
         trace,
       };
     } catch (registryError) {
-      if (normalizeText(model?.url)) throw registryError;
+      if (trimmedText(model?.url)) throw registryError;
       if (registryError?.code === 'DOPPLER_REVOKED') throw registryError;
       trace.push({
         source: 'quickstart-registry',
@@ -242,7 +240,7 @@ export async function resolveModelSource(model) {
   }
 
   if (model && typeof model === 'object' && typeof model.url === 'string' && model.url.trim().length > 0) {
-    const logicalModelId = normalizeText(model.logicalModelId) || model.url.trim();
+    const logicalModelId = trimmedText(model.logicalModelId) || model.url.trim();
     await assertBundledResolutionNotRevoked({ logicalModelId });
     trace.push({ source: 'url', id: model.url.trim(), outcome: 'resolved' });
     log.debug('doppler', `Model resolved via explicit url: ${model.url.trim()}`, { trace });
@@ -281,7 +279,8 @@ export async function resolveModelSource(model) {
       );
     }
     // An inline manifest object written before 0.2.0 is read like manifest text (legacy spellings canonicalized).
-    const manifest = manifestText ? parseManifest(manifestText) : canonicalizeLegacyEnumValues(model.manifest);
+    const manifest = manifestText ? parseManifest(manifestText)
+      : canonicalizeLegacyEnumValues(readManifestFormat(model.manifest));
     const declaredModelId = typeof model.manifest.modelId === 'string' ? model.manifest.modelId : '';
     if (declaredModelId && manifest.modelId && declaredModelId !== manifest.modelId) {
       throw new Error(
@@ -291,7 +290,7 @@ export async function resolveModelSource(model) {
     const modelId = typeof manifest.modelId === 'string' && manifest.modelId.length > 0
       ? manifest.modelId
       : 'manifest';
-    const logicalModelId = normalizeText(model.logicalModelId) || modelId;
+    const logicalModelId = trimmedText(model.logicalModelId) || modelId;
     await assertBundledResolutionNotRevoked({
       logicalModelId,
       modelId,

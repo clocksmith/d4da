@@ -9,8 +9,6 @@ export class BPETokenizer extends BaseTokenizer {
   
   #reverseVocab = new Map();
   
-  #merges = [];
-  
   #mergeRanks = new Map();
 
   
@@ -24,12 +22,15 @@ export class BPETokenizer extends BaseTokenizer {
   #resetState() {
     this.#vocab.clear();
     this.#reverseVocab.clear();
-    this.#merges = [];
     this.#mergeRanks.clear();
     this.vocabSize = 0;
   }
 
   
+  /**
+   * @param {{ [s: string]: unknown; } | ArrayLike<unknown>} vocab
+   * @param {string | unknown[]} merges
+   */
   load(vocab, merges) {
     this.#resetState();
     // Build vocab maps
@@ -41,13 +42,15 @@ export class BPETokenizer extends BaseTokenizer {
     this.vocabSize = this.#vocab.size;
 
     // Build merge ranks
-    this.#merges = merges;
     for (let i = 0; i < merges.length; i++) {
       this.#mergeRanks.set(merges[i], i);
     }
   }
 
   
+  /**
+   * @param {string | unknown[]} word
+   */
   #getPairs(word) {
     
     const pairs = [];
@@ -58,6 +61,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {string} word
+   */
   #bpe(word) {
     let tokens = word.split('');
 
@@ -103,6 +109,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {string} text
+   */
   encode(text) {
     
     const ids = [];
@@ -156,6 +165,9 @@ export class BPETokenizer extends BaseTokenizer {
   }
 
   
+  /**
+   * @param {number[]} ids
+   */
   decode(ids, skipSpecialTokens = true, trim = true) {
     
     const tokens = [];

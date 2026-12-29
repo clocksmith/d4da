@@ -6,23 +6,17 @@ import { dispatch } from '../dispatch.js';
 import { createPipeline } from '../pipeline-cache.js';
 import { createUniformBufferWithView } from '../uniform-utils.js';
 import { releaseUniformBuffer } from '../../uniform-cache.js';
+import { floorPositiveInteger } from '../../../formats/require-value.js';
 
-function positiveInteger(value, label) {
-  const parsed = Math.floor(Number(value));
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(`${label} must be a positive integer.`);
-  }
-  return parsed;
-}
-
-export async function runQwenAttentionSplitQGateBackward(gradQuery, gradGate, options = {}) {
-  const numTokens = positiveInteger(options.numTokens, 'numTokens');
-  const numHeads = positiveInteger(options.numHeads, 'numHeads');
-  const headDim = positiveInteger(options.headDim, 'headDim');
+/** @type {typeof import('./qwen_attention_split_q_gate_backward.js').runQwenAttentionSplitQGateBackward} */
+export async function runQwenAttentionSplitQGateBackward(gradQuery, gradGate, options = /** @type {import('../qwen_attention_split_q_gate.js').QwenAttentionSplitQGateOptions} */ ({})) {
+  const numTokens = floorPositiveInteger(options.numTokens, 'numTokens');
+  const numHeads = floorPositiveInteger(options.numHeads, 'numHeads');
+  const headDim = floorPositiveInteger(options.headDim, 'headDim');
   const elementCount = numTokens * numHeads * headDim;
-  for (const [label, tensor] of [['gradQuery', gradQuery], ['gradGate', gradGate]]) {
+  for (const [label, tensor] of /** @type {const} */ ([['gradQuery', gradQuery], ['gradGate', gradGate]])) {
     if (tensor?.dtype !== 'f32'
-      || tensor.shape?.reduce((product, value) => product * value, 1) !== elementCount) {
+      || tensor.shape?.reduce((/** @type {number} */ product, /** @type {number} */ value) => product * value, 1) !== elementCount) {
       throw new Error(`Qwen attention Q/gate split backward requires correctly shaped f32 ${label}.`);
     }
   }

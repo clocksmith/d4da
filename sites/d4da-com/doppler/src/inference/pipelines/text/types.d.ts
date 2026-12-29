@@ -12,7 +12,7 @@ import type { ParsedModelConfig } from './config.js';
 import type { LoRAAdapter } from './lora-types.js';
 import type { WeightBuffer, CpuWeightBuffer } from '../../../gpu/weight-buffer.js';
 import type { ProbeConfigSchema, KernelPathSchema } from '../../../config/schema/index.js';
-import type { ExpertLoader } from './moe-impl.js';
+import type { ExpertLoader } from './moe-gpu.js';
 import type { MoERouter } from '../../moe-router.js';
 import type { DecodeBufferManager } from '../../decode-buffers.js';
 import type { CommandRecorder } from '../../../gpu/command-recorder.js';
@@ -58,7 +58,7 @@ export interface AdvanceEmbeddingResult {
 export interface LayerContext {
   hyperConnectionSession?: import('./hyper-connection/session.js').HyperConnectionSession | null;
   signal?: AbortSignal;
-  resolvedRuntimeSession?: import("./configuration/resolved-runtime-session.js").ResolvedRuntimeSession;
+  resolvedRuntimeSession?: import("./config/resolved-runtime-session.js").ResolvedRuntimeSession;
   observationContext?: import('../../observation-context.js').ObservationContext | null;
   /** Model configuration */
   config: ParsedModelConfig;

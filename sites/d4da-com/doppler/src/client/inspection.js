@@ -1,7 +1,7 @@
 import observationPolicyRegistry from '../config/inspection/observation-policies.json' with { type: 'json' };
 import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
+import { requirePlainObject } from '../formats/require-value.js';
 
-export const OBSERVATION_POLICY_REGISTRY_SCHEMA = 'doppler.observation-policy-registry/v1';
 export const COMPARISON_FINGERPRINT_SCHEMA = 'doppler.comparison-fingerprint/v1';
 export const MODEL_INSPECTION_RECEIPT_SCHEMA = 'doppler.model-inspection-receipt/v1';
 export const WORD_SEGMENTATION_SCHEMA = 'doppler.word-segmentation/unicode-whitespace-v1';
@@ -11,12 +11,6 @@ const COMPARISON_KINDS = new Set(['quality', 'performance']);
 const policyById = new Map(
   observationPolicyRegistry.policies.map((policy) => [policy.id, Object.freeze(policy)])
 );
-
-function assertPlainObject(value, label) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${label} must be an object.`);
-  }
-}
 
 function assertString(value, label) {
   const normalized = String(value ?? '').trim();
@@ -128,7 +122,7 @@ export function resolveObservationPolicy(policyId = observationPolicyRegistry.de
 }
 
 export function buildComparisonFingerprint(input) {
-  assertPlainObject(input, 'comparison fingerprint input');
+  requirePlainObject(input, 'comparison fingerprint input');
   const policy = resolveObservationPolicy(input.observationPolicyId);
   const promptTokenIds = normalizeIntegerIds(input.promptTokenIds, 'promptTokenIds');
   const artifact = {

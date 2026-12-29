@@ -100,7 +100,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "95f0b29ec73dea70394c6bcfa8407bc6796df6c9",
+        "revision": "1653236ae6b91e5819ebbd22ea6d3622c95880c8",
         "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
       },
       "sizeBytes": 480563695,
@@ -152,7 +152,7 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "7c3d30e300bcb02cbd68fb0db3eee64fbf738f99",
+        "revision": "67a7bab09bf0d2ab879704c73990cf6f0e51a9ff",
         "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
       },
       "sizeBytes": 1044786820,
@@ -164,60 +164,6 @@
       "vendorBenchmark": {
         "transformersjs": {
           "repoId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
-          "dtype": "q4f16"
-        }
-      }
-    },
-    {
-      "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
-      "label": "Gemma 4 E2B Instruct (Q4K/F32a)",
-      "sourceCheckpointId": "google/gemma-4-E2B-it",
-      "weightCapsuleId": "gemma-4-e2b-it-q4k-ehf16-af32-wp-catalog-v1",
-      "manifestVariantId": "gemma-4-e2b-it-q4k-ehf16-af32-mv-exec-v1",
-      "artifactCompleteness": "complete",
-      "runtimePromotionState": "manifest-owned",
-      "weightsRefAllowed": false,
-      "aliases": [
-        "gemma4-e2b",
-        "google/gemma-4-e2b-it"
-      ],
-      "modes": [
-        "text",
-        "vision"
-      ],
-      "classification": {
-        "domain": "language",
-        "tasks": [
-          "generation"
-        ],
-        "architectureRole": "autoregressive-decoder",
-        "inputs": [
-          "text",
-          "image",
-          "audio"
-        ],
-        "outputs": [
-          "text"
-        ]
-      },
-      "typeCluster": {
-        "id": "multimodal-generators",
-        "label": "Multimodal generators"
-      },
-      "hf": {
-        "repoId": "clocksmith/rdrr",
-        "revision": "2070777c77047d54e6eae105f6dcb1891cf6f21a",
-        "path": "models/gemma-4-e2b-it-q4k-ehf16-af32"
-      },
-      "sizeBytes": 7094076955,
-      "quickstartRequirements": {
-        "vramRequiredBytes": 12884901888,
-        "paramCount": "E2B",
-        "quantization": "Q4K"
-      },
-      "vendorBenchmark": {
-        "transformersjs": {
-          "repoId": "onnx-community/gemma-4-E2B-it-ONNX",
           "dtype": "q4f16"
         }
       }
@@ -385,8 +331,8 @@
       "modelId": "qwen-3-5-0-8b-text-q4k-af32",
       "label": "Qwen 3.5 0.8B text (Q4K)",
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
-      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-a9090c971893",
-      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-7f93dc4da877",
+      "weightCapsuleId": "qwen-3-5-0-8b-text-q4k-af32-wp-31e29ccbc6ad",
+      "manifestVariantId": "qwen-3-5-0-8b-text-q4k-af32-mv-b66ca90dface",
       "artifactCompleteness": "complete",
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false,
@@ -415,10 +361,10 @@
       },
       "hf": {
         "repoId": "clocksmith/rdrr",
-        "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+        "revision": "0a53002b31dde8448f5632f3986971c3bfcbffb8",
         "path": "models/qwen-3-5-0-8b-text-q4k-af32"
       },
-      "sizeBytes": 445553099,
+      "sizeBytes": 434027744,
       "quickstartRequirements": {
         "vramRequiredBytes": 1610612736,
         "paramCount": "0.8B",
@@ -464,7 +410,7 @@
         "label": "Text generators"
       },
       "hostedSource": {
-        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/ffb82f54a14e13179e42ada46c3951113396d07d/models/hosted-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
+        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/c5af8d77b609a9b6b77c1ff117820754ace48e83/models/hosted-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
         "expectedManifestHash": "cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
         "weights": {
           "repoId": "clocksmith/rdrr",
@@ -566,7 +512,7 @@
         "label": "Text generators"
       },
       "hostedSource": {
-        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/ffb82f54a14e13179e42ada46c3951113396d07d/models/hosted-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
+        "manifestUrl": "https://raw.githubusercontent.com/clocksmith/doppler/c5af8d77b609a9b6b77c1ff117820754ace48e83/models/hosted-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
         "expectedManifestHash": "eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541",
         "weights": {
           "repoId": "clocksmith/rdrr",

@@ -33,11 +33,6 @@
       }
     },
     "loading": {
-      "storage": {
-        "alignment": {
-          "bufferAlignmentBytes": 256
-        }
-      },
       "distribution": {
         "cdnBasePath": "https://huggingface.co",
         "progressUpdateIntervalMs": 100
@@ -45,9 +40,6 @@
       "allowF32UpcastNonMatmul": false
     },
     "inference": {
-      "compute": {
-        "activationDtype": "f16"
-      },
       "prompt": "Hello from Doppler.",
       "batching": {
         "maxTokens": 128
@@ -62,8 +54,7 @@
       "kvcache": {
         "maxSeqLen": 8192,
         "layout": "contiguous",
-        "pageSize": 256,
-        "kvDtype": "f16"
+        "pageSize": 256
       },
       "moe": {
         "routing": {
@@ -76,19 +67,13 @@
         }
       },
       "session": {
-        "compute": {
-          "defaults": {
-            "activationDtype": "f16"
-          }
-        },
         "kvcache": {
           "maxSeqLen": 8192,
           "layout": "contiguous",
-          "kvDtype": "f16",
           "pageSize": 256
         },
         "useLargeBatchF16F32FusedGateUp": false,
-        "skipEmbeddingKVCacheWrites": false
+        "skipEmbeddingKVCacheWrites": null
       },
       "kernelPathPolicy": {
         "mode": "capability-aware",

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs/promises';
-import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeProgramBundle } from '../tooling/program-bundle.js';
 import { TOOLING_COMMANDS, normalizeToolingCommandRequest } from '../tooling/command-api.js';
 import { asStringOrNull } from './cli-model-resolution.js';
+import { isAbsoluteUrl, isWindowsDrivePath } from '../formats/absolute-url.js';
 import { isPlainObject } from '../formats/plain-object.js';
 import {
   toSummary,
@@ -21,7 +21,6 @@ import {
 } from './cli-output.js';
 import { formatRuntimeProfiles, listRuntimeProfiles } from './runtime-profiles.js';
 import {
-  isAbsoluteUrl,
   normalizeModelUrl,
   parseJsonObjectFlag,
   performIntake,
@@ -50,6 +49,7 @@ import {
   validateProfilesFlags,
   validateProgramBundleFlags,
 } from './argument-contract.js';
+import { isMainModule } from './main-module.js';
 export { createCliToolingErrorEnvelope } from './output/manifest.js';
 export { checkCapturePrecondition, finalizeCliCommandResponse, performIntake } from './commands/bundle.js';
 
@@ -147,7 +147,7 @@ function parseRuntimeProfileFlag(value) {
   if (!trimmed) {
     throw new Error('--runtime-profile must be a non-empty runtime profile id.');
   }
-  if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../')) {
+  if (/^(?:\.{0,2}[\\/])/u.test(trimmed) || isWindowsDrivePath(trimmed)) {
     throw new Error('--runtime-profile must be a runtime profile id, not a file path. Use --runtime-config for files.');
   }
   return trimmed.includes('/') ? trimmed : `profiles/${trimmed}`;
@@ -584,15 +584,6 @@ async function main() {
     }
     throw error;
   }
-}
-
-function isMainModule(metaUrl) {
-  const entryPath = process.argv[1];
-  if (!entryPath) {
-    return false;
-  }
-  // npm starts bins through a symbolic link, so compare real paths.
-  return realpathSync(path.resolve(fileURLToPath(metaUrl))) === realpathSync(path.resolve(entryPath));
 }
 
 function flushStream(stream) {

@@ -1,17 +1,10 @@
-import { isTensorLike, resolveModelParamGroups, selectTrainableParamGroups } from './parameter-groups.js';
+import { isTensorLike, resolveModelParamGroups, selectTrainableParamGroups, flattenUniqueParams } from './parameter-groups.js';
 import { AutogradTape } from './autograd.js';
 import { loadBackwardRegistry } from '../../config/backward-registry-loader.js';
 import { runScale } from '../../gpu/kernels/scale.js';
 import { releaseBuffer } from '../../memory/buffer-pool.js';
 import { createCrossEntropyObjective } from './objectives/cross_entropy.js';
-import { createUploadedTensor } from './tensor-factory.js';
-
-function createLossGradient(loss, lossScale) {
-  const lossElements = loss.shape.reduce((acc, value) => acc * value, 1);
-  const gradData = new Float32Array(lossElements);
-  gradData.fill(lossScale);
-  return createUploadedTensor(gradData, 'f32', loss.shape, 'loss_grad_output');
-}
+import { createLossGradient } from './tensor-factory.js';
 
 function normalizeLossResult(value) {
   if (value && typeof value === 'object' && value.loss) {
@@ -25,19 +18,6 @@ function resolveTrainingObjective(options) {
     return options.trainingObjective;
   }
   return createCrossEntropyObjective({ crossEntropyLoss: options.crossEntropyLoss });
-}
-
-function flattenUniqueParams(paramGroups) {
-  const unique = new Set();
-  const output = [];
-  for (const params of Object.values(paramGroups)) {
-    for (const tensor of params) {
-      if (!tensor || unique.has(tensor)) continue;
-      unique.add(tensor);
-      output.push(tensor);
-    }
-  }
-  return output;
 }
 
 function normalizeBackwardSeedPayload(payload, loss, lossScale) {
@@ -85,7 +65,7 @@ function normalizeBackwardSeedPayload(payload, loss, lossScale) {
   if (isTensorLike(payload)) {
     return { seedArg: payload, seedTensors: [payload] };
   }
-  const fallback = createLossGradient(loss, lossScale);
+  const fallback = createLossGradient(loss, lossScale, 'loss_grad_output');
   return { seedArg: fallback, seedTensors: [fallback] };
 }
 
@@ -172,7 +152,7 @@ export async function trainStep(
       lossResult,
       forwardState,
     })
-    : createLossGradient(loss, lossScale);
+    : createLossGradient(loss, lossScale, 'loss_grad_output');
   const forward_ms = globalThis.performance.now() - t0;
 
   const t1 = globalThis.performance.now();

@@ -21,7 +21,6 @@ import { runLinearAttentionCoreGPU } from '../../../src/gpu/kernels/linear-atten
 import { getShaderModule } from '../../../src/gpu/kernels/shader-cache.js';
 import rmsNormAccuracy from '../../fixtures/rmsnorm-inverse-root.json' with { type: 'json' };
 import q4Accuracy from '../../fixtures/q4k-ordered-accumulation.json' with { type: 'json' };
-import linearAccuracy from '../../fixtures/linear-core-refined-accuracy.json' with { type: 'json' };
 import linearActivation from '../../fixtures/linear-core-activation-accuracy.json' with { type: 'json' };
 import {
   layerNormRef,
@@ -36,7 +35,6 @@ import {
   modulateRef,
   crossEntropyLossRef,
   crossEntropyBackwardRef,
-  embedBackwardRef,
   adamRef,
   softmaxBackwardRef,
   siluBackwardRef,
@@ -161,6 +159,19 @@ function isFiniteArray(arr) {
   return true;
 }
 
+class SkippedKernelTest extends Error {}
+
+// 1.3 MB that only one test reads, so the npm package leaves it out.
+async function loadLinearAccuracy() {
+  const response = await fetch(new URL('../../fixtures/linear-core-refined-accuracy.json', import.meta.url));
+  if (response.status === 404) {
+    throw new SkippedKernelTest('the npm package does not include tests/fixtures/linear-core-refined-accuracy.json; '
+      + 'run this test from the Doppler repository');
+  }
+  if (!response.ok) throw new Error(`linear-core-refined-accuracy.json: HTTP ${response.status}`);
+  return response.json();
+}
+
 function isUnsupportedCapabilityError(error) {
   const message = error?.message || String(error || '');
   return (
@@ -195,37 +206,6 @@ function matmulRefRowMajorB(input, weights, M, N, K) {
     }
   }
   return output;
-}
-
-async function defineKernelTest(h, name, options) {
-  const {
-    dims,
-    inputs,
-    ref,
-    gpu,
-    tolerance,
-    seed = 1234
-  } = options;
-
-  // Generate input data
-  const generatedInputs = {};
-  let currentSeed = seed;
-  for (const [key, type] of Object.entries(inputs)) {
-    if (type === 'float') {
-      generatedInputs[key] = h.generateTestData(Object.values(dims).reduce((a, b) => a * b, 1), currentSeed++);
-    } else if (type === 'uint') {
-      generatedInputs[key] = generateUint32(Object.values(dims).reduce((a, b) => a * b, 1), 100, currentSeed++);
-    }
-  }
-
-  const expected = await ref(h, generatedInputs, dims);
-  const actual = await gpu(h, generatedInputs, dims);
-  
-  const result = h.compareArrays(expected, actual, tolerance);
-  if (!result.passed) {
-    console.error(`[KernelTests] ${name} mismatch`, result);
-  }
-  return result.passed;
 }
 
 export async function runKernelSuite(harness) {
@@ -364,6 +344,7 @@ export async function runKernelSuite(harness) {
   tests.push([
     'linear_attention_captured_prefill_and_continuation_accuracy',
     async () => {
+      const linearAccuracy = await loadLinearAccuracy();
       await h.getGPU();
       const p = linearAccuracy.params, priorConfig = getRuntimeConfig();
       const inputs = Object.fromEntries(await Promise.all(linearAccuracy.input.map(async operand =>
@@ -398,6 +379,7 @@ export async function runKernelSuite(harness) {
                   phase === 'prefill' ? tensor('b', p.numVHeads) : ab, layerState,
                   { recorder, numTokens: count, layerIdx: 0, qkL2NormEps: p.qkL2NormEps, outputDtype: 'f32',
                     normGateActivation: 'silu', // captured Qwen3.5 lane
+                    runtimeSession: { ...getRuntimeConfig().inference.session, useLinearAttentionRegisterPrefill: false },
                     abPacked: phase === 'decode', qkvzPacked: false,
                     bProjOffsetElements: phase === 'decode' ? p.numVHeads : 0 });
                 if (recorder) await recorder.submitAndWait();
@@ -2330,9 +2312,10 @@ export async function runKernelSuite(harness) {
       const passed = await fn();
       results.push({ name, passed, duration: Math.round(performance.now() - start) });
     } catch (error) {
-      if (isUnsupportedCapabilityError(error)) {
-        console.warn(`[KernelTests] ${name} skipped: ${error.message || String(error)}`);
-        results.push({ name, passed: false, skipped: true, duration: Math.round(performance.now() - start) });
+      if (error instanceof SkippedKernelTest || isUnsupportedCapabilityError(error)) {
+        const reason = error.message || String(error);
+        console.warn(`[KernelTests] ${name} skipped: ${reason}`);
+        results.push({ name, passed: false, skipped: true, reason, duration: Math.round(performance.now() - start) });
         continue;
       }
       console.error(`[KernelTests] ${name} failed:`, error);

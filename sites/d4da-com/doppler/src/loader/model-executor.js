@@ -21,6 +21,9 @@ import {
   loadInkling2GlobalWeights,
   loadInkling2LayerWeights,
 } from './inkling2-loop-loader.js';
+import { Inkling2ExpertPool } from './experts/inkling2-expert-pool.js';
+import { validateInkling2PoolConfig } from '../config/schema/runtime/loading.schema.js';
+import { deriveFixedLoopScheduleSteps } from '../config/schema/execution/execution-schedule.schema.js';
 import { annotateTensorLoadError } from './tensor-load-error.js';
 import { loadEmbeddings } from './embedding-loader.js';
 import { resolveEmbeddingKernel } from './embedding-limit-preflight.js';
@@ -278,6 +281,11 @@ export function _shouldStreamUploadToGPU(location) {
     return location.size >= minStreamBytes;
   }
 
+// Uploading a large tensor in small chunks without a wait let the process grow by hundreds of
+// MiB on webgpu 0.6.2. A submit and wait every 64 MiB removed most of that for about 1% of the
+// load time.
+const UPLOAD_BYTES_PER_WAIT = 64 * 1024 * 1024;
+
 export async function _assembleShardDataToGpuBuffer(location, name) {
     const device = getDevice();
     if (!device) {
@@ -316,17 +324,27 @@ export async function _assembleShardDataToGpuBuffer(location, name) {
         const remainder = merged.byteLength - alignedLength;
         pendingBytes = remainder > 0 ? merged.slice(alignedLength) : null;
       };
+      let bytesSinceWait = 0;
+      const waitForUploads = async (byteLength) => {
+        bytesSinceWait += byteLength;
+        if (bytesSinceWait < UPLOAD_BYTES_PER_WAIT) return;
+        bytesSinceWait = 0;
+        device.queue.submit([]);
+        await device.queue.onSubmittedWorkDone();
+      };
       const streamRange = (idx, offset, length) => this.shardCache.streamRange(idx, offset, length, { chunkBytes });
 
       if (location.spans) {
         for (const span of location.spans) {
           for await (const chunk of streamRange(span.shardIndex, span.offset, span.size)) {
             uploadChunk(chunk);
+            await waitForUploads(chunk.byteLength);
           }
         }
       } else {
         for await (const chunk of streamRange(location.shardIndex, location.offset, location.size)) {
           uploadChunk(chunk);
+          await waitForUploads(chunk.byteLength);
         }
       }
 
@@ -385,7 +403,16 @@ export async function _loadEmbeddings(_onProgress) {
 
 export async function _loadLayer(layerIdx, _onProgress) {
     if (this.manifest?.inference?.executionSchedule?.kind === 'fixed-loop') {
+      const poolConfig = validateInkling2PoolConfig(this._loadingConfig.expertCache.inkling2Pool);
+      if (poolConfig.enabled && !this.inkling2ExpertPool) {
+        this.inkling2ExpertPool = new Inkling2ExpertPool({
+          device: getDevice(), tensorLocations: this.tensorLocations, config: poolConfig, gpuBuffers: this.gpuBuffers,
+          layerOrder: deriveFixedLoopScheduleSteps(this.manifest.inference.executionSchedule).map(step => step.weightLayerId),
+          readRange: (index, offset, length) => this.shardCache.loadRange(index, offset, length),
+        });
+      }
       const weights = await loadInkling2LayerWeights({
+        expertPool: this.inkling2ExpertPool,
         tensorLocations: this.tensorLocations,
         loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
         assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
@@ -483,12 +510,8 @@ export async function _loadFinalWeights(_onProgress) {
       this.inklingLoopGlobals = await loadInkling2GlobalWeights({
         tensorLocations: this.tensorLocations,
         loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
-        assembleShardData: (location, name) => _assembleShardData.call(this, location, name),
-        streamShardToGpuBuffer: (location, name) => _assembleShardDataToGpuBuffer.call(this, location, name),
-        canStreamRanges: this.shardCache.canStreamRanges,
         gpuBuffers: this.gpuBuffers,
         executionSchedule: this.manifest.inference.executionSchedule,
-        layerTypes: this.manifest.inference.layerPattern?.layerTypes ?? null,
         hiddenSize: this.manifest?.architecture?.hiddenSize ?? null,
       });
     } else {

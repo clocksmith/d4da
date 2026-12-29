@@ -73,7 +73,7 @@ export function swapPrefillAttention(graph, ctx, opts) {
 }
 
 // =============================================================================
-// Transform: useHead256PrefillAttention
+// Transform: useHead256SmallPrefillAttention
 // =============================================================================
 
 /*
@@ -86,33 +86,6 @@ export function useHead256SmallPrefillAttention(graph, ctx) {
     from: 'attention_small_f16kv.wgsl',
     to: 'attention_head256_f16kv.wgsl',
   });
-}
-
-/*
- * Promote prefill attention onto the fixed 256-dim shared-block kernel.
- *
- */
-/** @type {typeof import('../execution-graph-transforms.js').useHead256PrefillAttention} */
-export function useHead256PrefillAttention(graph, ctx) {
-  let current = graph;
-  let changed = false;
-
-  const smallRemap = useHead256SmallPrefillAttention(current, ctx);
-  if (smallRemap) {
-    current = smallRemap;
-    changed = true;
-  }
-
-  const streamingRemap = swapPrefillAttention(current, ctx, {
-    from: 'attention_streaming_f16kv.wgsl',
-    to: 'attention_head256_f16kv.wgsl',
-  });
-  if (streamingRemap) {
-    current = streamingRemap;
-    changed = true;
-  }
-
-  return changed ? current : null;
 }
 
 /**
@@ -150,11 +123,26 @@ const LANES_PREFILL_SOURCES = new Set([
   'attention_head128_f16kv.wgsl', 'attention_head256_f16kv.wgsl',
 ]);
 
+const LANES_PREFILL_KERNELS = new Map([
+  [64, 'attention_prefill_lanes_head64_f16kv.wgsl'],
+  [128, 'attention_prefill_lanes_f16kv.wgsl'],
+  [256, 'attention_prefill_lanes_f16kv.wgsl'],
+]);
+
 /** @type {typeof import('../execution-graph-transforms.js').useLanesPrefillAttention} */
 export function useLanesPrefillAttention(graph, ctx) {
-  if (ctx.headDim !== 128 && ctx.headDim !== 256) return null;
+  const kernel = typeof ctx.headDim === 'number' ? LANES_PREFILL_KERNELS.get(ctx.headDim) : null;
+  if (!kernel) return null;
   return replacePhaseKernels(graph, 'prefill', '_lanes', entry => (LANES_PREFILL_SOURCES.has(entry.kernel)
-    ? deriveKernelEntry(entry, 'attention_prefill_lanes_f16kv.wgsl', 'main', { HEAD_DIM: ctx.headDim })
+    ? deriveKernelEntry(entry, kernel, 'main', { HEAD_DIM: ctx.headDim })
+    : null));
+}
+
+/** @type {typeof import('../execution-graph-transforms.js').useLanesDecodeAttention} */
+export function useLanesDecodeAttention(graph, ctx) {
+  if (ctx.headDim !== 64) return null;
+  return replacePhaseKernels(graph, 'decode', '_lanes', entry => (entry.kernel === 'attention_decode_online_f16kv.wgsl'
+    ? deriveKernelEntry(entry, 'attention_decode_lanes_f16kv.wgsl', 'main', { HEAD_DIM: ctx.headDim })
     : null));
 }
 
