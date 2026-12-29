@@ -8,6 +8,7 @@ D4DA brings independent AI infrastructure and products into a coherent public pr
 
 Visitors need concise, accurate routes into the company's projects. Forecasting users need to open a room, add relevant streams, compare forecasts, and share or fork their work without first navigating infrastructure or payment systems. Maintainers need clear ownership between the company site, data application, and synchronized project demos.
 
+<!-- goals: generated from the private Mesh registry -->
 ## Desired Outcomes
 
 1. Present current project definitions and direct navigation without duplicating unsupported marketing claims.
@@ -15,6 +16,7 @@ Visitors need concise, accurate routes into the company's projects. Forecasting 
 3. Reproduce a room's observations, cutoffs, transformations, and forecast configuration from identified inputs.
 4. Preserve corrections as new history and distinguish observations, forecasts, and scenarios.
 5. Keep supported local room workflows useful without wallets, cloud accounts, or contributing compute.
+<!-- end goals -->
 
 ## Operating Loops
 
