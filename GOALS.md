@@ -16,6 +16,9 @@ Visitors need concise, accurate routes into the company's projects. Forecasting 
 3. Reproduce a room's observations, cutoffs, transformations, and forecast configuration from identified inputs.
 4. Preserve corrections as new history and distinguish observations, forecasts, and scenarios.
 5. Keep supported local room workflows useful without wallets, cloud accounts, or contributing compute.
+## External Adoption Outcome
+
+The most consequential external outcome is an unrelated room owner voluntarily returning for the next release and using the retained investigation. Free adoption counts. Payment is not a technical milestone.
 <!-- end goals -->
 
 ## Operating Loops
