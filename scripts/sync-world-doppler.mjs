@@ -22,6 +22,79 @@ const repoRoot = path.resolve(scriptDir, '..');
 const dopplerRoot = path.resolve(process.env.DOPPLER_WORLD_SOURCE || path.resolve(repoRoot, '../doppler'));
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
+export const DOPPLER_PIN_PATH = path.resolve(repoRoot, 'scripts/hosting-pins/doppler.json');
+
+export function readDopplerPin(root = repoRoot) {
+  const pinPath = path.resolve(root, 'scripts/hosting-pins/doppler.json');
+  if (!existsSync(pinPath)) {
+    throw new Error(`Missing Doppler hosting pin: ${path.relative(root, pinPath)}`);
+  }
+  const pin = JSON.parse(readFileSync(pinPath, 'utf8'));
+  if (pin?.schema !== 'd4da.hosted-doppler-pin/v1'
+    || !/^[0-9a-f]{40}$/.test(pin.demoSourceCommit ?? '')
+    || !/^[0-9a-f]{40}$/.test(pin.runtime?.sourceCommit ?? '')
+    || !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$/.test(pin.runtime?.version ?? '')
+    || !/^[0-9a-f]{64}$/.test(pin.runtime?.inventorySha256 ?? '')) {
+    throw new Error(`Invalid Doppler hosting pin: ${path.relative(root, pinPath)}`);
+  }
+  return pin;
+}
+
+export function assertPinnedDopplerSource({
+  sourceCommit,
+  sourceVersion,
+  sourceInventorySha256,
+  retainedRuntime = null,
+  demoOnly = false,
+  pin,
+}) {
+  if (demoOnly) {
+    if (sourceCommit !== pin.demoSourceCommit) {
+      throw new Error(
+        `Refusing --demo-only sync from unpinned Doppler source commit ${sourceCommit} `
+        + `(pinned demoSourceCommit is ${pin.demoSourceCommit}, runtime.sourceCommit is ${pin.runtime.sourceCommit}; `
+        + 'pass --update-pin only for a qualified release).',
+      );
+    }
+    if (retainedRuntime) {
+      if (retainedRuntime.sourceCommit !== pin.runtime.sourceCommit
+        || retainedRuntime.version !== pin.runtime.version
+        || retainedRuntime.inventorySha256 !== pin.runtime.inventorySha256) {
+        throw new Error(
+          `Refusing --demo-only sync because retained runtime (${retainedRuntime.sourceCommit}, ${retainedRuntime.version}, ${retainedRuntime.inventorySha256}) `
+          + `does not match pinned runtime (${pin.runtime.sourceCommit}, ${pin.runtime.version}, ${pin.runtime.inventorySha256}; `
+          + `pinned demoSourceCommit is ${pin.demoSourceCommit}).`,
+        );
+      }
+    }
+    return;
+  }
+  if (pin.demoSourceCommit !== pin.runtime.sourceCommit) {
+    throw new Error(
+      `Refusing full sync while pinned demoSourceCommit (${pin.demoSourceCommit}) differs from pinned runtime.sourceCommit (${pin.runtime.sourceCommit}); `
+      + 'use --demo-only to refresh demo at its pin or pass --update-pin to realign both pins.',
+    );
+  }
+  if (sourceCommit !== pin.runtime.sourceCommit || sourceCommit !== pin.demoSourceCommit) {
+    throw new Error(
+      `Refusing to sync unpinned Doppler source commit ${sourceCommit} `
+      + `(pinned demoSourceCommit is ${pin.demoSourceCommit}, pinned runtime.sourceCommit is ${pin.runtime.sourceCommit}; `
+      + 'pass --update-pin only for a qualified release).',
+    );
+  }
+  if (sourceVersion !== pin.runtime.version) {
+    throw new Error(
+      `Refusing to sync Doppler version ${sourceVersion} `
+      + `(pinned vetted version is ${pin.runtime.version}).`,
+    );
+  }
+  if (sourceInventorySha256 && sourceInventorySha256 !== pin.runtime.inventorySha256) {
+    throw new Error(
+      `Refusing to sync Doppler bytes with inventorySha256 ${sourceInventorySha256} `
+      + `(pinned vetted inventorySha256 is ${pin.runtime.inventorySha256}).`,
+    );
+  }
+}
 
 // src/tooling/browser-harness imports the browser kernel suite from tests/kernels,
 // and the suite loads these fixtures, so the published runtime carries them at
@@ -141,10 +214,10 @@ function retainedRuntimeReceipt() {
 }
 
 function assertCommittedSource(paths) {
-  const changed = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', ...paths], {
+  const changed = execFileSync('git', ['status', '--porcelain', '--', ...paths], {
     cwd: dopplerRoot, encoding: 'utf8',
   }).trim();
-  if (changed) throw new Error(`Doppler publication source has uncommitted changes: ${changed}`);
+  if (changed) throw new Error(`Doppler publication source has uncommitted or untracked changes:\n${changed}`);
 }
 
 function ensureExists(targetPath) {
@@ -238,25 +311,57 @@ function sanitizePublishedPaths(targetPath) {
 // styles, recorded example and recording reader that the one page loads.
 function main() {
   const args = process.argv.slice(2);
-  if (args.some((arg) => !['--demo-only', '--doppler-only'].includes(arg))) {
-    throw new Error('Supported options: --demo-only or --doppler-only.');
+  if (args.some((arg) => !['--demo-only', '--doppler-only', '--update-pin'].includes(arg))) {
+    throw new Error('Supported options: --demo-only, --doppler-only, or --update-pin.');
   }
   const demoOnly = args.includes('--demo-only');
   const dopplerOnly = args.includes('--doppler-only');
+  const updatePin = args.includes('--update-pin');
   if (demoOnly && dopplerOnly) throw new Error('Choose --demo-only or --doppler-only, not both.');
   ensureExists(dopplerRoot);
   ensureExists(dopplerTargetRoot);
   assertCommittedSource(demoOnly ? ['demo'] : ['demo', ...RUNTIME_PATHS]);
   const retainedRuntime = demoOnly ? retainedRuntimeReceipt() : null;
   const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dopplerRoot, encoding: 'utf8' }).trim();
-  const writeRelease = () => writeFileSync(path.resolve(dopplerTargetRoot, 'release.json'), JSON.stringify({
-    application: 'doppler-demo',
-    canonicalUrl: 'https://d4da.com/doppler/',
-    sourceCommit,
-    demoSourceCommit: sourceCommit,
-    runtime: retainedRuntime ?? { sourceCommit, ...runtimeIdentity(dopplerTargetRoot) },
-    hostingRecipeSha256: createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex'),
-  }, null, 2) + '\n');
+  const pin = readDopplerPin(repoRoot);
+  if (!updatePin) {
+    const frozen = demoOnly ? null : frozenRuntimeIdentity(dopplerRoot, sourceCommit);
+    assertPinnedDopplerSource({
+      sourceCommit,
+      sourceVersion: frozen?.version,
+      sourceInventorySha256: frozen?.inventorySha256,
+      retainedRuntime,
+      demoOnly,
+      pin,
+    });
+  }
+  const writeRelease = () => {
+    const runtime = retainedRuntime ?? { sourceCommit, ...runtimeIdentity(dopplerTargetRoot) };
+    if (!updatePin) {
+      assertPinnedDopplerSource({
+        sourceCommit,
+        sourceVersion: runtime.version,
+        sourceInventorySha256: runtime.inventorySha256,
+        retainedRuntime,
+        demoOnly,
+        pin,
+      });
+    } else {
+      writeFileSync(DOPPLER_PIN_PATH, JSON.stringify({
+        schema: 'd4da.hosted-doppler-pin/v1',
+        demoSourceCommit: sourceCommit,
+        runtime,
+      }, null, 2) + '\n');
+    }
+    writeFileSync(path.resolve(dopplerTargetRoot, 'release.json'), JSON.stringify({
+      application: 'doppler-demo',
+      canonicalUrl: 'https://d4da.com/doppler/',
+      sourceCommit,
+      demoSourceCommit: sourceCommit,
+      runtime,
+      hostingRecipeSha256: createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex'),
+    }, null, 2) + '\n');
+  };
 
 
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });

@@ -1,0 +1,9 @@
+{
+  "schema": "d4da.hosted-doppler-pin/v1",
+  "demoSourceCommit": "3ca52ed2960949a65da9ac949ac33fd1eb1160c4",
+  "runtime": {
+    "sourceCommit": "3ca52ed2960949a65da9ac949ac33fd1eb1160c4",
+    "version": "0.3.0",
+    "inventorySha256": "e598d5e2a7389111b805c836bfff2e07133ef97f223cf0a7412371f3b40169a0"
+  }
+}

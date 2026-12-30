@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { runtimeIdentity, frozenRuntimeIdentity } from './sync-world-doppler.mjs';
+import { runtimeIdentity, frozenRuntimeIdentity, readDopplerPin } from './sync-world-doppler.mjs';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -48,6 +48,7 @@ for (const retired of ['demo/demo.js', 'demo/pwa.js', 'demo/models.js', 'demo/pw
 }
 
 const release = JSON.parse(read('sites/d4da-com/doppler/release.json'));
+const pin = readDopplerPin(repoRoot);
 if (!/^[0-9a-f]{40}$/.test(release.demoSourceCommit ?? '') || release.sourceCommit !== release.demoSourceCommit) {
   fail('release does not identify the committed demo source');
 }
@@ -55,11 +56,21 @@ const runtime = release.runtime;
 if (!runtime || !/^[0-9a-f]{40}$/.test(runtime.sourceCommit ?? '') || !/^[0-9a-f]{64}$/.test(runtime.inventorySha256 ?? '')) {
   fail('release does not bind the retained runtime source and byte inventory');
 }
+if (release.demoSourceCommit !== pin.demoSourceCommit
+  || runtime.sourceCommit !== pin.runtime.sourceCommit
+  || runtime.version !== pin.runtime.version
+  || runtime.inventorySha256 !== pin.runtime.inventorySha256) {
+  fail(
+    `release.json (${runtime.version} @ ${runtime.sourceCommit.slice(0, 8)}, ${runtime.inventorySha256.slice(0, 12)}) `
+    + `differs from scripts/hosting-pins/doppler.json (${pin.runtime.version} @ ${pin.runtime.sourceCommit.slice(0, 8)}, ${pin.runtime.inventorySha256.slice(0, 12)})`,
+  );
+}
 const actualRuntime = runtimeIdentity(dopplerRoot);
 if (actualRuntime.version !== runtime.version || actualRuntime.inventorySha256 !== runtime.inventorySha256) {
   fail('hosted runtime bytes differ from the bound publication receipt');
 }
-const frozenRuntime = frozenRuntimeIdentity(path.resolve(repoRoot, '../doppler'), runtime.sourceCommit);
+const dopplerSourceRoot = path.resolve(process.env.DOPPLER_WORLD_SOURCE || path.resolve(repoRoot, '../doppler'));
+const frozenRuntime = frozenRuntimeIdentity(dopplerSourceRoot, runtime.sourceCommit);
 if (frozenRuntime.version !== runtime.version || frozenRuntime.inventorySha256 !== runtime.inventorySha256) {
   fail('retained runtime differs from the exact published bytes of its frozen source commit');
 }
