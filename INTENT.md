@@ -26,4 +26,4 @@ Do not merge the company site with the forecasting interface or take ownership o
 
 The local vision, specification, architecture, and source artifacts govern behavior. Current status is a dated observation, not permission to weaken those contracts. Model execution claims remain bounded by the owning project's qualified artifacts.
 
-Related: [GOALS.md](GOALS.md), [CATSCAN.md](CATSCAN.md).
+Related: [Project goals](README.md#project-goals), [CATSCAN.md](CATSCAN.md).

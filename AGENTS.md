@@ -126,6 +126,4 @@ Commit messages may name the affected layer, e.g.
 `[L3] Preserve source revisions in cutoff queries`. Hosting routes are governed
 by `docs/hosting-surfaces.md`; do not change or deploy them incidentally.
 
-## Deco objectives
-
-Within Deco, edit goals in the private `ouroboros/deco/mesh/registry/goals/d4da.json`. `GOALS.md` presents those goals for readers.
+Edit [project goals](README.md#project-goals) in `ouroboros/deco/mesh/registry/goals/d4da.json`.

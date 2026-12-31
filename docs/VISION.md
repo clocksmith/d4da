@@ -88,7 +88,7 @@ be credited to P2P without a comparison that isolates its contribution.
 
 ## Goals and failure conditions
 
-Canonical goals live in [GOALS.md](../GOALS.md) (sourced from `ouroboros/deco/mesh/registry/goals/d4da.json`, including `desired-outcomes` and `external-adoption`). The implementation plan is the six gates in [TODO](TODO.md), with contracts in [SPEC](SPEC.md).
+Canonical goals live in [Project goals](../README.md#project-goals) (sourced from `ouroboros/deco/mesh/registry/goals/d4da.json`, including `desired-outcomes` and `external-adoption`). The implementation plan is the six gates in [TODO](TODO.md), with contracts in [SPEC](SPEC.md).
 
 Measure whether a room makes updates easier to reproduce, disagreement easier
 to resolve, and permitted data or execution more available. Keep the current
