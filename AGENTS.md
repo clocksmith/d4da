@@ -1,7 +1,6 @@
 # Code Agent Profile
 
 When working inside Deco, follow [the workspace operating rules](../AGENTS.md).
-This file adds repository-specific guidance; standalone checkouts use it directly.
 
 Build shared forecasting rooms around reproducible, versioned time series.
 Keep the explorer at `/` and rooms under `#rooms` and `#rooms/<id>`.

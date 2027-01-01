@@ -1,5 +1,6 @@
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+import policy from '../../../emoji.json';
 import packageJson from '../../../package.json';
 
 const eslint = new ESLint();
@@ -23,7 +24,9 @@ describe('lint rules from emoji.json, AGENTS.md and the no-eval policy', () => {
   });
 
   it('accepts approved symbols', async () => {
-    expect(await errors("export const a = '● ★ ☁ ▲ ☒';")).toEqual([]);
+    expect(policy.allowEmoji).toBe(false);
+    expect(policy.symbols).toEqual(expect.arrayContaining(['●', '★', '☁', '▲', '☒']));
+    expect(await errors('export const a = ' + JSON.stringify(policy.symbols.join(' ')) + ';')).toEqual([]);
   });
 
   it.each([
