@@ -1,0 +1,132 @@
+{"type":"document","version":1,"sha256":"40c6c87d6aaaf780368b5237d35d0c2a3b8c8e084e01bc2a3418b6a7b597c58b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"D4DA vision"}
+{"type":"break"}
+{"type":"field","key":"Decision date","space":" ","value":"2026-09-05. Product direction: **shared forecasting rooms,"}
+{"type":"text","text":"financial research first, with a general time-series core**."}
+{"type":"break"}
+{"type":"text","text":"**Bring your series. Forecast together. Reproduce every update.**"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Exploration restored (owner direction, 2026-11-07)"}
+{"type":"break"}
+{"type":"text","text":"Restore the earlier cross-domain chart and discovery experience at the app's"}
+{"type":"text","text":"front door. A visitor should see usable captured data, compare dates and patterns,"}
+{"type":"text","text":"search other sources, and import local series without first creating a room."}
+{"type":"text","text":"Forecasting rooms remain available for investigations; the September room"}
+{"type":"text","text":"contracts below still apply there. Source dates, provenance and the distinction"}
+{"type":"text","text":"between captured examples and current retrieval remain explicit. This is a"}
+{"type":"text","text":"presentation/product expansion, not evidence of forecast quality or peer custody."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"The product"}
+{"type":"break"}
+{"type":"text","text":"A room holds one question, the observations relevant to it, competing forecasts,"}
+{"type":"text","text":"and a record of what changed. A researcher can use it alone, invite colleagues,"}
+{"type":"text","text":"or keep an independent copy. A useful update includes its data vintage, input"}
+{"type":"text","text":"cutoff, model, uncertainty, and explanation of why it differs from the prior run."}
+{"type":"break"}
+{"type":"text","text":"The first audience is a small financial or macro research group that currently"}
+{"type":"text","text":"passes files, charts, and notebooks around to revise an outlook. The first"}
+{"type":"text","text":"template investigates the next weekly U.S. Lower 48 natural-gas storage change"}
+{"type":"text","text":"using a qualified direct EIA source. This is a selected experiment, not evidence"}
+{"type":"text","text":"that an external customer has adopted it."}
+{"type":"break"}
+{"type":"text","text":"The interface has four main actions:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Open a room:** define the question, target period, and outcome rule."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Add streams:** bring authorized data with units, calendars, and revisions."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Compare forecasts:** show competent baselines, one qualified model, and"}
+{"type":"text","text":"   explicit scenarios with their uncertainty and exact inputs."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Share or fork:** collaborate on the investigation or export a permitted,"}
+{"type":"text","text":"   independently usable copy."}
+{"type":"break"}
+{"type":"text","text":"The experience should remain useful without a wallet, a cloud inference account,"}
+{"type":"text","text":"or a contribution obligation. User control over sharing is part of the product."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why the archive still matters"}
+{"type":"break"}
+{"type":"text","text":"The earlier product direction emphasized a decentralized historical archive."}
+{"type":"text","text":"This decision expands the application into streaming investigations and"}
+{"type":"text","text":"forecasting while preserving the archive's essential role."}
+{"type":"break"}
+{"type":"text","text":"History consists of immutable versions, not a fiction that publishers never"}
+{"type":"text","text":"revise data. A new release can update the room without changing the evidence"}
+{"type":"text","text":"behind yesterday's forecast. An absent publisher should not destroy a permitted"}
+{"type":"text","text":"copy of a completed investigation."}
+{"type":"break"}
+{"type":"text","text":"The archive is therefore the durable data and evidence substrate beneath a"}
+{"type":"text","text":"living room. Historical replay, source-vintage evidence, authorized custody, and"}
+{"type":"text","text":"portable exports remain core requirements. The previous archive-only direction"}
+{"type":"text","text":"is preserved in Git history at baseline"}
+{"type":"text","text":"`13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`; it no longer prohibits the"}
+{"type":"text","text":"user-approved streaming and forecasting work."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"The longer-term destination"}
+{"type":"break"}
+{"type":"field","key":"Make an investigation portable in the way a file is portable","space":" ","value":"another person can"}
+{"type":"text","text":"open its permitted inputs, reproduce its transformations, challenge its forecast,"}
+{"type":"text","text":"and continue it without relying on the original author's machine or a single"}
+{"type":"text","text":"inference vendor."}
+{"type":"break"}
+{"type":"text","text":"Forecasts can become subscribable streams. A downstream investigation can use a"}
+{"type":"text","text":"forecast as an explicitly typed input and retain its issue time, horizon,"}
+{"type":"text","text":"uncertainty, and lineage. Reviewed discoveries can propose new experiments."}
+{"type":"text","text":"They must earn influence through later outcomes."}
+{"type":"break"}
+{"type":"text","text":"Financial questions provide the first concrete use case. The underlying system"}
+{"type":"text","text":"should support other time series through domain-specific templates, not through"}
+{"type":"text","text":"financial assumptions embedded in storage or peer protocols."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Three benefits to prove separately"}
+{"type":"break"}
+{"type":"columns","cells":[" Proposed benefit "," Observable result "," Evidence that is insufficient "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Shared availability "," Authorized peers preserve and reconstruct exact datasets or permitted models after an origin becomes unavailable. "," Peer count, an inventory claim, or transfers that silently fall back to the origin. "]}
+{"type":"row","cells":[" Shared execution "," Optional complete-job providers deliver accepted useful forecasts within a measured total cost/resource budget. "," Kernel speed, signed identities, or replicas without acceptance and cost accounting. "]}
+{"type":"row","cells":[" Better decisions from history "," Admitted outcomes improve later held-out assignments or model choices beyond competent controls. "," A growing ledger, advertised reputation, or retrospective selection of winning examples. "]}
+{"type":"break"}
+{"type":"text","text":"Additional capacity must not be mistaken for smarter routing. Better transfer"}
+{"type":"text","text":"reliability must not be mistaken for forecast skill. A model improvement must not"}
+{"type":"text","text":"be credited to P2P without a comparison that isolates its contribution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Goals and failure conditions"}
+{"type":"break"}
+{"type":"text","text":"Canonical goals live in [Project goals](../README.md#project-goals) (sourced from `ouroboros/deco/mesh/registry/goals/d4da.json`, including `desired-outcomes` and `external-adoption`). The implementation plan is the six gates in [TODO](TODO.md), with contracts in [SPEC](SPEC.md)."}
+{"type":"break"}
+{"type":"text","text":"Measure whether a room makes updates easier to reproduce, disagreement easier"}
+{"type":"text","text":"to resolve, and permitted data or execution more available. Keep the current"}
+{"type":"text","text":"notebook/file-sharing workflow and competent baselines in the comparison."}
+{"type":"break"}
+{"type":"columns","cells":[" Finding "," Consequence "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" People try a room but do not return for subsequent releases. "," Reconsider the question and workflow before expanding network infrastructure. "]}
+{"type":"row","cells":[" A model loses to a simple or domain baseline. "," Keep the stronger baseline and reject the claimed forecasting advantage. "]}
+{"type":"row","cells":[" Peers add cost without valued availability, capacity, or independence. "," Do not make P2P the benefit claimed for that workload. "]}
+{"type":"row","cells":[" History fails against a competent selector or depends on future leakage. "," Reject the proposed learning advantage. "]}
+{"type":"row","cells":[" Needed rights or source vintages cannot be established. "," Change the source/template; cryptography cannot supply missing permission or history. "]}
+{"type":"row","cells":[" Participation depends on trapped evidence, non-exportable reputation, or hidden subsidies. "," Reject that retention mechanism. "]}
+{"type":"break"}
+{"type":"text","text":"These findings narrow the claims supported by a given experiment. They are not"}
+{"type":"text","text":"permission to discard adverse results."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Boundaries"}
+{"type":"break"}
+{"type":"text","text":"D4DA owns time-series semantics, room experience, rights-aware data custody,"}
+{"type":"text","text":"forecast contracts, and evaluation. Reusable peer/job protocols can support it"}
+{"type":"text","text":"through narrow interfaces. A separately qualified model package or GPU provider"}
+{"type":"text","text":"can improve execution; neither is required to prove the room's usefulness."}
+{"type":"break"}
+{"type":"text","text":"D4DA does not own exchange connectivity or order execution. It does not promise"}
+{"type":"text","text":"market-data entitlements, forecast alpha, continuous browser availability, or"}
+{"type":"text","text":"honest hardware. Existing optional settlement remains Base-only with its"}
+{"type":"text","text":"existing economic constraints; settlement deployment does not gate a free room."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What is true today"}
+{"type":"break"}
+{"type":"text","text":"There is useful code across the six existing layers, but no fully qualified"}
+{"type":"text","text":"release for independent networks or physical phones. [STATUS](STATUS.md) records"}
+{"type":"text","text":"the evidence and its limits. Research references"}
+{"type":"text","text":"are in [forecasting-room research](research/2026-09-05-forecast-rooms.md). A"}
+{"type":"text","text":"candidate room type from Reploid, not adopted, is in"}
+{"type":"text","text":"[Research Room-1](research/2026-12-11-reploid-room-1-candidate.md)."}
+{"type":"break"}
+{"type":"text","text":"Ambition belongs here. Implementation contracts belong in SPEC. Completed"}
+{"type":"text","text":"behavior requires evidence."}

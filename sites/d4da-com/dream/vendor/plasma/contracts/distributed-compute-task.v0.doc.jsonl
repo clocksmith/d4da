@@ -1,0 +1,504 @@
+{"type":"document","version":1,"sha256":"959356688f64ec365e2b8fce604545fb9a8e92df38d632a83739f203be567dc4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Distributed Compute Task v0"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Normative Scope"}
+{"type":"break"}
+{"type":"text","text":"`distributed-compute-task.v0` defines a contract for peer-to-peer distributed"}
+{"type":"text","text":"parallel compute where untrusted peers may execute work over WebRTC and WebGPU,"}
+{"type":"text","text":"return receipts, and have their outputs validated before assembly."}
+{"type":"break"}
+{"type":"text","text":"This contract is implementation-neutral. It does not define signaling servers,"}
+{"type":"text","text":"peer discovery storage, kernel libraries, model formats, economics, or UI. It"}
+{"type":"text","text":"defines the task, chunk, receipt, validation, disagreement, and assembly"}
+{"type":"text","text":"semantics that those runtimes must obey."}
+{"type":"break"}
+{"type":"text","text":"The canonical artifacts are:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`plasma/contracts/distributed-compute-task.v0.d.ts`"}
+{"type":"text","text":"   Machine-readable type contract."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"This file"}
+{"type":"text","text":"   Operational semantics."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`plasma/lean/Plasma/DistributedComputeTask.lean`"}
+{"type":"text","text":"   Proof scaffold for boundary-critical invariants."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Design Goal"}
+{"type":"break"}
+{"type":"text","text":"The contract supports this execution shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"coordinator creates content-addressed task"}
+{"type":"code","text":"  -> partitions task into independent chunks"}
+{"type":"code","text":"  -> assigns chunks to peers over WebRTC or another transport"}
+{"type":"code","text":"  -> peers execute with WebGPU or CPU reference runtime"}
+{"type":"code","text":"  -> peers emit execution receipts"}
+{"type":"code","text":"  -> validators compare receipts against policy"}
+{"type":"code","text":"  -> accepted chunks assemble in canonical order"}
+{"type":"code","text":"  -> final output receives an assembly receipt"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The trust model is public-untrusted by default. A peer may be fast, slow,"}
+{"type":"text","text":"offline, stale, malicious, numerically divergent, or honest-but-incompatible."}
+{"type":"text","text":"Correctness must come from local verification, replication, tolerance policy,"}
+{"type":"text","text":"and deterministic assembly, not from peer honesty."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Explicit Claim Boundary"}
+{"type":"break"}
+{"type":"text","text":"This contract does not claim \"bit-identical WebGPU everywhere.\""}
+{"type":"break"}
+{"type":"text","text":"Each task declares one `determinismClass`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`bit-exact`"}
+{"type":"text","text":"   Outputs must match by exact output hash. Appropriate for discrete simulation,"}
+{"type":"text","text":"   integer kernels, byte transforms, and CPU-reference replay."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`tolerance-bounded`"}
+{"type":"text","text":"   Outputs may differ numerically but must satisfy the declared"}
+{"type":"text","text":"   `NumericTolerancePolicy`. Appropriate for cross-device WebGPU `f32` work."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`replicated-quorum`"}
+{"type":"text","text":"   No single output is trusted without enough agreeing executions. Appropriate"}
+{"type":"text","text":"   for public peers when no reference runtime is available."}
+{"type":"break"}
+{"type":"text","text":"Claims must be phrased as:"}
+{"type":"break"}
+{"type":"text","text":"> content-addressed, replayable, validated distributed compute under a declared"}
+{"type":"text","text":"> determinism class."}
+{"type":"break"}
+{"type":"text","text":"Do not claim universal deterministic WebGPU compute without specifying the"}
+{"type":"text","text":"class, adapter set, runtime versions, and validation policy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. WebRTC Protocol Surface"}
+{"type":"break"}
+{"type":"text","text":"The wire protocol is `plasma-compute-webrtc.v0`."}
+{"type":"break"}
+{"type":"text","text":"It uses three logical data channels:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`plasma-control`"}
+{"type":"text","text":"   Ordered, reliable. Carries handshake, capability advertisements, task offers,"}
+{"type":"text","text":"   assignments, cancellation, heartbeat, and error messages."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`plasma-data`"}
+{"type":"text","text":"   Ordered and reliable by default. Carries input and output artifact byte"}
+{"type":"text","text":"   ranges. Runtimes may use unordered delivery only when every payload includes"}
+{"type":"text","text":"   byte offsets and hashes."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`plasma-receipts`"}
+{"type":"text","text":"   Ordered, reliable. Carries execution receipts, peer-subassignment receipts,"}
+{"type":"text","text":"   validation receipts, disagreement records, and assembly manifests."}
+{"type":"break"}
+{"type":"text","text":"Every message uses `ComputeMessageEnvelope`:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"ts"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  protocolVersion: \"plasma-compute-webrtc.v0\","}
+{"type":"code","text":"  messageId,"}
+{"type":"code","text":"  kind,"}
+{"type":"code","text":"  sessionId,"}
+{"type":"code","text":"  taskId?,"}
+{"type":"code","text":"  chunkId?,"}
+{"type":"code","text":"  sender,"}
+{"type":"code","text":"  sentAt,"}
+{"type":"code","text":"  sequence,"}
+{"type":"code","text":"  ackFor?,"}
+{"type":"code","text":"  payloadHash,"}
+{"type":"code","text":"  payload,"}
+{"type":"code","text":"  signature?"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`payloadHash` is computed over canonical JSON for control/receipt payloads and"}
+{"type":"text","text":"over payload bytes for data payloads. If `signature` is present, it signs:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"protocolVersion | messageId | sessionId | sequence | payloadHash"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Unsigned sessions are allowed only under a local or known-peer policy. Public"}
+{"type":"text","text":"untrusted peer sessions should require signatures or an equivalent authenticated"}
+{"type":"text","text":"channel."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. WebRTC Session Handshake"}
+{"type":"break"}
+{"type":"text","text":"A session is admitted only after this sequence:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Signaling exchange creates `WebRtcSessionDescriptor`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Both sides open `plasma-control`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Initiator sends `hello`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Responder sends `hello-ack`."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Each side sends `capability-advertisement`."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Coordinator sends `task-offer`."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Peer returns `task-accept` or `task-reject`."}
+{"type":"break"}
+{"type":"text","text":"No `chunk-assign` may be sent before the task is accepted."}
+{"type":"break"}
+{"type":"text","text":"Session admission fails if:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"protocol versions do not overlap"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"session hash does not match local descriptor"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"peer identity violates policy"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"task admission fails"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"required runtime surface is unsupported"}
+{"type":"break"}
+{"type":"text","text":"Signaling server behavior, ICE storage, TURN policy, and peer discovery are"}
+{"type":"text","text":"outside this contract. The session descriptor only records the evidence needed"}
+{"type":"text","text":"to bind a WebRTC connection to task execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Required Task Admission"}
+{"type":"break"}
+{"type":"text","text":"A `DistributedComputeTask` is admissible only if all checks pass:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`contractVersion = \"distributed-compute-task.v0\"`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`taskHash` is computed from canonical JSON over the task with volatile fields"}
+{"type":"text","text":"   excluded."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Every `ArtifactRef`, `TensorRef`, and `WebGpuKernelRef` uses a supported"}
+{"type":"text","text":"   content hash."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Every `WorkChunk.chunkHash` is derived from:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`taskId`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`ordinal`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`inputTensorRefs`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`outputTensorRef`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`ranges`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`dependencyChunkIds`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`dispatch`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`kernel` when present"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`PartitionPlan.assemblyOrder` contains every `chunkId` exactly once."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`ValidationPolicy.minAgreeingExecutions <= minExecutions`."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"`tolerance-bounded` tasks define a `NumericTolerancePolicy`."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"`bit-exact` tasks must not define a non-zero numeric tolerance."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"`transport.preferred = \"webrtc-datachannel\"` when the task is intended for"}
+{"type":"text","text":"   browser P2P execution."}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"If `ValidationPolicy.requiredTransport` is set, receipts over any other"}
+{"type":"text","text":"   transport are ineligible for validation success."}
+{"type":"item","indent":"","marker":"11.","space":" ","text":"If `ValidationPolicy.requirePeerSubassignment = true`, every accepted"}
+{"type":"text","text":"   parent receipt must link to an accepted `PeerSubassignment` for the remote"}
+{"type":"text","text":"   executor."}
+{"type":"item","indent":"","marker":"12.","space":" ","text":"No chunk may declare side effects outside its output artifact."}
+{"type":"break"}
+{"type":"text","text":"Admission failure means no chunk assignment may be issued."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"7. Work Distribution API"}
+{"type":"break"}
+{"type":"text","text":"The coordinator API has five normative operations:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`createTask`"}
+{"type":"text","text":"   Create a content-addressed `DistributedComputeTask` with task hash,"}
+{"type":"text","text":"   partition plan, validation policy, and deadlines."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`offerTask`"}
+{"type":"text","text":"   Send a `task-offer` to a peer with requested role:"}
+{"type":"text","text":"   `executor`, `validator`, or `both`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`assignChunk`"}
+{"type":"text","text":"   Send a `chunk-assign` containing `ChunkAssignment`, `WorkChunk`, input"}
+{"type":"text","text":"   artifact refs, tensor refs, and kernel ref."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`issuePeerSubassignment`"}
+{"type":"text","text":"   For WebRTC data-plane proof tasks, issue a first-class"}
+{"type":"text","text":"   `PeerSubassignment` to the remote peer before the requester can count that"}
+{"type":"text","text":"   peer's result. The subassignment binds parent assignment, pair/session,"}
+{"type":"text","text":"   requester, peer, task, chunk, input hash, deadline, and subassignment hash."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`assemble`"}
+{"type":"text","text":"   Produce `AssemblyManifest` from accepted validation receipts."}
+{"type":"break"}
+{"type":"text","text":"The executor API has three normative operations:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`advertiseCapability`"}
+{"type":"text","text":"   Send runtime, adapter, dtype, transport, capacity, and capability hash."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`acceptTask`"}
+{"type":"text","text":"   Admit or reject a task locally under peer policy."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`runChunk`"}
+{"type":"text","text":"   Execute the assigned chunk and emit `ExecutionReceipt`."}
+{"type":"break"}
+{"type":"text","text":"The validator API has one normative operation:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`validateChunk`"}
+{"type":"text","text":"   Compare one or more execution receipts against `ValidationPolicy` and emit"}
+{"type":"text","text":"   `ValidationReceipt`, optionally with `DisagreementRecord`."}
+{"type":"break"}
+{"type":"text","text":"These APIs can be implemented as methods, HTTP endpoints, worker messages, or"}
+{"type":"text","text":"WebRTC handlers. The contract requires the message semantics, not the code"}
+{"type":"text","text":"shape."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"8. Message State Machine"}
+{"type":"break"}
+{"type":"text","text":"Valid happy path:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"hello"}
+{"type":"code","text":"  -> hello-ack"}
+{"type":"code","text":"  -> capability-advertisement"}
+{"type":"code","text":"  -> task-offer"}
+{"type":"code","text":"  -> task-accept"}
+{"type":"code","text":"  -> chunk-assign"}
+{"type":"code","text":"  -> chunk-input*"}
+{"type":"code","text":"  -> chunk-input-ack*"}
+{"type":"code","text":"  -> chunk-progress*"}
+{"type":"code","text":"  -> chunk-result"}
+{"type":"code","text":"  -> chunk-validate"}
+{"type":"code","text":"  -> validation-result"}
+{"type":"code","text":"  -> assembly-manifest"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Failure paths:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`task-reject` ends peer participation for that task."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`chunk-cancel` invalidates an assignment unless a result was already accepted."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`error` must include a stable code and may trigger retry with another peer."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`disagreement` must be preserved and linked from validation."}
+{"type":"break"}
+{"type":"text","text":"Messages with unknown `taskId`, unknown `chunkId`, bad `payloadHash`, invalid"}
+{"type":"text","text":"signature, or invalid sequence must be rejected and recorded as protocol errors."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"9. Transport Rules"}
+{"type":"break"}
+{"type":"text","text":"WebRTC is a transport, not an authority."}
+{"type":"break"}
+{"type":"text","text":"For `webrtc-datachannel` tasks:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The default channel must be ordered and reliable."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"If unordered or unreliable delivery is used, every payload must carry:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`taskId`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`chunkId`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"byte range"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"payload hash"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"total payload byte length"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Peers may use signaling servers, relays, TURN, or direct peer discovery, but"}
+{"type":"text","text":"   those mechanisms are outside this contract."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"A transport failure is not a compute failure. The coordinator may retry the"}
+{"type":"text","text":"   same chunk with another peer using the same `chunkHash`."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"A peer must never promote partially received bytes into an input artifact"}
+{"type":"text","text":"   unless the artifact hash verifies."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"If a task requires peer subassignments, the requester cannot count an"}
+{"type":"text","text":"   informal peer result. The remote peer must receive a server/coordinator-issued"}
+{"type":"text","text":"   `PeerSubassignment`, sign a receipt or subreceipt against that ID, and the"}
+{"type":"text","text":"   parent receipt must link to the accepted peer subassignment."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"10. WebGPU Execution Rules"}
+{"type":"break"}
+{"type":"text","text":"For `RuntimeSurface = \"browser-webgpu\"`, `\"node-webgpu\"`, or `\"doe-webgpu\"`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The WGSL source hash and `entryPoint` must match `WebGpuKernelRef`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Adapter information must be recorded in `RuntimeObservation`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Runtime feature and limit requirements must be checked before dispatch."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Wall-clock time may be recorded as metrics but must not affect output."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Randomness must be explicit input. Hidden runtime randomness is forbidden."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Device loss produces `status = \"error\"` and an `errorCode`; it must not"}
+{"type":"text","text":"   produce an accepted receipt."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Readback bytes must be hashed before any validation decision."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Floating-point tasks must validate by declared tolerance unless the task is"}
+{"type":"text","text":"   scoped to one exact backend/runtime pair and declares `bit-exact`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"10A. Derived Compute Extension"}
+{"type":"break"}
+{"type":"text","text":"`derived-compute-extension.v0` is an optional extension for work whose output"}
+{"type":"text","text":"is derived from another public artifact, frame, tensor, or admitted buffer"}
+{"type":"text","text":"region. It exists to make shared-buffer and future fused-kernel claims"}
+{"type":"text","text":"auditable. Without this extension, a task is sidecar distributed compute, even"}
+{"type":"text","text":"if it runs near a renderer."}
+{"type":"break"}
+{"type":"text","text":"A derived-compute task must declare:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`sources`"}
+{"type":"text","text":"   Public or redacted source artifacts. For m3t4, this may be a public replay"}
+{"type":"text","text":"   artifact, public frame/checkpoint hash, render fixture, or synthetic test"}
+{"type":"text","text":"   buffer. It must not be a private ranked config, hidden brain program, auth"}
+{"type":"text","text":"   token, mutable Elo state, or non-public strategy input."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`bufferRegions`"}
+{"type":"text","text":"   The exact byte ranges that a kernel may read or write, their owner"}
+{"type":"text","text":"   (`renderer`, `compute`, or `coordinator`), access mode, lifetime, redaction"}
+{"type":"text","text":"   mode, and optional region hash."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`outputs`"}
+{"type":"text","text":"   Derived outputs with source ids, buffer region ids, producer kernel ref,"}
+{"type":"text","text":"   output hash, validation policy, and external claim class:"}
+{"type":"text","text":"   `advisory`, `display-only`, or `science-candidate`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`policy`"}
+{"type":"text","text":"   Booleans that make the boundary machine-checkable:"}
+{"type":"text","text":"   `noPrivateInputs`, `noRankedAuthority`, `requireSourceHash`,"}
+{"type":"text","text":"   `requireRegionHash`, and `allowSharedBuffers`."}
+{"type":"break"}
+{"type":"text","text":"A runtime may claim **Receipt-Verified Shared-Buffer Compute** only if every"}
+{"type":"text","text":"shared region is declared in `bufferRegions`, every consumed source hash is"}
+{"type":"text","text":"bound into `ExecutionReceipt.derived.sourceHashes`, and every derived output is"}
+{"type":"text","text":"bound into `ExecutionReceipt.derived.outputHashes`."}
+{"type":"break"}
+{"type":"text","text":"A runtime may claim **Fused-Kernel Chaperoned Compute** only if one admitted"}
+{"type":"text","text":"producer kernel produces both the game-visible output and the derived output,"}
+{"type":"text","text":"and the execution receipt binds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"source artifact/frame hash"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"buffer region hashes before and/or after execution, according to access mode"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"producer kernel hash"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"game-visible output hash, when present"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"derived output hash"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"validation policy for both the game-visible and derived outputs"}
+{"type":"break"}
+{"type":"text","text":"Shared-buffer derived compute is read-only by default. `read-write` regions"}
+{"type":"text","text":"must be scoped to `single-dispatch` or `single-frame` unless a stricter runtime"}
+{"type":"text","text":"policy admits a longer lifetime. No derived-compute receipt may grant ranked"}
+{"type":"text","text":"authority, mutate authoritative game state, or turn a private input into a"}
+{"type":"text","text":"public artifact by hashing it after the fact."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"11. Validation Semantics"}
+{"type":"break"}
+{"type":"text","text":"Validation produces a `ValidationReceipt` for each chunk."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`bit-exact`"}
+{"type":"break"}
+{"type":"text","text":"Accept if:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"At least `minExecutions` receipts exist."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"At least `minAgreeingExecutions` receipts have identical `outputHash`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Runtime and adapter restrictions, if enabled, are satisfied."}
+{"type":"break"}
+{"type":"text","text":"Reject if hashes disagree and quorum cannot be reached before timeout."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`tolerance-bounded`"}
+{"type":"break"}
+{"type":"text","text":"Accept if:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"At least `minExecutions` receipts exist."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"The accepted output is compared against either:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"a reference execution, or"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"the quorum median/majority output."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`maxAbsDiff`, `meanAbsDiff`, `maxRelDiff`, and `maxUlpDiff`, when present,"}
+{"type":"text","text":"   are all within policy."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"The validator records observed diff statistics."}
+{"type":"break"}
+{"type":"text","text":"Reject if any required tolerance check fails."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`replicated-quorum`"}
+{"type":"break"}
+{"type":"text","text":"Accept if:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"At least `minAgreeingExecutions` receipts agree under the declared comparison"}
+{"type":"text","text":"   rule."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Disagreeing receipts are recorded in `DisagreementRecord`."}
+{"type":"break"}
+{"type":"text","text":"This class is weaker than reference validation. It is acceptable for throughput"}
+{"type":"text","text":"and exploratory workloads, but external claims must say quorum-validated."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"12. Disagreement And Peer Handling"}
+{"type":"break"}
+{"type":"text","text":"Every mismatch must produce a `DisagreementRecord` with stable evidence hashes."}
+{"type":"break"}
+{"type":"text","text":"Minimum disagreement reasons:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`hash-mismatch`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tolerance-exceeded`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime-mismatch`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`adapter-mismatch`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`timeout`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`malformed-receipt`"}
+{"type":"break"}
+{"type":"text","text":"Peer reputation and quarantine are runtime policy, but runtimes must preserve"}
+{"type":"text","text":"disagreement records so reputation can be recomputed by an independent auditor."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"13. Assembly Semantics"}
+{"type":"break"}
+{"type":"text","text":"Assembly is deterministic."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Chunks assemble only in `PartitionPlan.assemblyOrder`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"A chunk can enter `acceptedChunks` only if it has:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"an `ExecutionReceipt` with `status = \"accepted\"`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"a `ValidationReceipt` with `validationStatus = \"accepted\"`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"an output hash matching the validation decision"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"If all chunks are accepted, `AssemblyManifest.status = \"complete\"`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"If any required chunk is rejected or missing after deadline,"}
+{"type":"text","text":"   `AssemblyManifest.status = \"partial\"` or `\"failed\"`."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"The final `assemblyHash` is computed from:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"task hash"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"partition hash"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"ordered accepted chunk hashes"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"rejected chunk ids and reasons"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"output artifact hash when present"}
+{"type":"break"}
+{"type":"text","text":"No downstream side effect may consume the distributed output unless the assembly"}
+{"type":"text","text":"status is `complete` or a policy explicitly allows partial results."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"14. Replay Bundle"}
+{"type":"break"}
+{"type":"text","text":"A `DistributedComputeReplayBundle` is the full evidence artifact:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Task contract."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Chunk assignments."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Execution receipts."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Validation receipts."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Disagreement records."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Assembly manifest."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Bundle hash."}
+{"type":"break"}
+{"type":"text","text":"An auditor with the input artifacts, kernel, and runtime can replay or"}
+{"type":"text","text":"invalidate the bundle. Missing artifacts downgrade the bundle to metadata-only"}
+{"type":"text","text":"evidence."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"15. Suitable First Workloads"}
+{"type":"break"}
+{"type":"text","text":"The first implementations should use workloads where outputs are cheap to"}
+{"type":"text","text":"validate, chunks are independent, and failure is cheap. Do not start with full"}
+{"type":"text","text":"protein folding, distributed LLM tensor inference, or private strategy"}
+{"type":"text","text":"execution. Those combine scheduling, numeric drift, model/kernel loading,"}
+{"type":"text","text":"trust, and assembly before the network has learned to punish bad receipts."}
+{"type":"break"}
+{"type":"text","text":"Recommended ladder:"}
+{"type":"break"}
+{"type":"columns","cells":[" Rank "," Workload "," Why it fits "," Validation "," Product fit "]}
+{"type":"alignment","cells":["---:","---","---","---","---"]}
+{"type":"row","cells":[" 1 "," `m3t4.replay_verify.v1` plus public artifact / seed-sweep checks "," Public action logs, artifact bytes, or public preset seed ranges; no hidden brain required "," bit-exact replay/action/artifact/seed summary hash "," Spectators verify public receipts and tournaments "]}
+{"type":"row","cells":[" 2 "," `m3t4.match_batch.v0` "," Deterministic, embarrassingly parallel sweeps, but safe only for public/non-secret policy kernels "," bit-exact result hash "," Meta-health, rankings, public tournaments "]}
+{"type":"row","cells":[" 3 "," `webgpu.benchmark_league.v0` "," Measures real browser GPU capability before harder assignments "," deterministic fixtures plus tolerance checks "," Scheduler hardware map and drift profile "]}
+{"type":"row","cells":[" 4 "," `asset.tile_postprocess.v0` "," Visual, parallel, useful, low-risk "," hash plus pixel tolerance "," Alpha keying, palette quantization, cleanup, parallax validation "]}
+{"type":"row","cells":[" 5 "," `science.docking_pose_toy.v0` "," Independent ligand/pose chunks without wet-lab claims "," replicated quorum plus known controls "," First science-looking adapter "]}
+{"type":"row","cells":[" 6 "," `science.microscopy_tile_score.v0` "," Image tiles parallelize naturally on browser GPUs "," ensemble agreement plus reference tiles "," Cancer-adjacent, browser-realistic workload "]}
+{"type":"row","cells":[" 7 "," `science.drug_combo_sweep.v0` "," Large parameter grids with independent seeds "," statistical quorum and confidence intervals "," Useful research shape with manageable validation "]}
+{"type":"row","cells":[" 8 "," `science.contact_map_tile.v0` "," Folding-adjacent but smaller than full folding "," tolerance-bounded tile scores "," Bridge toward protein workloads "]}
+{"type":"row","cells":[" 9 "," `science.conformer_search_mini.v0` "," Many short stochastic trajectories "," replicated seeds plus energy sanity checks "," Realistic, but validation is harder "]}
+{"type":"row","cells":[" 10 "," `plasma.tensor_tile.v0` "," Direct WebGPU/tensor contract fit "," tolerance-bounded tensor comparison "," Strong substrate proof; less product-visible "]}
+{"type":"break"}
+{"type":"text","text":"For m3t4 specifically, public replay/artifact verification should come before"}
+{"type":"text","text":"`m3t4.match_batch.v0`. Browser peers can inspect any code and inputs they run."}
+{"type":"text","text":"A match-batch adapter is safe only when it uses public bots, public policy"}
+{"type":"text","text":"kernels, server-produced action logs, or a later attested/proof-carrying"}
+{"type":"text","text":"runtime. It must not reintroduce hidden ranked brain code into the browser."}
+{"type":"break"}
+{"type":"text","text":"Shared-buffer or fused-kernel workloads should come after replay verification,"}
+{"type":"text","text":"Device Witness, and at least one non-ranked synthetic buffer fixture using"}
+{"type":"text","text":"`derived-compute-extension.v0`."}
+{"type":"break"}
+{"type":"text","text":"Avoid starting with:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"full protein folding"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"browser-distributed LLM tensor inference"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"hidden private-config evaluation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ranked Elo mutation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"any workload where validation depends on trusting the executor"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"16. Cross-Project Placement"}
+{"type":"break"}
+{"type":"text","text":"Plasma owns this contract."}
+{"type":"break"}
+{"type":"text","text":"Doppler may implement:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WebGPU kernels"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model/tensor artifact references"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"numeric tolerance validators"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"peer artifact transport"}
+{"type":"break"}
+{"type":"text","text":"m3t4 may implement:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic match-batch tasks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"action-log verification tasks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"replay/frame checkpoint verification tasks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"asset/render probe tasks for visual validation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"community verifier receipts"}
+{"type":"break"}
+{"type":"text","text":"Reploid may implement:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"task orchestration"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"evaluator promotion policies"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"external harness scheduling"}
+{"type":"break"}
+{"type":"text","text":"No project should bypass the receipt and validation boundary if it wants to"}
+{"type":"text","text":"claim Plasma-compatible distributed compute."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"17. Required Lean Invariants"}
+{"type":"break"}
+{"type":"text","text":"Lean theorem coverage for v0 must include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`accepted_chunk_requires_execution_and_validation`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`complete_assembly_requires_all_chunks_accepted`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`bit_exact_accept_requires_hash_agreement`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`tolerance_accept_requires_policy`"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`disagreement_blocks_silent_accept`"}

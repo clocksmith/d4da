@@ -1,0 +1,83 @@
+{"type":"document","version":1,"sha256":"b3b69d598dfc9bdd1cf4c736236fb866ae36dbf96267786309bc86a96af4e6f5","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Forecasting-room technical research"}
+{"type":"break"}
+{"type":"field","key":"Research date","space":" ","value":"2026-09-05. These are primary-source findings and design"}
+{"type":"text","text":"implications, not d4da benchmark results. Model releases and terms must be"}
+{"type":"text","text":"rechecked and pinned when a runner or source is qualified."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Forecasting models"}
+{"type":"break"}
+{"type":"columns","cells":[" Candidate "," Source finding "," Qualification implication "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Chronos-2 "," The [paper](https://arxiv.org/abs/2510.15821) describes multivariate and covariate-informed forecasting. Official cards list a [120M model](https://huggingface.co/amazon/chronos-2) and a [28M small model](https://huggingface.co/autogluon/chronos-2-small), with Apache-2.0 terms. "," Strong reference candidates. Python support does not prove JavaScript, WebGPU, or Doppler support. "]}
+{"type":"row","cells":[" Chronos-Bolt Tiny "," The [official card](https://huggingface.co/amazon/chronos-bolt-tiny) describes a roughly 9M-parameter quantile forecaster with Apache-2.0 terms. "," A candidate for a constrained local-runtime experiment; measure parity, context limits, cold start, memory, and output semantics. "]}
+{"type":"row","cells":[" TimesFM-3 "," Google's [31 August announcement](https://research.google/blog/timesfm-3-a-zero-shot-foundation-model-for-multivariate-forecasting/) describes multivariate forecasting. The [current weights license](https://huggingface.co/google/timesfm-3.0-pytorch/blob/main/LICENSE) restricts non-commercial and non-production use. "," Useful research comparator when permitted. Free public production is not automatically permitted. Distinguish the repository's code license from checkpoint terms. "]}
+{"type":"row","cells":[" TimesFM 2.5 "," The [official repository](https://github.com/google-research/timesfm) lists 200M parameters, context up to 16,384, an optional quantile head, and XReg covariate support. Code and weights through 2.5 remain Apache-2.0. Rechecked 2026-09-06 UTC. "," A Google model candidate for a separate Doppler qualification. Native multivariate TimesFM-3 support does not transfer to 2.5, and neither model currently runs in D4DA. "]}
+{"type":"row","cells":[" IBM FlowState "," The [ICML 2026 publication](https://research.ibm.com/publications/flowstate-sampling-rate-equivariant-time-series-forecasting) studies sampling-rate adaptability; the [model card](https://huggingface.co/ibm-granite/granite-timeseries-flowstate-r1) identifies an approximately 9M-parameter Apache-2.0 model. "," A candidate for a general time-series core. It does not remove the need for correct financial calendars, units, or resampling policies. "]}
+{"type":"row","cells":[" Toto 2 "," The [developer announcement](https://www.datadoghq.com/blog/ai/toto-2/) describes a family from 4M to 2.5B parameters. "," Broader candidate space, not a reason to ship many unqualified choices. "]}
+{"type":"row","cells":[" TabPFN-TS "," The [official project](https://github.com/PriorLabs/tabpfn-time-series/blob/main/README.md) casts forecasting as tabular prediction with temporal features and covariates. "," Include a competent feature-based challenger. Check checkpoint terms and local/cloud execution independently. "]}
+{"type":"break"}
+{"type":"text","text":"Select one model after comparing it with simple and domain-appropriate baselines."}
+{"type":"text","text":"No parameter count or leaderboard rank establishes financial utility or browser"}
+{"type":"text","text":"readiness. Use [fev](https://github.com/autogluon/fev) and"}
+{"type":"text","text":"[GIFT-Eval](https://github.com/SalesforceAIResearch/gift-eval) as references for"}
+{"type":"text","text":"task definitions, rolling evaluation, and leakage/replication reporting."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Historical analogs and uncertainty"}
+{"type":"break"}
+{"type":"text","text":"Recent work makes retrieval an experiment worth isolating:"}
+{"type":"text","text":"[RAFT](https://arxiv.org/abs/2505.04163),"}
+{"type":"text","text":"[SARAF](https://arxiv.org/html/2606.04135v1), and"}
+{"type":"text","text":"[RAEF](https://arxiv.org/html/2608.14054v1) study ways to retrieve or select"}
+{"type":"text","text":"historical context for forecasting. Their methods and evaluated datasets differ."}
+{"type":"field","key":"The proposed d4da experiment is narrower","space":" ","value":"test whether completed, eligible past"}
+{"type":"text","text":"episodes improve later held-out forecasts beyond competent analog and"}
+{"type":"text","text":"no-retrieval controls at the same budget."}
+{"type":"break"}
+{"type":"text","text":"Store the selected episodes, feature transformation, index version, cutoff,"}
+{"type":"text","text":"distance rule, and exclusions. Similar-looking price paths are not automatically"}
+{"type":"text","text":"economically similar regimes. Future labels, overlapping target episodes, and"}
+{"type":"text","text":"features fitted on the full dataset can invalidate the comparison."}
+{"type":"break"}
+{"type":"text","text":"Probabilistic outputs need both calibration and sharpness evaluation. A"}
+{"type":"text","text":"[time-series conformal prediction survey](https://arxiv.org/abs/2601.18509)"}
+{"type":"text","text":"discusses the difficulty of dependent and changing data. Do not promise"}
+{"type":"text","text":"distribution-free financial coverage by applying an exchangeability-based"}
+{"type":"text","text":"method without establishing its assumptions."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Data rights and revisions"}
+{"type":"break"}
+{"type":"text","text":"Use a direct publisher with a qualified use/redistribution basis for the first"}
+{"type":"text","text":"room. EIA states its [reuse policy](https://www.eia.gov/about/copyrights_reuse.php),"}
+{"type":"text","text":"including exceptions for protected third-party material. Its"}
+{"type":"text","text":"[natural-gas revision policy](https://ir.eia.gov/ngs/revisions.html) and"}
+{"type":"text","text":"[series definitions](https://www.eia.gov/dnav/ng/TblDefs/ng_stor_wkly_tbldef2.asp)"}
+{"type":"text","text":"make source vintages and methodology part of the data contract. Pin the selected"}
+{"type":"text","text":"dataset's actual metadata and permissions; a general policy page is not a"}
+{"type":"text","text":"complete artifact manifest."}
+{"type":"break"}
+{"type":"text","text":"[BLS copyright information](https://www.bls.gov/opub/copyright-information.htm)"}
+{"type":"text","text":"provides another direct-publisher starting point. FRED's"}
+{"type":"text","text":"[observations API](https://fred.stlouisfed.org/docs/api/fred/series_observations.html)"}
+{"type":"text","text":"exposes vintage-related concepts, but its [current terms](https://fred.stlouisfed.org/legal/terms/)"}
+{"type":"text","text":"include restrictions relevant to caching, redistribution, and AI use. Do not"}
+{"type":"text","text":"treat everything accessible through FRED as freely redistributable model input."}
+{"type":"text","text":"Source terms, dataset rights, derivatives, and checkpoint licenses are separate"}
+{"type":"text","text":"qualification inputs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Peer transport and collaboration"}
+{"type":"break"}
+{"type":"columns","cells":[" Mechanism "," Primary documentation "," Design consequence "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" WebRTC "," [Peer connections](https://webrtc.org/getting-started/peer-connections) and [data channels](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels) "," Signaling is separate; STUN/TURN may be needed. Negotiate limits, bound frames, handle backpressure, and count relay costs. "]}
+{"type":"row","cells":[" Browser lifecycle "," [Chrome lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) and [storage quotas/eviction](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) "," Tabs and browser storage are not permanent seeds. Persistence requests do not defeat user deletion or every host limitation. "]}
+{"type":"row","cells":[" WebTorrent "," [Project FAQ](https://webtorrent.io/faq) "," Browser participants need compatible WebRTC peers; native BitTorrent participation does not automatically supply a browser swarm. "]}
+{"type":"row","cells":[" Hypercore "," [Authenticated log documentation](https://docs.pears.com/reference/building-blocks/hypercore/) "," Signed append-only logs and sparse block retrieval are useful references. Browser compatibility and d4da semantics still require qualification. "]}
+{"type":"row","cells":[" Automerge "," [Concepts](https://automerge.org/docs/reference/concepts/) and [network sync](https://automerge.org/docs/tutorial/network-sync/) "," Reuse collaboration mechanisms for notes/presence where useful. CRDT convergence does not decide numerical truth or permissions. "]}
+{"type":"row","cells":[" Yjs WebRTC "," [Provider implementation](https://github.com/yjs/y-webrtc) "," Existing room synchronization is useful, but connection limits and topology still matter. Do not build a global full mesh by assumption. "]}
+{"type":"row","cells":[" Canonical records "," [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) "," A specified canonical JSON representation supports reproducible hashing. It requires conformance vectors and is not interchangeable with every function called canonicalize. "]}
+{"type":"break"}
+{"type":"text","text":"The selected product contract is in [SPEC](../SPEC.md). These references justify"}
+{"type":"text","text":"testing a portable, collaboratively maintained investigation. They do not"}
+{"type":"text","text":"establish novelty, independent participation, a peer cost advantage, forecast"}
+{"type":"text","text":"skill, or a network effect."}

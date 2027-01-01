@@ -69,4 +69,4 @@ The renderer is intentionally modular:
 
 ## Graphics Roadmap
 
-The long-term renderer checklist is in [docs/graphics-checklist.md](docs/graphics-checklist.md). It covers the planned frame graph, HDR color pipeline, PBR materials, image-based lighting, shadows, Forward+, atmosphere, GI, reflections, water, foliage, GPU-driven rendering, TAA, post processing, particles, animation, asset pipeline, SceneSpec v3, tests, and build clusters.
+The long-term renderer checklist is in [docs/graphics-checklist.doc.jsonl](docs/graphics-checklist.doc.jsonl). It covers the planned frame graph, HDR color pipeline, PBR materials, image-based lighting, shadows, Forward+, atmosphere, GI, reflections, water, foliage, GPU-driven rendering, TAA, post processing, particles, animation, asset pipeline, SceneSpec v3, tests, and build clusters.

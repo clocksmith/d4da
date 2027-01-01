@@ -1,0 +1,64 @@
+{"type":"document","version":1,"sha256":"772428026a659854b4afbb225d5bbc053b457799513f51e3f82c55eeb4c46cb1","eol":"\n"}
+{"type":"heading","level":2,"space":" ","title":"References"}
+{"type":"break"}
+{"type":"text","text":"Start with the relevant code and current behavior. Look up these documents or a"}
+{"type":"text","text":"component CATSCAN when an intent, contract or ownership question needs them; no"}
+{"type":"text","text":"ordered reading chain is required:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`README.md`: overview and setup."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`docs/VISION.doc.jsonl`: approved product intent."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`docs/SPEC.doc.jsonl`: proposed contracts and acceptance boundaries."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`docs/ARCHITECTURE.doc.jsonl`: implementation map and target ownership."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`emoji.json`: approved Unicode symbols; no emoji."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`docs/STATUS.doc.jsonl`: dated code/check/failure evidence."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"`docs/TODO.doc.jsonl`: exactly six implementation gates."}
+{"type":"break"}
+{"type":"text","text":"Requirements are not evidence. Verify current source and checks before reporting"}
+{"type":"text","text":"behavior, readiness, model support, or network operation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Architecture"}
+{"type":"break"}
+{"type":"columns","cells":[" Layer "," Responsibility "," Existing paths "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" 1. Network "," Discovery, WebRTC, receipts, optional Base settlement "," `src/network/`, `src/settlement/` "]}
+{"type":"row","cells":[" 2. Catalog "," Source metadata, rights, attestation "," `src/catalog/` "]}
+{"type":"row","cells":[" 3. Storage "," Versioned data, temporal selection, content addressing "," `src/lib/db.ts`, `src/lib/db_internal.ts`, `src/workers/` "]}
+{"type":"row","cells":[" 4. Execution "," Queries, forecast interfaces, review; rendering Governor "," `src/lib/`, `src/platform/governor.ts` "]}
+{"type":"row","cells":[" 5. Transport "," Arrow and transferable bulk buffers; bounded controls "," `src/lib/bridge.ts` "]}
+{"type":"row","cells":[" 6. Presentation "," Observed state, rooms, plugins, charts "," `src/app/`, `src/components/`, `src/plugins/` "]}
+{"type":"break"}
+{"type":"text","text":"New responsibilities in SPEC are planned until implemented; do not invent"}
+{"type":"text","text":"existing API names from design prose. D4DA owns time-series/room semantics."}
+{"type":"text","text":"Reuse narrow external model or complete-job interfaces only after qualification;"}
+{"type":"text","text":"do not import another application or create duplicate provider/reputation records."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Blockchain constraints"}
+{"type":"break"}
+{"type":"text","text":"Existing optional settlement remains **Base L2 only**; no Lightning, Solana, or"}
+{"type":"text","text":"other chain. Use `wei` or `usd`, not `sats`; use existing viem, not ethers.js."}
+{"type":"text","text":"In settlement work, preserve weekly batching and the 50/20/20/10"}
+{"type":"text","text":"Contributor/Validator/Protocol/DataFund split. Rewards require actual"}
+{"type":"text","text":"utility/validation evidence; transfer volume alone is insufficient."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Intent-first work and validation"}
+{"type":"break"}
+{"type":"text","text":"When asked what exists, map the current six layers before proposing direction."}
+{"type":"text","text":"When a boundary fails, inspect upstream output and downstream input, demonstrate"}
+{"type":"text","text":"the mismatch, and fix the owning contract when implementation is requested."}
+{"type":"text","text":"Documentation-only requests authorize documentation only; implementation"}
+{"type":"text","text":"requests require the underlying repair."}
+{"type":"break"}
+{"type":"text","text":"Claims that a boundary works need the real composed application path, not only"}
+{"type":"text","text":"helper tests. Keep helper tests, passing suites, physical-host evidence,"}
+{"type":"text","text":"rejected results, external adoption, paid use, and proposed architecture"}
+{"type":"text","text":"distinct. Preserve negative evidence after a repair."}
+{"type":"break"}
+{"type":"text","text":"Commands are in `package.json`: `npm test`, `npm run type-check`,"}
+{"type":"text","text":"`npm run build`, `npm run test:e2e`, and scoped swarm/benchmark scripts. Run"}
+{"type":"text","text":"`npm run type-check` when you change TypeScript types or interfaces; never"}
+{"type":"text","text":"claim a build passed unless it ran successfully."}
+{"type":"break"}
+{"type":"text","text":"Commit messages may name the affected layer, e.g."}
+{"type":"text","text":"`[L3] Preserve source revisions in cutoff queries`. Hosting routes are governed"}
+{"type":"text","text":"by `docs/hosting-surfaces.doc.jsonl`; do not change or deploy them incidentally."}
+{"type":"break"}

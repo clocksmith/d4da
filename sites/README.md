@@ -8,4 +8,4 @@ Static files for the Firebase Hosting surfaces that are not part of the
 - `simulatte-redirect/` is the retained legacy redirect
 
 What each folder holds, where synced copies come from and how to publish are in
-[hosting surfaces](../docs/hosting-surfaces.md).
+[hosting surfaces](../docs/hosting-surfaces.doc.jsonl).

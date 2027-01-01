@@ -1,0 +1,710 @@
+{"type":"document","version":1,"sha256":"4bd57f071a927a75a7afc65149c157d6ae542d96e67c6cf7da4fcf2305b8ad25","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"D4DA forecasting rooms specification"}
+{"type":"break"}
+{"type":"field","key":"Status","space":" ","value":"implementation target, approved product direction; not a shipped API."}
+{"type":"field","key":"Decision date","space":" ","value":"2026-09-05."}
+{"type":"break"}
+{"type":"text","text":"**Bring your series. Forecast together. Reproduce every update.**"}
+{"type":"break"}
+{"type":"text","text":"This document owns the product and persisted-contract requirements for shared"}
+{"type":"text","text":"forecasting rooms. [VISION](VISION.md) explains the destination;"}
+{"type":"text","text":"[ARCHITECTURE](ARCHITECTURE.md) maps implementation ownership;"}
+{"type":"text","text":"[TODO](TODO.md) defines six implementation gates; [STATUS](STATUS.md) separates"}
+{"type":"text","text":"code, tests, failures, and unproved behavior. Requirements below do not establish"}
+{"type":"text","text":"that the current implementation satisfies them."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Product and first room"}
+{"type":"break"}
+{"type":"text","text":"D4DA is a local-first investigation space for time series, initially for small"}
+{"type":"text","text":"financial and macro research groups. Its reusable unit is a **room**: one"}
+{"type":"text","text":"question, authorized data, competing forecasts, and a replayable history of"}
+{"type":"text","text":"what changed. A room must be useful to one person before anyone contributes"}
+{"type":"text","text":"storage or computation."}
+{"type":"break"}
+{"type":"text","text":"The initial template investigates the **next weekly change in U.S. Lower 48"}
+{"type":"text","text":"working natural gas storage**, measured in billion cubic feet (Bcf). Use a"}
+{"type":"text","text":"qualified direct EIA source. Pin geography, seasonal conventions, reporting"}
+{"type":"text","text":"period, release calendar, methodology, and outcome revision policy before"}
+{"type":"text","text":"collecting an evaluation. The exact dataset identifier and connector request"}
+{"type":"text","text":"remain implementation decisions to verify against the publisher; this spec"}
+{"type":"text","text":"does not invent a working endpoint."}
+{"type":"break"}
+{"type":"text","text":"For this template, score the first published estimate of the next reporting"}
+{"type":"text","text":"period's storage change. Later revisions receive separate revised-outcome"}
+{"type":"text","text":"scores and never overwrite the original score. If change is derived from"}
+{"type":"text","text":"levels, pin the two level vintages and the subtraction rule. Prefer the"}
+{"type":"text","text":"publisher's explicitly defined change series when qualified. Handle unusual"}
+{"type":"text","text":"release schedules and methodology changes explicitly."}
+{"type":"break"}
+{"type":"columns","cells":[" User action "," Required experience "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Open a room "," See the question, target period, current observations, next expected outcome, and unresolved data problems. "]}
+{"type":"row","cells":[" Add a stream "," Import a file or connect an authorized source; confirm units, calendar, provenance, and sharing permissions. "]}
+{"type":"row","cells":[" Compare forecasts "," Compare a simple baseline, a competent domain baseline, one qualified model, and an optional explicit scenario. See uncertainty and input cutoff. "]}
+{"type":"row","cells":[" Share or fork "," Invite a collaborator, contribute an experiment or correction, or export an independent copy with its permitted evidence. "]}
+{"type":"break"}
+{"type":"text","text":"The first flow requires no wallet, staking, marketplace configuration, peer"}
+{"type":"text","text":"reputation management, or cloud inference account. A model that cannot run on"}
+{"type":"text","text":"the current host must show an explicit unsupported state, a usable baseline,"}
+{"type":"text","text":"and separately authorized alternatives. An imported reference result is labeled"}
+{"type":"text","text":"as imported; it does not count as browser execution."}
+{"type":"break"}
+{"type":"text","text":"The general core supports observations, revisions, calendars, units, horizons,"}
+{"type":"text","text":"and scoring rules. Finance-specific logic belongs in templates. Other domains"}
+{"type":"text","text":"can add their own templates without pretending their data-generating processes"}
+{"type":"text","text":"or scoring rules are interchangeable."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Non-goals for this contract"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Order execution, investment recommendations, exchange-grade latency, or HFT."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A global public data marketplace or mandatory token economy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Layer-split inference, distributed attention, or shared model KV state."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Automatic execution of arbitrary code received through a room."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Automatic causal conclusions, guaranteed forecast skill, or hardware honesty"}
+{"type":"text","text":"  inferred from signatures or agreement."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A new GPU runtime or a requirement that every related project be installed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Terms and invariants"}
+{"type":"break"}
+{"type":"text","text":"**Observation** means a measurement or a publisher's reported estimate."}
+{"type":"text","text":"**Forecast** means a prediction issued using a declared information set."}
+{"type":"text","text":"**Scenario** means an explicitly assumed future input or conditional result."}
+{"type":"text","text":"They have distinct types in storage, APIs, plots, and exports."}
+{"type":"break"}
+{"type":"text","text":"**Stream** is a stable semantic identity. **Stream version** is an immutable"}
+{"type":"text","text":"publication of its data and metadata. **Room view** is a locally materialized"}
+{"type":"text","text":"selection of accepted versions and experiments. **Custody** means holding and"}
+{"type":"text","text":"serving permitted bytes; an inventory advertisement is only a claim of custody."}
+{"type":"break"}
+{"type":"text","text":"The following invariants apply to every gate that exercises their boundary:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"A digest establishes byte or record identity, not source truth or rights."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"A signature establishes control of a key over a particular statement."}
+{"type":"text","text":"   It does not establish an independent operator, honest hardware, or correctness."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Accepted data is the exact data checked by the acceptance path. Separate"}
+{"type":"text","text":"   unsigned arrays cannot inherit a packet's verification result."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Missing rights, missing required signatures, invalid dates, unsupported"}
+{"type":"text","text":"   schemas, and unresolved version conflicts fail closed at shared acceptance."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"A correction creates a new immutable record. It cannot alter an old input"}
+{"type":"text","text":"   snapshot, run, result, or score."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Data availability, accepted execution capacity, and better decisions from"}
+{"type":"text","text":"   history are evaluated independently."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Export and exit remain possible within the underlying data/model rights."}
+{"type":"text","text":"   Evidence or reputation cannot be held hostage to preserve participation."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Record identities and encoding"}
+{"type":"break"}
+{"type":"text","text":"The schemas in this document are proposed contracts. Their validators, public"}
+{"type":"text","text":"TypeScript interfaces, fixtures, and migration code still need implementation."}
+{"type":"text","text":"Use one versioned schema namespace, beginning with `d4da.room/v1` and analogous"}
+{"type":"text","text":"`d4da.stream-version/v1`, `d4da.forecast-run/v1` identifiers. The exact registry"}
+{"type":"text","text":"must be committed alongside the first validators, not duplicated in plugins."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Canonical data"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"JSON records use UTF-8 and [RFC 8785 JCS](https://www.rfc-editor.org/rfc/rfc8785)."}
+{"type":"text","text":"  Reject duplicate keys, invalid Unicode, non-finite numbers, and unsupported"}
+{"type":"text","text":"  values before signing. Do not silently normalize identifiers or strings."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Record identity is SHA-256 of the JCS payload including its schema identifier."}
+{"type":"text","text":"  Store a lowercase `sha256:` digest. Exclude derived IDs and signature bytes"}
+{"type":"text","text":"  from that payload to avoid circular identities and signature-dependent IDs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Raw artifact identity is SHA-256 of the exact bytes. A semantic record hash"}
+{"type":"text","text":"  and an Arrow/file hash are different fields and must never be substituted."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Integer counts must fit the chosen schema's safe integer range. Financial"}
+{"type":"text","text":"  decimals requiring exactness use canonical decimal strings or declared scaled"}
+{"type":"text","text":"  integers encoded as strings. Float64 arrays are derived numerical views with"}
+{"type":"text","text":"  an explicit conversion, precision, and missing-value policy."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Instants use UTC RFC 3339 strings with explicit precision. A date-only release"}
+{"type":"text","text":"  is represented as date precision with a time zone or bounded interval; it is"}
+{"type":"text","text":"  never silently promoted to a known midnight release instant."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Signed statements"}
+{"type":"break"}
+{"type":"text","text":"Shared authoritative records use a detached envelope binding `recordHash`,"}
+{"type":"text","text":"`schema`, `issuerKeyId`, `roomId`, `policyEpoch`, `signatureDomain`, and"}
+{"type":"text","text":"`createdAt`. Ephemeral control messages additionally bind recipient, request"}
+{"type":"text","text":"ID, nonce, and expiry. Durable records remain verifiable after a message expires;"}
+{"type":"text","text":"whether they can influence current decisions is a separate policy question."}
+{"type":"break"}
+{"type":"text","text":"Use WebCrypto ECDSA P-256/SHA-256 as the initial wallet-free signing profile,"}
+{"type":"text","text":"with explicit public-key and signature encodings and conformance vectors before"}
+{"type":"text","text":"interop. Reploid uses that primitive, but its canonicalization and envelope are"}
+{"type":"text","text":"not presumed to equal this contract. At an adapter boundary, retain and verify"}
+{"type":"text","text":"the original Reploid statement with its own verifier, then reference its digest."}
+{"type":"text","text":"Never reinterpret an existing signature under a new schema or domain. Base"}
+{"type":"text","text":"wallet identities, if linked, are separately signed bindings and optional."}
+{"type":"break"}
+{"type":"text","text":"Local drafts may be unsigned and labeled as such. Shared acceptance requires"}
+{"type":"text","text":"the relevant signatures and authority checks. Signing failure does not produce"}
+{"type":"text","text":"a successful empty-signature receipt."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Core records"}
+{"type":"break"}
+{"type":"text","text":"Fields below are required unless marked optional. Hash references refer to"}
+{"type":"text","text":"immutable records, not a mutable URL or a display label. Large arrays live in"}
+{"type":"text","text":"bounded binary artifacts referenced by records."}
+{"type":"break"}
+{"type":"columns","cells":[" Record "," Required fields and meaning "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" Room "," `schema`, `roomId`, `title`, `question`, `ownerKeyId`, `policyHead`, `targetSpecHash`, `defaultBranch`, `createdAt`. Titles are display text; identity is stable. "]}
+{"type":"row","cells":[" Room policy "," `roomId`, `epoch`, `previousPolicyHash`, membership and per-action grants, authorized stream publishers, allowed model runners, sharing defaults, resource ceilings, owner signature. "]}
+{"type":"row","cells":[" Target specification "," Target stream/dimensions/unit, horizon and calendar, issue schedule, outcome source and revision rule, metrics, missing-outcome treatment, acceptance-contract hash. "]}
+{"type":"row","cells":[" Rights record "," Source and issuer, license/permission reference and retained text digest where permitted, dataset scope, permitted uses and recipients, derivative/model-training/export/serve permissions, validity interval, attribution, revocation or correction references. Unknown permission is not permission. "]}
+{"type":"row","cells":[" Stream descriptor "," `streamId`, kind (`observation`, `forecast`, or `scenario`), name, dimensions, value encoding, unit, event calendar, frequency or irregularity, source identity, rights hash, publisher keys, transformation lineage. "]}
+{"type":"row","cells":[" Stream version "," Descriptor hash, sequence, previous version hash, publisher, source release metadata, rights hash, schema hash, row/chunk manifest, checkpoint or delta designation, superseded/retracted observation references. "]}
+{"type":"row","cells":[" Acquisition record "," Artifact/version hash, acquiring key, local receive and commit instants, source/peer path, verification decision, request binding, source release evidence if available. Acquisition is distinct from publication. "]}
+{"type":"row","cells":[" Input snapshot "," Exact version/chunk/revision references, selection query hash, transform hashes, cutoff mode and time, availability evidence, actual materialized input digest, calendar/unit conversions, exclusions. "]}
+{"type":"row","cells":[" Experiment specification "," Target hash, input selectors, model/baseline identity, preprocessing, hyperparameters, covariate roles, update policy, resource budget, acceptance rules, evaluation protocol. Changes create a new version. "]}
+{"type":"row","cells":[" Forecast run "," Experiment and input snapshot hashes, issue time, horizon, model/weights/config/runtime identities, seed if applicable, numerical policy, requested outputs, execution mode, cost ceilings. "]}
+{"type":"row","cells":[" Forecast result "," Run hash, attempt ID, output artifact hash, exact execution identity, start/end times, diagnostics and failures, measured costs, provider statement where remote, acceptance decision reference. "]}
+{"type":"row","cells":[" Outcome and review "," Referenced run/result, outcome stream version, metric definitions and values, reviewer authority, accepted/rejected/disputed decision, reasons, evidence references, applicability scope, expiry for decision use, supersession/revocation references. "]}
+{"type":"break"}
+{"type":"text","text":"Provider selection and admitted execution evidence must extend the reused"}
+{"type":"text","text":"Poolday assignment, result, acceptance, and routing records when that integration"}
+{"type":"text","text":"is active. A d4da forecast review supplies domain outcomes and references those"}
+{"type":"text","text":"records; it must not create a competing provider reputation ledger."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Observation revision"}
+{"type":"break"}
+{"type":"text","text":"Each row or revision record identifies:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"text"}
+{"type":"code","text":"observationId       stable within stream + dimensions + event period"}
+{"type":"code","text":"revisionId          immutable revision identity"}
+{"type":"code","text":"eventStart/eventEnd calendar-aware measurement period"}
+{"type":"code","text":"sourceRelease       known instant, bounded interval, or explicitly unknown"}
+{"type":"code","text":"sourceVintageId     publisher revision identity, when provided"}
+{"type":"code","text":"value               typed value; absent only for a declared missing/retracted row"}
+{"type":"code","text":"quality             reported / estimated / missing / retracted, plus source flags"}
+{"type":"code","text":"supersedes          prior revisionId, or null for the first revision"}
+{"type":"code","text":"sourceEvidenceHash  retained release artifact reference"}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"text","text":"Acquisition records carry local receipt/commit times instead of modifying a"}
+{"type":"text","text":"publisher's row after download. A retraction removes that observation from later"}
+{"type":"text","text":"accepted views according to policy; it does not resurrect the previous value or"}
+{"type":"text","text":"erase earlier snapshots. Conflicting branches are quarantined until an"}
+{"type":"text","text":"authorized resolution names the chosen lineage. Peer arrival order cannot"}
+{"type":"text","text":"decide scientific or financial truth."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Historical information sets"}
+{"type":"break"}
+{"type":"text","text":"An event time says when something happened. It does not say when a forecaster"}
+{"type":"text","text":"could know it. An ASOF join on event time alone cannot establish an information"}
+{"type":"text","text":"set. Support two explicitly named evaluation modes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Room-observed replay:** select only revisions durably committed to the"}
+{"type":"text","text":"  relevant room branch by cutoff `C`. Retain the commit/acquisition evidence."}
+{"type":"text","text":"  A historical dataset imported today was not observed by this room last year."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Source-vintage replay:** select only revisions demonstrated to be publicly"}
+{"type":"text","text":"  available from the publisher by `C`. This is reconstructed history, labeled"}
+{"type":"text","text":"  separately from prospective operation. Unknown release timing excludes a"}
+{"type":"text","text":"  revision from strict claims unless a declared conservative bound establishes"}
+{"type":"text","text":"  eligibility."}
+{"type":"break"}
+{"type":"text","text":"For each observation, filter eligible revisions first, then select the latest"}
+{"type":"text","text":"authorized revision within that information set. Do not select the newest"}
+{"type":"text","text":"revision first and merely filter event dates. Apply retractions within the same"}
+{"type":"text","text":"cutoff. The resulting snapshot pins the selected revisions and materialized"}
+{"type":"text","text":"bytes, so later queries need not recreate a mutable selection."}
+{"type":"break"}
+{"type":"text","text":"Availability claims from a peer's clock are assertions. They do not independently"}
+{"type":"text","text":"prove publication before a deadline. Prospective experiments retain accepted"}
+{"type":"text","text":"run/input commitments before the outcome is released; retrospective experiments"}
+{"type":"text","text":"describe their source-vintage evidence and its limits. No blockchain timestamp"}
+{"type":"text","text":"is required to use a room."}
+{"type":"break"}
+{"type":"text","text":"Covariates are classified as historical observed, genuinely known future, or"}
+{"type":"text","text":"scenario assumed. Weather observed after issue time is not a known-future"}
+{"type":"text","text":"covariate; a weather forecast issued before cutoff is a forecast input with its"}
+{"type":"text","text":"own lineage. Imputation, scaling, feature selection, analog retrieval, and model"}
+{"type":"text","text":"selection fit only the eligible training window. Pin all parameters."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Room collaboration and portability"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Membership and branches"}
+{"type":"break"}
+{"type":"field","key":"Keep membership roles small","space":" ","value":"owner/admin, contributor, reviewer, reader. Grants"}
+{"type":"field","key":"are action-scoped","space":" ","value":"reading data does not automatically grant serving it to"}
+{"type":"text","text":"others, executing remote jobs, inviting members, or admitting review evidence."}
+{"type":"text","text":"The policy records the allowed dataset/model scopes and recipient classes."}
+{"type":"break"}
+{"type":"text","text":"The initial policy history is a signed, monotonically increasing owner-authorized"}
+{"type":"text","text":"chain, beginning at epoch 1. Concurrent policy heads are conflicts requiring"}
+{"type":"text","text":"explicit owner resolution. Do not merge access control with a text CRDT."}
+{"type":"text","text":"Stream publications likewise have one authorized sequence per publisher branch,"}
+{"type":"text","text":"beginning at sequence 1 with no previous version. Corrections from another"}
+{"type":"text","text":"contributor are proposals until the authorized publisher or review policy"}
+{"type":"text","text":"admits them."}
+{"type":"break"}
+{"type":"text","text":"Experiments and notes can branch freely. A merge imports referenced experiments"}
+{"type":"text","text":"and accepted records; it does not average observations, silently reconcile units,"}
+{"type":"text","text":"or declare every imported review authoritative. CRDT support may be used for"}
+{"type":"text","text":"notes, presence, and layout after evaluating an existing library. Numerical data,"}
+{"type":"text","text":"rights, permissions, and forecast identity use explicit versioned records."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Sharing controls"}
+{"type":"break"}
+{"type":"text","text":"Local work is private by default. The sharing action names the room, selected"}
+{"type":"text","text":"datasets, recipients, and whether it permits bytes, derived outputs, complete"}
+{"type":"text","text":"jobs, or each separately. Credentials, API keys, and local file paths are never"}
+{"type":"text","text":"included in exports or peer advertisements."}
+{"type":"break"}
+{"type":"text","text":"Private room inventories and payloads require authenticated, encrypted delivery"}
+{"type":"text","text":"and scoped discovery. WebRTC encrypts transport, but application servers,"}
+{"type":"text","text":"signaling, storage, exports, and relay-visible metadata need their own threat"}
+{"type":"text","text":"model. Private multi-party sharing stays disabled until a reviewed encryption,"}
+{"type":"text","text":"key distribution, rotation, and recovery profile is implemented and qualified."}
+{"type":"text","text":"Use established cryptographic implementations; do not invent a handshake here."}
+{"type":"text","text":"Local private use and explicitly authorized public-data rooms do not depend on"}
+{"type":"text","text":"completing that profile."}
+{"type":"break"}
+{"type":"text","text":"Check rights and current room authority when advertising, requesting, serving,"}
+{"type":"text","text":"accepting, executing, and exporting. Long transfers recheck authorization before"}
+{"type":"text","text":"commit. Revocation blocks future grants/serves and causes affected local views"}
+{"type":"text","text":"to apply policy; it cannot recall plaintext a previous authorized recipient kept."}
+{"type":"text","text":"An offline peer may retain an older policy view. Shared leases expire, and"}
+{"type":"text","text":"renewal requires the current policy head; no promise of instantaneous global"}
+{"type":"text","text":"revocation is made."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Export and fork"}
+{"type":"break"}
+{"type":"text","text":"A portable room manifest includes the question, policy snapshot, permitted data"}
+{"type":"text","text":"and model references, exact input snapshots, experiments, runs, results, review"}
+{"type":"text","text":"history, version relationships, and a completeness inventory. Support a full"}
+{"type":"text","text":"permitted bundle and a metadata-only bundle. The latter clearly identifies"}
+{"type":"text","text":"missing artifacts and cannot claim offline reproducibility."}
+{"type":"break"}
+{"type":"text","text":"Import validates bounds, paths, schemas, digests, signatures, and rights before"}
+{"type":"text","text":"materialization. It never executes imported code or contacts external URLs"}
+{"type":"text","text":"without an explicit retrieval/execution decision. Reject path traversal,"}
+{"type":"text","text":"oversized archives, unsupported compression, and decompression bombs. A fork"}
+{"type":"text","text":"creates a new room identity and policy, retains lineage to the source, and"}
+{"type":"text","text":"does not inherit authority to redistribute restricted data."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"7. Streaming and revision updates"}
+{"type":"break"}
+{"type":"text","text":"Streaming means new accepted batches update a versioned investigation. It does"}
+{"type":"text","text":"not imply tick-level latency or recomputation on every message."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"text"}
+{"type":"code","text":"source batch or revision"}
+{"type":"code","text":"  -> acquire and validate"}
+{"type":"code","text":"  -> persist immutable artifacts + acquisition evidence"}
+{"type":"code","text":"  -> atomically commit stream head and room view"}
+{"type":"code","text":"  -> announce version and missing ranges"}
+{"type":"code","text":"  -> evaluate experiment dependencies and update policy"}
+{"type":"code","text":"  -> commit a new forecast run/result"}
+{"type":"code","text":"  -> retain the previous forecast and its inputs"}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"text","text":"Updates can append, correct, or retract observations. A version announcement"}
+{"type":"text","text":"contains room/policy identity, stream/branch identity, sequence, previous version"}
+{"type":"text","text":"hash, manifest hash, publisher statement, and an expiry for the advertisement."}
+{"type":"text","text":"Receivers request missing manifests and chunks; announcing a version does not"}
+{"type":"text","text":"make it accepted data."}
+{"type":"break"}
+{"type":"text","text":"Duplicate version hashes are idempotent. A repeated sequence with a different"}
+{"type":"text","text":"hash is a conflict. Out-of-order messages trigger gap repair. No view advances"}
+{"type":"text","text":"until its required ancestry or an authorized complete checkpoint is verified."}
+{"type":"text","text":"A checkpoint names the state it covers and its chain anchors; it cannot erase"}
+{"type":"text","text":"revision evidence required by retained runs."}
+{"type":"break"}
+{"type":"text","text":"Commit accepted artifacts, view changes, and an outgoing event record atomically,"}
+{"type":"text","text":"or with a recoverable transaction protocol if stores differ. Send acknowledgments"}
+{"type":"text","text":"after durable commit. Restart replays the outbox idempotently. A disconnected"}
+{"type":"text","text":"peer exchanges accepted heads on reconnect, repairs gaps, and derives the same"}
+{"type":"text","text":"view when it has the same records and policy. Wall-clock arrival order is not"}
+{"type":"text","text":"the convergence rule."}
+{"type":"break"}
+{"type":"field","key":"Experiment update policies are explicit","space":" ","value":"manual, completed source release,"}
+{"type":"text","text":"committed batch, or a declared material-change threshold. Coalesce bursts for"}
+{"type":"text","text":"computation while preserving every accepted version. A running job keeps its"}
+{"type":"text","text":"pinned input snapshot; later changes create a new run or cancel it under a"}
+{"type":"text","text":"declared policy. They never mutate its inputs in place."}
+{"type":"break"}
+{"type":"text","text":"Forecast outputs can themselves be subscribed to as typed forecast streams."}
+{"type":"text","text":"They retain issue times, horizons, uncertainty, and model/input lineage. Check"}
+{"type":"text","text":"the dependency DAG before accepting a new experiment; reject cycles and"}
+{"type":"text","text":"unbounded automatic cascades. Forecast-as-covariate and scenario inputs require"}
+{"type":"text","text":"explicit permission and cannot masquerade as observed future values."}
+{"type":"break"}
+{"type":"text","text":"The current bounded subscription profile uses signed"}
+{"type":"text","text":"`d4da.forecast-experiment/v1` records: at most 32 definitions per room, four"}
+{"type":"text","text":"covariates per definition, dependency depth eight, and 1–128 persisted attempts"}
+{"type":"text","text":"per definition. Coalescing is declared between 0 and 5,000 ms. The experiment"}
+{"type":"text","text":"hash and exact input heads identify an attempt; reload or duplicate announcements"}
+{"type":"text","text":"must not spend that attempt again. Execution requires an explicit local start"}
+{"type":"text","text":"after import or reload. A saved accepted result can be republished without"}
+{"type":"text","text":"re-execution. Failed publication waits for changed inputs/policy or explicit"}
+{"type":"text","text":"retry instead of looping."}
+{"type":"break"}
+{"type":"text","text":"Observed and scenario heads follow their verified sequence. Forecast heads"}
+{"type":"text","text":"follow the original run's last input event, issue time, run hash, result hash,"}
+{"type":"text","text":"and version hash. Publishing a recovered older result preserves evidence without"}
+{"type":"text","text":"moving a dependent experiment back to an older forecast horizon. All peers use"}
+{"type":"text","text":"the same ordering over their available, accepted records."}
+{"type":"break"}
+{"type":"text","text":"Forecast streams publish medians with a reference to the complete uncertainty"}
+{"type":"text","text":"and execution record. A conditional experiment binds observed covariate history"}
+{"type":"text","text":"and declared future scenario or forecast values to matching calendars, units,"}
+{"type":"text","text":"variables, and horizons. The current conditional runner is seasonal regression"}
+{"type":"text","text":"with ridge 0.1; its model identity differs from the unconditioned baseline."}
+{"type":"text","text":"Doppler Chronos-Bolt remains univariate. Conditional intervals assume the given"}
+{"type":"text","text":"covariate medians and do not propagate covariate forecast uncertainty."}
+{"type":"break"}
+{"type":"text","text":"Derived stream rights are the intersection of every target and covariate input:"}
+{"type":"text","text":"each permission must hold and the earliest expiry applies. Executable private"}
+{"type":"text","text":"covariates can produce a local result without making it shareable. Replay checks"}
+{"type":"text","text":"the original authority; a new execution, publication, or export also checks"}
+{"type":"text","text":"current applicable rights. Metadata-only export is still an export."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"8. Peer custody and transport"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Discovery and inventory"}
+{"type":"break"}
+{"type":"text","text":"Reuse d4da's existing discovery and WebRTC surfaces behind a transport adapter."}
+{"type":"text","text":"A custody advertisement binds peer key, permitted audience, room/policy epoch,"}
+{"type":"text","text":"manifest hashes, available chunk ranges, issued/expiry times, and serving limits."}
+{"type":"text","text":"Private stream names and content identifiers are not published to a global DHT."}
+{"type":"text","text":"An authorized requester receives only inventory it may discover."}
+{"type":"break"}
+{"type":"text","text":"An inventory is a leased claim. Challenge availability with actual permitted"}
+{"type":"text","text":"retrievals and retain failures. Multiple keys or tabs do not establish multiple"}
+{"type":"text","text":"operators. Internal tests can use separate processes; external proof records"}
+{"type":"text","text":"independently controlled operators and their operational arrangements."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Manifest and wire boundaries"}
+{"type":"break"}
+{"type":"text","text":"The immutable manifest lists schema, encoding, total byte and row counts,"}
+{"type":"text","text":"ordered chunk digests and sizes, and exact reconstruction order. Verify the"}
+{"type":"text","text":"manifest against an already trusted version reference or authorized publisher"}
+{"type":"text","text":"statement. Chunk hashes supplied by an untrusted sender do not establish the"}
+{"type":"text","text":"desired artifact's identity."}
+{"type":"break"}
+{"type":"text","text":"Use bounded JSON control messages and binary bulk frames. Initial design defaults"}
+{"type":"text","text":"are 1 MiB stored chunks and at most 16 KiB application frames, further reduced by"}
+{"type":"text","text":"negotiated transport limits. These are proposed safety/interoperability defaults,"}
+{"type":"text","text":"not measured optimal sizes. Stored chunks and wire frames are separate units."}
+{"type":"text","text":"Negotiate supported versions and ceilings before allocation; enforce per-message,"}
+{"type":"text","text":"artifact, peer, room, decompression, and concurrent-transfer budgets."}
+{"type":"break"}
+{"type":"text","text":"Throttle sends using transport backpressure. A receiver can cancel, decline,"}
+{"type":"text","text":"request ranges, or reduce its window. Do not assemble an unbounded JSON array on"}
+{"type":"text","text":"the main thread. Retain the Arrow worker/buffer boundary where appropriate."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Acceptance state machine"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"text"}
+{"type":"code","text":"announced -> authorized -> manifest_verified -> chunks_pending"}
+{"type":"code","text":"         -> bytes_verified -> schema_validated -> committed -> receipt_issued"}
+{"type":"code","text":""}
+{"type":"code","text":"Any failing transition -> rejected or quarantined, with a bounded reason record."}
+{"type":"code","text":"Interruption -> resumable chunks_pending, never a partially accepted view."}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"text","text":"Bind each response to request ID, requested room/stream/version, expected digest,"}
+{"type":"text","text":"authorized sender or declared provider set, and current policy. Verify every"}
+{"type":"text","text":"chunk before marking it complete, and the reconstructed artifact before commit."}
+{"type":"text","text":"Only the verified bytes may enter the database and application. A valid signature"}
+{"type":"text","text":"over different arrays is insufficient."}
+{"type":"break"}
+{"type":"text","text":"Request different chunks from different authorized custodians. Resume from"}
+{"type":"text","text":"verified persisted chunks after peer loss or process restart. Reject corrupt"}
+{"type":"text","text":"contributions, retain their failure evidence, and retry another provider within"}
+{"type":"text","text":"budget. Report the distinction between a corrupt chunk, unavailable peer,"}
+{"type":"text","text":"authorization rejection, and local storage exhaustion."}
+{"type":"break"}
+{"type":"field","key":"For a fixed artifact","space":" ","value":"local exact cache -> authorized peers -> exact permitted"}
+{"type":"text","text":"origin retrieval. Origin fallback must return the requested digest. It may not"}
+{"type":"text","text":"substitute the latest data. An origin-disabled episode blocks every route to the"}
+{"type":"text","text":"data/model origin and records attempted fallbacks. The application shell,"}
+{"type":"text","text":"signaling, and relay availability are declared separately; disabling a dataset"}
+{"type":"text","text":"host does not prove recovery of the application host."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Availability and costs"}
+{"type":"break"}
+{"type":"text","text":"Browser tabs can be frozen or discarded, local storage can be evicted, and NAT"}
+{"type":"text","text":"traversal can require TURN. Keep signaling and relays replaceable; offer explicit"}
+{"type":"text","text":"persistent seed roles for desktop or service operators. A browser-only room"}
+{"type":"text","text":"cannot promise continuous availability merely because it once had peers."}
+{"type":"break"}
+{"type":"text","text":"Participants choose storage, bandwidth, job, and retention budgets and can leave."}
+{"type":"break"}
+{"type":"text","text":"Room seeding has an explicit expiring lease. The current UI offers 15 minutes,"}
+{"type":"text","text":"one hour, or four hours; the service bounds a lease to at most 24 hours and checks"}
+{"type":"text","text":"it during inventory construction and each served frame. Import/reload does not"}
+{"type":"text","text":"renew it. A complete job preserves an existing manual lease or creates only a"}
+{"type":"text","text":"bounded temporary lease, removed after that job. Browser persistence requests"}
+{"type":"text","text":"report the browser's answer; they do not promise permanent retention."}
+{"type":"break"}
+{"type":"text","text":"Connection inspection records the selected ICE candidate types, protocol,"}
+{"type":"text","text":"relay protocol when exposed, byte counters, and round-trip time. Missing browser"}
+{"type":"text","text":"statistics remain unknown. A candidate inventory alone does not establish that"}
+{"type":"text","text":"TURN carried the accepted work, and this inspection must not export IP addresses."}
+{"type":"break"}
+{"type":"text","text":"Room connection establishment uses signed `d4da.room-network-request/v1` requests"}
+{"type":"text","text":"and `d4da.room-signal/v1` offer/answer/restart records through `/api/room-network`."}
+{"type":"text","text":"An invitation carries a 256-bit channel capability and an expiry bounded by its"}
+{"type":"text","text":"seeding permission. Each endpoint proves possession of its peer signing key;"}
+{"type":"text","text":"that identity is not account, operator or hardware attestation. Requests expire"}
+{"type":"text","text":"within 30 seconds; signals within 120 seconds and no later than their channel."}
+{"type":"break"}
+{"type":"text","text":"The server bounds each request to 80 KiB, a destination to 16 signals, all queued"}
+{"type":"text","text":"signals to 8 MiB and 512 destinations, and each poll response to eight signals and"}
+{"type":"text","text":"500,000 encoded bytes. Clients bound response reads to 600,000 bytes, hold at most"}
+{"type":"text","text":"four leased channels and 16 outgoing signals, and rotate batches of at most four"}
+{"type":"text","text":"publications. A failed destination cannot suppress other channels' polls or ACKs."}
+{"type":"text","text":"Malformed entries are rejected without preventing later valid entries. Signal"}
+{"type":"text","text":"ACKs follow the awaited connection consumer; terminal rejections are distinct."}
+{"type":"text","text":"Neither is an acknowledgment that room data was durably accepted."}
+{"type":"break"}
+{"type":"text","text":"RTC configuration is per session, validated after acquisition, and refreshed for"}
+{"type":"text","text":"new connections or ICE recovery when required. The server retains the TURN shared"}
+{"type":"text","text":"secret; the browser receives only expiring credentials. Explicit relay-only mode"}
+{"type":"text","text":"fails if no configured relay is available. A previously configured relay cannot"}
+{"type":"text","text":"silently degrade to direct-only behavior after configuration failure. Temporary"}
+{"type":"text","text":"disconnection withdraws usable capacity and receives an eight-second grace period;"}
+{"type":"text","text":"failed ICE and visible/online/page resume trigger bounded recovery. Pending"}
+{"type":"text","text":"negotiations expire after 60 seconds and release their exchange state for retry."}
+{"type":"break"}
+{"type":"text","text":"Signaling uses bounded in-memory mailboxes and browser retry, not durable server"}
+{"type":"text","text":"storage or exactly-once delivery. Deployment currently constrains the room service"}
+{"type":"text","text":"to one instance. Process replacement can lose queued signals and delivery receipts;"}
+{"type":"text","text":"live browsers retry within their remaining leases. Browser disposal, private-room"}
+{"type":"text","text":"key recovery and permanent seed operation require separate contracts."}
+{"type":"break"}
+{"type":"text","text":"Show whether a room has fresh, tested replicas, stale advertisements, or no"}
+{"type":"text","text":"known recovery path. Measure origin and peer bytes, relay bytes, retries,"}
+{"type":"text","text":"verification, storage, startup, and coordination costs. Do not label relay-heavy"}
+{"type":"text","text":"traffic serverless or assume peer delivery is cheaper than ordinary hosting."}
+{"type":"break"}
+{"type":"text","text":"Model files follow the same custody rules only when their license and executable"}
+{"type":"text","text":"package contract permit it. Existing adapter transfer in another project is not"}
+{"type":"text","text":"proof of base-model custody or d4da stream reconstruction."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"9. Forecast execution and acceptance"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Supported execution interface"}
+{"type":"break"}
+{"type":"text","text":"Define one worker-compatible forecast runner interface owned by d4da:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"ts"}
+{"type":"code","text":"interface ForecastRunner {"}
+{"type":"code","text":"  inspect(model: ModelReference): Promise<SupportReport>;"}
+{"type":"code","text":"  prepare(request: PreparationRequest): Promise<PreparedForecastModel>;"}
+{"type":"code","text":"  run(request: FrozenForecastRequest, signal: AbortSignal): Promise<ForecastResult>;"}
+{"type":"code","text":"  dispose(): Promise<void>;"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"text","text":"These type names are proposed, not existing exports. `SupportReport` identifies"}
+{"type":"text","text":"host/backend, operations, supported dimensions/context/horizon, memory estimate,"}
+{"type":"text","text":"rights restrictions, and reasons for refusal. Preparation pins weights, code,"}
+{"type":"text","text":"preprocessing, numerical policy, and device/runtime requirements. Requests carry"}
+{"type":"text","text":"the immutable input snapshot and experiment hashes. No hidden network fallback"}
+{"type":"text","text":"or model substitution is allowed."}
+{"type":"break"}
+{"type":"text","text":"Start with last-value/seasonal-naive controls, a competent lag/calendar or"}
+{"type":"text","text":"domain-specific baseline, and one selected model. Selection follows reference"}
+{"type":"text","text":"parity, permitted production use, resource measurement, and prospective utility."}
+{"type":"text","text":"Chronos candidates and other research are discussed in"}
+{"type":"text","text":"[research notes](research/2026-09-05-forecast-rooms.md); none is currently a"}
+{"type":"text","text":"qualified d4da browser runner. Python is a pinned reference for qualification,"}
+{"type":"text","text":"not an application inference backend."}
+{"type":"break"}
+{"type":"text","text":"The pretrained forecasting model executes through a real signed Doppler Pack."}
+{"type":"text","text":"Qualify its forecasting interface, operator coverage, device requirements, trust"}
+{"type":"text","text":"setup, and output parity. Unsupported devices fail explicitly. Do not substitute"}
+{"type":"text","text":"ONNX, a hosted model, or a Python inference service. Statistical baselines are"}
+{"type":"text","text":"comparison controls; their availability does not establish Doppler model support."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Numerical result contract"}
+{"type":"break"}
+{"type":"text","text":"Bind output dimensions, event periods, units, horizon, point-estimate definition,"}
+{"type":"text","text":"quantile levels, and missing-value policy to the request. Reject wrong lengths,"}
+{"type":"text","text":"wrong units, invalid periods, NaN/infinity, unsupported shapes, and crossed"}
+{"type":"text","text":"quantiles unless a declared preprocessing contract corrects and reports them."}
+{"type":"break"}
+{"type":"text","text":"Bit-identical output is required only for a qualified deterministic execution"}
+{"type":"text","text":"profile. Otherwise compare using predeclared absolute/relative tolerances and"}
+{"type":"text","text":"forecast-specific invariants. Retain hardware/backend identity, tolerances,"}
+{"type":"text","text":"differences, and rejection reasons. Each attempt has a distinct identity; the"}
+{"type":"text","text":"same run may have multiple qualified results. Arrival order does not decide"}
+{"type":"text","text":"which result becomes the accepted reference."}
+{"type":"break"}
+{"type":"text","text":"Lifecycle requirements include cancellation, bounded memory, resource cleanup,"}
+{"type":"text","text":"restart behavior, and explicit cold/warm model preparation costs. A run state"}
+{"type":"text","text":"can be `blocked_missing_input`, `blocked_rights`, `unsupported_model`,"}
+{"type":"text","text":"`queued`, `running`, `completed_unreviewed`, `accepted`, `rejected`, or"}
+{"type":"text","text":"`cancelled`. A failure cannot be represented as an empty successful forecast."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Optional complete-job execution"}
+{"type":"break"}
+{"type":"text","text":"A shared job assigns a complete, bounded forecast to one or more declared"}
+{"type":"text","text":"providers. Before dispatch, the requester authorizes the exact input and model"}
+{"type":"text","text":"artifacts, recipient scope, resource budget, acceptance policy, and whether"}
+{"type":"text","text":"redundant execution is permitted. Private inputs stay local without that grant."}
+{"type":"break"}
+{"type":"text","text":"Reuse Poolday's signed control, assignment, provider result, and requester"}
+{"type":"text","text":"acceptance boundaries through a narrow adapter when available. Bulk time-series"}
+{"type":"text","text":"custody remains d4da-owned. Verify the original protocol records; retain their"}
+{"type":"text","text":"versions and identities. Do not import Reploid's entire application or agent"}
+{"type":"text","text":"workflow to open a room."}
+{"type":"break"}
+{"type":"text","text":"Compare redundant results within the fixed acceptance contract. Agreement is"}
+{"type":"text","text":"evidence of agreement, not an honest-hardware attestation or proof the model is"}
+{"type":"text","text":"scientifically correct. Charge every replica, failed attempt, retry, transfer,"}
+{"type":"text","text":"relay, and comparison to the experiment budget. Keep local execution in every"}
+{"type":"text","text":"performance comparison, including cases where it wins."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"10. Evaluation and reviewed history"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Forecast skill"}
+{"type":"break"}
+{"type":"text","text":"Define target, issue cutoffs, eligible windows, outcome revision rule, selected"}
+{"type":"text","text":"models, tuning budget, metrics, and stop conditions before scoring held-out data."}
+{"type":"text","text":"Use rolling-origin windows; keep overlapping horizons and regime dependence in"}
+{"type":"text","text":"uncertainty estimates. Fit preprocessing and analog selection inside the same"}
+{"type":"text","text":"cutoffs. Separate historical source-vintage replay from prospective results and"}
+{"type":"text","text":"disclose unknown foundation-model pretraining overlap."}
+{"type":"break"}
+{"type":"text","text":"Report MAE and a justified scale-normalized metric where its denominator is"}
+{"type":"text","text":"valid. For probabilistic forecasts report pinball loss or a specified CRPS"}
+{"type":"text","text":"estimator, coverage, and interval width by horizon and relevant regime. Coverage"}
+{"type":"text","text":"alone can be improved by uselessly wide intervals. Define zero denominators,"}
+{"type":"text","text":"missing outcomes, excluded windows, and failed runs in advance. Retain all"}
+{"type":"text","text":"eligible attempts. Financial forecasting scores are not trading returns."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Historical analogs"}
+{"type":"break"}
+{"type":"text","text":"An analog experiment may retrieve earlier completed episodes with similar"}
+{"type":"text","text":"conditions. Restrict both the retrieval index and each candidate's observed"}
+{"type":"text","text":"future to information available at issue time. Exclude overlapping target"}
+{"type":"text","text":"episodes, duplicate series leakage, and future labels from feature construction."}
+{"type":"text","text":"Record the distance function, features, training window, chosen episodes,"}
+{"type":"text","text":"diversity rules, and ablations. Visual resemblance does not establish causality."}
+{"type":"break"}
+{"type":"text","text":"Compare no retrieval, a competent simple analog baseline, and the proposed"}
+{"type":"text","text":"retrieval method under the same model and compute budget. A research paper's"}
+{"type":"text","text":"benchmark improvement is a reason to test a mechanism, not product evidence."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Admission into later decisions"}
+{"type":"break"}
+{"type":"text","text":"Separate three kinds of evidence:"}
+{"type":"break"}
+{"type":"columns","cells":[" Evidence "," May influence "," Must not imply "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Transfer/job reliability "," Provider availability, latency estimates, retry policy "," Forecast accuracy or source truth "]}
+{"type":"row","cells":[" Scored forecast outcomes "," Model/experiment choice within its evaluated scope "," Hardware independence or universal skill "]}
+{"type":"row","cells":[" Reviewed investigation findings "," Scoped hypotheses, feature or analog proposals "," Automatic admission or established causality "]}
+{"type":"break"}
+{"type":"text","text":"A review names its evidence, reviewer authority, applicable target/domain,"}
+{"type":"text","text":"model/runtime/provider identities as relevant, observation window, expiry for"}
+{"type":"text","text":"decision use, and correction/revocation chain. Current routing features derive"}
+{"type":"text","text":"from admitted, unexpired records under a pinned policy. Advertising a reputation"}
+{"type":"text","text":"number cannot create authoritative evidence. Cached summaries identify their"}
+{"type":"text","text":"inputs and derivation version and can be recomputed after revocation."}
+{"type":"break"}
+{"type":"text","text":"The decision record binds candidate set, eligibility failures, admitted history"}
+{"type":"text","text":"snapshot, selector version, selected assignment/model, reason, and later"}
+{"type":"text","text":"outcome. When Poolday is used, extend its existing decision/routing records and"}
+{"type":"text","text":"reference d4da domain outcomes. No parallel reputation database."}
+{"type":"break"}
+{"type":"field","key":"The implemented domain selector has four pinned modes","space":" ","value":"fixed candidate order,"}
+{"type":"text","text":"rolling recent MAE, admitted-review MAE, and an admitted-history analog variant."}
+{"type":"text","text":"Candidates share exact input snapshots and the same first retained numeric"}
+{"type":"text","text":"outcome revision. A missing placeholder may receive its first numeric estimate;"}
+{"type":"text","text":"subsequent numeric corrections cannot silently replace that evaluation target."}
+{"type":"text","text":"Replicas do not add samples, and at most one information set per outcome period"}
+{"type":"text","text":"enters a decision. Fewer than four paired periods falls back to candidate order."}
+{"type":"text","text":"The declared window is 4–128 periods. Analog distance uses the last eight"}
+{"type":"text","text":"normalized context values and remains a separate ablation."}
+{"type":"break"}
+{"type":"text","text":"Decisions live inside signed runs and retain their candidate set, history hashes,"}
+{"type":"text","text":"available-record closure, policy, cutoff, scores, and selection hash. Admission,"}
+{"type":"text","text":"expiry, correction and revocation are resolved again for each new decision;"}
+{"type":"text","text":"later changes must not rewrite an older decision's frozen information set."}
+{"type":"text","text":"Prospective eligibility requires completion before both retained publication"}
+{"type":"text","text":"and a defensible source-publication lower bound. Day precision uses the start"}
+{"type":"text","text":"of that day. Unknown release timing cannot establish prospective eligibility."}
+{"type":"text","text":"This domain selector does not yet choose complete-job providers."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Causal comparison"}
+{"type":"break"}
+{"type":"text","text":"Hold capacity, available data/models, hardware eligibility, workload order,"}
+{"type":"text","text":"budgets, and acceptance rules fixed. Compare later held-out jobs with:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"No-history scheduling using current capability and resource constraints."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"A competent reliability scheduler using recent success, latency, queue/load,"}
+{"type":"text","text":"   locality, and model readiness; give it an explicit exploration policy."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"The proposed admitted-history selector, with the incremental evidence stated."}
+{"type":"break"}
+{"type":"text","text":"If the claim is better forecast selection, also include a competent rolling"}
+{"type":"text","text":"recent-performance selector with equivalent tuning opportunity. Reliability"}
+{"type":"text","text":"improvement and forecast-skill improvement are distinct outcomes."}
+{"type":"break"}
+{"type":"text","text":"Predeclare primary accepted-useful-work or forecast-quality metric, cost budget,"}
+{"type":"text","text":"assignment/randomization or replay procedure, uncertainty calculation, failure"}
+{"type":"text","text":"handling, and stopping rule. A fixed replay must model queue and transfer costs"}
+{"type":"text","text":"honestly; live randomized comparisons must account for shared-resource"}
+{"type":"text","text":"interference. Count verification, replicas, retries, downloads, relays, review"}
+{"type":"text","text":"effort, and energy only where measured. Report missing measurements explicitly."}
+{"type":"text","text":"History earns influence only if the incremental benefit survives these controls."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"11. Required proof episode and acceptance matrix"}
+{"type":"break"}
+{"type":"text","text":"The first connected episode uses one qualified direct-source dataset and one"}
+{"type":"text","text":"room. Retain a signed/versioned manifest of code, package, model, inputs,"}
+{"type":"text","text":"machines, operators, policies, comparator settings, logs, and all outcomes."}
+{"type":"text","text":"Use a fresh receiver without the complete artifact in its cache. Require"}
+{"type":"text","text":"accepted chunks from at least two authorized custodians after disabling the"}
+{"type":"text","text":"data origin; inject a corrupt chunk, remove a serving peer, and finish recovery"}
+{"type":"text","text":"within the predeclared budget. Declare any persistent seed, signaling, TURN,"}
+{"type":"text","text":"application-host, or origin dependency."}
+{"type":"break"}
+{"type":"text","text":"Then commit a release/correction, issue a new forecast, disconnect/reconnect a"}
+{"type":"text","text":"collaborator, and reproduce the same accepted data view. The previous forecast"}
+{"type":"text","text":"must still resolve to its original input snapshot. Complete-job sharing and"}
+{"type":"text","text":"history controls add separately admitted stages; their absence cannot be hidden"}
+{"type":"text","text":"inside a successful file-transfer demonstration."}
+{"type":"break"}
+{"type":"columns","cells":[" Boundary "," Positive check "," Required adverse check "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Data acceptance "," Verified requested bytes become queryable "," Missing/invalid signature, wrong request/series/hash, valid envelope with different arrays, expired grant "]}
+{"type":"row","cells":[" Historical replay "," Known revisions produce the frozen eligible view "," Later correction, unknown release timing, retraction, future covariate leakage "]}
+{"type":"row","cells":[" Room export "," Independent import resolves permitted inputs and run "," Missing model/data, restricted export, unsafe archive, unsupported schema "]}
+{"type":"row","cells":[" Custody "," Multiple authorized peers reconstruct exact bytes "," Corrupt chunk, origin fallback attempt, disappearing peer, quota failure "]}
+{"type":"row","cells":[" Streaming "," Duplicate/gap repair converges after reconnect "," Conflicting same-sequence versions, crash before ACK, revoked publisher "]}
+{"type":"row","cells":[" Forecast runner "," Reference parity and lifecycle checks pass "," Wrong dimensions/units, quantile crossing, cancellation, unsupported device "]}
+{"type":"row","cells":[" Complete jobs "," Accepted useful outputs within full budget "," Bad result, correlated replicas, failed verification, local execution victory "]}
+{"type":"row","cells":[" History "," Held-out benefit beyond both controls "," Leakage, expired/revoked review, no gain, increased total cost "]}
+{"type":"break"}
+{"type":"text","text":"Repository tests can establish composition and reproducibility. Separate"}
+{"type":"text","text":"physical-browser/desktop episodes establish behavior on named hosts. Independent"}
+{"type":"text","text":"operators and an unrelated room owner who returns for another release establish"}
+{"type":"text","text":"external participation and adoption. Payment is not required for any of these"}
+{"type":"text","text":"technical or voluntary-adoption proofs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"12. Implementation gates and open decisions"}
+{"type":"break"}
+{"type":"text","text":"Implement the six gates in [TODO](TODO.md). Do not create a second roadmap here."}
+{"type":"text","text":"Gate 1 fixes the currently identified trust and temporal boundaries. Gate 2 is"}
+{"type":"text","text":"already useful without a network. Gates 3 and 4 establish shared continuity."}
+{"type":"text","text":"Gates 5 and 6 are optional capacity and learning hypotheses, independently gated."}
+{"type":"break"}
+{"type":"text","text":"Before enabling the affected capability, record and validate these decisions:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exact EIA dataset, release calendar, revision evidence, redistribution scope,"}
+{"type":"text","text":"  and reproducible connector request."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"First model/checkpoint, supported host, license snapshot, execution interface,"}
+{"type":"text","text":"  reference outputs, and numerical/resource acceptance limits."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Public schema IDs, canonicalization/signature vectors, key encodings, and"}
+{"type":"text","text":"  migration from legacy rounded hashes or unsigned records."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Private-room encryption/key lifecycle and policy freshness mechanism."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Persistent seed, signaling/relay configuration, storage ceilings, and measured"}
+{"type":"text","text":"  browser/native support matrix."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Experiment-specific effect criterion, sample/stopping rule, and cost budget."}
+{"type":"break"}
+{"type":"text","text":"These are named qualification decisions with owning gates, not permission to"}
+{"type":"text","text":"invent evidence or postpone correctness behind a more polished interface."}

@@ -1,0 +1,54 @@
+{"type":"document","version":1,"sha256":"2cd53c146fcb4ba84d1cec42bf6e94a02f0dae76ef3ba29cd61fb9e657c51fd6","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Pipeline Stage Contract v0"}
+{"type":"break"}
+{"type":"text","text":"`pipeline-stage-contract.v0` defines the product-neutral stage-slot spine that"}
+{"type":"text","text":"Dream and Grid can share without sharing product semantics."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stage Slots"}
+{"type":"break"}
+{"type":"text","text":"The v0 slots are ordered capability boundaries:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`context.perceive`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`intent.project`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`semantic.decompose`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`candidate.select`"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`graph.compose`"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`style.condition`"}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"`target.materialize`"}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"`target.validate`"}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"`target.execute`"}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"`target.render`"}
+{"type":"break"}
+{"type":"text","text":"These names are not schemas. A product stage declares its own input and output"}
+{"type":"text","text":"schemas through `TinSchemaRef` and `ToutSchemaRef`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Boundary Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Every stage invocation names exactly one `stageSlot`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Every runtime-visible output crossing a stage boundary is a"}
+{"type":"text","text":"   `ContextualArtifact`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Every stage trace records input artifact hashes and output artifact hashes."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"A trace decision is `accept`, `reject`, or `error`."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"A stochastic stage may propose different output payloads, but a fixed set of"}
+{"type":"text","text":"   input and output hashes must produce deterministic boundary decisions."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Capability Registrations"}
+{"type":"break"}
+{"type":"text","text":"Product-owned implementations may be registered against a stage slot with:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`capabilityId`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`implementationRef`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`TinSchemaRef`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`ToutSchemaRef`"}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"optional `boundaryPolicyRef`"}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"optional `conformanceBundle`"}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"optional `energySpec`"}
+{"type":"break"}
+{"type":"text","text":"Plasma validates the registration shape. The product validates the referenced"}
+{"type":"text","text":"semantics."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product Ownership"}
+{"type":"break"}
+{"type":"text","text":"Dream owns Dream schemas and policy semantics. Grid owns scene, primitive,"}
+{"type":"text","text":"spatial, material, camera, and renderer semantics. Plasma only owns the shared"}
+{"type":"text","text":"boundary vocabulary and deterministic evidence requirements."}

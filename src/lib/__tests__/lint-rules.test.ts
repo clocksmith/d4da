@@ -12,7 +12,7 @@ const party = String.fromCodePoint(0x1f389);
 const check = String.fromCodePoint(0x2705);
 const warning = String.fromCodePoint(0x26a0, 0xfe0f);
 
-describe('lint rules from EMOJI.md, AGENTS.md and the no-eval policy', () => {
+describe('lint rules from emoji.json, AGENTS.md and the no-eval policy', () => {
   it.each([
     ['string', `export const a = '${party}';`],
     ['template literal', `export const a = (n: number) => \`${check} \${n}\`;`],

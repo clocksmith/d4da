@@ -1,0 +1,39 @@
+{"type":"document","version":1,"sha256":"5b1907dffcce64cbedca585d07b916b5bbe910c506b182f92c3340f1ee1dccb2","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Candidate room type: Reploid Research Room-1"}
+{"type":"break"}
+{"type":"field","key":"Status","space":" ","value":"candidate idea, not adopted. Recorded 2026-12-11 when Reploid removed its"}
+{"type":"text","text":"`/room-1` page. Owner's words: it \"belongs in d4da, not reploid\". Nothing here"}
+{"type":"text","text":"changes the [six implementation gates](../TODO.md), and no code was ported."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What it was"}
+{"type":"break"}
+{"type":"text","text":"Reploid's Research Room-1 let a person ask a bounded research question about a"}
+{"type":"text","text":"public protein sequence and keep the result as signed research records:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a public sequence, a chosen model and a short label;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a required question, plus bounds: conditions, the observation that would"}
+{"type":"text","text":"  resolve it, the decision it informs, scope, exclusions and known unknowns;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"publication to the room as an explicit step, separate from ordinary model runs."}
+{"type":"break"}
+{"type":"text","text":"Its prospective protein-annotation pilot was archived as inactive. Unit tests"}
+{"type":"text","text":"covered the room model and projection; no user journey or browser check covered"}
+{"type":"text","text":"the page."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why it fits d4da"}
+{"type":"break"}
+{"type":"field","key":"The shape matches a d4da room","space":" ","value":"open a question, add evidence, compare results,"}
+{"type":"text","text":"share or fork, and reproduce every update. The bounded-question fields map onto"}
+{"type":"text","text":"d4da's distinction between observations, forecasts and scenarios."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What does not carry over"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Data: d4da rooms are built around time series; Room-1 worked on protein sequences."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stack: Reploid's page was imperative DOM over Reploid's host records. Adopting"}
+{"type":"text","text":"  the idea means a new implementation under d4da's own contracts, not a port."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Source"}
+{"type":"break"}
+{"type":"text","text":"Last Reploid revision with the page:"}
+{"type":"text","text":"[`333a974d5dd6dadc4124a01e49af6914fa438131`](https://github.com/clocksmith/reploid/tree/333a974d5dd6dadc4124a01e49af6914fa438131/apps/poolday-ui/src/features/rooms)"}
+{"type":"text","text":"(also `apps/poolday/host/decisions/rooms.js` and"}
+{"type":"text","text":"`apps/poolday/ui/pool-home/room-projection.js` at that revision)."}

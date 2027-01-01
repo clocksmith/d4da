@@ -1,0 +1,73 @@
+{"type":"document","version":1,"sha256":"dc9ac109e51f3c0a255fe82e5ec17a13d8f11bbc8574e3001485565f51f98013","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Artifact Contract v0"}
+{"type":"break"}
+{"type":"text","text":"`artifact-contract.v0` defines the product-neutral envelope for structured"}
+{"type":"text","text":"runtime artifacts. It is for graph, JSON, tensor, render, receipt, and trace"}
+{"type":"text","text":"payloads that cross stage boundaries."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Artifacts"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`plasma/contracts/artifact-contract.v0.d.ts`"}
+{"type":"text","text":"   Machine-readable type contract."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"This file"}
+{"type":"text","text":"   Operational semantics for hashes, schema references, provenance, receipts,"}
+{"type":"text","text":"   and reject traces."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"ContextualArtifact"}
+{"type":"break"}
+{"type":"text","text":"Every artifact crossing a Plasma stage boundary must declare:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`schemaVersion = \"artifact.v0\"`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`artifactKind`, a coarse product-neutral kind such as `graph`, `json`,"}
+{"type":"text","text":"   `render-spec`, or `effect-plan`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`schemaRef`, a product-owned schema reference."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`dataRef`, a content-addressed or otherwise resolvable payload reference."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`hash`, computed over canonical bytes for the payload."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`provenance`, including the producing source or stage when available."}
+{"type":"break"}
+{"type":"text","text":"Product semantics stay behind `schemaRef`. Plasma does not define Dream"}
+{"type":"text","text":"`TaskContract`, Dream `ConceptGraph`, Grid world concepts, or Grid `SceneSpec`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical Hash Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"JSON payloads use canonical JSON:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"object keys sorted lexicographically"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`undefined` fields omitted"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"arrays preserved in order"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"non-finite numbers rejected"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Text payloads use UTF-8 bytes."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Binary payloads use the referenced bytes as-is."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`sha256` is required for v0. `blake3` may appear only when both producer and"}
+{"type":"text","text":"   consumer explicitly support it."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stage Boundary Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"A stage consumes zero or more `ContextualArtifact` inputs."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"A stage emits one or more `ContextualArtifact` outputs."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"The stage output records `stageSlot`, status, input hashes, and output"}
+{"type":"text","text":"   hashes."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Stochastic proposal stages may vary their payload, but fixed payload hashes"}
+{"type":"text","text":"   must produce deterministic accept or reject decisions."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Receipt And Trace"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`ArtifactReceipt` authorizes promotion of output artifacts across a boundary."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`ArtifactRejectTrace` explains machine-readable rejection causes."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Receipts and traces bind:"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`stageSlot`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`checkerId`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`checkerVersion`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`policyHash`"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"input hashes"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"output hashes for receipts"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"No side effect authority is granted by this contract. Product contracts such"}
+{"type":"text","text":"   as Dream's EffectGraph policy still own effect execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Non-Goals"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No shared semantic graph schema."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No shared UI, scene, or policy schema."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No runtime-specific model routing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"No replacement for `tensor-contract.v0`; tensors remain first-class tensor"}
+{"type":"text","text":"  artifacts."}
+{"type":"break"}

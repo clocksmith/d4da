@@ -1,0 +1,114 @@
+{"type":"document","version":1,"sha256":"817e567620377c78aa58db214838d35b9e25e1e9a039855316ce06661848e186","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Tensor Contract v0"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Normative Scope"}
+{"type":"break"}
+{"type":"text","text":"`tensor-contract.v0` is defined by two artifacts:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`plasma/contracts/tensor-contract.v0.d.ts`"}
+{"type":"text","text":"   Canonical field names and type shapes."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"This file"}
+{"type":"text","text":"   Canonical operational semantics (admission, determinism, stop/commit, decisions)."}
+{"type":"break"}
+{"type":"text","text":"Lean coverage is required for the invariants listed in Section 8."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Required Runtime Signature"}
+{"type":"break"}
+{"type":"text","text":"Every capability implements:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"ts"}
+{"type":"code","text":"run(Tin: ContextualTensor, Ctx: RuntimeContext): AtomResult"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"All fields in `AtomResult` are required."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. Definitions"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`hard violation`"}
+{"type":"text","text":"   A violation entry with `severity = \"error\"`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`deterministic boundary fields`"}
+{"type":"text","text":"   `status`, `violations`, and `trace`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`admissible capability`"}
+{"type":"text","text":"   A capability that passes the admission procedure in Section 5."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`receipt`"}
+{"type":"text","text":"   Structured `accept` decision payload."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`reject trace`"}
+{"type":"text","text":"   Structured `reject` payload including failed conditions."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`best valid state`"}
+{"type":"text","text":"   State selected by tie-break rules in Section 7 when stop is forced at `maxSteps`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Determinism Rules"}
+{"type":"break"}
+{"type":"text","text":"For identical `Tin` and identical `RuntimeContext`, admissible capabilities must satisfy:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`status` exact match."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`violations` exact list match (same length, order, `code`, `severity`, `message`)."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`trace` exact match (`atomId`, `atomType`, `step`, `inputHash`, `outputHash`)."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`epsilon` must satisfy `epsilon = local + consistency + policy + global` within absolute tolerance `1e-9`."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`uncertainty` must remain in `[0, 1]`."}
+{"type":"break"}
+{"type":"text","text":"`EdgeStats.lastUsedAt` is observational telemetry and is excluded from deterministic comparison."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Capability Admission Procedure (Operational)"}
+{"type":"break"}
+{"type":"text","text":"A capability is admissible only if all checks pass:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Type conformance"}
+{"type":"text","text":"   `run(Tin, Ctx): AtomResult` matches `tensor-contract.v0.d.ts`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Required fixtures present"}
+{"type":"text","text":"   `schemaFixture`, `determinismFixture`, `energyFixture`, `rejectFixture`, `traceFixture`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Determinism execution"}
+{"type":"text","text":"   Run `determinismFixture` exactly `5` times with identical `Tin` and `Ctx`."}
+{"type":"text","text":"   Deterministic boundary fields must match for all runs."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Energy decomposition"}
+{"type":"text","text":"   `energyFixture` must satisfy tolerance rule from Section 4."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Rejection semantics"}
+{"type":"text","text":"   `rejectFixture` must contain at least one hard violation and resulting `status = \"reject\"`."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Trace completeness"}
+{"type":"text","text":"   `traceFixture` must emit all required trace fields and stable hash values."}
+{"type":"break"}
+{"type":"text","text":"Admission output is `ConformanceResult`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`passed = true`: capability can cross execution boundaries."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`passed = false`: capability cannot cross execution boundaries."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"6. Boundary Decision Schema"}
+{"type":"break"}
+{"type":"text","text":"The checker emits exactly one `BoundaryDecision`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`Receipt` (`kind = \"accept\"`)"}
+{"type":"text","text":"   Required: `receiptId`, `issuedAt`, `checkerId`, `checkerVersion`, `policyHash`, `inputs`, `admittedStateHash`."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`RejectTrace` (`kind = \"reject\"`)"}
+{"type":"text","text":"   Required: `traceId`, `issuedAt`, `checkerId`, `checkerVersion`, `policyHash`, `inputs`, `failedConditions`, `violations`."}
+{"type":"break"}
+{"type":"text","text":"No side effects are permitted unless a `Receipt` is present."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"7. Mesh Stop and Commit Rules"}
+{"type":"break"}
+{"type":"text","text":"Default stop configuration:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`epsilonStop = 1e-4`"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`kStable = 4`"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`maxSteps = RuntimeContext.maxSteps`"}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`tieBreakOrder = [\"fewest_hard_violations\", \"lowest_total_energy\", \"earliest_step\", \"lexicographic_state_hash\"]`"}
+{"type":"break"}
+{"type":"text","text":"Stop when all are true:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"no hard violations"}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`abs(delta(E_total)) < epsilonStop` for `kStable` consecutive steps"}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`step <= maxSteps`"}
+{"type":"break"}
+{"type":"text","text":"If `maxSteps` is reached before convergence:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Filter to valid states (`status != \"error\"` and no hard violations)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Apply tie-break order exactly as listed above."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Commit the selected state and emit its state hash in decision input/output fields."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"8. Required Lean Invariants"}
+{"type":"break"}
+{"type":"text","text":"Lean theorem coverage for v0 must include:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`energy_consistent`: decomposition rule from Section 4."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`uncertainty_in_range`: `uncertainty` bounded in `[0, 1]`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`hard_violation_implies_reject`: hard violation cannot produce `status = \"ok\"`."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`accept_implies_admissible`: accepted boundary result implies all admission invariants."}

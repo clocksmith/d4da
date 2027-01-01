@@ -1,0 +1,46 @@
+{
+  "schema": "deco.catscan/v1",
+  "component": "Artifact Storage",
+  "parent": "[Shipped Source](../catscan.json)",
+  "sections": {
+    "Target": [
+      "Persist, retrieve, verify, and transport artifact bytes through explicit storage contexts and integrity contracts."
+    ],
+    "Authority": [
+      "Owns storage backends, artifact contexts, shard retrieval, downloads, exports, quotas, and persisted inventory.",
+      "Does not own artifact interpretation, inference behavior, or silent model substitution."
+    ],
+    "Scope": [
+      "OPFS, IndexedDB, memory, file, and HTTP artifact storage mechanisms.",
+      "Source storage context construction consumes neutral format metadata directly, without importing source preparation or host tooling.",
+      "Scoped reads and download writers retain one backend/model and manifest; closing or cancelling a session never changes another session's selection.",
+      "HTTP acquisition is owned here. Optional peer transports are supplied by a host, never imported from orchestration tooling."
+    ],
+    "Contracts": [
+      "Input: Artifact locations, validated identities, shard metadata, integrity policy, and backend configuration.",
+      "Output: Verified byte ranges and lifecycle-bound [artifact storage contexts](artifact-storage-context.js)."
+    ],
+    "Invariants": [
+      "Storage and GPU execution remain orthogonal.",
+      "Retrieved bytes preserve declared artifact identity and integrity status.",
+      "Missing, stale, or mismatched artifacts fail visibly."
+    ],
+    "Acceptance": [
+      "Backend, shard, download, integrity, close, and range-read tests pass.",
+      "Evidence: [storage tests](../../tests/storage)."
+    ],
+    "Non-goals": [
+      "Parsing model semantics or deciding which artifact an application should trust."
+    ],
+    "Freedom": [
+      "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    ]
+  },
+  "context": [
+    "Component: `doppler.runtime-source.storage`"
+  ],
+  "source": {
+    "commit": "5fb992bf3327f9534d4824299932679d637b5a40",
+    "sha256": "c3a22b133bdc0a0652fc032c7fb9706621a6ccd831c4599e41f4ee2990143c15"
+  }
+}

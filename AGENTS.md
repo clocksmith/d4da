@@ -3,35 +3,15 @@
 When working inside Deco, follow [the workspace operating rules](../AGENTS.md).
 This file adds repository-specific guidance; standalone checkouts use it directly.
 
-**Prime directive:** Build D4DA's shared forecasting rooms: financial research
-first, with a general time-series core. Preserve authorized historical data,
-source revisions, reproducible input cutoffs, and portable investigations.
-The user approved streaming, forecasting, and workrooms on 2026-09-05.
+Build shared forecasting rooms around reproducible, versioned time series.
+Keep the explorer at `/` and rooms under `#rooms` and `#rooms/<id>`.
+Separate labeled examples from source and cache records.
 
-## Current front-door direction (2026-11-07)
-
-The owner requested restoring the older cross-domain chart/exploration experience
-at data.d4da.com. Open the explorer at `/`; retain forecasting rooms under
-`#rooms` and `#rooms/<id>`. This expands presentation intent without weakening
-room, source-custody or permission contracts. Captured examples must remain
-labeled and separate from origin/cache records.
-
-## References
-
-Start with the relevant code and current behavior. Look up these documents or a
-component CATSCAN when an intent, contract or ownership question needs them; no
-ordered reading chain is required:
-
-1. `README.md`: overview and setup.
-2. `docs/VISION.md`: approved product intent.
-3. `docs/SPEC.md`: proposed contracts and acceptance boundaries.
-4. `docs/ARCHITECTURE.md`: implementation map and target ownership.
-5. `EMOJI.md`: approved Unicode symbols; no emoji.
-6. `docs/STATUS.md`: dated code/check/failure evidence.
-7. `docs/TODO.md`: exactly six implementation gates.
-
-Requirements are not evidence. Verify current source and checks before reporting
-behavior, readiness, model support, or network operation.
+Read [operating procedures](operations.doc.jsonl) for architecture, references,
+qualification, settlement or hosting. Use Base L2 only, keep settlement optional,
+and preserve current permissions and revenue splits. No incidental deploys.
+Test real composed paths before making claims. Run npm run type-check for type changes.
+Use npm test for unit and integration checks.
 
 ## Product boundaries
 
@@ -50,22 +30,6 @@ behavior, readiness, model support, or network operation.
   of source truth, forecasting skill, hardware honesty, or permanence.
 - Data availability, complete-job capacity, and better decisions from reviewed
   history are independent hypotheses with separate evidence.
-
-## Architecture
-
-| Layer | Responsibility | Existing paths |
-| --- | --- | --- |
-| 1. Network | Discovery, WebRTC, receipts, optional Base settlement | `src/network/`, `src/settlement/` |
-| 2. Catalog | Source metadata, rights, attestation | `src/catalog/` |
-| 3. Storage | Versioned data, temporal selection, content addressing | `src/lib/db.ts`, `src/lib/db_internal.ts`, `src/workers/` |
-| 4. Execution | Queries, forecast interfaces, review; rendering Governor | `src/lib/`, `src/platform/governor.ts` |
-| 5. Transport | Arrow and transferable bulk buffers; bounded controls | `src/lib/bridge.ts` |
-| 6. Presentation | Observed state, rooms, plugins, charts | `src/app/`, `src/components/`, `src/plugins/` |
-
-New responsibilities in SPEC are planned until implemented; do not invent
-existing API names from design prose. D4DA owns time-series/room semantics.
-Reuse narrow external model or complete-job interfaces only after qualification;
-do not import another application or create duplicate provider/reputation records.
 
 ## Engineering invariants
 
@@ -95,35 +59,5 @@ do not import another application or create duplicate provider/reputation record
   automatically executes code.
 - When adapting Poolday, reuse existing routing/assignment records. Derived
   history requires admitted outcomes, scope, expiry, correction, and revocation.
-
-## Blockchain constraints
-
-Existing optional settlement remains **Base L2 only**; no Lightning, Solana, or
-other chain. Use `wei` or `usd`, not `sats`; use existing viem, not ethers.js.
-In settlement work, preserve weekly batching and the 50/20/20/10
-Contributor/Validator/Protocol/DataFund split. Rewards require actual
-utility/validation evidence; transfer volume alone is insufficient.
-
-## Intent-first work and validation
-
-When asked what exists, map the current six layers before proposing direction.
-When a boundary fails, inspect upstream output and downstream input, demonstrate
-the mismatch, and fix the owning contract when implementation is requested.
-Documentation-only requests authorize documentation only; implementation
-requests require the underlying repair.
-
-Claims that a boundary works need the real composed application path, not only
-helper tests. Keep helper tests, passing suites, physical-host evidence,
-rejected results, external adoption, paid use, and proposed architecture
-distinct. Preserve negative evidence after a repair.
-
-Commands are in `package.json`: `npm test`, `npm run type-check`,
-`npm run build`, `npm run test:e2e`, and scoped swarm/benchmark scripts. Run
-`npm run type-check` when you change TypeScript types or interfaces; never
-claim a build passed unless it ran successfully.
-
-Commit messages may name the affected layer, e.g.
-`[L3] Preserve source revisions in cutoff queries`. Hosting routes are governed
-by `docs/hosting-surfaces.md`; do not change or deploy them incidentally.
 
 Edit [project goals](README.md#project-goals) in `ouroboros/deco/mesh/registry/goals/d4da.json`.

@@ -1,0 +1,41 @@
+{"type":"document","version":1,"sha256":"7cae43226da2e4adb0f0afbad032b6d1860c76f527dada7a1ac8282e309562bd","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Baseline checks: 2026-09-05"}
+{"type":"break"}
+{"type":"field","key":"Code commit","space":" ","value":"`13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`."}
+{"type":"break"}
+{"type":"text","text":"These checks were executed during the research review, before the specification"}
+{"type":"text","text":"and subsequent implementation. Only the checkout path in the Vitest output is"}
+{"type":"text","text":"normalized below. The original log digest is retained for identification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"focused-tests.log"}
+{"type":"break"}
+{"type":"field","key":"Exit code","space":" ","value":"0. Original log SHA-256: `1b4e79609bba339d3eb242949e361f93d65a5e1a8cab27396d8b397c4ace62c6`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"text"}
+{"type":"code","text":"> d4da-app@0.1.0 test"}
+{"type":"code","text":"> vitest run src/network/__tests__/verified-data.test.ts src/network/__tests__/webrtc.test.ts src/network/__tests__/transfer.test.ts src/lib/__tests__/db_internal.test.ts"}
+{"type":"code","text":""}
+{"type":"code","text":""}
+{"type":"code","text":" RUN  v4.1.0 <d4da-checkout>"}
+{"type":"code","text":""}
+{"type":"code","text":"[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`"}
+{"type":"code","text":""}
+{"type":"code","text":" Test Files  4 passed (4)"}
+{"type":"code","text":"      Tests  155 passed (155)"}
+{"type":"code","text":"   Start at  09:47:01"}
+{"type":"code","text":"   Duration  685ms (transform 973ms, setup 0ms, import 1.32s, tests 288ms, environment 0ms)"}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"type-check.log"}
+{"type":"break"}
+{"type":"field","key":"Exit code","space":" ","value":"2. Original log SHA-256: `40d686dadf6e6eb2cadf5ebbbe07583c4ade005743123dcb2be6ca2187816f44`."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"text"}
+{"type":"code","text":"> d4da-app@0.1.0 type-check"}
+{"type":"code","text":"> tsc --noEmit"}
+{"type":"code","text":""}
+{"type":"code","text":"src/lib/db_internal.ts(273,7): error TS2322: Type 'Vector<Utf8>' is not assignable to type 'TypedArray | BigIntArray | readonly unknown[]'."}
+{"type":"code","text":"  Type 'Vector<Utf8>' is missing the following properties from type 'BigUint64Array<ArrayBufferLike>': BYTES_PER_ELEMENT, buffer, byteOffset, copyWithin, and 23 more."}
+{"type":"code","text":"src/lib/db_internal.ts(277,7): error TS2322: Type 'Vector<Utf8>' is not assignable to type 'TypedArray | BigIntArray | readonly unknown[]'."}
+{"type":"code","text":"  Type 'Vector<Utf8>' is missing the following properties from type 'BigUint64Array<ArrayBufferLike>': BYTES_PER_ELEMENT, buffer, byteOffset, copyWithin, and 23 more."}
+{"type":"endCode","marker":"~~~"}

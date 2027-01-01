@@ -1,0 +1,523 @@
+{"type":"document","version":1,"sha256":"a5fbfda10005052fe89f9e9b8c557e149cad4dd58bfdb4f70f9157ee8b6a6e51","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Hosting surfaces"}
+{"type":"break"}
+{"type":"text","text":"This repo owns two public web surfaces plus one legacy redirect."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Firebase projects and targets"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`binesc`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"host: `data.d4da.com`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Firebase target: `app`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Firebase project alias: `app`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"owner/billing: D4DA Google Workspace / D4DA billing account"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"public root: `dist/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"config source: [firebase.json](../firebase.json)"}
+{"type":"break"}
+{"type":"text","text":"This is the product app surface. `dist/` is built from the application source"}
+{"type":"text","text":"tree plus assets copied from `public/`."}
+{"type":"break"}
+{"type":"text","text":"Primary URL map:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/` -> `apps/main/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/dash/**` -> `apps/dash/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/bench/**` -> `apps/bench/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/d4da/**` -> `apps/d4da/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/assets/*` -> built JS/CSS chunks"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/api/room-network` -> `d4da-room-source` Cloud Run service, `us-central1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/api/room-sources/{eia-storage,fed-rate,wti,eur-usd,weather,ai-attention,bitcoin-attention}` -> the same fixed-source service (seven exact paths)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/api/release-receipts` (`/public-key`, `/<16-hex>`) -> authoritative server-clock pre-release call receipts (canonical `America/New_York` cutoff verification, ECDSA P-256 signature)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/api/vintages/eia-natgas` (`/capture`) -> immutable point-in-time EIA vintage archive served from the same `d4da-room-source` service"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/duckdb/*` -> DuckDB workers and wasm copied from `public/duckdb/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/test.html`, `/tests.html`, `/e2e-*.html`, `/404.html`, `/favicon.svg`"}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The app may also serve `/data/*` files if the app build places them under"}
+{"type":"text","text":"  `dist/`. This namespace belongs to the product app."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"World-site assets must not be copied into `public/`, because that would blur"}
+{"type":"text","text":"  the app namespace with the brochure/world namespace."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Room service and TURN deployment"}
+{"type":"break"}
+{"type":"text","text":"One exact regex rewrite covers signaling and the seven source API paths before the app fallback and uses"}
+{"type":"text","text":"`pinTag: true`. Keeping one entry for their shared service avoids concurrent"}
+{"type":"text","text":"Cloud Run tag updates from duplicate rewrites; the existing signaling and EIA routes remain compatible."}
+{"type":"text","text":"`server/room-source-server.mjs` owns both signed connection signaling/expiring"}
+{"type":"text","text":"TURN credentials and the seven fixed public starter-source requests. It accepts no arbitrary source"}
+{"type":"text","text":"URL. `npm run source:start` starts the HTTP service with Node 22, default port"}
+{"type":"text","text":"8080; `PORT` overrides it. Vite supplies these same handlers in dev and preview."}
+{"type":"text","text":"The earlier WebSocket server remains a separate legacy-explorer interface."}
+{"type":"break"}
+{"type":"text","text":"The source allowlist derives from `src/rooms/source-requests.ts` and the compiled"}
+{"type":"text","text":"starter catalog. Queries, caller URLs, extra paths, non-GET requests, cross-origin"}
+{"type":"text","text":"redirects, oversized bodies and HTML responses are rejected. Each source has one"}
+{"type":"text","text":"coalesced origin request and a five-minute memory cache; this is polling of public"}
+{"type":"text","text":"releases, not exchange streaming. Responses retain exact bytes and identify the"}
+{"type":"text","text":"requested URL, retrieval time, completed-period cutoff and digest. Rooms verify"}
+{"type":"text","text":"those receipts and publisher schemas before publishing immutable revisions."}
+{"type":"text","text":"The service package includes this catalog and request implementation."}
+{"type":"break"}
+{"type":"text","text":"`npm run build:room-service` copies an explicit, hashed allowlist to"}
+{"type":"text","text":"`artifacts/forecast-rooms/room-service-package/`. That package contains no npm"}
+{"type":"text","text":"dependencies, signing keys or relay credentials. It includes the exact retained"}
+{"type":"text","text":"Reploid issuer and its license/provenance. The deployed image, runtime permissions"}
+{"type":"text","text":"and public routes require their own verification after deployment."}
+{"type":"break"}
+{"type":"text","text":"The relay runs separately on a host exposing its actual TURN listeners and relay"}
+{"type":"text","text":"port range. `npm run turn:start -- --check` validates configuration without starting"}
+{"type":"text","text":"it; `npm run turn:start` starts installed coturn and removes its private temporary"}
+{"type":"text","text":"configuration on exit. Required server environment:"}
+{"type":"break"}
+{"type":"columns","cells":[" Setting "," Purpose "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `D4DA_TURN_HOST` "," Public relay hostname matching the certificate "]}
+{"type":"row","cells":[" `D4DA_TURN_SHARED_SECRET` "," 32–256-character secret supplied by the operator's secret store, never a browser setting "]}
+{"type":"row","cells":[" `D4DA_TURN_CERT_FILE`, `D4DA_TURN_KEY_FILE` "," Current matching TLS certificate chain and private key "]}
+{"type":"row","cells":[" `D4DA_TURN_LISTENING_IP`, `D4DA_TURN_RELAY_IP`, `D4DA_TURN_PUBLIC_IP` "," Optional explicit address mapping for the actual host "]}
+{"type":"row","cells":[" `D4DA_TURN_PORT`, `D4DA_TURN_TLS_PORT` "," Defaults: UDP/TCP 3478 and TLS/TCP 443 "]}
+{"type":"row","cells":[" `D4DA_TURN_MIN_PORT`, `D4DA_TURN_MAX_PORT` "," Default relay allocation range: 49160–49359 "]}
+{"type":"row","cells":[" `D4DA_TURN_ALLOW_SELF_RELAY` "," Optional `1` for the exact NATed IPv4 relay address, only with a host firewall restricting that exception to UDP allocation ports "]}
+{"type":"row","cells":[" `D4DA_TURNSERVER` "," Explicit coturn executable; the dedicated VM selects `/opt/d4da-turn/coturn/4.17.2/bin/turnserver` "]}
+{"type":"break"}
+{"type":"text","text":"The launcher validates certificate hostname, lifetime and key match. Its default"}
+{"type":"text","text":"quotas are eight allocations per TURN username, 128 total, 1,000,000 bytes/second"}
+{"type":"text","text":"per session and 50,000,000 bytes/second overall. Optional quota settings are in"}
+{"type":"text","text":"`scripts/run-room-turn.mjs`. Coturn reserves `max-bps` from `bps-capacity` per"}
+{"type":"text","text":"allocation; these bandwidth settings therefore admit 50 concurrent full-bandwidth"}
+{"type":"text","text":"allocations, even though the separate allocation-count ceiling is 128. Multiple"}
+{"type":"text","text":"interfaces, transports and overlapping ICE generations consume allocations."}
+{"type":"text","text":"Retain quota error 486 and retry behavior; the count ceiling is not demonstrated"}
+{"type":"text","text":"room capacity. It denies private/loopback peer address ranges and"}
+{"type":"text","text":"multicast; it does not enable the local harness's loopback test exception. The"}
+{"type":"text","text":"supervisor/operator owns certificate renewal, process restart, firewall rules,"}
+{"type":"text","text":"public DNS, secrets and bandwidth spending. A certificate passing the local"}
+{"type":"text","text":"launcher is not proof that browsers trust its public chain."}
+{"type":"break"}
+{"type":"text","text":"The dedicated deployment is `d4da-turn` in `binesc`, zone `us-central1-a`, with"}
+{"type":"text","text":"reserved IPv4 `34.134.127.183` and `turn.d4da.com` (A-record TTL 3,600 seconds)."}
+{"type":"text","text":"`D4DA_TURN_HOST=turn.d4da.com npm run provision:turn` creates the dedicated VPC,"}
+{"type":"text","text":"subnet, ingress rules, VM, runtime identity and pinned Secret Manager version."}
+{"type":"text","text":"It grants that identity secret access and log-writing permission. Existing"}
+{"type":"text","text":"resources are reused; the command does not reconcile changed VM metadata."}
+{"type":"text","text":"For an intentional launcher/startup update, use the same repository files:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"sh"}
+{"type":"code","text":"gcloud compute instances add-metadata d4da-turn --project=binesc --zone=us-central1-a \\"}
+{"type":"code","text":"  --metadata-from-file=startup-script=scripts/room-turn-startup.sh,d4da-turn-launcher=scripts/run-room-turn.mjs,d4da-turn-installer=scripts/install-room-turn.sh"}
+{"type":"code","text":"gcloud compute ssh d4da-turn --project=binesc --zone=us-central1-a --tunnel-through-iap \\"}
+{"type":"code","text":"  --command='sudo bash -c \"curl --fail --silent --show-error -H \\\"Metadata-Flavor: Google\\\" http://metadata.google.internal/computeMetadata/v1/instance/attributes/startup-script -o /opt/d4da-turn/startup.sh && bash /opt/d4da-turn/startup.sh\"'"}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"text","text":"Direct execution propagates startup failures. The metadata runner returned zero"}
+{"type":"text","text":"for a retained failed build, so its exit code alone must not establish an upgrade."}
+{"type":"text","text":"The installer verifies the pinned upstream archive, runs `make check` and the"}
+{"type":"text","text":"upstream unit tests, installs to a versioned prefix, and records source/binary"}
+{"type":"text","text":"hashes, compiler, libraries and the fetched test dependency commit. Verify the"}
+{"type":"text","text":"running process executable against that receipt after startup; installation alone"}
+{"type":"text","text":"does not establish which binary systemd runs. Its private temporary configuration"}
+{"type":"text","text":"is visible to a root inspection through `/proc/<coturn-pid>/root/tmp/`, because"}
+{"type":"text","text":"the unit enables `PrivateTmp`. Never retain its shared-secret line."}
+{"type":"break"}
+{"type":"text","text":"The dedicated relay now runs 4.17.2. Debian 12's retained 4.6.1 package supplies"}
+{"type":"text","text":"the Unix identity but is not the selected executable. The versioned upstream"}
+{"type":"text","text":"installation addresses [CVE-2026-73215](https://security-tracker.debian.org/tracker/CVE-2026-73215);"}
+{"type":"text","text":"the original vulnerable deployment and failed upgrade attempt remain evidence."}
+{"type":"text","text":"The earlier 10,000,000-byte session allowance admitted only five allocations and"}
+{"type":"text","text":"exhausted a later public TCP attempt. Reducing that allowance preserves the"}
+{"type":"text","text":"50,000,000-byte aggregate ceiling and allocation-count limits while trading peak"}
+{"type":"text","text":"per-session speed for connection headroom. This is distinct from the patched"}
+{"type":"text","text":"port-exhaustion defect; the TCP failure remains retained."}
+{"type":"break"}
+{"type":"text","text":"The startup script obtains the pinned secret through the VM identity, waits for"}
+{"type":"text","text":"DNS to match its reserved address, obtains a publicly trusted certificate, and"}
+{"type":"text","text":"installs certbot renewal and supervised coturn. Port 80 serves certificate"}
+{"type":"text","text":"challenges; 3478 serves UDP/TCP; 443 serves TLS; UDP 49160–49359 serves allocations."}
+{"type":"text","text":"SSH ingress is restricted to IAP. The shared secret and TLS private key never"}
+{"type":"text","text":"enter the application build or command arguments."}
+{"type":"break"}
+{"type":"text","text":"Coturn translates same-host public relay destinations to its private address"}
+{"type":"text","text":"before checking permissions, as described in its [upstream report](https://github.com/coturn/coturn/issues/584)."}
+{"type":"text","text":"The original private-range rule rejected this real application path. The VM"}
+{"type":"text","text":"now allows only its own relay address in coturn and requires"}
+{"type":"text","text":"`d4da-turn-firewall.service` before starting the relay. Its nftables rule limits"}
+{"type":"text","text":"traffic from the relay's Unix identity to that address's UDP allocation ports;"}
+{"type":"text","text":"SSH, DNS and the TURN control listener remain unavailable through the exception."}
+{"type":"text","text":"The firewall replaces only its own table. Other private peer ranges stay denied."}
+{"type":"text","text":"The retained host probe verifies blocked TCP 22 and UDP 3478, separately from"}
+{"type":"text","text":"successful application transfers. Do not enable the exception on another host"}
+{"type":"text","text":"without equivalent port restrictions."}
+{"type":"break"}
+{"type":"text","text":"After an operating relay is available, prepare the room service with these"}
+{"type":"text","text":"non-secret deployment settings:"}
+{"type":"break"}
+{"type":"columns","cells":[" Setting "," Purpose "]}
+{"type":"alignment","cells":[" --- "," --- "]}
+{"type":"row","cells":[" `D4DA_TURN_HOST` "," That same relay hostname "]}
+{"type":"row","cells":[" `D4DA_TURN_URLS` "," Comma-separated, explicitly operating `turn:host:port?transport=udp`, `turn:host:port?transport=tcp` and/or `turns:host:port?transport=tcp` URLs "]}
+{"type":"row","cells":[" `D4DA_TURN_SECRET_RESOURCE` "," Existing Secret Manager secret name or resource path "]}
+{"type":"row","cells":[" `D4DA_TURN_SECRET_VERSION` "," Exact numeric version containing the matching shared secret "]}
+{"type":"row","cells":[" `D4DA_RECEIPT_KEY_SECRET`, `D4DA_RECEIPT_KEY_VERSION` "," Secret Manager ECDSA P-256 PKCS#8 private key PEM mounted as `D4DA_RECEIPT_KEY_PEM` (required on Cloud Run unless `D4DA_RECEIPT_ALLOW_EPHEMERAL=1`) "]}
+{"type":"row","cells":[" `D4DA_RECEIPT_RETIRED_PUBKEYS` "," Optional comma-separated or JSON array of retired base64 SPKI public keys kept verifiable after key rotation "]}
+{"type":"row","cells":[" `D4DA_FIRESTORE_PROJECT` "," GCP project ID (e.g. `binesc`) enabling durable Firestore REST persistence for receipts and captured EIA vintages "]}
+{"type":"row","cells":[" `D4DA_CAPTURE_TOKEN_SECRET`, `D4DA_CAPTURE_TOKEN_VERSION` "," Optional Secret Manager bearer token protecting `POST /api/vintages/eia-natgas/capture` for Cloud Scheduler "]}
+{"type":"break"}
+{"type":"field","key":"Scheduled capture","space":" ","value":"configure a Cloud Scheduler HTTP `POST` job to `https://data.d4da.com/api/vintages/eia-natgas/capture` in `America/New_York` (`31 10 * * 3,4` to cover regular Thursday 10:31 AM ET releases and Wednesday holiday shifts) with `X-D4DA-Capture-Token` matching `D4DA_CAPTURE_TOKEN`."}
+{"type":"break"}
+{"type":"text","text":"`npm run deploy:source -- --check` prints the reviewed command without publishing."}
+{"type":"text","text":"`npm run deploy:source` packages and deploys `d4da-room-source` in `binesc`, region"}
+{"type":"text","text":"`us-central1`, using the secret reference rather than secret bytes in arguments."}
+{"type":"text","text":"The runtime service identity needs access to that version. Existing unrelated"}
+{"type":"text","text":"environment settings are preserved. Cloud Run, source build and artifact storage"}
+{"type":"text","text":"must already be available in the target project. The configured maximum is one"}
+{"type":"text","text":"instance because signaling mailboxes are in memory; there is no distributed"}
+{"type":"text","text":"mailbox or durable delivery claim. Browser outboxes retry within their leases."}
+{"type":"break"}
+{"type":"text","text":"The deployment selects `d4da-room-source@binesc.iam.gserviceaccount.com`, a"}
+{"type":"text","text":"dedicated runtime identity with access only to the required TURN secret."}
+{"type":"text","text":"`D4DA_ROOM_SERVICE_ACCOUNT` may name another dedicated identity in `binesc`."}
+{"type":"text","text":"Public invocation uses Cloud Run's service-specific `--no-invoker-iam-check`"}
+{"type":"text","text":"setting; it does not add an `allUsers` IAM binding or change organization policy."}
+{"type":"text","text":"This is the [documented public-service path](https://docs.cloud.google.com/run/docs/authenticating/public)"}
+{"type":"text","text":"under domain-restricted sharing. The room endpoint still requires its canonical"}
+{"type":"text","text":"signed requests, expiries, replay checks and budgets; the source endpoints remain"}
+{"type":"text","text":"fixed, bounded public requests. Capture both runtime access and application"}
+{"type":"text","text":"rejections in the deployment evidence."}
+{"type":"break"}
+{"type":"text","text":"`npm run deploy:app` builds the app, deploys that service, then publishes only"}
+{"type":"text","text":"the `app` Hosting target. `deploy:world` retains its separate route/sync contract."}
+{"type":"text","text":"The September 6 deployment published `data.d4da.com`, its signed room service"}
+{"type":"text","text":"and the dedicated relay. [STATUS](STATUS.md) records exact revisions, retained"}
+{"type":"text","text":"failures and the limits of the public browser checks."}
+{"type":"break"}
+{"type":"text","text":"After publication, verify signaling and all seven source routes return their expected bounded protocol"}
+{"type":"text","text":"responses instead of the SPA, then retain a forced-relay transfer with origin"}
+{"type":"text","text":"retrieval blocked, accepted artifact digests and actual selected-candidate stats."}
+{"type":"text","text":"Separate network/operator and physical-phone cases must identify their topology."}
+{"type":"text","text":"Do not promote the local loopback evidence into those deployment claims."}
+{"type":"break"}
+{"type":"text","text":"Use `npm run qualify:rooms:network -- --origin=https://data.d4da.com` for the"}
+{"type":"text","text":"public Chrome episode, and add `--tcp` for TURN/TCP. This verifies every served"}
+{"type":"text","text":"distribution file, both API routes, automatic signed signaling, origin-disabled"}
+{"type":"text","text":"Pack custody, simultaneous ICE restart and page freeze/resume. The diagnostic"}
+{"type":"text","text":"filters the server-issued ICE URLs to the selected transport without replacing"}
+{"type":"text","text":"their endpoints or credentials. It never restarts the shared public relay."}
+{"type":"text","text":"Browser contexts still run on one machine; physical phones and independently"}
+{"type":"text","text":"operated browser networks are separate cases. A plain TCP listener on port 443"}
+{"type":"text","text":"is not TLS and must not be advertised as `turns:`."}
+{"type":"break"}
+{"type":"text","text":"Add `--tls` to require TURN/TLS and `--interrupt-transfer` to cancel and resume"}
+{"type":"text","text":"a partial Pack transfer. `--build-receipt=PATH` pins an archived build receipt"}
+{"type":"text","text":"when local development has produced a newer build; both its source identity and"}
+{"type":"text","text":"all output hashes must match the published release. It does not relax the"}
+{"type":"text","text":"browser's certificate verification or replace server-issued relay credentials."}
+{"type":"text","text":"`npm run qualify:rooms:service` checks the actual public source and signed API"}
+{"type":"text","text":"rejections. `npm run qualify:rooms:credentials -- --tls` allocates, waits for the"}
+{"type":"text","text":"real credential expiry, requires rejection, then allocates with fresh credentials."}
+{"type":"text","text":"`--allocation-only` is a narrower diagnostic and makes no expiry or application"}
+{"type":"text","text":"transfer claim. All attempts, including failures, receive separate receipts."}
+{"type":"break"}
+{"type":"text","text":"`--all-transports` leaves the issued application RTC configuration unchanged and"}
+{"type":"text","text":"records the selected relay protocol. `--restart-public-relay` is an explicit"}
+{"type":"text","text":"operator fault-injection option restricted to `https://data.d4da.com` with"}
+{"type":"text","text":"recovery enabled. It stops the dedicated relay, waits for native ICE failure,"}
+{"type":"text","text":"starts it, and requires automatic room recovery and later accepted updates."}
+{"type":"text","text":"It requires the operator's existing IAP/cloud authority and affects every relay"}
+{"type":"text","text":"user. A remote systemd watchdog restores service after 180 seconds if the harness"}
+{"type":"text","text":"disappears; normal completion and failure cleanup restore it sooner. The report"}
+{"type":"text","text":"retains the actual stop/start commands and distinguishes this case from ordinary"}
+{"type":"text","text":"browser reconnect. Run transport qualifications serially to avoid adding"}
+{"type":"text","text":"unrelated allocations to the measured episode."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`d4da-21169`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"host: `d4da.com`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Firebase target: `world`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Firebase project alias: `default`, `world`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"public root: `sites/d4da-com/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"config source: [firebase.json](../firebase.json)"}
+{"type":"break"}
+{"type":"text","text":"This is the static world / systems surface."}
+{"type":"break"}
+{"type":"text","text":"Primary URL map:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/` -> `index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/agents` -> `agents/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/systems` -> `systems/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/research` -> `research/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/infra` -> `infra/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/c` -> `c/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/doe` and `/doe/` -> 301 redirect to the Doe component overview at"}
+{"type":"text","text":"  `https://github.com/clocksmith/fawn/tree/main/runtime`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/doe/:path*` -> preserve legacy GPU-demo suffixes on `https://canvascontext.com/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/doppler`, `/doppler/`, `/doppler/index.html`, `/doppler/demo` and `/doppler/demo/` -> 302"}
+{"type":"text","text":"  redirect to `/observatory/`, Doppler's one front page (`2400bbdc`). The Observatory header"}
+{"type":"text","text":"  says what Doppler is and gives the `dopplerx` install command."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/doppler/*` -> hosted Doppler demo/runtime/catalog assets"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/doppler/atlas` -> `doppler/atlas/index.html` (Firebase adds the trailing slash), the"}
+{"type":"text","text":"  Doppler model atlas: weight counts, formats, load paths and pipelines read from"}
+{"type":"text","text":"  Doppler's code and manifests at the commit stamped on the page"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/bench` -> `bench/index.html`, Bench Explorer over Doppler, Doe and Reploid"}
+{"type":"text","text":"  evidence. Its assets and data use relative URLs, so it needs the trailing slash."}
+{"type":"text","text":"  Firebase adds it for directory indexes; an explicit `/bench` -> `/bench/`"}
+{"type":"text","text":"  redirect loops, because redirect matching ignores the trailing slash."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/observatory` -> `observatory/index.html` (Firebase adds the trailing slash), the"}
+{"type":"text","text":"  Doppler Observatory prototype. Its front page is the Doppler demo's own page, composed"}
+{"type":"text","text":"  from `doppler/demo/index.html` and loading the demo's modules from `/doppler/demo/`,"}
+{"type":"text","text":"  with the Observatory's run identity added; the owner chose on 2026-11-10 to make that"}
+{"type":"text","text":"  the front page. Beside it are `benchmark.html`, `explore.html` and `compare.html`. It"}
+{"type":"text","text":"  is a temporary testing route while a domain is chosen. Its pages ask search engines"}
+{"type":"text","text":"  not to index them, load no analytics, install no offline worker and upload nothing."}
+{"type":"text","text":"  Its pages, scripts, styles and config files are served `no-cache` (revalidated on"}
+{"type":"text","text":"  every request), because they change together and an hour-old script beside a new"}
+{"type":"text","text":"  page breaks the page; the runtime preview's files keep the default caching."}
+{"type":"text","text":"  `/observatory/runtime-preview/*` is a preview copy of the Doppler runtime that the"}
+{"type":"text","text":"  pages load only when a visitor turns its switch on and picks it. It is not the"}
+{"type":"text","text":"  runtime behind `/doppler/`, which this route leaves untouched."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/dream` -> `dream/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/grid` -> `grid/index.html` (legacy Grid compatibility surface)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/reploid` -> `reploid/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/data` -> `data/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"static assets under `/assets/*`, `/js/*`, `/styles/*`, `/system/*`, `/src/*`, `/favicon.svg`"}
+{"type":"break"}
+{"type":"text","text":"Notes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`/data/` on `d4da.com` is a world-site route, not the product app."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The world surface explicitly links the live product to `https://data.d4da.com`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`simulatte-redirect`"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Firebase target: `simulatteRedirect`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"public root: `sites/simulatte-redirect/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"status: legacy target retained in config, not deployed by `npm run deploy:world`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"behavior: redirects everything to `https://d4da.com` if deployed manually"}
+{"type":"break"}
+{"type":"text","text":"The active D4DA world route links Simulatte externally at `https://simulatte.world`."}
+{"type":"text","text":"D4DA should not redeploy this redirect while Simulatte owns that domain."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Crawler and language-model files"}
+{"type":"break"}
+{"type":"field","key":"Owner decision (2026-12-07)","space":" ","value":"public sites are open to all crawlers, AI crawlers"}
+{"type":"text","text":"included. `scripts/build-discoverability.mjs` owns these files:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--target=world` writes `sites/d4da-com/robots.txt`, `sitemap.xml` and `llms.txt`,"}
+{"type":"text","text":"  and a marked head block (description, canonical, Open Graph, JSON-LD) plus a"}
+{"type":"text","text":"  `<noscript>` text block in the world-owned pages. Copy comes from"}
+{"type":"text","text":"  `js/d4da-route-config.js`, `js/d4da-about-view.js` and the pages. Synced copies"}
+{"type":"text","text":"  (`doppler/`, `observatory/`, `bench/`, `dream/`, `grid/`) are read, never edited."}
+{"type":"text","text":"  The sitemap lists every served HTML page except noindex, meta-refresh, redirected"}
+{"type":"text","text":"  and non-self-canonical pages and the reasoned exclusions in the script; `lastmod`"}
+{"type":"text","text":"  comes from git. `deploy:world` regenerates; `npm run check:world:discover` fails on drift."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--target=app --out=dist` is run by `npm run build` and emits the app's three"}
+{"type":"text","text":"  files into `dist/`; its robots file disallows `/api/`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Asset ownership"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Product app assets"}
+{"type":"break"}
+{"type":"text","text":"Owned by the app build and `public/`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"DuckDB wasm and workers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"test fixtures and standalone test pages"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"built application entrypoints under `dist/apps/*`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"built chunks under `dist/assets/*`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"World-site assets"}
+{"type":"break"}
+{"type":"text","text":"Owned by `sites/d4da-com/`:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"world shell HTML and route pages"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"world sprites and media assets under `assets/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"shared JS and CSS for the world renderer"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the hosted Cerebras deck under `c/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the hosted `doppler/`, `dream/` and `grid/` copies, listed in"}
+{"type":"text","text":"  [Doppler world sync](#doppler-world-sync), [Dream world sync](#dream-world-sync)"}
+{"type":"text","text":"  and [Grid compatibility sync](#grid-compatibility-sync)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"the hosted `bench/` static surface: Bench Explorer copied from the built"}
+{"type":"text","text":"  `../hatch/bench-explorer/public/` by `npm run sync:world:bench` (pinned in"}
+{"type":"text","text":"  `scripts/hosting-pins/bench.json`; `--check` verifies the hosted copy). Build it"}
+{"type":"text","text":"  first with `npm run check` in `hatch/bench-explorer`. It is not part of"}
+{"type":"text","text":"  `deploy:world`, because hatch is a private sibling checkout; `deploy:world`"}
+{"type":"text","text":"  republishes the committed copy. The sync refuses machine names, tailnet"}
+{"type":"text","text":"  addresses and home paths. The d4da analytics script is not loaded on"}
+{"type":"text","text":"  `/bench/` or `/doppler/atlas/`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The hosted `observatory/` pages come from Doppler's `observatory/` directory."}
+{"type":"text","text":"  D4DA's `scripts/sync-world-observatory.mjs` copies its explicit public file list,"}
+{"type":"text","text":"  builds the offline shell against the hosted Doppler demo and records the preview"}
+{"type":"text","text":"  runtime's commit in `observatory/runtime-preview/release.json`. Sync the demo first."}
+{"type":"text","text":"  The normal world deploy publishes the committed Observatory copy."}
+{"type":"text","text":"  To reproduce it, use the two revisions in `scripts/hosting-pins/observatory.json`."}
+{"type":"text","text":"  Point `OBSERVATORY_WORLD_SOURCE` at the page revision's `observatory/` directory and"}
+{"type":"text","text":"  `DOPPLER_WORLD_SOURCE` at the runtime revision's checkout, then run"}
+{"type":"text","text":"  `npm run check:world:observatory`. To adopt new sources, run"}
+{"type":"text","text":"  `npm run sync:world:observatory -- --update-pin` with those same source paths."}
+{"type":"break"}
+{"type":"text","text":"These assets do not belong in the app's `public/` folder. The world site's"}
+{"type":"text","text":"hosted extension surfaces are refreshed by explicit sync steps wired into"}
+{"type":"text","text":"`npm run deploy:world`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Doppler hosting"}
+{"type":"break"}
+{"type":"text","text":"Doppler's front page is https://d4da.com/observatory/, and `/doppler/` redirects"}
+{"type":"text","text":"there. D4DA serves the runtime, catalog, benchmarks and atlas under `/doppler/`"}
+{"type":"text","text":"from `sites/d4da-com/doppler/` using the existing `world` target and project"}
+{"type":"text","text":"`d4da-21169`. Doppler's hosting scripts delegate here. There is no redirect to a"}
+{"type":"text","text":"separate domain and no new DNS record is required."}
+{"type":"text","text":"`/doppler/release.json` identifies the upstream source commit and sync recipe"}
+{"type":"text","text":"hash."}
+{"type":"text","text":"D4DA's application and other world routes retain their existing ownership."}
+{"type":"text","text":"The old Doe routes redirect to CanvasContext."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fawn GPU-demo hosting"}
+{"type":"break"}
+{"type":"text","text":"D4DA owns the unified CanvasContext artwork at https://canvascontext.com/ through"}
+{"type":"text","text":"`firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must"}
+{"type":"text","text":"not deploy to that site. `npm run build:fawn` packages the demo source allowlist"}
+{"type":"text","text":"from `../fawn/browser/chromium/resources/` into ignored `.fawn-hosting/` and"}
+{"type":"text","text":"serves the unified Flow → Wave → Particles cycle (`fawn-cycle.html`) at the root."}
+{"type":"text","text":"The cycle imports canonical readable shader modules directly. Legacy demo URLs"}
+{"type":"text","text":"rewrite to the one packaged index page; no duplicate HTML or generated shader"}
+{"type":"text","text":"bundle is maintained. Active standalone workload fixtures live only under"}
+{"type":"text","text":"`../fawn/bench/browser/fixtures/fawn/` and are excluded from hosting. The shared parcels preserve positions and material across effect"}
+{"type":"text","text":"changes; logo formation moves parcels rather than shrinking a textured sheet."}
+{"type":"text","text":"The Scene menu offers DreamVision as a manual mode. It suspends the Cycle"}
+{"type":"text","text":"simulation and runs the gravity previews on a separate WebGPU device. Both"}
+{"type":"text","text":"packages include the same Dreamvision source, renderer, and license. The"}
+{"type":"text","text":"standalone Dreamvision URL remains available. No model assets are copied."}
+{"type":"text","text":"`/release.json` identifies the D4DA and Fawn source commits. The source checkout"}
+{"type":"text","text":"is `../fawn/`; its canonical repository is"}
+{"type":"text","text":"`https://github.com/clocksmith/fawn`. These artwork pages are separate from the"}
+{"type":"text","text":"Fawn workspace service and do not establish Doe GPU ownership or qualification."}
+{"type":"break"}
+{"type":"text","text":"Use `npm run preview:fawn` to deploy the isolated preview, then run"}
+{"type":"text","text":"`FAWN_HOSTING_ORIGIN=<preview-origin> node tests/fawn-hosting-smoke.mjs`."}
+{"type":"text","text":"After browser checks, `FAWN_VERIFY_ORIGIN=<preview-origin> npm run test:fawn:bytes`"}
+{"type":"text","text":"compares every served file with the existing `.fawn-hosting/` package. Set"}
+{"type":"text","text":"`FAWN_VERIFY_OUTPUT` to an ignored run path when retaining a local receipt."}
+{"type":"text","text":"This read-only check does not rebuild or deploy."}
+{"type":"text","text":"The browser smoke check exercises the published rendering pages, footer settings,"}
+{"type":"text","text":"Pause/Resume, Restart animation, keyboard shortcuts, reduced-motion startup,"}
+{"type":"text","text":"and Dreamvision preview and apply. It also checks that old Doppler workers and"}
+{"type":"text","text":"shell caches retire without deleting model caches,"}
+{"type":"text","text":"OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface."}
+{"type":"text","text":"Legacy Mandate redirects still point to m3t4.ai. Old Doppler demo/runtime/catalog"}
+{"type":"text","text":"URLs preserve their paths under d4da.com/doppler/; `/demo/sw.js` remains local as"}
+{"type":"text","text":"a retiring worker because browser worker updates cannot follow redirects."}
+{"type":"break"}
+{"type":"text","text":"Publish the checked D4DA world surface first and verify `/doppler/`, then"}
+{"type":"text","text":"publish Fawn with `npm run deploy:fawn` and update the 256.one project links."}
+{"type":"text","text":"Both use existing domains and certificates. For this route migration,"}
+{"type":"text","text":"`npm run sync:world:doppler -- --doppler-only` refreshes the owned Doppler"}
+{"type":"text","text":"surface without refreshing unrelated sibling copies. Run the world contract,"}
+{"type":"text","text":"publication hygiene, and hosted browser checks before publishing with"}
+{"type":"text","text":"`firebase deploy --only hosting:world --project d4da-21169`. Ordinary complete"}
+{"type":"text","text":"world refreshes continue to use `npm run deploy:world`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Doppler world sync"}
+{"type":"break"}
+{"type":"text","text":"The `d4da.com/doppler` surface uses a world-site wrapper page plus a synced copy"}
+{"type":"text","text":"of the latest static Doppler assets from the sibling `../doppler` repo."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"wrapper page owned here: `sites/d4da-com/doppler/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"synced from `../doppler` on every `npm run deploy:world`:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`demo/` -> `sites/d4da-com/doppler/demo/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`src/` -> `sites/d4da-com/doppler/src/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`benchmarks/vendors/` -> `sites/d4da-com/doppler/benchmarks/vendors/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`models/catalog.json` -> `sites/d4da-com/doppler/models/catalog.json`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`LICENSE` and `NOTICE`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"generated separately: `sites/d4da-com/doppler/atlas/index.html`, a standalone"}
+{"type":"text","text":"  page. `sync-world-doppler` resets only its runtime and demo paths, so the atlas"}
+{"type":"text","text":"  survives Doppler syncs; it is replaced by regenerating it."}
+{"type":"break"}
+{"type":"text","text":"The sync script excludes hidden files and the `demo/archive/` folder so"}
+{"type":"text","text":"repo-local Firebase state and old demo snapshots do not leak into the world"}
+{"type":"text","text":"deploy surface."}
+{"type":"break"}
+{"type":"text","text":"For a demo UI change, `npm run sync:world:doppler -- --demo-only` refreshes the"}
+{"type":"text","text":"demo and wrapper while retaining the hosted runtime, catalog and benchmarks."}
+{"type":"text","text":"It resolves the updated module graph against that retained runtime and regenerates"}
+{"type":"text","text":"the shell manifest and byte budget from the actual hosted files. Missing imports"}
+{"type":"text","text":"fail the refresh. Run `npm run check:world:doppler` and the demo browser contract"}
+{"type":"text","text":"against `/doppler/` before publication. This command does not deploy; the normal"}
+{"type":"text","text":"world deployment still performs the full sibling synchronization above."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Doe world sync"}
+{"type":"break"}
+{"type":"text","text":"Public `/doe` routes redirect to CanvasContext, preserving deep filenames."}
+{"type":"text","text":"The obsolete world copy and its sync step are removed. CanvasContext has its own"}
+{"type":"text","text":"package and hosting target; the Doppler/world sync does not copy artwork pages."}
+{"type":"text","text":"The unified page imports readable shader sources directly. Active historical"}
+{"type":"text","text":"workloads belong to Fawn's `bench/browser/fixtures/fawn/`, outside hosting."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Dream world sync"}
+{"type":"break"}
+{"type":"text","text":"The `d4da.com/dream` surface is a static copy of Dream's browser runtime from"}
+{"type":"text","text":"the sibling `../dream` repo."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"redirect wrapper owned here: `sites/d4da-com/dream/index.html`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"synced from `../dream` on every `npm run deploy:world`:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`app/` -> `sites/d4da-com/dream/app/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`core/` -> `sites/d4da-com/dream/core/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`adapters/` -> `sites/d4da-com/dream/adapters/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`vendor/`, `protocol/`, `schemas/`, and `tools/index-builder/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`assets/provider-config.v0.json` and provider configs under"}
+{"type":"text","text":"    `assets/auth-providers/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"runtime asset subsets under `assets/`"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"selected Dream-native model artifacts under `assets/models/`"}
+{"type":"break"}
+{"type":"text","text":"The sync script intentionally does not copy Dream's training corpus, benchmark"}
+{"type":"text","text":"history, local worktrees, `node_modules`, or Doppler/HF embedding weights. The"}
+{"type":"text","text":"embedding model remains download-on-demand through the HF artifact declared in"}
+{"type":"text","text":"the Doppler catalog."}
+{"type":"break"}
+{"type":"text","text":"Plasma is vendored from the sibling `../plasma` repo under"}
+{"type":"text","text":"`sites/d4da-com/dream/vendor/plasma/`, and the Dream browser import is rewritten"}
+{"type":"text","text":"from `@deco/plasma` to `/dream/vendor/plasma/src/index.js`."}
+{"type":"text","text":"The hosted Dream copy also rewrites the embedding runtime URL to the HF"}
+{"type":"text","text":"`Clocksmith/rdrr` artifact instead of `/doppler/models/local/`."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Grid compatibility sync"}
+{"type":"break"}
+{"type":"text","text":"The `d4da.com/grid` surface is a static compatibility copy of the Grid WebGPU"}
+{"type":"text","text":"scene engine. The active D4DA systems route points users to"}
+{"type":"text","text":"`https://simulatte.world` for the world-model product. The currently available"}
+{"type":"text","text":"Grid browser artifact is owned by the sibling `../256one` repo at"}
+{"type":"text","text":"`public/labs/grid/`."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"synced from `../256one/public/labs/grid/` on every `npm run deploy:world`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"vendored from `../plasma/` to `sites/d4da-com/grid/vendor/plasma/`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sites/d4da-com/grid/plasma/runtime.js` is rewritten so the browser Plasma"}
+{"type":"text","text":"  module resolves under `/grid/vendor/plasma/`"}
+{"type":"break"}
+{"type":"text","text":"Set `GRID_WORLD_SOURCE` or `GRID_PLASMA_SOURCE` to publish an alternate local"}
+{"type":"text","text":"artifact without changing D4DA's route contract."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Cerebras deck surface"}
+{"type":"break"}
+{"type":"text","text":"The `d4da.com/c` surface is owned directly by this repo at"}
+{"type":"text","text":"`sites/d4da-com/c/`. The HTML deck and companion diagram specs live there as"}
+{"type":"text","text":"the canonical editable source."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canonical rule"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`d4da` repo is the only canonical owner of `d4da.com` and `data.d4da.com`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The legacy Simulatte redirect target is retained as historical config and is"}
+{"type":"text","text":"  not part of the normal D4DA deploy path."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The workspace root `deco/` must not contain a second Firebase Hosting config"}
+{"type":"text","text":"  or duplicate world-site content for these surfaces."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Publish a committed Doppler snapshot with another editor active"}
+{"type":"break"}
+{"type":"text","text":"`DOPPLER_WORLD_SOURCE=/path/to/clean/doppler node scripts/sync-world-doppler.mjs --doppler-only`"}
+{"type":"text","text":"accepts an explicit clean Git checkout. The same dirty-source and runtime-identity"}
+{"type":"text","text":"checks apply; use the same variable for `scripts/check-world-doppler.mjs`. This"}
+{"type":"text","text":"lets a publication use committed bytes while the ordinary sibling checkout has"}
+{"type":"text","text":"unfinished edits. The Model Atlas is generated separately by Doppler's"}
+{"type":"text","text":"`tools/build-model-atlas.js --output <atlas/index.html>`; its retained inspection"}
+{"type":"text","text":"inputs are labeled and its `--check` rejects drift."}
+{"type":"break"}
+{"type":"text","text":"The app's `/bench` and `/bench/` both resolve to Phase 0 Exit Gates. This page"}
+{"type":"text","text":"links to the public `/bench/` Explorer on d4da.com and loads no analytics."}
+{"type":"text","text":"The 2026-11-08 scoped hosting receipt records a single-file app publication that"}
+{"type":"text","text":"retained all 130 other live files and the existing service rewrite. Normal app"}
+{"type":"text","text":"builds retain this change from `apps/bench/index.html` and `firebase.json`."}

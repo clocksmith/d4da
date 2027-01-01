@@ -38,22 +38,22 @@ preserved updates. A separate controlled public relay outage recovers automatica
 These are two browser contexts on one Mac; physical phones and independently
 operated networks remain unqualified.
 Independent operators, forecast skill and improved decisions from history remain
-unproved. [STATUS](docs/STATUS.md) retains passing checks, earlier
+unproved. [STATUS](docs/STATUS.doc.jsonl) retains passing checks, earlier
 failures, cost comparisons and the exact limits of each result.
 
 ## Documentation
 
 | Document | Job |
 | --- | --- |
-| [VISION](docs/VISION.md) | Product, customer, destination, and failure conditions |
-| [SPEC](docs/SPEC.md) | Room, stream, custody, forecast, review, and acceptance contracts |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | Current six-layer map and target ownership boundaries |
-| [TODO](docs/TODO.md) | Six implementation gates and their proofs |
-| [STATUS](docs/STATUS.md) | Implemented behavior, checks, failures, and unproved claims |
-| [Research](docs/research/2026-09-05-forecast-rooms.md) | Primary forecasting, data-rights, and P2P references |
-| [SECURITY](docs/SECURITY.md) | Threat model and security requirements |
-| [Hosting surfaces](docs/hosting-surfaces.md) | Existing app/world routes and deployment procedures |
-| [CATSCAN](CATSCAN.md) | Component intent and authority |
+| [VISION](docs/VISION.doc.jsonl) | Product, customer, destination, and failure conditions |
+| [SPEC](docs/SPEC.doc.jsonl) | Room, stream, custody, forecast, review, and acceptance contracts |
+| [ARCHITECTURE](docs/ARCHITECTURE.doc.jsonl) | Current six-layer map and target ownership boundaries |
+| [TODO](docs/TODO.doc.jsonl) | Six implementation gates and their proofs |
+| [STATUS](docs/STATUS.doc.jsonl) | Implemented behavior, checks, failures, and unproved claims |
+| [Research](docs/research/2026-09-05-forecast-rooms.doc.jsonl) | Primary forecasting, data-rights, and P2P references |
+| [SECURITY](docs/SECURITY.doc.jsonl) | Threat model and security requirements |
+| [Hosting surfaces](docs/hosting-surfaces.doc.jsonl) | Existing app/world routes and deployment procedures |
+| [CATSCAN](catscan.json) | Component intent and authority |
 | [AGENTS](AGENTS.md) | Repository working instructions |
 
 ## Development
@@ -107,7 +107,7 @@ and resumes a frozen page. Ephemeral test secrets and TLS keys are removed after
 the episode. Physical phones and public networks require their own evidence.
 
 Add `--origin=https://data.d4da.com` to exercise the deployed room over public
-TURN. The [hosting procedure](docs/hosting-surfaces.md#room-service-and-turn-deployment)
+TURN. The [hosting procedure](docs/hosting-surfaces.doc.jsonl#room-service-and-turn-deployment)
 documents the transport options, build pinning, credential-expiry checks and the
 operator option for a controlled relay outage. Ordinary public checks do not
 restart the relay. Every attempt retains its build identity and failures.
@@ -141,7 +141,7 @@ This repository owns two distinct surfaces:
 - `d4da.com`: world site, Firebase project `d4da-21169`, hosting target
   `world`.
 
-Follow [hosting surfaces](docs/hosting-surfaces.md) for route and synchronization
+Follow [hosting surfaces](docs/hosting-surfaces.doc.jsonl) for route and synchronization
 ownership. Editing the specification does not deploy either surface.
 
 ## Participation and rights
@@ -195,7 +195,7 @@ Enforce sharing grants at announcement, serving, acceptance, execution, and expo
 
 Do not turn the company homepage into the forecasting application, reduce the whole repository to a portfolio, or make financial incentives a prerequisite for useful work. Do not claim verified capacity, historical benefit, or production qualification from availability alone. Product-specific implementation remains with its canonical owner.
 
-Related: [INTENT.md](INTENT.md), [CATSCAN.md](CATSCAN.md).
+Related: [intent.json](intent.json), [catscan.json](catscan.json).
 
 <!-- project-goals:end -->
 

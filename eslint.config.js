@@ -1,11 +1,11 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-// Emoji by default, pictographs, and the emoji presentation selector; EMOJI.md lists approved symbols.
+// Emoji by default, pictographs, and the emoji presentation selector; emoji.json lists approved symbols.
 const EMOJI = '/[\\p{Emoji_Presentation}\\u{1F000}-\\u{1FAFF}\\u{FE0F}]/u';
 const noEmoji = (selector) => ({
   selector,
-  message: 'Emoji are not allowed. Use Unicode symbols from EMOJI.md instead.',
+  message: 'Emoji are not allowed. Use Unicode symbols from emoji.json instead.',
 });
 
 const NO_EMOJI = [
@@ -50,7 +50,7 @@ export default tseslint.config(
       // Allow explicit any for migration
       '@typescript-eslint/no-explicit-any': 'warn',
 
-      // Enforce no emoji (per EMOJI.md)
+      // Enforce no emoji (per emoji.json)
       'no-restricted-syntax': [
         'error',
         ...NO_EMOJI,

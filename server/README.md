@@ -5,7 +5,7 @@ signed room signaling, expiring TURN credentials, the fixed public source endpoi
 under `/api/room-sources/`, release receipts and release vintages.
 `npm run build:room-service` produces its self-contained source package. Its
 deployment, secret references, coturn launcher and qualification procedures are
-owned by [hosting surfaces](../docs/hosting-surfaces.md#room-service-and-turn-deployment).
+owned by [hosting surfaces](../docs/hosting-surfaces.doc.jsonl#room-service-and-turn-deployment).
 Neither the room service nor this README starts a public relay implicitly.
 
 The WebSocket server below is the retained legacy-explorer discovery interface.

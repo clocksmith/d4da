@@ -1,0 +1,289 @@
+{"type":"document","version":1,"sha256":"673a396c9651f1e4eb8fb1113a05f23455bce25d7ba14e4120fd97f9c7cd30aa","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"D4DA architecture"}
+{"type":"break"}
+{"type":"text","text":"This document maps the implementation and separates its remaining extensions."}
+{"type":"text","text":"[SPEC](SPEC.md) owns persisted and execution requirements; [STATUS](STATUS.md)"}
+{"type":"text","text":"owns dated evidence; [TODO](TODO.md) owns the six implementation gates."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current six-layer map"}
+{"type":"break"}
+{"type":"text","text":"Updated 2026-09-06 UTC. The original baseline and its failures remain in"}
+{"type":"text","text":"[STATUS](STATUS.md). This map identifies ownership; qualifications and deployment"}
+{"type":"text","text":"are separate evidence."}
+{"type":"break"}
+{"type":"columns","cells":[" Layer "," Current owner and code "," Boundary still to establish "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" 1. Network "," [Network bootstrap](../src/network/bootstrap.ts), [mesh adapter](../src/rooms/mesh-transport.ts), [signed signaling client](../src/network/room-network-client.ts), [room custody](../src/rooms/peers.ts), [legacy series exchange](../src/network/series-exchange.ts) "," Public signed signaling, TURN/UDP, TCP and TLS, controlled relay restart and Chrome freeze/resume have captured application checks. Independent networks and physical phones remain unqualified; the public checks use two contexts on one Mac. "]}
+{"type":"row","cells":[" 2. Catalog "," [Source registry](../src/data/source-registry.ts), [feed catalog](../src/data/feed-catalog.ts), [fetcher dispatch](../src/data/fetchers/registry.ts), [room policy](../src/rooms/policy.ts), [model inventory](../src/rooms/model.ts) "," Source permission declarations are retained; original EIA release editions require separate evidence. "]}
+{"type":"row","cells":[" 3. Storage "," [Room store](../src/rooms/store.ts), [versions/snapshots](../src/rooms/room.ts), [portable validation](../src/rooms/portable.ts), [DuckDB worker](../src/lib/db_internal.ts) "," Signed chronology is not a trusted external clock. The legacy explorer and room store have distinct persistence contracts. "]}
+{"type":"row","cells":[" 4. Execution "," [Forecasts](../src/rooms/forecast.ts), [Doppler worker](../src/rooms/forecast-worker.ts), [experiments](../src/rooms/experiments.ts), [updates](../src/rooms/updates.ts), [complete jobs](../src/rooms/jobs.ts), [selection](../src/rooms/selection.ts), [reviews](../src/rooms/review.ts) "," Typed subscriptions and domain selection execute; improved held-out decisions and history-based provider routing require separate evidence. "]}
+{"type":"row","cells":[" 5. Transport "," [Room frames](../src/rooms/peer-wire.ts), original Poolday envelopes, [Arrow bridge](../src/lib/bridge.ts), transferable worker buffers "," Bounded controls and byte reconstruction are implemented; total relay/framing/energy costs are not fully measured. "]}
+{"type":"row","cells":[" 6. Presentation "," [RoomApp](../src/app/rooms/RoomApp.tsx), existing [explorer controller](../src/app/main/controller.ts), [room chart](../src/app/rooms/ForecastChart.tsx), [GPU/Canvas renderer](../src/lib/webgpu-renderer.ts), [plugins](../src/plugins/host.ts) "," Four room actions work in the qualified browser. Returning external room owners remain an adoption test. "]}
+{"type":"break"}
+{"type":"text","text":"The legacy explorer delegates acceptance to `series-exchange.ts`. Its composition"}
+{"type":"text","text":"regressions exercise the real mesh handler, request binding, signed-payload"}
+{"type":"text","text":"verification and accepted registry path, with a synthetic transport. Invalid"}
+{"type":"text","text":"responses do not consume a request ID before a later valid response arrives."}
+{"type":"text","text":"This is separate evidence from physical room custody."}
+{"type":"break"}
+{"type":"text","text":"Room temporal selection resolves immutable revisions before materializing a"}
+{"type":"text","text":"snapshot. It does not use DuckDB ASOF alignment as a substitute for acquisition"}
+{"type":"text","text":"and source-release cutoffs. Observation updates trigger new comparisons;"}
+{"type":"text","text":"explicit reviews then survive room synchronization. Admitted outcomes can choose"}
+{"type":"text","text":"the next model through a frozen decision in the signed run. They do not yet"}
+{"type":"text","text":"choose complete-job providers. [SPEC](SPEC.md) defines paired eligibility,"}
+{"type":"text","text":"first-numeric outcome rules, revocation, forecast-head ordering and typed input"}
+{"type":"text","text":"rights; [STATUS](STATUS.md) reports whether the mechanisms improve outcomes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Target flow"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"~~~","language":"text"}
+{"type":"code","text":"authorized source / file / peer"}
+{"type":"code","text":"  -> acquisition + rights checks"}
+{"type":"code","text":"  -> immutable stream versions and artifacts"}
+{"type":"code","text":"  -> historical-cutoff input snapshot"}
+{"type":"code","text":"  -> room experiment"}
+{"type":"code","text":"  -> local qualified runner OR authorized complete-job provider"}
+{"type":"code","text":"  -> bounded output acceptance"}
+{"type":"code","text":"  -> immutable forecast + later outcome/review"}
+{"type":"code","text":"  -> explicit subscription/update or scoped decision proposal"}
+{"type":"endCode","marker":"~~~"}
+{"type":"break"}
+{"type":"text","text":"D4DA must remain useful locally. Peer custody improves availability; remote"}
+{"type":"text","text":"execution can add capacity; admitted history may improve later decisions."}
+{"type":"text","text":"Each can fail to produce a worthwhile benefit without invalidating the others."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Module responsibilities"}
+{"type":"break"}
+{"type":"text","text":"The current owners above implement these responsibilities for the supported"}
+{"type":"text","text":"room profile. Provider-history routing remains an extension. Keep one validator"}
+{"type":"text","text":"for each accepted contract."}
+{"type":"break"}
+{"type":"columns","cells":[" Responsibility "," Owning layer "," Inputs and outputs "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Source adapter "," Catalog/storage "," Publisher/file bytes and release evidence -> descriptor, rights record, acquisition, observation revisions. "]}
+{"type":"row","cells":[" Version and snapshot store "," Storage "," Validated records/artifacts + cutoff -> immutable stream head and materialized input snapshot. "]}
+{"type":"row","cells":[" Room service "," Execution/presentation boundary "," Question, policy, branches, experiments -> accepted room view and update events. "]}
+{"type":"row","cells":[" Custody service "," Network/catalog/storage "," Authorized manifest/range request -> verified artifacts and transfer evidence. "]}
+{"type":"row","cells":[" Forecast runner adapter "," Execution "," Frozen request -> explicit support report, result, lifecycle/cost evidence. "]}
+{"type":"row","cells":[" Outcome/review service "," Execution "," Accepted run + eligible outcome + review authority -> scored review and correction lineage. "]}
+{"type":"row","cells":[" Domain selector "," Execution "," Admitted scoped outcomes + matched model candidates -> reproducible decision inside the signed run. Provider routing remains separate. "]}
+{"type":"row","cells":[" Room presentation "," Presentation "," Read-only view/subscriptions -> user actions dispatched through services. "]}
+{"type":"break"}
+{"type":"text","text":"UI code observes state and submits explicit actions. It does not concatenate SQL,"}
+{"type":"text","text":"write accepted peer bytes directly, or determine a forecast's identity. DuckDB"}
+{"type":"text","text":"runs in a worker. Arrow and transferable buffers carry bulk data across the"}
+{"type":"text","text":"worker boundary; bounded JSON is appropriate for small control records."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Storage and migration"}
+{"type":"break"}
+{"type":"text","text":"Retain exact source artifacts when their rights permit. Store raw-byte hashes"}
+{"type":"text","text":"separately from semantic-record hashes. The current series hash's rounded"}
+{"type":"text","text":"representation cannot silently become an exact artifact digest."}
+{"type":"break"}
+{"type":"text","text":"Add versioned stream/observation revisions, acquisition records, source release"}
+{"type":"text","text":"precision, room policy heads, immutable snapshots, runs, outcomes, and review"}
+{"type":"text","text":"references. Keep numeric arrays in suitable binary storage with explicit value"}
+{"type":"text","text":"encoding and calendars. Forecast/scenario streams remain typed differently from"}
+{"type":"text","text":"observations."}
+{"type":"break"}
+{"type":"text","text":"Migration must preserve the legacy bytes/identifiers and expose missing"}
+{"type":"text","text":"provenance. Do not infer unavailable source-release timestamps from event times"}
+{"type":"text","text":"or treat unsigned legacy packets as verified new records. Recompute a new digest"}
+{"type":"text","text":"only over known exact bytes and retain the relationship to the legacy identity."}
+{"type":"break"}
+{"type":"text","text":"Use parameterized queries for data access. Historical replay first selects"}
+{"type":"text","text":"eligible revisions under the declared cutoff, then materializes an exact input"}
+{"type":"text","text":"snapshot. Later corrections append history; they cannot mutate that snapshot."}
+{"type":"break"}
+{"type":"text","text":"Use transactions or a recoverable commit/outbox protocol across stores."}
+{"type":"text","text":"Acknowledgments follow durable acceptance. Restart may resume verified partial"}
+{"type":"text","text":"transfers but may not expose an incomplete version as accepted data."}
+{"type":"break"}
+{"type":"text","text":"`RoomService.mutate` serializes room changes and accepts a cancellation signal"}
+{"type":"text","text":"and optional artifacts. State, result outbox and required job evidence commit in"}
+{"type":"text","text":"one IndexedDB transaction. Cancellation before transaction completion aborts"}
+{"type":"text","text":"that transaction; it cannot undo an already completed acceptance. Historical"}
+{"type":"text","text":"permission resolution rejects an old grant when a newer policy was already in"}
+{"type":"text","text":"force. A bound policy hash orders records sharing a millisecond timestamp;"}
+{"type":"text","text":"neither policy signatures nor claimed times establish an external clock."}
+{"type":"break"}
+{"type":"text","text":"The legacy explorer stores DuckDB at `opfs://d4da/explorer.duckdb`. Independent"}
+{"type":"text","text":"dedicated workers acquire a Web Lock for each request, register the database and"}
+{"type":"text","text":"WAL, open the current file, execute, checkpoint, and release both handles before"}
+{"type":"text","text":"acknowledging. This permits concurrent clients and owner replacement without"}
+{"type":"text","text":"assuming SharedWorker can create DuckDB's nested worker. Statistics retain"}
+{"type":"text","text":"producer identity so simultaneous clients do not overwrite each other."}
+{"type":"break"}
+{"type":"text","text":"Temporal ASOF requests resolve revisions and sort each side in DuckDB under that"}
+{"type":"text","text":"same ownership lock, then perform a linear ordered merge in the worker. Event"}
+{"type":"text","text":"bounds and limits apply to left output events; right predecessors before the"}
+{"type":"text","text":"window remain eligible. Arrow conversion preserves nulls, slices, chunks and"}
+{"type":"text","text":"exact integer limits. This is a different execution algorithm from the earlier"}
+{"type":"text","text":"SQL ASOF operator; retained benchmark comparisons identify both."}
+{"type":"break"}
+{"type":"text","text":"RoomStore uses a separate IndexedDB transaction contract. A Web Lock serializes"}
+{"type":"text","text":"mutations across tabs; accepted records, artifacts and outbox entries commit"}
+{"type":"text","text":"together. Neither storage mechanism qualifies browser eviction, power loss, or"}
+{"type":"text","text":"permanent retention by itself."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Network and collaboration"}
+{"type":"break"}
+{"type":"text","text":"The room adapter owns authenticated, rights-scoped inventories and requests,"}
+{"type":"text","text":"exact manifest identities, multi-source chunk retrieval, persisted resume and"}
+{"type":"text","text":"bounded rejection evidence. Its WebRTC implementation is shared with the legacy"}
+{"type":"text","text":"explorer, with unsigned legacy signaling/discovery disabled for room connections."}
+{"type":"text","text":"Discovery and transport are replaceable; artifact acceptance remains independent."}
+{"type":"break"}
+{"type":"text","text":"`room-network-protocol.ts` is the shared browser/Node schema and signature"}
+{"type":"text","text":"authority. `room-network-client.ts` owns per-session RTC configuration, leased"}
+{"type":"text","text":"invitation channels, signed retries and acknowledgments. The room adapter applies"}
+{"type":"text","text":"offer/answer/restart records to the actual peer connection. Mesh retains a"}
+{"type":"text","text":"temporarily disconnected connection, withdraws its usable capacity, refreshes"}
+{"type":"text","text":"configuration for ICE restart and recovers on visible/online/page resume. Tracker"}
+{"type":"text","text":"adoption retains the actual connection for lifecycle and selected-candidate stats."}
+{"type":"break"}
+{"type":"text","text":"`server/room-network.mjs` serves bounded, ephemeral signaling at"}
+{"type":"text","text":"`/api/room-network`. Signals expire after at most 120 seconds; accepted room data"}
+{"type":"text","text":"is never committed through this endpoint. A signaling ACK means its consumer"}
+{"type":"text","text":"applied a connection record. Durable room acceptance uses the separate store"}
+{"type":"text","text":"transaction and update protocol. Mailboxes and delivery dispositions are in"}
+{"type":"text","text":"memory, with one configured cloud service instance; browser retries can recover"}
+{"type":"text","text":"a service restart while their invitation and outbox leases remain valid."}
+{"type":"break"}
+{"type":"text","text":"The unchanged Reploid TURN REST issuer is retained under"}
+{"type":"text","text":"`server/vendor/reploid-turn/` with its license, source revision and file hashes."}
+{"type":"text","text":"It is a separate source dependency from the Poolday forecasting SDK. D4DA's"}
+{"type":"text","text":"signed request proves possession of a peer key, with bounded credential issuance;"}
+{"type":"text","text":"it does not establish an independent person, honest hardware or Sybil resistance."}
+{"type":"text","text":"The shared secret remains on the servers. Clients receive expiring credentials;"}
+{"type":"text","text":"new connections/restarts refresh expired configuration. There is no claim of"}
+{"type":"text","text":"continuous execution while a browser is suspended."}
+{"type":"break"}
+{"type":"text","text":"The room policy has an explicit authorized chain. Numerical conflicts and ACLs"}
+{"type":"text","text":"are not text merges. An existing CRDT may support notes/presence/layout, but no"}
+{"type":"text","text":"library has been selected or qualified for that role yet."}
+{"type":"break"}
+{"type":"text","text":"Signaling and TURN are operational dependencies. Browser storage and background"}
+{"type":"text","text":"execution have lifecycle limits. Persistent seeds are explicit participant roles"}
+{"type":"text","text":"with declared resource budgets; they are not implied by an open browser tab."}
+{"type":"break"}
+{"type":"text","text":"The peer custody service serves exact permitted bytes. It does not execute model"}
+{"type":"text","text":"code. The forecast runner accepts only installed/qualified execution profiles."}
+{"type":"text","text":"Imports are data until an explicit authorized execution decision is made."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"External interfaces and ownership"}
+{"type":"break"}
+{"type":"columns","cells":[" Component "," Interface permitted here "," Evidence required before using it "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" Reploid / Poolday "," Narrow signed control, complete-job assignment/result/acceptance, and routing-record adapter "," Pinned protocol version, signature/canonicalization conformance, lifecycle and failure composition. Existing adapter transfer is not multi-source time-series custody. "]}
+{"type":"row","cells":[" Doppler "," Pinned Chronos-Bolt tiny F32 through the signed Pack forecasting interface "," Actual Chrome/WebGPU qualification and package custody are retained in STATUS. The local qualification release expires on 2026-10-05; broader hosts and a maintained second release need their own evidence. "]}
+{"type":"row","cells":[" Doe "," An optional GPU provider behind a qualified runner host boundary "," An unchanged relevant application comparison showing material benefit and semantic/lifecycle acceptance. It is not a prerequisite for sharing. "]}
+{"type":"row","cells":[" Direct data publishers "," Authorized connector/file acquisition "," Dataset identity, source terms, revisions, calendars, exact retained inputs, and allowed redistribution/derivatives. "]}
+{"type":"break"}
+{"type":"text","text":"D4DA owns its room/data/forecast semantics and must remain independently"}
+{"type":"text","text":"installable. Do not require a private strategy repository, import another"}
+{"type":"text","text":"application's full workflow, or create duplicate assignment/reputation records."}
+{"type":"text","text":"The source and tests in the respective owning project remain authoritative."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Host and performance policy"}
+{"type":"break"}
+{"type":"text","text":"The target is shared core behavior across supported browser and desktop hosts."}
+{"type":"text","text":"An isomorphic design is a requirement, not a claim of current native parity."}
+{"type":"field","key":"Publish a measured support matrix per release","space":" ","value":"browser/OS/device/backend,"}
+{"type":"text","text":"storage capabilities, input/model limits, and unsupported states."}
+{"type":"break"}
+{"type":"text","text":"Preserve the 16 ms interactive frame budget as a rendering target. Measure"}
+{"type":"text","text":"forecasts, parsing, transfers, and large queries off the main thread. The"}
+{"type":"text","text":"rendering Governor remains responsible for rendering detail; a forecast"}
+{"type":"text","text":"scheduler gets its own explicit workload/resource contract."}
+{"type":"break"}
+{"type":"text","text":"Earlier documents listed TTIP below 300 ms, query/ASOF latency below 100 ms,"}
+{"type":"text","text":"startup below 2 seconds, and a 2 GB browser-memory budget. These are legacy"}
+{"type":"text","text":"engineering targets, not results or universal guarantees. Any retained budget"}
+{"type":"text","text":"must specify the workload, cold/warm state, data/model size, device, percentile,"}
+{"type":"text","text":"and measurement method before a performance claim. Count startup and model"}
+{"type":"text","text":"acquisition separately from steady execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Operational and security boundaries"}
+{"type":"break"}
+{"type":"text","text":"[SPEC](SPEC.md) defines rights, identity, revocation, data custody, execution"}
+{"type":"text","text":"consent, and failure states. [SECURITY](SECURITY.md) records the threat model and"}
+{"type":"text","text":"known gaps. Optional existing settlement remains on Base with weekly batching"}
+{"type":"text","text":"and the 50/20/20/10 allocation contract. Settlement cannot authorize data sharing"}
+{"type":"text","text":"or convert a signature into scientific truth."}
+{"type":"break"}
+{"type":"text","text":"Hosting routes and synchronization procedures are owned by"}
+{"type":"text","text":"[hosting surfaces](hosting-surfaces.md). The forecasting-room specification does"}
+{"type":"text","text":"not change those routes or deploy any service."}
+{"type":"break"}
+{"type":"text","text":"Dream/Grid synchronization retains exact input bytes, file inventories, source"}
+{"type":"text","text":"revision and transformation recipe before accepting a copy. `--from` replays a"}
+{"type":"text","text":"retained input without a mutable neighboring checkout. Hosted distribution copies"}
+{"type":"text","text":"remain intentional route artifacts. Benchmark, Playwright and qualification"}
+{"type":"text","text":"commands retain distinct attempts with code/inputs, outcomes, errors and hashes;"}
+{"type":"text","text":"historical failures are not deduplication candidates."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Document history"}
+{"type":"break"}
+{"type":"text","text":"This replaces the earlier architecture narrative as the current map. That"}
+{"type":"text","text":"narrative mixed proposed APIs with implemented surfaces and described stronger"}
+{"type":"text","text":"readiness than the inspected code/checks support. Its exact prior contents"}
+{"type":"text","text":"remain in Git at `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`."}
+{"type":"text","text":"Implementation claims now require the dated evidence in [STATUS](STATUS.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Captured starter rooms and visual execution"}
+{"type":"break"}
+{"type":"text","text":"`src/rooms/starter-catalog.json` pins six additional source captures; the existing"}
+{"type":"text","text":"EIA descriptor/fixture remains the owner of natural-gas history. `starters.ts`"}
+{"type":"text","text":"verifies source and transformed byte digests before publishing through"}
+{"type":"text","text":"`RoomService`. Weekly oil and currency values are the last reported observation"}
+{"type":"text","text":"in each completed Friday-ending week. Missing weeks are rejected, not filled."}
+{"type":"text","text":"Unknown historical release instants remain unknown. Weather is reanalysis;"}
+{"type":"text","text":"Bitcoin attention is Wikipedia traffic, not a price series."}
+{"type":"break"}
+{"type":"text","text":"`npm run prepare:starters` reconstructs explorer examples offline from the same"}
+{"type":"text","text":"captured source bytes. Build and clean-install preparation validate those"}
+{"type":"text","text":"captures. `scripts/prepare-room-starters.mjs` without flags explicitly derives"}
+{"type":"text","text":"normalized room assets after a maintainer updates a source capture and its pin."}
+{"type":"text","text":"The separate `seed:generate` command fetches a broader catalog; its output is"}
+{"type":"text","text":"not the authority for these release examples."}
+{"type":"break"}
+{"type":"text","text":"`StarterRooms` previews these captures before room creation. `ForecastChart`"}
+{"type":"text","text":"uses WebGPU for observed lines and a separate Canvas overlay for axes, hover,"}
+{"type":"text","text":"forecast medians and intervals. Canvas 2D handles unsupported/failed GPU setup;"}
+{"type":"text","text":"a lost device triggers a separate fallback canvas because a canvas cannot change"}
+{"type":"text","text":"context types. Float64 source values remain unchanged; GPU uploads subtract"}
+{"type":"text","text":"local origins before Float32 conversion. The renderer honors line width through"}
+{"type":"text","text":"instanced triangle segments, and the chart culls to the visible date range."}
+{"type":"break"}
+{"type":"text","text":"Advanced model, provenance, automation and connection controls remain available"}
+{"type":"text","text":"through disclosures. The sharing and automation components retain their mounted"}
+{"type":"text","text":"lifetime across room tabs. Local room loading completes before the starter"}
+{"type":"text","text":"preview is mounted, preventing incidental source fetches on a stored-room reload."}
+{"type":"text","text":"`npm run qualify:rooms:ui` exercises the composed UI; peer and typed-stream"}
+{"type":"text","text":"qualification retains its separate workload and acceptance records."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Starter-source updates"}
+{"type":"break"}
+{"type":"text","text":"`src/rooms/source-requests.ts` derives seven fixed requests from the existing"}
+{"type":"text","text":"catalog and EIA identity. `server/room-source.ts` serves bounded source bytes with"}
+{"type":"text","text":"per-source request coalescing, a five-minute cache, a retrieval receipt and no"}
+{"type":"text","text":"caller-supplied origin. `source-data.ts` shares publisher parsing and completed"}
+{"type":"text","text":"calendar-period derivation between offline captures and room updates, using the"}
+{"type":"text","text":"existing RFC 4180 CSV parser. Captured bytes and their hashes remain unchanged."}
+{"type":"break"}
+{"type":"text","text":"`source-updates.ts` binds the target descriptor to a configured source, verifies"}
+{"type":"text","text":"receipt identity/freshness/hash, and publishes through `RoomService.publish`."}
+{"type":"text","text":"Corrections and new periods create immutable versions; unchanged observations"}
+{"type":"text","text":"retain acquisition evidence without creating versions. Retrieval failures are"}
+{"type":"text","text":"recorded in the existing room failure records. Imported source URLs never execute."}
+{"type":"text","text":"The older explorer fetchers keep their interfaces; their legacy numeric-point"}
+{"type":"text","text":"results do not silently replace a room's exact source artifacts and calendars."}
+{"type":"break"}
+{"type":"text","text":"Every configured starter offers manual refresh and optional polling while open."}
+{"type":"text","text":"The existing `RoomUpdates` subscription produces new forecasts when accepted"}
+{"type":"text","text":"inputs change. Five-minute browser timers are subject to suspension; background"}
+{"type":"text","text":"continuity is not promised. Financial series keep their configured cadence;"}
+{"type":"text","text":"weather requests allow five days for reanalysis publication, and Wikipedia uses"}
+{"type":"text","text":"completed UTC days. Unknown publication instants remain explicitly unknown."}

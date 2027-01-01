@@ -1,0 +1,30 @@
+{"type":"document","version":1,"sha256":"f41c06dfd88ced588fa84e8cb427bf016906fa65066493d487432e062feb44c2","eol":"\n"}
+{"type":"text","text":"> Historical archive positioning, superseded for current product direction on"}
+{"type":"text","text":"> 2026-09-05. See [VISION](../VISION.md), [SPEC](../SPEC.md), and"}
+{"type":"text","text":"> [STATUS](../STATUS.md). This document is retained as history, not current"}
+{"type":"text","text":"> implementation or market evidence."}
+{"type":"break"}
+{"type":"heading","level":1,"space":" ","title":"PITCH"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Core Elevator (≤30s)"}
+{"type":"text","text":"“Imagine the public library is burning: APIs are closing, links rot, and yesterday’s facts are vanishing. If this continues, AI models and analysts will become amnesiacs—starved of a trusted past and relying on broken feeds. D4DA stops the decay. We are the Internet Archive for time-series data: a community network where independent nodes cross-verify history with cryptography, so you trust the math, not a gatekeeper. Researchers bypass rate limits and messy data cleaning, pulling standardized, verified history at full bandwidth. D4DA is the censorship-resistant memory layer for the post-API economy—keeping the past public, permanent, and accessible without asking permission.”"}
+{"type":"text","text":"*Scope guardrail:* Historical archive, not real-time feeds; Base L2 weekly batch settlement, not per-transaction."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Developer Variant (hooks: speed, simplicity)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Problem: APIs throttle and formats vary; scraping and cleanup burn most of the build time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Pitch: D4DA is a P2P, content-addressed archive for time-series. You get rate-limit-free, hashed-and-attested history that is already normalized (Arrow/Parquet) and alignable via ASOF JOIN—all queryable locally (DuckDB) and renderable at 60fps (WebGPU). It is historical-first, not HFT; Base L2 batches weekly."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Result: Ship faster; zero ETL wrangling; verifiable data for AI agents and dashboards without begging any platform."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Investor Variant (hooks: market, moat)"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The shift: APIs are becoming paywalled and brittle; AI and analytics teams need trusted historical context."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The offer: D4DA is the infrastructure layer for the post-API economy—a marketplace of verified public data, cached P2P, with Proof-of-Utility incentives to archive high-value feeds (macro, weather, markets)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The moat: Content-addressed, cryptographically verified history plus cross-category alignment; payments and receipts settle in weekly batches on Base L2 (no per-tx spam), keeping incentives durable."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Do / Don’t"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do lead with the burning-library / Internet Archive analogy and “trust the math, not a gatekeeper.”"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do mention “rate-limit-free,” “standardized/normalized,” and “cross-verified” as the practical benefits."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do keep it under 30 seconds; swap in the developer or investor variant based on audience."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do remind that D4DA is a historical archive with weekly batch settlement on Base L2 (not real-time, not multi-chain)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Do state current readiness: P2P network wired (DHT, WebRTC, receipts); signaling server and Base L2 contract need deployment."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Don’t dive into token splits, batching cadence, or protocol minutiae in the elevator pitch."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Don’t claim real-time trading or multi-chain support; emphasize historical archive and Base L2 only."}

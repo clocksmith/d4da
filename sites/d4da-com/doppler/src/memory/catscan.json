@@ -1,0 +1,43 @@
+{
+  "schema": "deco.catscan/v1",
+  "component": "Memory Ownership",
+  "parent": "[Shipped Source](../catscan.json)",
+  "sections": {
+    "Target": [
+      "Provide explicit, reusable GPU and host-memory ownership mechanisms with measurable limits and cleanup."
+    ],
+    "Authority": [
+      "Owns buffer pooling, host heaps, address tables, memory capability detection, and allocation accounting.",
+      "Does not own kernel selection, model policy, or storage persistence."
+    ],
+    "Scope": [
+      "Shared host and GPU memory-management primitives under `src/memory/`."
+    ],
+    "Contracts": [
+      "Input: Requested byte sizes, lifecycle scopes, device capabilities, and resolved memory policy.",
+      "Output: Owned allocations, reusable buffers, capability facts, and memory statistics."
+    ],
+    "Invariants": [
+      "Acquisition and release ownership are explicit.",
+      "Failure paths do not leak mapped, pooled, or temporary resources.",
+      "Capability facts constrain behavior but do not invent policy."
+    ],
+    "Acceptance": [
+      "Pool, heap, alias, cleanup, and capability tests pass.",
+      "Evidence: [memory tests](../../tests/memory)."
+    ],
+    "Non-goals": [
+      "Deciding precision, cache layout, or application memory budgets implicitly."
+    ],
+    "Freedom": [
+      "Any implementation is permitted if it preserves these boundaries and passes the acceptance evidence."
+    ]
+  },
+  "context": [
+    "Component: `doppler.runtime-source.memory`"
+  ],
+  "source": {
+    "commit": "5fb992bf3327f9534d4824299932679d637b5a40",
+    "sha256": "98571ce7ef417bb8099b8a3399d66800393514b8490b6d1ad9b8f4e7217cbb16"
+  }
+}
